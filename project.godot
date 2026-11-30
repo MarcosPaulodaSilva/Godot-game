@@ -1,0 +1,24 @@
+﻿; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; but it can also be edited just fine. The key thing is that
+; there are no section duplicates.
+
+[application]
+
+config/name="Projeto R"
+config/description="Action RPG 2D — Projeto R / Vadronia"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=2
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0

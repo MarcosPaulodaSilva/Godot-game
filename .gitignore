@@ -1,0 +1,16 @@
+# Godot 4+ specific ignores
+.godot/
+*.import
+
+# OS generated
+.DS_Store
+Thumbs.db
+
+# Editor backups
+*.tmp
+*.bak
+
+# Export
+export/
+*.pck
+*.zip
