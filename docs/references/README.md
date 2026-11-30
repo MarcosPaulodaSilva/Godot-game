@@ -19,6 +19,24 @@ visual reference images for the protagonist, village NPCs, and Morigan castle.
 The images are reference captures/assets from that prototype, not screenshots
 of the current Godot-game build and not integrated game art.
 
+The same snapshot also preserves the full [world/lore bible](previous-godot/docs/lore/biblia-historia-mundo-lore-projeto-r.txt),
+[pre-production bible](previous-godot/docs/design/biblia-projeto-r-pre-producao-unity-pos-auditoria.txt),
+[original super-prompt](previous-godot/docs/prompts/super-master-prompt-projeto-r-base-v0.15-cloud.txt),
+README, build notes, audit reports, and project-state snapshots. The Unity
+branch's planning documents, README, agent instructions, and 0.16.1 snapshot
+are preserved in `unity-design/`.
+
+## Character images and music
+
+- [Visual reference index](CHARACTER_VISUAL_INDEX.md) links each copied
+  protagonist, village-NPC, and castle reference. The source did not reliably
+  identify each numbered village image, so identities are not guessed.
+- `music/` contains six original tracks and `.gdignore` keeps Godot from
+  importing them as project audio. Their purpose and source hashes are in
+  `previous-godot/music-notes/`.
+- The full lore and project history remain available in the copied documents;
+  the summarized canon is in [`../world/WORLD_AND_CAST_REFERENCE.md`](../world/WORLD_AND_CAST_REFERENCE.md).
+
 ## Current summarized canon
 
 See [`../world/WORLD_AND_CAST_REFERENCE.md`](../world/WORLD_AND_CAST_REFERENCE.md)
