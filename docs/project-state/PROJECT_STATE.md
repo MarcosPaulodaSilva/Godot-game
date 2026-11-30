@@ -28,7 +28,7 @@ Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geraç�
 
 ## BUGS CONHECIDOS
 
-- `git push origin main` precisa ser executado em terminal interativo por Marcos para autenticar no GitHub.
+- A autenticação do Git pela CLI não está disponível nesta sessão; a branch de trabalho foi publicada pela conexão GitHub e sincronizada localmente. Se essa conexão não estiver disponível em uma sessão futura, verificar a autenticação antes de prometer publicação.
 - O Passo 11 não foi validado visualmente nesta retomada; a cena do Guardião tinha uma declaração de recurso malformada, corrigida nesta sessão.
 
 ## DECISÕES IMPORTANTES
