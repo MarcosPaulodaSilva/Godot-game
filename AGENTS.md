@@ -308,6 +308,14 @@ como fallback.
 
 ## 10. Processo de trabalho
 
+### Fontes permanentes e pesquisa
+
+- Antes de cada mudança de jogo, leia `AGENTS.md` e `docs/project-state/PROJECT_STATE.md` neste repositório e consulte os dois projetos-fonte preservados nas pastas locais de Unity e do Godot anterior. Use `docs/references/` como cópia versionada dessas informações; confira a origem se faltar contexto.
+- Quando uma decisão de mecânica ou UX não estiver definida, pesquise primeiro precedentes de jogos ligados mecanicamente ao Projeto R. Registre o jogo, a mecânica específica e a aplicação ao Projeto R em `docs/design/precedents/`; não use “é comum em RPGs” como justificativa.
+- Não copie código de runtime dos protótipos Unity/HTML. Reimplemente apenas o comportamento necessário em GDScript e mantenha os projetos antigos como referências, não como destinos ativos de desenvolvimento.
+- Em limpeza local, remova apenas caches gerados ou duplicatas confirmadas. Preserve as pastas-fonte e materiais que possam ser consultados em tarefas futuras.
+- Controles definidos por Marcos para o Godot atual: WASD mover, Shift correr, Espaço esquivar, botão direito atacar, botão esquerdo bloquear/aparar, I inventário e ESC menu. Reserve Q e R para habilidades ainda a escolher com base nos sistemas e precedentes já documentados.
+
 ### Ao receber "continue"
 
 1. Leia `AGENTS.md` e `PROJECT_STATE.md`.

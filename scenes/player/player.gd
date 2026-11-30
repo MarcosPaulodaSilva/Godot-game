@@ -395,18 +395,6 @@ func _handle_quick_keys(keycode: int) -> void:
 	if state == State.DEAD:
 		return
 	match keycode:
-		KEY_1:
-			if inventory != null:
-				inventory.equip_weapon(&"iron_sword")
-		KEY_2:
-			if inventory != null:
-				inventory.equip_weapon(&"scout_dagger")
-		KEY_3:
-			if inventory != null:
-				inventory.equip_weapon(&"steel_greatsword")
-		KEY_H:
-			if inventory != null and inventory.use_consumable(&"healing_tonic", health):
-				combat_feedback.emit("+40 HP", Color(0.4, 0.95, 0.5))
 		KEY_F5:
 			var konrad: KonradCompanion = _find_konrad()
 			var save_mgr: Node = get_node_or_null(^"/root/SaveManager")

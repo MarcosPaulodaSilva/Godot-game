@@ -60,10 +60,3 @@ theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 text = ""
 
-[node name="ControlsHint" type="Label" parent="."]
-offset_left = 24.0
-offset_top = 1028.0
-offset_right = 1700.0
-offset_bottom = 1058.0
-theme_override_font_sizes/font_size = 17
-text = "WASD: Mover | Shift: Correr | Espaco: Esquiva | Esq: Atacar | Dir: Bloquear/Parry | 1/2/3: Armas | H: Tonico | E: Falar | F5/F9: Save/Load | F6: +3h"

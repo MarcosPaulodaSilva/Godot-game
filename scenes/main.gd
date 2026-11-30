@@ -67,6 +67,7 @@ func enter_crypt(seed_value: int) -> bool:
 	crypt.message_requested.connect(_on_crypt_message)
 
 	in_dungeon = true
+	story_flags["crypt_entered"] = true
 	if day_night != null:
 		day_night.color = Color(0.55, 0.56, 0.68, 1.0)
 

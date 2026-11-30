@@ -18,13 +18,13 @@
 
 ## ATUAL
 
-Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
+Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. O menu de pausa em ESC, o caderno de viagem com capítulos condicionados aos feitos da sessão, o mapa textual e a primeira tela de inventário em I foram iniciados nesta revisão; ainda aguardam validação no editor. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
 
 ## PRÓXIMO
 
-1. **Validação visual/interativa** no editor Godot: percorrer a cripta, checar portas/colisões, combate e segunda fase do chefe, saída e retorno após morte.
-2. Verificar no jogo os três relatos de Grünwald e a persistência das flags após salvar/carregar.
-3. Corrigir problemas observados no playtest e então consolidar o Passo 11 em um commit próprio.
+1. **Validação visual/interativa** no editor Godot: menu ESC, capítulos, mapa, inventário, novos botões de ataque/defesa; depois percorrer a cripta e checar portas, combate, chefe, saída e morte.
+2. Consolidar inventário em I (equipamento e consumíveis) e decidir, com precedentes registrados, as duas habilidades para Q/R antes de implementá-las.
+3. Corrigir problemas observados no playtest; depois iniciar importação seletiva de arte/animações e música integrada ao jogo.
 
 ## BUGS CONHECIDOS
 

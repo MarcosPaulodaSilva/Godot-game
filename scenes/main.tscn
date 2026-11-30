@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://villager_npc_scene" path="res://scenes/npcs/villager_npc.tscn" id="7_npc"]
 [ext_resource type="PackedScene" uid="uid://konrad_companion_scene" path="res://scenes/npcs/konrad_companion.tscn" id="8_konrad"]
 [ext_resource type="PackedScene" uid="uid://story_point_scene" path="res://scenes/world/story_point.tscn" id="9_story"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="10_pause_menu"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("0_main")
@@ -69,3 +70,7 @@ target_path = NodePath("../Entities/Player")
 
 [node name="HUD" parent="." instance=ExtResource("5_hud")]
 player_path = NodePath("../Entities/Player")
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+layer = 20
+script = ExtResource("10_pause_menu")
