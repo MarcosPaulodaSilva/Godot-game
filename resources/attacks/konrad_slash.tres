@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+attack_name = &"konrad_slash"
+damage = 18
+attack_range = 19.0
+startup_time = 0.14
+active_time = 0.12
+recovery_time = 0.32
+stamina_cost = 12.0
+knockback = 130.0
+stagger_duration = 0.22
+block_stamina_cost = 18.0

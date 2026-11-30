@@ -128,4 +128,17 @@ func _test_player_parry_block_and_death() -> void:
 	_assert(clock.get("current_phase") == 0, "06:00 is DAWN")
 	clock.free()
 
+	# 6) Test Companion Konrad (INCAPACITATED -> revive & reposition)
+	var konrad: KonradCompanion = main_inst.get_node_or_null(^"Entities/Konrad") as KonradCompanion
+	_assert(konrad != null, "Konrad exists in main.tscn")
+	if konrad != null:
+		konrad.health.take_damage(999)
+		_assert(konrad.companion_state == KonradCompanion.CompanionState.INCAPACITATED, "Konrad enters INCAPACITATED at 0 HP")
+		_assert(konrad.hurtbox.invulnerable, "Incapacitated Konrad is invulnerable")
+		konrad.revive()
+		_assert(konrad.companion_state == KonradCompanion.CompanionState.FOLLOW and konrad.health.current_hp > 0, "Revived Konrad returns to FOLLOW with HP")
+		konrad.global_position = player.global_position + Vector2(400, 0)
+		konrad._physics_process(0.016)
+		_assert(konrad.global_position.distance_to(player.global_position) < konrad.teleport_distance, "Far Konrad repositions safely near player")
+
 	main_inst.free()

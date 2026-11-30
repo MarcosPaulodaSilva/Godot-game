@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://hud_scene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/world/day_night_visuals.gd" id="6_daynight"]
 [ext_resource type="PackedScene" uid="uid://villager_npc_scene" path="res://scenes/npcs/villager_npc.tscn" id="7_npc"]
+[ext_resource type="PackedScene" uid="uid://konrad_companion_scene" path="res://scenes/npcs/konrad_companion.tscn" id="8_konrad"]
 
 [node name="Main" type="Node2D"]
 
@@ -20,6 +21,9 @@ y_sort_enabled = true
 
 [node name="Player" parent="Entities" instance=ExtResource("2_player")]
 position = Vector2(0, 48)
+
+[node name="Konrad" parent="Entities" instance=ExtResource("8_konrad")]
+position = Vector2(-24, 52)
 
 [node name="Gerda" parent="Entities" instance=ExtResource("7_npc")]
 position = Vector2(-45, 20)

@@ -1,6 +1,6 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.0.3 — Combat Core, IA mínima e ciclo Dia/Noite
+**Versão:** 0.0.4 — Passos 1–7 (inclui Companion Konrad)
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
@@ -17,19 +17,20 @@
   - `GameClock` (autoload): ciclo de 24h com fases `Amanhecer / Dia / Entardecer / Noite` (atalho `F6` avança `+3h` para teste)
   - `DayNightVisuals` (`CanvasModulate`) + 2 lanternas `PointLight2D` que acendem ao entardecer/noite
   - `VillagerNPC` (`Gerda`): vai para a praça de dia, retorna para casa ao entardecer/noite e entra em abrigo seguro (`is_sheltered = true`, invulnerável), diálogo contextual com `E`
+- **Passo 7 (Companion Konrad):**
+  - `KonradCompanion` (`scenes/npcs/konrad_companion.tscn`): segue o jogador sem bloquear passagem (`collision_layer = 4`), combate inimigos próximos usando o mesmo Combat Core, recuperação automática se ficar preso ou distante (`> 220px`), estado `INCAPACITATED` com resgate via `E`
 - **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (`--quit-after 5` e `--script`, exit code 0)
 
 ## ATUAL
 
-Passos 1–6 do vertical slice implementados e validados em headless. Próximo passo: Companion (Konrad) ou validação interativa no editor.
+Passos 1–7 do vertical slice implementados e validados em headless. Projeto registrado no `projects.cfg` do launcher da Godot.
 
 ## PRÓXIMO
 
-1. **Passo 7 — Companion (Konrad):** seguir jogador sem bloquear passagem, combater inimigos próximos usando o mesmo Combat Core, estado `INCAPACITATED` com resgate e recuperação segura de posição (stuck detection)
-2. **Passo 8 — Inventário e equipamento mínimos**
-3. **Passo 9 — Morte do jogador com resolver central**
-4. **Passo 10 — Save/Load JSON versionado**
-5. **Passo 11 — Dungeon curta (Cripta do Marco Partido)**
+1. **Passo 8 — Inventário e equipamento mínimos** (trocar arma muda comportamento)
+2. **Passo 9 — Morte do jogador com resolver central** (resgate em cidade + perda controlada de XP)
+3. **Passo 10 — Save/Load JSON versionado**
+4. **Passo 11 — Dungeon curta (Cripta do Marco Partido)**
 
 ## BUGS CONHECIDOS
 

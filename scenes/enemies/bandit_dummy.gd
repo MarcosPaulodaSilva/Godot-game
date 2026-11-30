@@ -32,6 +32,7 @@ var _base_color: Color = Color(0.76, 0.25, 0.25, 1.0)
 
 
 func _ready() -> void:
+	add_to_group(&"enemy")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	_spawn_position = global_position
 	if body_visual != null:
