@@ -12,7 +12,6 @@ var _chapter_index: int = 0
 var _content: VBoxContainer
 var _title: Label
 var _footer: Label
-var _player_hud: CanvasLayer
 
 
 func _ready() -> void:
@@ -223,7 +222,7 @@ func _show_settings() -> void:
 func _show_controls() -> void:
 	_title.text = "CONTROLES"
 	var label := Label.new()
-	label.text = "WASD · mover\nShift · correr\nEspaço · esquiva\nBotão direito · atacar\nBotão esquerdo · bloquear / aparar\nE · interagir\nI · inventário\nESC · pausar"
+	label.text = "WASD · mover\nShift · correr\nEspaço · esquiva\nBotão direito · atacar\nBotão esquerdo · bloquear / aparar\nQ · arco\nR · Pulso Arcano\nE · interagir\nI · inventário\nESC · pausar"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 19)
 	_content.add_child(label)
@@ -247,19 +246,30 @@ func _show_inventory() -> void:
 		if item.category == ItemData.Category.WEAPON and quantity > 0:
 			var marker: String = "  · equipada" if equipped != null and equipped.id == item.id else ""
 			var weapon_button := _make_button("%s%s" % [item.display_name, marker])
-			weapon_button.pressed.connect(func() -> void:
-				player.inventory.equip_weapon(item.id)
-				_show_page(Page.INVENTORY)
-			)
+			weapon_button.pressed.connect(_equip_inventory_weapon.bind(item.id))
 			_content.add_child(weapon_button)
 		elif item.category == ItemData.Category.CONSUMABLE and quantity > 0:
 			var item_button := _make_button("Usar %s  ·  %d" % [item.display_name, quantity])
-			item_button.pressed.connect(func() -> void:
-				player.inventory.use_consumable(item.id, player.health)
-				_show_page(Page.INVENTORY)
-			)
+			item_button.pressed.connect(_use_inventory_item.bind(item.id))
 			_content.add_child(item_button)
 	_add_button("Fechar inventário", _close_menu)
+
+
+func _equip_inventory_weapon(item_id: StringName) -> void:
+	var player: Player = _get_player()
+	if player != null and player.inventory.equip_weapon(item_id):
+		_show_page(Page.INVENTORY)
+
+
+func _use_inventory_item(item_id: StringName) -> void:
+	var player: Player = _get_player()
+	if player != null and player.inventory.use_consumable(item_id, player.health):
+		_show_page(Page.INVENTORY)
+
+
+func _get_player() -> Player:
+	var scene: Node = get_tree().current_scene
+	return scene.get_node_or_null(^"Entities/Player") as Player if scene != null else null
 
 
 func _add_label(text: String) -> void:

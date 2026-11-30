@@ -11,20 +11,20 @@
 - **Passo 5 (IA de inimigo mínima):** `BanditDummy` com percepção por raio + linha de visão (`PhysicsRayQueryParameters2D`), leash, telegraph em `WINDUP`, reação a parry (`on_parried`) e recompensa de `+35 XP` ao morrer
 - **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (`F6` avança `+3h`), `DayNightVisuals` (`CanvasModulate` + 2 `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
 - **Passo 7 (Companion Konrad):** `KonradCompanion` segue sem bloquear passagem (`collision_layer = 4`), combate no mesmo Combat Core, recuperação automática de stuck/distância e estado `INCAPACITATED` com resgate (`E`)
-- **Passo 8 (Inventário e Equipamento):** `ItemData`, `InventoryComponent` (único não duplica, quantidades `>= 0`), 3 armas com comportamento distinto (`iron_sword` `1`, `scout_dagger` `2`, `steel_greatsword` `3`) + consumível `healing_tonic` (`H`)
+- **Passo 8 (Inventário e Equipamento):** `ItemData`, `InventoryComponent` (único não duplica, quantidades `>= 0`), 3 armas com comportamento distinto (`iron_sword` `1`, `scout_dagger` `2`, `steel_greatsword` `3`) + consumível `healing_tonic`; abrir inventário em `I`.
 - **Passo 9 (Progressão e Morte Central):** `ProgressionComponent` (pontos obtidos/disponíveis/investidos separados, `level_down` seguro) e `DeathResolver` centralizado (resgate na praça junto a Gerda + perda controlada de XP, sem perda de equipamento)
 - **Passo 10 (Save/Load JSON versionado):** `SaveManager` (`user://grunwald-save-v1.json`, `schema_version = 1`, escrita atômica `.tmp` + rename, invariantes sem NaN/negativos, `F5` salva / `F9` carrega)
 - **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (`--quit-after 5` e `--script`, exit code 0)
 
 ## ATUAL
 
-Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. O menu de pausa em ESC, o caderno de viagem com capítulos condicionados aos feitos da sessão, o mapa textual e a primeira tela de inventário em I foram iniciados nesta revisão; ainda aguardam validação no editor. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
+Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. Nesta revisão, o menu ESC, o caderno por capítulos condicionados aos fatos da sessão, o mapa textual, configurações e inventário em I foram iniciados. Q dispara uma flecha que consome stamina; R dispara um Pulso Arcano em área com recarga de 7 s. As duas habilidades usam o Hitbox/Hurtbox atual. Tudo aguarda validação visual/interativa no editor. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
 
 ## PRÓXIMO
 
-1. **Validação visual/interativa** no editor Godot: menu ESC, capítulos, mapa, inventário, novos botões de ataque/defesa; depois percorrer a cripta e checar portas, combate, chefe, saída e morte.
-2. Consolidar inventário em I (equipamento e consumíveis) e decidir, com precedentes registrados, as duas habilidades para Q/R antes de implementá-las.
-3. Corrigir problemas observados no playtest; depois iniciar importação seletiva de arte/animações e música integrada ao jogo.
+1. **Validação visual/interativa** no editor Godot: menu ESC, capítulos, mapa, inventário, ataque/defesa, flecha e pulso; depois percorrer a cripta e checar portas, combate, chefe, saída e morte.
+2. Corrigir problemas observados na validação e confirmar o inventário e as habilidades dentro/fora da cripta.
+3. Depois da validação das mecânicas, iniciar importação seletiva de arte/animações e música integrada ao jogo.
 
 ## BUGS CONHECIDOS
 

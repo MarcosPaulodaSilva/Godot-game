@@ -1,239 +1,4 @@
-class_name Player
-extends CharacterBody2D
-
-signal combat_feedback(label: String, color: Color)
-
-enum State { MOVE, ATTACK, BLOCK, DODGE, STAGGER, DEAD }
-enum AttackPhase { STARTUP, ACTIVE, RECOVERY }
-
-@export var walk_speed: float = 120.0
-@export var run_speed: float = 195.0
-@export var run_stamina_per_sec: float = 14.0
-@export var acceleration: float = 1400.0
-@export var friction: float = 1600.0
-@export var primary_attack: AttackData
-@export var dodge_speed: float = 320.0
-@export var dodge_duration: float = 0.24
-@export var dodge_iframes: float = 0.18
-@export var dodge_stamina_cost: float = 20.0
-@export var parry_window: float = 0.18
-@export var riposte_window: float = 1.35
-@export var parry_stun_duration: float = 1.1
-@export var rescue_position: Vector2 = Vector2(-20, 40)
-
-var move_direction: Vector2 = Vector2.ZERO
-var aim_direction: Vector2 = Vector2.DOWN
-var facing_direction: Vector2 = Vector2.DOWN
-
-var state: State = State.MOVE
-var attack_phase: AttackPhase = AttackPhase.STARTUP
-var riposte_timer: float = 0.0
-
-@onready var health: HealthComponent = $HealthComponent
-@onready var stamina: StaminaComponent = $StaminaComponent
-@onready var inventory: InventoryComponent = $InventoryComponent
-@onready var progression: ProgressionComponent = $ProgressionComponent
-@onready var hitbox: Hitbox = $HitboxPivot/Hitbox
-@onready var hitbox_pivot: Node2D = $HitboxPivot
-@onready var hurtbox: Hurtbox = $Hurtbox
-@onready var aim_indicator: Node2D = $AimIndicator
-@onready var body_visual: Polygon2D = $BodyVisual
-@onready var slash_visual: Polygon2D = $HitboxPivot/SlashVisual
-@onready var shield_visual: Polygon2D = $ShieldVisual
-
-var _using_mouse_aim: bool = true
-var _state_timer: float = 0.0
-var _block_elapsed: float = 0.0
-var _dodge_dir: Vector2 = Vector2.DOWN
-var _knockback_velocity: Vector2 = Vector2.ZERO
-var _buffered_action: StringName = &""
-var _flash_timer: float = 0.0
-var _base_body_color: Color = Color(0.24, 0.48, 0.78, 1.0)
-
-
-func _ready() -> void:
-	add_to_group(&"player")
-	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	if body_visual != null:
-		_base_body_color = body_visual.color
-	if hitbox != null:
-		hitbox.owner_node = self
-		hitbox.team = &"player"
-		hitbox.set_active(false)
-	if hurtbox != null:
-		hurtbox.team = &"player"
-		hurtbox.hit_received.connect(_on_hurtbox_hit_received)
-	if health != null:
-		health.died.connect(_on_died)
-	if stamina != null:
-		stamina.guard_broken.connect(_on_guard_broken)
-	if inventory != null:
-		inventory.weapon_equipped.connect(_on_weapon_equipped)
-	if progression != null:
-		apply_progression_stats()
-	if slash_visual != null:
-		slash_visual.visible = false
-	if shield_visual != null:
-		shield_visual.visible = false
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		_using_mouse_aim = true
-	elif event is InputEventKey:
-		var key_ev: InputEventKey = event as InputEventKey
-		if key_ev.pressed and not key_ev.echo:
-			_handle_quick_keys(key_ev.physical_keycode)
-
-
-func _physics_process(delta: float) -> void:
-	if state == State.DEAD:
-		return
-
-	_update_timers(delta)
-	_update_move_input()
-	_update_aim()
-	_buffer_combat_inputs()
-
-	match state:
-		State.MOVE:
-			_process_move_state(delta)
-		State.ATTACK:
-			_process_attack_state(delta)
-		State.BLOCK:
-			_process_block_state(delta)
-		State.DODGE:
-			_process_dodge_state(delta)
-		State.STAGGER:
-			_process_stagger_state(delta)
-
-	if _knockback_velocity.length_squared() > 1.0:
-		velocity += _knockback_velocity
-		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, 900.0 * delta)
-
-	move_and_slide()
-	_update_visuals()
-
-
-func _update_timers(delta: float) -> void:
-	if riposte_timer > 0.0:
-		riposte_timer = maxf(0.0, riposte_timer - delta)
-	if _flash_timer > 0.0:
-		_flash_timer = maxf(0.0, _flash_timer - delta)
-
-
-func _update_move_input() -> void:
-	move_direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-
-
-func _update_aim() -> void:
-	var right_stick := Vector2(
-		Input.get_joy_axis(0, JOY_AXIS_RIGHT_X),
-		Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
-	)
-	if right_stick.length() > 0.25:
-		_using_mouse_aim = false
-		aim_direction = right_stick.normalized()
-	elif _using_mouse_aim:
-		var to_mouse: Vector2 = get_global_mouse_position() - global_position
-		if to_mouse.length_squared() > 4.0:
-			aim_direction = to_mouse.normalized()
-	elif move_direction.length_squared() > 0.01:
-		aim_direction = move_direction.normalized()
-
-	if move_direction.length_squared() > 0.01:
-		facing_direction = move_direction.normalized()
-
-
-func _buffer_combat_inputs() -> void:
-	if Input.is_action_just_pressed("attack"):
-		_buffered_action = &"attack"
-	elif Input.is_action_just_pressed("dodge"):
-		_buffered_action = &"dodge"
-
-
-func _process_move_state(delta: float) -> void:
-	hurtbox.invulnerable = false
-	stamina.regen_paused = false
-
-	if Input.is_action_pressed("block"):
-		_enter_block()
-		return
-	if _buffered_action == &"dodge" or Input.is_action_just_pressed("dodge"):
-		_buffered_action = &""
-		if _try_enter_dodge():
-			return
-	if _buffered_action == &"attack" or Input.is_action_just_pressed("attack"):
-		_buffered_action = &""
-		if _try_enter_attack():
-			return
-
-	var wants_run: bool = Input.is_action_pressed("run") and move_direction.length_squared() > 0.01
-	var is_running: bool = wants_run and stamina.consume(run_stamina_per_sec * delta)
-	var target_speed: float = run_speed if is_running else walk_speed
-
-	if move_direction.length_squared() > 0.0:
-		velocity = velocity.move_toward(move_direction * target_speed, acceleration * delta)
-	else:
-		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
-
-
-func _try_enter_attack() -> bool:
-	if primary_attack == null:
-		return false
-	if not stamina.consume(primary_attack.stamina_cost):
-		return false
-
-	state = State.ATTACK
-	attack_phase = AttackPhase.STARTUP
-	_state_timer = primary_attack.startup_time
-	stamina.regen_paused = true
-
-	var is_riposte: bool = riposte_timer > 0.0
-	var dmg_mult: float = 1.35 if is_riposte else 1.0
-	var stagger_bonus: float = 0.35 if is_riposte else 0.0
-	if is_riposte:
-		riposte_timer = 0.0
-		combat_feedback.emit("RIPOSTE!", Color(1.0, 0.85, 0.2))
-
-	hitbox_pivot.rotation = aim_direction.angle()
-	hitbox.position = Vector2(primary_attack.attack_range, 0.0)
-	hitbox.configure_from_attack(primary_attack, dmg_mult, stagger_bonus)
-	if progression != null:
-		hitbox.damage += progression.get_damage_bonus()
-	hitbox.set_active(false)
-	return true
-
-
-func _process_attack_state(delta: float) -> void:
-	velocity = velocity.move_toward(Vector2.ZERO, friction * 1.4 * delta)
-	_state_timer -= delta
-
-	match attack_phase:
-		AttackPhase.STARTUP:
-			if _state_timer <= 0.0:
-				attack_phase = AttackPhase.ACTIVE
-				_state_timer = primary_attack.active_time
-				hitbox.set_active(true)
-				if slash_visual != null:
-					slash_visual.visible = true
-		AttackPhase.ACTIVE:
-			if _state_timer <= 0.0:
-				attack_phase = AttackPhase.RECOVERY
-				_state_timer = primary_attack.recovery_time
-				hitbox.set_active(false)
-				if slash_visual != null:
-					slash_visual.visible = false
-		AttackPhase.RECOVERY:
-			if _buffered_action == &"dodge" and _try_enter_dodge():
-				_buffered_action = &""
-				return
-			if _state_timer <= 0.0:
-				state = State.MOVE
-				stamina.regen_paused = false
-				if _buffered_action == &"attack":
-					_buffered_action = &""
-					_try_enter_attack()
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíçOxN‹Z–‹­¦ëeŠw¬Õ±…ÍÍ}¹…µ”A±…å•È)•áÑ•¹‘Ì¡…É…Ñ•É	½‘äÉ()Í¥¹…°½µ‰…Ñ}™••‘‰…¬¡±…‰•°èMÑÉ¥¹œ°½±½Èè½±½È¤()•¹Õ´MÑ…Ñ”ì5=Y°QQ,°	1=,°=°MQH°ô)•¹Õ´ÑÑ…­A¡…Í”ìMQIQU@°Q%Y°I=YIdô()•áÁ½ÉÐÙ…ÈÝ…±­}ÍÁ••è™±½…Ð€ô€ÄÈÀ¸À)•áÁ½ÉÐÙ…ÈÉÕ¹}ÍÁ••è™±½…Ð€ô€ÄäÔ¸À)•áÁ½ÉÐÙ…ÈÉÕ¹}ÍÑ…µ¥¹…}Á•É}Í•Œè™±½…Ð€ô€ÄÐ¸À)•áÁ½ÉÐÙ…È…•±•É…Ñ¥½¸è™±½…Ð€ô€ÄÐÀÀ¸À)•áÁ½ÉÐÙ…È™É¥Ñ¥½¸è™±½…Ð€ô€ÄØÀÀ¸À)•áÁ½ÉÐÙ…ÈÁÉ¥µ…Éå}…ÑÑ…¬èÑÑ…­…Ñ„)•áÁ½ÉÐÙ…È‘½‘•}ÍÁ••è™±½…Ð€ô€ÌÈÀ¸À)•áÁ½ÉÐÙ…È‘½‘•}‘ÕÉ…Ñ¥½¸è™±½…Ð€ô€À¸ÈÐ)•áÁ½ÉÐÙ…È‘½‘•}¥™É…µ•Ìè™±½…Ð€ô€À¸Äà)•áÁ½ÉÐÙ…È‘½‘•}ÍÑ…µ¥¹…}½ÍÐè™±½…Ð€ô€ÈÀ¸À)•áÁ½ÉÐÙ…ÈÁ…ÉÉå}Ý¥¹‘½Üè™±½…Ð€ô€À¸Äà)•áÁ½ÉÐÙ…ÈÉ¥Á½ÍÑ•}Ý¥¹‘½Üè™±½…Ð€ô€Ä¸ÌÔ)•áÁ½ÉÐÙ…ÈÁ…ÉÉå}ÍÑÕ¹}‘ÕÉ…Ñ¥½¸è™±½…Ð€ô€Ä¸Ä)•áÁ½ÉÐÙ…ÈÉ•ÍÕ•}Á½Í¥Ñ¥½¸èY•Ñ½ÈÈ€ôY•Ñ½ÈÈ ´ÈÀ°€ÐÀ¤()Ù…Èµ½Ù•}‘¥É•Ñ¥½¸èY•Ñ½ÈÈ€ôY•Ñ½ÈÈ¹iI<)Ù…È…¥µ}‘¥É•Ñ¥½¸èY•Ñ½ÈÈ€ôY•Ñ½ÈÈ¹=]8)Ù…È™…¥¹}‘¥É•Ñ¥½¸èY•Ñ½ÈÈ€ôY•Ñ½ÈÈ¹=]8()Ù…ÈÍÑ…Ñ”èMÑ…Ñ”€ôMÑ…Ñ”¹5=Y)Ù…È…ÑÑ…­}Á¡…Í”èÑÑ…­A¡…Í”€ôÑÑ…­A¡…Í”¹MQIQU@)Ù…ÈÉ¥Á½ÍÑ•}Ñ¥µ•Èè™±½…Ð€ô€À¸À()½¹É•…‘äÙ…È¡•…±Ñ è!•…±Ñ¡½µÁ½¹•¹Ð€ô€‘!•…±Ñ¡½µÁ½¹•¹Ð)½¹É•…‘äÙ…ÈÍÑ…µ¥¹„èMÑ…µ¥¹…½µÁ½¹•¹Ð€ô€‘MÑ…µ¥¹…½µÁ½¹•¹Ð)½¹É•…‘äÙ…È¥¹Ù•¹Ñ½Éäè%¹Ù•¹Ñ½Éå½µÁ½¹•¹Ð€ô€‘%¹Ù•¹Ñ½Éå½µÁ½¹•¹Ð)½¹É•…‘äÙ…ÈÁÉ½É•ÍÍ¥½¸èAÉ½É•ÍÍ¥½¹½µÁ½¹•¹Ð€ô€‘AÉ½É•ÍÍ¥½¹½µÁ½¹•¹Ð)½¹É•…‘äÙ…È¡¥Ñ‰½àè!¥Ñ‰½à€ô€‘!¥Ñ‰½áA¥Ù½Ð½!¥Ñ‰½à)½¹É•…‘äÙ…È¡¥Ñ‰½á}Á¥Ù½Ðè9½‘”É€ô€‘!¥Ñ‰½áA¥Ù½Ð)½¹É•…‘äÙ…È¡ÕÉÑ‰½àè!ÕÉÑ‰½à€ô€‘!ÕÉÑ‰½à)½¹É•…‘äÙ…È…¥µ}¥¹‘¥…Ñ½Èè9½‘”É€ô€‘¥µ%¹‘¥…Ñ½È)½¹É•…‘äÙ…È‰½‘å}Ù¥ÍÕ…°èA½±å½¸É€ô€‘	½‘åY¥ÍÕ…°)½¹É•…‘äÙ…ÈÍ±…Í¡}Ù¥ÍÕ…°èA½±å½¸É€ô€‘!¥Ñ‰½áA¥Ù½Ð½M±…Í¡Y¥ÍÕ…°)½¹É•…‘äÙ…ÈÍ¡¥•±‘}Ù¥ÍÕ…°èA½±å½¸É€ô€‘M¡¥•±‘Y¥ÍÕ…°()Ù…È}ÕÍ¥¹}µ½ÕÍ•}…¥´è‰½½°€ôÑÉÕ”)Ù…È}ÍÑ…Ñ•}Ñ¥µ•Èè™±½…Ð€ô€À¸À)Ù…È}‰±½­}•±…ÁÍ•è™±½…Ð€ô€À¸À)Ù…È}‘½‘•}‘¥ÈèY•Ñ½ÈÈ€ôY•Ñ½ÈÈ¹=]8)Ù…È}­¹½­‰…­}Ù•±½¥ÑäèY•Ñ½ÈÈ€ôY•Ñ½ÈÈ¹iI<)Ù…È}‰Õ™™•É•‘}…Ñ¥½¸èMÑÉ¥¹9…µ”€ô€˜ˆˆ)Ù…È}™±…Í¡}Ñ¥µ•Èè™±½…Ð€ô€À¸À)Ù…È}‰…Í•}‰½‘å}½±½Èè½±½È€ô½±½È À¸ÈÐ°€À¸Ðà°€À¸Üà°€Ä¸À¤)Ù…È}‰½Ý}½½±‘½Ý¸è™±½…Ð€ô€À¸À)Ù…È}ÁÕ±Í•}½½±‘½Ý¸è™±½…Ð€ô€À¸À()½¹ÍÐ	%1%Qe}!%Q	=a}MI%APèMÉ¥ÁÐ€ôÁÉ•±½… ‰É•Ìè¼½Í•¹•Ì½Á±…å•È½Á±…å•É}…‰¥±¥Ñå}¡¥Ñ‰½à¹ˆ¤(()™Õ¹Œ}É•…‘ä ¤€´øÙ½¥è(%…‘‘}Ñ½}É½ÕÀ ˜‰Á±…å•Èˆ¤(%µ½Ñ¥½¹}µ½‘”€ô¡…É…Ñ•É	½‘äÉ¹5=Q%=9}5=}1=Q%9(%¥˜‰½‘å}Ù¥ÍÕ…°€„ô¹Õ±°è($%}‰…Í•}‰½‘å}½±½È€ô‰½‘å}Ù¥ÍÕ…°¹½±½È(%¥˜¡¥Ñ‰½à€„ô¹Õ±°è($%¡¥Ñ‰½à¹½Ý¹•É}¹½‘”€ôÍ•±˜($%¡¥Ñ‰½à¹Ñ•…´€ô€˜‰Á±…å•Èˆ($%¡¥Ñ‰½à¹Í•Ñ}…Ñ¥Ù”¡™…±Í”¤(%¥˜¡ÕÉÑ‰½à€„ô¹Õ±°è($%¡ÕÉÑ‰½à¹Ñ•…´€ô€˜‰Á±…å•Èˆ($%¡ÕÉÑ‰½à¹¡¥Ñ}É••¥Ù•¹½¹¹•Ð¡}½¹}¡ÕÉÑ‰½á}¡¥Ñ}É••¥Ù•¤(%¥˜¡•…±Ñ €„ô¹Õ±°è($%¡•…±Ñ ¹‘¥•¹½¹¹•Ð¡}½¹}‘¥•¤(%¥˜ÍÑ…µ¥¹„€„ô¹Õ±°è($%ÍÑ…µ¥¹„¹Õ…É‘}‰É½­•¸¹½¹¹•Ð¡}½¹}Õ…É‘}‰É½­•¸¤(%¥˜¥¹Ù•¹Ñ½Éä€„ô¹Õ±°è($%¥¹Ù•¹Ñ½Éä¹Ý•…Á½¹}•ÅÕ¥ÁÁ•¹½¹¹•Ð¡}½¹}Ý•…Á½¹}•ÅÕ¥ÁÁ•¤(%¥˜ÁÉ½É•ÍÍ¥½¸€„ô¹Õ±°è($%…ÁÁ±å}ÁÉ½É•ÍÍ¥½¹}ÍÑ…ÑÌ ¤(%¥˜Í±…Í¡}Ù¥ÍÕ…°€„ô¹Õ±°è($%Í±…Í¡}Ù¥ÍÕ…°¹Ù¥Í¥‰±”€ô™…±Í”(%¥˜Í¡¥•±‘}Ù¥ÍÕ…°€„ô¹Õ±°è($%Í¡¥•±‘}Ù¥ÍÕ…°¹Ù¥Í¥‰±”€ô™…±Í”(()™Õ¹Œ}Õ¹¡…¹‘±•‘}¥¹ÁÕÐ¡•Ù•¹Ðè%¹ÁÕÑÙ•¹Ð¤€´øÙ½¥è(%¥˜•Ù•¹Ð¥Ì%¹ÁÕÑÙ•¹Ñ5½ÕÍ•5½Ñ¥½¸è($%}ÕÍ¥¹}µ½ÕÍ•}…¥´€ôÑÉÕ”(%•±¥˜•Ù•¹Ð¥Ì%¹ÁÕÑÙ•¹Ñ-•äè($%Ù…È­•å}•Øè%¹ÁÕÑÙ•¹Ñ-•ä€ô•Ù•¹Ð…Ì%¹ÁÕÑÙ•¹Ñ-•ä($%¥˜­•å}•Ø¹ÁÉ•ÍÍ•…¹¹½Ð­•å}•Ø¹•¡¼è($$%}¡…¹‘±•}ÅÕ¥­}­•åÌ¡­•å}•Ø¹Á¡åÍ¥…±}­•å½‘”¤(()™Õ¹Œ}Á¡åÍ¥Í}ÁÉ½•ÍÌ¡‘•±Ñ„è™±½…Ð¤€´øÙ½¥è(%¥˜ÍÑ…Ñ”€ôôMÑ…Ñ”¹è($%É•ÑÕÉ¸((%}ÕÁ‘…Ñ•}Ñ¥µ•ÉÌ¡‘•±Ñ„¤(%}ÕÁ‘…Ñ•}µ½Ù•}¥¹ÁÕÐ ¤(%}ÕÁ‘…Ñ•}…¥´ ¤(%}‰Õ™™•É}½µ‰…Ñ}¥¹ÁÕÑÌ ¤(%¥˜ÍÑ…Ñ”€ôôMÑ…Ñ”¹5=Yè($%¥˜%¹ÁÕÐ¹¥Í}…Ñ¥½¹}©ÕÍÑ}ÁÉ•ÍÍ• ‰…‰¥±¥Ñå}‰½Üˆ¤è($$%}…ÍÑ}‰½Ü ¤($%•±¥˜%¹ÁÕÐ¹¥Í}…Ñ¥½¹}©ÕÍÑ}ÁÉ•ÍÍ• ‰…‰¥±¥Ñå}ÁÕ±Í”ˆ¤è($$%}…ÍÑ}…É…¹•}ÁÕ±Í” ¤((%µ…Ñ ÍÑ…Ñ”è($%MÑ…Ñ”¹5=Yè($$%}ÁÉ½•ÍÍ}µ½Ù•}ÍÑ…Ñ”¡‘•±Ñ„¤($%MÑ…Ñ”¹QQ,è($$%}ÁÉ½•ÍÍ}…ÑÑ…­}ÍÑ…Ñ”¡‘•±Ñ„¤($%MÑ…Ñ”¹	1=,è($$%}ÁÉ½•ÍÍ}‰±½­}ÍÑ…Ñ”¡‘•±Ñ„¤($%MÑ…Ñ”¹=è($$%}ÁÉ½•ÍÍ}‘½‘•}ÍÑ…Ñ”¡‘•±Ñ„¤($%MÑ…Ñ”¹MQHè($$%}ÁÉ½•ÍÍ}ÍÑ…•É}ÍÑ…Ñ”¡‘•±Ñ„¤((%¥˜}­¹½­‰…­}Ù•±½¥Ñä¹±•¹Ñ¡}ÍÅÕ…É• ¤€ø€Ä¸Àè($%Ù•±½¥Ñä€¬ô}­¹½­‰…­}Ù•±½¥Ñä($%}­¹½­‰…­}Ù•±½¥Ñä€ô}­¹½­‰…­}Ù•±½¥Ñä¹µ½Ù•}Ñ½Ý…É¡Y•Ñ½ÈÈ¹iI<°€äÀÀ¸À€¨‘•±Ñ„¤((%µ½Ù•}…¹‘}Í±¥‘” ¤(%}ÕÁ‘…Ñ•}Ù¥ÍÕ…±Ì ¤(()™Õ¹Œ}ÕÁ‘…Ñ•}Ñ¥µ•ÉÌ¡‘•±Ñ„è™±½…Ð¤€´øÙ½¥è(%}‰½Ý}½½±‘½Ý¸€ôµ…á˜ À¸À°}‰½Ý}½½±‘½Ý¸€´‘•±Ñ„¤(%}ÁÕ±Í•}½½±‘½Ý¸€ôµ…á˜ À¸À°}ÁÕ±Í•}½½±‘½Ý¸€´‘•±Ñ„¤(%¥˜É¥Á½ÍÑ•}Ñ¥µ•È€ø€À¸Àè($%É¥Á½ÍÑ•}Ñ¥µ•È€ôµ…á˜ À¸À°É¥Á½ÍÑ•}Ñ¥µ•È€´‘•±Ñ„¤(%¥˜}™±…Í¡}Ñ¥µ•È€ø€À¸Àè($%}™±…Í¡}Ñ¥µ•È€ôµ…á˜ À¸À°}™±…Í¡}Ñ¥µ•È€´‘•±Ñ„¤(()™Õ¹Œ}ÕÁ‘…Ñ•}µ½Ù•}¥¹ÁÕÐ ¤€´øÙ½¥è(%µ½Ù•}‘¥É•Ñ¥½¸€ô%¹ÁÕÐ¹•Ñ}Ù•Ñ½È ‰µ½Ù•}±•™Ðˆ°€‰µ½Ù•}É¥¡Ðˆ°€‰µ½Ù•}ÕÀˆ°€‰µ½Ù•}‘½Ý¸ˆ¤(()™Õ¹Œ}ÕÁ‘…Ñ•}…¥´ ¤€´øÙ½¥è(%Ù…ÈÉ¥¡Ñ}ÍÑ¥¬€èôY•Ñ½ÈÈ ($%%¹ÁÕÐ¹•Ñ}©½å}…á¥Ì À°)=e}a%M}I%!Q}`¤°($%%¹ÁÕÐ¹•Ñ}©½å}…á¥Ì À°)=e}a%M}I%!Q}d¤($¤(%¥˜É¥¡Ñ}ÍÑ¥¬¹±•¹Ñ  ¤€ø€À¸ÈÔè($%}ÕÍ¥¹}µ½ÕÍ•}…¥´€ô™…±Í”($%…¥µ}‘¥É•Ñ¥½¸€ôÉ¥¡Ñ}ÍÑ¥¬¹¹½Éµ…±¥é• ¤(%•±¥˜}ÕÍ¥¹}µ½ÕÍ•}…¥´è($%Ù…ÈÑ½}µ½ÕÍ”èY•Ñ½ÈÈ€ô•Ñ}±½‰…±}µ½ÕÍ•}Á½Í¥Ñ¥½¸ ¤€´±½‰…±}Á½Í¥Ñ¥½¸($%¥˜Ñ½}µ½ÕÍ”¹±•¹Ñ¡}ÍÅÕ…É• ¤€ø€Ð¸Àè($$%…¥µ}‘¥É•Ñ¥½¸€ôÑ½}µ½ÕÍ”¹¹½Éµ…±¥é• ¤(%•±¥˜µ½Ù•}‘¥É•Ñ¥½¸¹±•¹Ñ¡}ÍÅÕ…É• ¤€ø€À¸ÀÄè($%…¥µ}‘¥É•Ñ¥½¸€ôµ½Ù•}‘¥É•Ñ¥½¸¹¹½Éµ…±¥é• ¤((%¥˜µ½Ù•}‘¥É•Ñ¥½¸¹±•¹Ñ¡}ÍÅÕ…É• ¤€ø€À¸ÀÄè($%™…¥¹}‘¥É•Ñ¥½¸€ôµ½Ù•}‘¥É•Ñ¥½¸¹¹½Éµ…±¥é• ¤(()™Õ¹Œ}‰Õ™™•É}½µ‰…Ñ}¥¹ÁÕÑÌ ¤€´øÙ½¥è(%¥˜%¹ÁÕÐ¹¥Í}…Ñ¥½¹}©ÕÍÑ}ÁÉ•ÍÍ• ‰…ÑÑ…¬ˆ¤è($%}‰Õ™™•É•‘}…Ñ¥½¸€ô€˜‰…ÑÑ…¬ˆ(%•±¥˜%¹ÁÕÐ¹¥Í}…Ñ¥½¹}©ÕÍÑ}ÁÉ•ÍÍ• ‰‘½‘”ˆ¤è($%}‰Õ™™•É•‘}…Ñ¥½¸€ô€˜‰‘½‘”ˆ(()™Õ¹Œ}ÁÉ½•ÍÍ}µ½Ù•}ÍÑ…Ñ”¡‘•±Ñ„è™±½…Ð¤€´øÙ½¥è(%¡ÕÉÑ‰½à¹¥¹ÙÕ±¹•É…‰±”€ô™…±Í”(%ÍÑ…µ¥¹„¹É••¹}Á…ÕÍ•€ô™…±Í”((%¥˜%¹ÁÕÐ¹¥Í}…Ñ¥½¹}ÁÉ•ÍÍ• ‰‰±½¬ˆ¤è($%}•¹Ñ•É}‰±½¬ ¤($%É•ÑÕÉ¸(%¥˜}‰Õ™™•É•‘}…Ñ¥½¸€ôô€˜‰‘½‘”ˆ½È%¹ÁÕÐ¹¥Í}…Ñ¥½¹}©ÕÍÑ}ÁÉ•ÍÍ• ‰‘½‘”ˆ¤è($%}‰Õ™™•É•‘}…Ñ¥½¸€ô€˜ˆˆ($%¥˜}ÑÉå}•¹Ñ•É}‘½‘” ¤è($$%É•ÑÕÉ¸(%¥˜}‰Õ™™•É•‘}…Ñ¥½¸€ôô€˜‰…ÑÑ…¬ˆ½È%¹ÁÕÐ¹¥Í}…Ñ¥½¹}©ÕÍÑ}ÁÉ•ÍÍ• ‰…ÑÑ…¬ˆ¤è($%}‰Õ™™•É•‘}…Ñ¥½¸€ô€˜ˆˆ($%¥˜}ÑÉå}•¹Ñ•É}…ÑÑ…¬ ¤è($$%É•ÑÕÉ¸((%Ù…ÈÝ…¹ÑÍ}ÉÕ¸è‰½½°€ô%¹ÁÕÐ¹¥Í}…Ñ¥½¹}ÁÉ•ÍÍ• ‰ÉÕ¸ˆ¤…¹µ½Ù•}‘¥É•Ñ¥½¸¹±•¹Ñ¡}ÍÅÕ…É• ¤€ø€À¸ÀÄ(%Ù…È¥Í}ÉÕ¹¹¥¹œè‰½½°€ôÝ…¹ÑÍ}ÉÕ¸…¹ÍÑ…µ¥¹„¹½¹ÍÕµ”¡ÉÕ¹}ÍÑ…µ¥¹…}Á•É}Í•Œ€¨‘•±Ñ„¤(%Ù…ÈÑ…É•Ñ}ÍÁ••è™±½…Ð€ôÉÕ¹}ÍÁ••¥˜¥Í}ÉÕ¹¹¥¹œ•±Í”Ý…±­}ÍÁ••((%¥˜µ½Ù•}‘¥É•Ñ¥½¸¹±•¹Ñ¡}ÍÅÕ…É• ¤€ø€À¸Àè($%Ù•±½¥Ñä€ôÙ•±½¥Ñä¹µ½Ù•}Ñ½Ý…É¡µ½Ù•}‘¥É•Ñ¥½¸€¨Ñ…É•Ñ}ÍÁ••°…•±•É…Ñ¥½¸€¨‘•±Ñ„¤(%•±Í”è($%Ù•±½¥Ñä€ôÙ•±½¥Ñä¹µ½Ù•}Ñ½Ý…É¡Y•Ñ½ÈÈ¹iI<°™É¥Ñ¥½¸€¨‘•±Ñ„¤(()™Õ¹Œ}ÑÉå}•¹Ñ•É}…ÑÑ…¬ ¤€´ø‰½½°è(%¥˜ÁÉ¥µ…Éå}…ÑÑ…¬€ôô¹Õ±°è($%É•ÑÕÉ¸™…±Í”(%¥˜¹½ÐÍÑ…µ¥¹„¹½¹ÍÕµ”¡ÁÉ¥µ…Éå}…ÑÑ…¬¹ÍÑ…µ¥¹…}½ÍÐ¤è($%É•ÑÕÉ¸™…±Í”((%ÍÑ…Ñ”€ôMÑ…Ñ”¹QQ,(%…ÑÑ…­}Á¡…Í”€ôÑÑ…­A¡…Í”¹MQIQU@(%}ÍÑ…Ñ•}Ñ¥µ•È€ôÁÉ¥µ…Éå}…ÑÑ…¬¹ÍÑ…ÉÑÕÁ}Ñ¥µ”(%ÍÑ…µ¥¹„¹É••¹}Á…ÕÍ•€ôÑÉÕ”((%Ù…È¥Í}É¥Á½ÍÑ”è‰½½°€ôÉ¥Á½ÍÑ•}Ñ¥µ•È€ø€À¸À(%Ù…È‘µ}µÕ±Ðè™±½…Ð€ô€Ä¸ÌÔ¥˜¥Í}É¥Á½ÍÑ”•±Í”€Ä¸À(%Ù…ÈÍÑ…•É}‰½¹ÕÌè™±½…Ð€ô€À¸ÌÔ¥˜¥Í}É¥Á½ÍÑ”•±Í”€À¸À(%¥˜¥Í}É¥Á½ÍÑ”è($%É¥Á½ÍÑ•}Ñ¥µ•È€ô€À¸À($%½µ‰…Ñ}™••‘‰…¬¹•µ¥Ð ‰I%A=MQ„ˆ°½±½È Ä¸À°€À¸àÔ°€À¸È¤¤((%¡¥Ñ‰½á}Á¥Ù½Ð¹É½Ñ…Ñ¥½¸€ô…¥µ}‘¥É•Ñ¥½¸¹…¹±” ¤(%¡¥Ñ‰½à¹Á½Í¥Ñ¥½¸€ôY•Ñ½ÈÈ¡ÁÉ¥µ…Éå}…ÑÑ…¬¹…ÑÑ…­}É…¹”°€À¸À¤(%¡¥Ñ‰½à¹½¹™¥ÕÉ•}™É½µ}…ÑÑ…¬¡ÁÉ¥µ…Éå}…ÑÑ…¬°‘µ}µÕ±Ð°ÍÑ…•É}‰½¹ÕÌ¤(%¥˜ÁÉ½É•ÍÍ¥½¸€„ô¹Õ±°è($%¡¥Ñ‰½à¹‘…µ…”€¬ôÁÉ½É•ÍÍ¥½¸¹•Ñ}‘…µ…•}‰½¹ÕÌ ¤(%¡¥Ñ‰½à¹Í•Ñ}…Ñ¥Ù”¡™…±Í”¤(%É•ÑÕÉ¸ÑÉÕ”(()™Õ¹Œ}ÁÉ½•ÍÍ}…ÑÑ…­}ÍÑ…Ñ”¡‘•±Ñ„è™±½…Ð¤€´øÙ½¥è(%Ù•±½¥Ñä€ôÙ•±½¥Ñä¹µ½Ù•}Ñ½Ý…É¡Y•Ñ½ÈÈ¹iI<°™É¥Ñ¥½¸€¨€Ä¸Ð€¨‘•±Ñ„¤(%}ÍÑ…Ñ•}Ñ¥µ•È€´ô‘•±Ñ„((%µ…Ñ …ÑÑ…­}Á¡…Í”è($%ÑÑ…­A¡…Í”¹MQIQU@è($$%¥˜}ÍÑ…Ñ•}Ñ¥µ•È€ðô€À¸Àè($$$%…ÑÑ…­}Á¡…Í”€ôÑÑ…­A¡…Í”¹Q%Y($$$%}ÍÑ…Ñ•}Ñ¥µ•È€ôÁÉ¥µ…Éå}…ÑÑ…¬¹…Ñ¥Ù•}Ñ¥µ”($$$%¡¥Ñ‰½à¹Í•Ñ}…Ñ¥Ù”¡ÑÉÕ”¤($$$%¥˜Í±…Í¡}Ù¥ÍÕ…°€„ô¹Õ±°è($$$$%Í±…Í¡}Ù¥ÍÕ…°¹Ù¥Í¥‰±”€ôÑÉÕ”($%ÑÑ…­A¡…Í”¹Q%Yè($$%¥˜}ÍÑ…Ñ•}Ñ¥µ•È€ðô€À¸Àè($$$%…ÑÑ…­}Á¡…Í”€ôÑÑ…­A¡…Í”¹I=YId($$$%}ÍÑ…Ñ•}Ñ¥µ•È€ôÁÉ¥µ…Éå}…ÑÑ…¬¹É•½Ù•Éå}Ñ¥µ”($$$%¡¥Ñ‰½à¹Í•Ñ}…Ñ¥Ù”¡™…±Í”¤($$$%¥˜Í±…Í¡}Ù¥ÍÕ…°€„ô¹Õ±°è($$$$%Í±…Í¡}Ù¥ÍÕ…°¹Ù¥Í¥‰±”€ô™…±Í”($%ÑÑ‡Þ-¢G§²ÚîÆ­yÑttack()
 
 
 func _enter_block() -> void:
@@ -278,6 +43,33 @@ func _try_enter_dodge() -> bool:
 	if slash_visual != null:
 		slash_visual.visible = false
 	return true
+
+
+func _cast_bow() -> void:
+	if _bow_cooldown > 0.0 or not stamina.consume(14.0):
+		return
+	_bow_cooldown = 0.6
+	_spawn_ability_hitbox(aim_direction, 520.0, 0.9, 5.0, 14, 110.0, 0.08, 12.0)
+	combat_feedback.emit("Flecha", Color(0.92, 0.84, 0.61))
+
+
+func _cast_arcane_pulse() -> void:
+	if _pulse_cooldown > 0.0 or not stamina.consume(28.0):
+		return
+	_pulse_cooldown = 7.0
+	_spawn_ability_hitbox(Vector2.ZERO, 0.0, 0.16, 44.0, 16, 210.0, 0.25, 18.0)
+	combat_feedback.emit("Pulso Arcano", Color(0.55, 0.78, 1.0))
+
+
+func _spawn_ability_hitbox(direction: Vector2, speed: float, duration: float, radius: float, damage: int, knockback: float, stagger: float, offset: float) -> void:
+	var ability := Area2D.new()
+	ability.set_script(ABILITY_HITBOX_SCRIPT)
+	ability.call("configure_ability", direction, speed, duration, radius, damage, knockback, stagger)
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return
+	scene.add_child(ability)
+	ability.global_position = global_position + direction.normalized() * offset
 
 
 func _process_dodge_state(delta: float) -> void:

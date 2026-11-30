@@ -13,7 +13,8 @@ Konrad, inventário, progressão, save/load e a Cripta do Marco Partido.
 
 - **WASD** ou setas: mover; **Shift**: correr.
 - **Botão direito**: atacar; **botão esquerdo**: bloquear/parry.
-- **Espaço**: esquivar; **Shift**: correr; **E**: interagir; **I**: inventário.
+- **Espaço**: esquivar; **Shift**: correr; **Q**: arco; **R**: Pulso Arcano.
+- **E**: interagir; **I**: inventário.
 - **ESC**: menu com história, mapa, configurações e controles.
 - **F5**: salvar; **F9**: carregar; **F6**: avançar o relógio em 3 horas.
 
