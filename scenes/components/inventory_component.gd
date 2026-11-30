@@ -170,7 +170,7 @@ func roll_crypt_loot(rng: RandomNumberGenerator, elite: bool = false) -> ItemDat
 	for item in catalog:
 		if item == null or item.category == ItemData.Category.QUEST:
 			continue
-		if starting_items.has(String(item.id)) or SHOP_STOCK.has(item.id):
+		if item.id == &"marco_blade" or starting_items.has(String(item.id)) or SHOP_STOCK.has(item.id):
 			continue
 		if get_quantity(item.id) >= (1 if item.unique_item else STACK_LIMIT):
 			continue

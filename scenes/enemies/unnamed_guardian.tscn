@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://unnamed_guardian_scene"]
 
+[ext_resource type="Script" path="res://scripts/world/actor_art.gd" id="90_art"]
 [ext_resource type="Script" path="res://scenes/enemies/unnamed_guardian.gd" id="1_guardian"]
 [ext_resource type="Resource" path="res://resources/attacks/guardian_slam.tres" id="2_attack"]
 [ext_resource type="PackedScene" uid="uid://rune_hazard_scene" path="res://scenes/enemies/rune_hazard.tscn" id="3_rune"]
@@ -33,6 +34,11 @@ polygon = PackedVector2Array(-9, -18, 9, -18, 11, 6, -11, 6)
 position = Vector2(0, -21)
 color = Color(0.75, 0.72, 0.8, 1)
 polygon = PackedVector2Array(-6, -6, 0, -10, 6, -6, 6, 3, -6, 3)
+
+[node name="ActorArt" type="Sprite2D" parent="."]
+script = ExtResource("90_art")
+sheet_key = &"guardian"
+height = 57.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 2)

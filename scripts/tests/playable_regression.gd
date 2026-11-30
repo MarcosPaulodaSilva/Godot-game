@@ -123,7 +123,7 @@ func inventory_checks() -> void:
 				check(item.equip_slot != ItemData.EquipSlot.NONE and (item.bonus_hp != 0 or item.bonus_stamina != 0 or item.bonus_damage != 0 or item.bonus_defense != 0 or item.bonus_crit_chance != 0 or item.bonus_dodge_stamina != 0), "Armor without slot or stats " + String(item.id))
 			ItemData.Category.CONSUMABLE:
 				check(item.heal_amount > 0 or item.restore_stamina > 0, "Inert consumable " + String(item.id))
-	check(ids.size() == 71 and rarity_counts.size() == 5, "Unexpected catalog totals")
+	check(ids.size() == 73 and rarity_counts.size() == 5, "Unexpected catalog totals")
 	var original: Dictionary = inv.to_dict()
 	var original_hp: int = player.health.current_hp
 	inv.add_item(&"warden_chest")
@@ -310,6 +310,7 @@ func dungeon_checks(saves: Node) -> void:
 			check(world.enter_crypt(seed_value), "Cannot enter crypt")
 		await ticks(3)
 		check(not world.bandit_east.is_physics_processing() or world.bandit_east.process_mode == Node.PROCESS_MODE_DISABLED, "Camp AI remains active inside crypt")
+		check(not world.konrad_guard.is_visible_in_tree() and not world.konrad_guard.can_process(), "Village guard leaked into the crypt view")
 		var crypt: CryptDungeon = world.get_node(^"CryptDungeon") as CryptDungeon
 		check(crypt.get_interaction_hint(crypt._exit_pos).is_empty(), "Boss portal available before kill")
 		if seed_value == 1047:

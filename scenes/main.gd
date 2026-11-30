@@ -10,6 +10,7 @@ var story_flags: Dictionary = {}
 @onready var entities: Node2D = $Entities
 @onready var player: Player = $Entities/Player
 @onready var konrad: KonradCompanion = $Entities/Konrad
+@onready var konrad_guard: VillagerNPC = $Entities/KonradGuard
 @onready var gerda: VillagerNPC = $Entities/Gerda
 @onready var elsbeth: VillagerNPC = $Entities/Elsbeth
 @onready var bandit_east: BanditDummy = $Entities/BanditEast
@@ -20,19 +21,43 @@ var story_flags: Dictionary = {}
 var _active_crypt: CryptDungeon = null
 var _overworld_return_pos: Vector2 = Vector2(260, 0)
 var _nearby_interaction: Node2D
+const RECRUIT_REPUTATION: int = 3
 
 
 func _ready() -> void:
+	play_music(&"village")
+	var saves: Node = get_node_or_null(^"/root/SaveManager")
+	if saves != null and bool(saves.get("pending_load")):
+		_load_selected_journey.call_deferred()
+	else:
+		var clock: Node = get_node_or_null(^"/root/GameClock")
+		if clock != null and not bool(clock.get("paused")):
+			clock.call("set_hour", 8.0)
 	for npc in get_tree().get_nodes_in_group(&"npc"):
 		if npc.has_signal(&"dialogue_requested"):
 			npc.connect(&"dialogue_requested", _on_villager_dialogue)
 	for bandit in [bandit_east, bandit_nw]:
 		if bandit != null and bandit.health != null:
 			bandit.health.died.connect(_on_bandit_defeated.bind(bandit))
+	_sync_konrad()
 	for node in get_tree().get_nodes_in_group(&"story_point"):
 		if node is StoryPoint:
 			var sp: StoryPoint = node as StoryPoint
 			sp.triggered.connect(_on_story_point_triggered.bind(sp))
+
+
+func play_music(region: StringName) -> void:
+	var audio: Node = get_node_or_null(^"/root/GameAudio")
+	if audio != null:
+		audio.call("play_region", region)
+
+
+func _load_selected_journey() -> void:
+	var saves: Node = get_node(^"/root/SaveManager")
+	saves.set("pending_load", false)
+	if not bool(saves.call("load_game", player, konrad)):
+		saves.set("title_load_error", true)
+		get_tree().change_scene_to_file("res://scenes/ui/title_screen.tscn")
 
 
 func _process(_delta: float) -> void:
@@ -43,7 +68,10 @@ func _process(_delta: float) -> void:
 	else:
 		_update_nearby_interaction()
 		if _nearby_interaction is VillagerNPC:
-			prompt = "Falar com " + (_nearby_interaction as VillagerNPC).display_name
+			var npc: VillagerNPC = _nearby_interaction as VillagerNPC
+			prompt = "Falar com " + npc.display_name
+			if not npc.profession.is_empty():
+				prompt += " · " + npc.profession
 		elif _nearby_interaction is StoryPoint:
 			prompt = (_nearby_interaction as StoryPoint).get_interaction_hint()
 	hud.set_interaction_hint(prompt)
@@ -58,7 +86,7 @@ func _update_nearby_interaction() -> void:
 			if point == null or not point.is_visible_in_tree() or not bool(point.call("can_interact")):
 				continue
 			var distance: float = player.global_position.distance_to(point.global_position)
-			if distance <= float(point.get("interact_radius")) and distance < closest:
+			if distance <= float(point.get("interact_radius")) and distance < closest and not player.hitbox.wall_between(player.global_position, point.global_position):
 				_nearby_interaction = point
 				closest = distance
 
@@ -72,7 +100,43 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func village_reputation() -> int:
+	var earned: int = 0
+	for deed in ["road_quest_complete", "leaves_quest_complete", "ferro_quest_complete", "harvest_done", "camp_defended", "crypt_cleared"]:
+		if bool(story_flags.get(deed, false)):
+			earned += 1
+	return earned
+
+
+func set_konrad_recruited(recruited: bool) -> void:
+	story_flags["konrad_recruited"] = recruited
+	if recruited:
+		konrad.global_position = konrad_guard.global_position
+	_sync_konrad()
+
+
+func _sync_konrad() -> void:
+	var recruited: bool = bool(story_flags.get("konrad_recruited", false))
+	konrad.visible = recruited
+	konrad.process_mode = Node.PROCESS_MODE_INHERIT if recruited else Node.PROCESS_MODE_DISABLED
+	konrad_guard.process_mode = Node.PROCESS_MODE_DISABLED if recruited or in_dungeon else Node.PROCESS_MODE_INHERIT
+	konrad_guard.set_village_active(not in_dungeon and not recruited)
+
+
 func _on_story_point_triggered(point_id: StringName, speaker: String, text: String, sp: StoryPoint) -> void:
+	if point_id == &"well":
+		var amount: float = player.stamina.max_stamina - player.stamina.current_stamina
+		player.stamina.restore(amount)
+		hud._on_dialogue_requested("POÇO DA PRAÇA", "Água fresca. Seu fôlego foi recuperado." if amount > 0.5 else "A água está fresca. Seu fôlego já está cheio.")
+		return
+	if point_id == &"harvest_crate":
+		if not bool(story_flags.get("harvest_started", false)):
+			hud._on_dialogue_requested("CAIXA DA COLHEITA", "A caixa está pronta para entrega. Pergunte a Eliza sobre ela.")
+		else:
+			story_flags["harvest_crate"] = true
+			sp.set_enabled(false)
+			hud._on_dialogue_requested("COLHEITA", "Você recolheu a caixa. Leve a Eliza.")
+		return
 	if point_id == &"merchant":
 		var menu: Node = get_node_or_null(^"PauseMenu")
 		if menu != null and menu.has_method("open_shop"):
@@ -129,7 +193,47 @@ func _collect_quest_herb(point_id: StringName, sp: StoryPoint) -> void:
 func _on_villager_dialogue(speaker: String, line: String) -> void:
 	if hud == null:
 		return
+	match speaker:
+		"Konrad":
+			var reputation: int = village_reputation()
+			if reputation < RECRUIT_REPUTATION:
+				hud._on_dialogue_requested(speaker, "Faço a ronda da praça. Ajude quem mora aqui e volte quando o pessoal souber que pode contar com você. Confiança %d/%d." % [reputation, RECRUIT_REPUTATION])
+			else:
+				set_konrad_recruited(true)
+				hud._on_dialogue_requested(speaker, "Já ouvi o que fez pela vila. Posso confiar em você. Vou junto quando sair pela estrada.")
+			return
+		"Eliza":
+			if bool(story_flags.get("harvest_done", false)):
+				line = "A feira já recebeu a colheita. Chegue cedo amanhã se quiser os pães mais frescos."
+			elif bool(story_flags.get("harvest_crate", false)):
+				story_flags["harvest_done"] = true
+				player.inventory.coins += 15
+				player.progression.gain_xp(25)
+				line = "A caixa chegou inteira. Ganhe 15 coroas e minha recomendação com a ronda."
+			else:
+				story_flags["harvest_started"] = true
+				line = "Pode trazer a caixa que deixei junto à horta? Fica ao sul da estrada, perto da cerca."
+		"Henning":
+			if player.inventory.get_quantity(&"recovered_iron") >= 2 and not bool(story_flags.get("ferro_quest_complete", false)):
+				player.inventory.remove_item(&"recovered_iron", 2)
+				story_flags["ferro_quest_complete"] = true
+				player.inventory.coins += 35
+				player.progression.gain_xp(30)
+				line = "É o ferro de que eu precisava. Aqui vão 35 coroas. Vou contar a Konrad como me ajudou."
+			else:
+				line = "Traga duas peças de ferro recuperado dos bandidos ou da cripta. Preciso delas para a forja." if not bool(story_flags.get("ferro_quest_complete", false)) else "O ferro que trouxe já virou ferramentas para os moradores."
+		"Brunna":
+			if bool(story_flags.get("crypt_cleared", false)) and not bool(story_flags.get("marco_blade_claimed", false)):
+				if player.inventory.add_item(&"marco_blade"):
+					story_flags["marco_blade_claimed"] = true
+					line = "A Guilda reservou a Lâmina do Marco para quem voltasse do Guardião. Agora é sua."
+		"Helga":
+			if player.health.current_hp < player.health.max_hp or player.stamina.current_stamina < player.stamina.max_stamina:
+				player.health.heal(player.health.max_hp)
+				player.stamina.restore(player.stamina.max_stamina)
+				line = "Sente-se um instante. O descanso na estalagem recuperou sua vida e seu fôlego."
 	if speaker != "Elsbeth":
+		player.apply_progression_stats()
 		hud._on_dialogue_requested(speaker, line)
 		return
 	if bool(story_flags.get("leaves_quest_complete", false)):
@@ -155,6 +259,8 @@ func _on_bandit_defeated(bandit: BanditDummy) -> void:
 		return
 	story_flags["camp_iron_" + key] = true
 	player.inventory.add_item(&"recovered_iron", 1)
+	if bandit_east.health.is_dead() and bandit_nw.health.is_dead():
+		story_flags["camp_defended"] = true
 	if hud != null:
 		hud._on_dialogue_requested("FERRO RECUPERADO", "Você recolheu uma peça útil do equipamento do bandido.")
 
@@ -175,14 +281,12 @@ func enter_crypt(seed_value: int) -> bool:
 	if in_dungeon:
 		return false
 	_overworld_return_pos = player.global_position
-	_set_overworld_active(false)
 
 	var crypt := CryptDungeon.new()
 	crypt.name = "CryptDungeon"
 	crypt.reward_flags = story_flags
 	if not crypt.build_from_seed(seed_value):
 		crypt.free()
-		_set_overworld_active(true)
 		return false
 
 	_active_crypt = crypt
@@ -193,6 +297,9 @@ func enter_crypt(seed_value: int) -> bool:
 	crypt.message_requested.connect(_on_crypt_message)
 
 	in_dungeon = true
+	_set_overworld_active(false)
+	$NightWatch.clear_shades()
+	play_music(&"crypt")
 	story_flags["crypt_entered"] = true
 	if day_night != null:
 		day_night.color = Color(0.70, 0.72, 0.84, 1.0)
@@ -222,6 +329,7 @@ func exit_crypt() -> void:
 		_active_crypt = null
 
 	in_dungeon = false
+	play_music(&"village")
 	_set_overworld_active(true)
 	player.global_position = _overworld_return_pos
 	player.reset_combat_state()
@@ -250,6 +358,8 @@ func restore_saved_location(saved_in_dungeon: bool, saved_seed: int, return_pos:
 func _on_crypt_cleared(_seed_used: int) -> void:
 	story_flags["crypt_cleared"] = true
 	story_flags["crypt_cleared_%d" % _seed_used] = true
+	if not bool(story_flags.get("guardian_fragment_claimed", false)) and player.inventory.add_item(&"guardian_fragment"):
+		story_flags["guardian_fragment_claimed"] = true
 	if not bool(story_flags.get("crypt_reward_claimed", false)):
 		story_flags["crypt_reward_claimed"] = true
 		if player.inventory != null:
@@ -263,6 +373,12 @@ func _on_crypt_message(speaker: String, text: String) -> void:
 
 
 func _set_overworld_active(active: bool) -> void:
+	var dummy: Node = test_arena.get_node_or_null(^"TrainingDummy")
+	if dummy != null:
+		dummy.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+		# Hurtbox monitoring is explicit because Areas do not follow CharacterBody movement.
+		var target: Hurtbox = dummy.get_node(^"Hurtbox") as Hurtbox
+		target.invulnerable = not active
 	if test_arena != null:
 		test_arena.visible = active
 		_set_collisions_enabled(test_arena, active)
@@ -277,12 +393,14 @@ func _set_overworld_active(active: bool) -> void:
 
 
 func refresh_world_flags() -> void:
+	_sync_konrad()
 	for bandit: BanditDummy in [bandit_east, bandit_nw]:
 		bandit.restore_camp_state(bool(story_flags.get("camp_iron_" + String(bandit.name), false)))
 	for node in get_tree().get_nodes_in_group(&"story_point"):
 		var point: StoryPoint = node as StoryPoint
 		var id: String = String(point.point_id)
-		point.set_enabled(not in_dungeon and not (id.begins_with("herb_") and bool(story_flags.get(id, false))))
+		var used: bool = (id.begins_with("herb_") or id == "harvest_crate") and bool(story_flags.get(id, false))
+		point.set_enabled(not in_dungeon and not used)
 
 
 func _set_collisions_enabled(root_node: Node, enabled: bool) -> void:

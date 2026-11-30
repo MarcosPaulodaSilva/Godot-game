@@ -200,6 +200,8 @@ func _test_player_parry_block_and_death() -> void:
 	var konrad: KonradCompanion = main_inst.get_node_or_null(^"Entities/Konrad") as KonradCompanion
 	_assert(konrad != null, "Konrad exists in main.tscn")
 	if konrad != null:
+		(main_inst as MainWorld).set_konrad_recruited(true)
+		await physics_frame
 		konrad.health.take_damage(999)
 		_assert(konrad.companion_state == KonradCompanion.CompanionState.INCAPACITATED, "Konrad enters INCAPACITATED at 0 HP")
 		_assert(konrad.hurtbox.invulnerable, "Incapacitated Konrad is invulnerable")

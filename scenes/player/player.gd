@@ -56,6 +56,7 @@ var _flash_timer: float = 0.0
 var _base_body_color: Color = Color(0.24, 0.48, 0.78, 1.0)
 var _bow_cooldown: float = 0.0
 var _pulse_cooldown: float = 0.0
+var _held_weapon: Sprite2D
 
 const MAX_KNOCKBACK_SPEED: float = 320.0
 const KNOCKBACK_DECELERATION: float = 900.0
@@ -78,8 +79,14 @@ func _ready() -> void:
 		health.died.connect(_on_died)
 	if stamina != null:
 		stamina.guard_broken.connect(_on_guard_broken)
+	_held_weapon = Sprite2D.new()
+	_held_weapon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_held_weapon.scale = Vector2.ONE * 0.38
+	_held_weapon.z_index = 1
+	add_child(_held_weapon)
 	if inventory != null:
 		inventory.weapon_equipped.connect(_on_weapon_equipped)
+		_held_weapon.texture = ItemArt.icon(inventory.get_equipped_weapon())
 	if progression != null:
 		apply_progression_stats()
 	if inventory != null and inventory.get_equipped_weapon() != null and inventory.get_equipped_weapon().weapon_type != ItemData.WeaponType.BOW:
@@ -248,6 +255,7 @@ func _process_attack_state(delta: float) -> void:
 				slash_visual.rotation = -0.34
 				slash_visual.modulate.a = 1.0
 				slash_visual.show()
+				_play_effect(&"swing")
 		AttackPhase.ACTIVE:
 			var swing: float = 1.0 - clampf(_state_timer / maxf(primary_attack.active_time, 0.001), 0.0, 1.0)
 			slash_visual.rotation = lerpf(-0.34, 0.34, swing)
@@ -325,6 +333,7 @@ func _cast_bow() -> bool:
 	if randf() < clampf(crit, 0.0, 0.75):
 		damage = roundi(float(damage) * 1.5)
 	_spawn_ability_hitbox(aim_direction, 520.0, 0.9, 5.0, damage, 110.0, 0.08, 12.0)
+	_play_effect(&"arrow")
 	combat_feedback.emit("Flecha", Color(0.92, 0.84, 0.61))
 	return true
 
@@ -411,6 +420,7 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 		if _block_elapsed <= parry_window:
 			riposte_timer = riposte_window
 			_flash_timer = 0.16
+			_play_effect(&"parry")
 			combat_feedback.emit("PARRY!", Color(0.4, 0.95, 1.0))
 			if incoming.owner_node != null and incoming.owner_node.has_method("on_parried"):
 				incoming.owner_node.call("on_parried", parry_stun_duration)
@@ -419,6 +429,7 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 		var held: bool = stamina.absorb_block_hit(incoming.block_stamina_cost)
 		if held:
 			_knockback_velocity = away_dir * (force * 0.35)
+			_play_effect(&"guard")
 			combat_feedback.emit("BLOCK", Color(0.8, 0.85, 0.95))
 			return
 		_knockback_velocity = away_dir * force
@@ -428,6 +439,7 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 	var defense: int = base_defense + int(inventory.get_equipment_totals().defense)
 	var dealt: int = health.take_damage(maxi(1, incoming.damage - defense), source_pos)
 	if dealt > 0:
+		_play_effect(&"hurt")
 		_flash_timer = 0.14
 		_knockback_velocity = away_dir * force
 		combat_feedback.emit("-%d" % dealt, Color(1.0, 0.35, 0.35))
@@ -461,6 +473,12 @@ func _on_died() -> void:
 	)
 
 
+func _play_effect(id: StringName) -> void:
+	var audio: Node = get_node_or_null(^"/root/GameAudio")
+	if audio != null:
+		audio.call("effect", id)
+
+
 func reset_combat_state() -> void:
 	_enter_stagger(0.0)
 	state = State.MOVE
@@ -486,6 +504,8 @@ func apply_progression_stats() -> void:
 
 
 func _on_weapon_equipped(item: ItemData) -> void:
+	if _held_weapon != null:
+		_held_weapon.texture = ItemArt.icon(item)
 	if item != null:
 		if item.attack_data != null:
 			primary_attack = item.attack_data
@@ -508,6 +528,10 @@ func _find_konrad() -> KonradCompanion:
 
 
 func _update_visuals() -> void:
+	if _held_weapon != null:
+		_held_weapon.visible = state in [State.ATTACK, State.BLOCK] or ranged_mode
+		_held_weapon.position = aim_direction * (15.0 if state == State.ATTACK else 12.0) + Vector2(0, -10)
+		_held_weapon.rotation = aim_direction.angle() + PI * 0.5
 	if aim_indicator != null:
 		aim_indicator.rotation = aim_direction.angle()
 	if body_visual != null:

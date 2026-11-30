@@ -1,6 +1,9 @@
 [gd_scene format=3 uid="uid://main_scene"]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="0_main"]
+[ext_resource type="Script" path="res://scenes/levels/night_watch.gd" id="11_watch"]
+[ext_resource type="Script" path="res://scenes/world/training_dummy.gd" id="12_dummy"]
+[ext_resource type="PackedScene" path="res://scenes/components/hurtbox.tscn" id="13_hurtbox"]
 [ext_resource type="PackedScene" uid="uid://test_arena_scene" path="res://scenes/levels/test_arena.tscn" id="1_arena"]
 [ext_resource type="PackedScene" uid="uid://player_scene" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/world/follow_camera.gd" id="3_camera"]
@@ -13,6 +16,7 @@
 [ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="10_pause_menu"]
 
 [node name="Main" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("0_main")
 
 [node name="DayNightVisuals" type="CanvasModulate" parent="."]
@@ -69,6 +73,31 @@ point_id = &"merchant"
 speaker = "OTTO"
 text = "A banca de Otto vende provisões e equipamento, e compra excedentes."
 
+[node name="WellService" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(0, 23)
+point_id = &"well"
+interact_radius = 27.0
+
+[node name="HarvestCrate" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(276, 213)
+point_id = &"harvest_crate"
+interact_radius = 27.0
+
+[node name="TrainingDummy" type="Node2D" parent="TestArena"]
+position = Vector2(-235, -30)
+script = ExtResource("12_dummy")
+
+[node name="Post" type="Polygon2D" parent="TestArena/TrainingDummy"]
+color = Color(0.25, 0.17, 0.11, 1)
+polygon = PackedVector2Array(-3, -27, 3, -27, 3, 3, -3, 3)
+
+[node name="Pad" type="Polygon2D" parent="TestArena/TrainingDummy"]
+color = Color(0.58, 0.44, 0.28, 1)
+polygon = PackedVector2Array(-10, -23, 10, -23, 13, -17, 12, -6, -12, -6, -13, -17)
+
+[node name="Hurtbox" parent="TestArena/TrainingDummy" instance=ExtResource("13_hurtbox")]
+position = Vector2(0, -7)
+
 [node name="Entities" type="Node2D" parent="."]
 y_sort_enabled = true
 
@@ -80,6 +109,8 @@ position = Vector2(-34, 68)
 
 [node name="Gerda" parent="Entities" instance=ExtResource("7_npc")]
 position = Vector2(-67, 33)
+profession = "Moradora"
+sprite_key = &"gerda"
 work_position = Vector2(-67, 33)
 home_position = Vector2(-180, -40)
 
@@ -87,6 +118,8 @@ home_position = Vector2(-180, -40)
 position = Vector2(-285, 150)
 npc_id = &"elsbeth"
 display_name = "Elsbeth"
+profession = "Curandeira"
+sprite_key = &"elsbeth"
 outfit_color = Color(0.83, 0.48, 0.64, 1)
 work_position = Vector2(-285, 150)
 home_position = Vector2(-350, 190)
@@ -97,41 +130,87 @@ dusk_line = "As ervas podem esperar até amanhã; vou me abrigar."
 position = Vector2(265, 115)
 npc_id = &"brunna"
 display_name = "Brunna"
+profession = "Armeira da Guilda"
+sprite_key = &"brunna"
 outfit_color = Color(0.74, 0.40, 0.31, 1)
 work_position = Vector2(265, 115)
 home_position = Vector2(301, 173)
 day_line = "As caravanas deixam rastros diferentes quando alguém leva peso demais."
 dusk_line = "A estrada fica perigosa depois que as lanternas se apagam."
 
-[node name="Oskar" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(-224, -125)
-npc_id = &"oskar"
-display_name = "Oskar"
-outfit_color = Color(0.71, 0.60, 0.32, 1)
-work_position = Vector2(-224, -125)
-home_position = Vector2(-163, -122)
-day_line = "Se o metal recuperado veio da cripta, não toque nas runas com a mão nua."
-dusk_line = "Fechei a oficina. Não vou discutir com as coisas que rondam no escuro."
+[node name="Henning" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(-248, -109)
+npc_id = &"henning"
+display_name = "Henning"
+profession = "Ferreiro"
+sprite_key = &"henning"
+work_position = Vector2(-248, -109)
+home_position = Vector2(-178, -43)
+day_line = "O ferro não espera. Se passar pelo bosque, procure metal aproveitável."
+
+[node name="Eliza" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(305, 189)
+npc_id = &"eliza"
+display_name = "Eliza"
+profession = "Agricultora"
+sprite_key = &"eliza"
+work_position = Vector2(305, 189)
+home_position = Vector2(309, 215)
+day_line = "Estou separando os legumes para a feira."
 
 [node name="Marta" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(255, -140)
+position = Vector2(225, -115)
 npc_id = &"marta"
 display_name = "Marta"
-outfit_color = Color(0.51, 0.55, 0.82, 1)
-work_position = Vector2(255, -140)
-home_position = Vector2(350, -185)
-day_line = "Ouvi batidas debaixo do marco antes mesmo de a pedra rachar."
-dusk_line = "A vila parece menor quando a floresta fica quieta."
+profession = "Erveira"
+sprite_key = &"marta"
+work_position = Vector2(225, -115)
+home_position = Vector2(270, -171)
+day_line = "Elsbeth usa as folhas que crescem junto à estrada leste."
+extra_lines = PackedStringArray("Procure folhas nas duas margens depois da praça. Os tufos com pontas claras são os medicinais.", "Se não pediu licença a Elsbeth, deixe os canteiros em paz.")
 
-[node name="Rolf" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(-70, 190)
-npc_id = &"rolf"
-display_name = "Rolf"
-outfit_color = Color(0.66, 0.72, 0.50, 1)
-work_position = Vector2(-70, 190)
-home_position = Vector2(-305, 223)
-day_line = "A trilha antiga tem marcas de bota indo até o leste."
-dusk_line = "Não fico na praça depois do último sino."
+[node name="Bran" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(315, 42)
+npc_id = &"bran"
+display_name = "Bran"
+profession = "Batedor"
+sprite_key = &"bran"
+work_position = Vector2(315, 42)
+home_position = Vector2(305, 68)
+day_line = "As pegadas saem da estrada e entram no bosque ao sudeste."
+extra_lines = PackedStringArray("A fogueira marca a clareira. Dá para voltar pela mesma trilha.", "As noites mexem com a estrada. A praça tem luz, o bosque não.")
+
+[node name="Lukas" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(-270, 53)
+npc_id = &"lukas"
+display_name = "Lukas"
+profession = "Carreteiro"
+sprite_key = &"lukas"
+work_position = Vector2(-270, 53)
+home_position = Vector2(-260, 96)
+day_line = "A carroça leva as encomendas dos mercadores pela estrada oeste."
+extra_lines = PackedStringArray("O poço fica no centro. Se perdeu o fôlego, pare por lá.", "Ao cair da tarde descarrego a carroça e volto pelo pátio oeste.")
+
+[node name="Helga" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(-306, 222)
+npc_id = &"helga"
+display_name = "Helga"
+profession = "Estalajadeira"
+sprite_key = &"gerda"
+work_position = Vector2(-306, 222)
+home_position = Vector2(-301, 225)
+day_line = "A estalagem tem lugar para quem precisa descansar."
+
+[node name="KonradGuard" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(112, -19)
+npc_id = &"konrad"
+display_name = "Konrad"
+profession = "Guarda da vila"
+sprite_key = &"konrad"
+work_position = Vector2(112, -19)
+home_position = Vector2(112, -19)
+day_line = "Faço a ronda da praça e da estrada."
+guard_duty = true
 
 [node name="BanditEast" parent="Entities" instance=ExtResource("4_bandit")]
 position = Vector2(513, 118)
@@ -148,6 +227,10 @@ zoom = Vector2(2.2, 2.2)
 look_ahead_distance = 13.0
 script = ExtResource("3_camera")
 target_path = NodePath("../Entities/Player")
+
+[node name="NightWatch" type="Node2D" parent="."]
+y_sort_enabled = true
+script = ExtResource("11_watch")
 
 [node name="HUD" parent="." instance=ExtResource("5_hud")]
 player_path = NodePath("../Entities/Player")

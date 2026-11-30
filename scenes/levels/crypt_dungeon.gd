@@ -69,6 +69,10 @@ func _process(_delta: float) -> void:
 	if shroud != null:
 		_room_shrouds.erase(tile)
 		shroud.queue_free()
+		if layout.rooms[int(layout.occupied[tile])].type == CryptLayout.RoomType.BOSS:
+			var audio: Node = get_node_or_null(^"/root/GameAudio")
+			if audio != null:
+				audio.call("play_region", &"guardian")
 		for enemy: Node in _room_enemies.get(layout.occupied[tile], []):
 			enemy.set_physics_process(true)
 
@@ -118,6 +122,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var kind: String = String(item["kind"])
 			var visual: Polygon2D = item["visual"] as Polygon2D
 			if kind == "chest":
+				var audio: Node = get_node_or_null(^"/root/GameAudio")
+				if audio != null:
+					audio.call("effect", &"chest")
 				var loot: ItemData = null
 				if player.inventory != null:
 					var chest_rng := RandomNumberGenerator.new()
@@ -143,10 +150,13 @@ func _build_room_geometry(room: CryptLayout.RoomNode, center: Vector2) -> void:
 	var hw: float = ROOM_SIZE.x * 0.5
 	var hh: float = ROOM_SIZE.y * 0.5
 	floor_poly.z_index = -10
-	floor_poly.color = _room_floor_color(room.type)
+	floor_poly.texture = load("res://assets/vadronia/world/crypt_floor.png") as Texture2D
+	floor_poly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	floor_poly.color = Color.WHITE.lerp(_room_floor_color(room.type), 0.22)
 	floor_poly.polygon = PackedVector2Array([
 		Vector2(-hw, -hh), Vector2(hw, -hh), Vector2(hw, hh), Vector2(-hw, hh)
 	])
+	floor_poly.uv = PackedVector2Array([Vector2.ZERO, Vector2(110, 0), Vector2(110, 80), Vector2(0, 80)])
 	floor_poly.position = center
 	add_child(floor_poly)
 	var grout := Node2D.new()
@@ -156,7 +166,7 @@ func _build_room_geometry(room: CryptLayout.RoomNode, center: Vector2) -> void:
 	for y in range(-56, 65, 16):
 		var stripe := Line2D.new()
 		stripe.width = 0.8
-		stripe.default_color = floor_poly.color.darkened(0.13)
+		stripe.default_color = Color(0.05, 0.035, 0.060, 0.18)
 		stripe.points = PackedVector2Array([Vector2(-hw, y), Vector2(hw, y)])
 		grout.add_child(stripe)
 
@@ -314,13 +324,18 @@ func _spawn_wall_segment(pos: Vector2, size: Vector2) -> void:
 	body.add_child(col)
 
 	var vis := Polygon2D.new()
-	vis.color = Color(0.11, 0.11, 0.14, 1.0)
+	vis.color = Color(0.20, 0.19, 0.23, 1.0)
 	var hx: float = size.x * 0.5
 	var hy: float = size.y * 0.5
 	vis.polygon = PackedVector2Array([
 		Vector2(-hx, -hy), Vector2(hx, -hy), Vector2(hx, hy), Vector2(-hx, hy)
 	])
 	body.add_child(vis)
+	var seam := Line2D.new()
+	seam.width = 1.5
+	seam.default_color = Color("#5a515c")
+	seam.points = PackedVector2Array([Vector2(-hx, -hy + 2), Vector2(hx, -hy + 2)]) if size.x > size.y else PackedVector2Array([Vector2(-hx + 2, -hy), Vector2(-hx + 2, hy)])
+	body.add_child(seam)
 	add_child(body)
 
 
@@ -346,6 +361,7 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 					captain.name = "CryptCaptain"
 					captain.position = center
 					captain.scale = Vector2(1.45, 1.45)
+					(captain.get_node(^"ActorArt") as ActorArt).sheet_key = &"guardian"
 					captain.add_to_group(&"miniboss")
 					var captain_health: HealthComponent = captain.get_node(^"HealthComponent") as HealthComponent
 					captain_health.max_hp = 190

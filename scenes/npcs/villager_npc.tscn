@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://villager_npc_scene"]
 
+[ext_resource type="Script" path="res://scripts/world/actor_art.gd" id="90_art"]
 [ext_resource type="Script" path="res://scenes/npcs/villager_npc.gd" id="1_npc"]
 [ext_resource type="Script" path="res://scenes/components/health_component.gd" id="2_health"]
 [ext_resource type="PackedScene" uid="uid://hurtbox_scene" path="res://scenes/components/hurtbox.tscn" id="3_hurtbox"]
@@ -28,6 +29,11 @@ polygon = PackedVector2Array(-6, -12, 6, -12, 7, 4, -7, 4)
 position = Vector2(0, -14)
 color = Color(0.92, 0.78, 0.64, 1)
 polygon = PackedVector2Array(-4, -5, 4, -5, 4, 3, -4, 3)
+
+[node name="ActorArt" type="Sprite2D" parent="."]
+script = ExtResource("90_art")
+sheet_key = &"gerda"
+height = 35.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 2)

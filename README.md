@@ -8,7 +8,8 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 ## Abrir
 
 1. Abra `project.godot` no Godot 4.7.2.
-2. Execute o projeto com **F5**. Na praça, aproxime-se das placas para ler os três relatos e siga a estrada leste até o Marco Partido. A trilha sudeste leva ao acampamento no bosque.
+2. Execute com **F5**. Em **Jogar**, escolha **Jornada de Marcos**, **Jornada II**, **Jornada III** ou **Laboratório**. A Jornada de Marcos usa o mesmo arquivo do save antigo. Cada outro slot tem seu próprio arquivo.
+3. Na praça, converse com os moradores. Leia os três relatos para abrir o Marco Partido. Ajude três vezes a vila e fale com Konrad para convidá-lo.
 
 ## Controles
 
@@ -17,13 +18,13 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 - **Espaço**: esquivar; **Q**: alternar entre a arma corpo a corpo equipada e o arco; **R**: Pulso Arcano.
 - **E**: interagir; **I**: inventário.
 - **ESC**: menu com história, mapa, configurações e controles.
-- Salvar e carregar ficam no menu **ESC**; o relógio avança pelo ciclo normal.
+- Salvar, carregar, catálogo e mapa ficam no menu **ESC**. As ferramentas de teste aparecem em **ESC** quando a jornada ativa é o **Laboratório**.
 
 ## Estado do projeto
 
 Leia [`docs/project-state/PROJECT_STATE.md`](docs/project-state/PROJECT_STATE.md)
 para o estado detalhado do vertical slice e os próximos critérios de validação.
-O [relatório da revisão](docs/reports/2026-11-30-revisao-e-combate.md) descreve as correções e os testes.
+O [relatório da vila, jornadas e áudio](docs/reports/2026-11-30-grunwald-jornadas.md) descreve as correções e os testes.
 A regressão cobre a travessia do bosque, combate, equipamento e retorno da
 cripta. A edição de equipamento fica em **I**, com atributos à vista. Carregar
 um save feito na cripta reinicia os encontros na entrada da mesma seed e
@@ -36,6 +37,7 @@ Com o Godot do projeto disponível no terminal, use:
 godot --headless --editor --path . --quit
 godot --headless --path . --script res://scripts/tests/combat_smoke_test.gd
 godot --headless --path . --fixed-fps 60 --script res://scripts/tests/playable_regression.gd
+godot --headless --path . --fixed-fps 60 --script res://scripts/tests/journey_regression.gd
 ```
 
 Para continuar o trabalho, siga [`AGENTS.md`](AGENTS.md). O contexto de mundo e

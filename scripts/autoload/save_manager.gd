@@ -3,7 +3,50 @@ extends Node
 const SAVE_PATH: String = "user://grunwald-save-v1.json"
 const SCHEMA_VERSION: int = 1
 
+const TEST_SLOT: int = 0
+const SLOT_LABELS: Array[String] = ["Laboratório", "Jornada de Marcos", "Jornada II", "Jornada III"]
+
 var save_path: String = SAVE_PATH
+var slot_directory: String = "user://"
+var active_slot: int = 1
+var pending_load: bool = false
+var title_load_error: bool = false
+
+
+func slot_label(slot: int) -> String:
+	return SLOT_LABELS[slot] if slot >= 0 and slot < SLOT_LABELS.size() else ""
+
+
+func slot_path(slot: int) -> String:
+	match slot:
+		0: return slot_directory.path_join("grunwald-dev-lab-v1.json")
+		1: return slot_directory.path_join(SAVE_PATH.get_file())
+		2, 3: return slot_directory.path_join("grunwald-save-slot-%d-v1.json" % slot)
+	return ""
+
+
+func select_slot(slot: int, should_load: bool) -> bool:
+	var path: String = slot_path(slot)
+	if path.is_empty():
+		return false
+	active_slot = slot
+	save_path = path
+	pending_load = should_load
+	return true
+
+
+func slot_summary(slot: int) -> String:
+	var path: String = slot_path(slot)
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return "Novo jogo"
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary or data.get("schema_version") != SCHEMA_VERSION or not data.get("player") is Dictionary:
+		return "Arquivo inválido"
+	var world: Variant = data.get("world", {})
+	var progression: Variant = data.get("progression", {})
+	var level: int = int(progression.get("level", 1)) if progression is Dictionary and progression.get("level", 1) is float else 1
+	var region: String = "Cripta" if world is Dictionary and world.get("in_dungeon", false) == true else "Grünwald"
+	return "Nível %d · %s" % [level, region]
 
 
 func has_save(path: String = "") -> bool:

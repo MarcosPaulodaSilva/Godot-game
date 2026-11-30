@@ -1,6 +1,6 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.0.9 — Revisão da vila, equipamento e cripta
+**Versão:** 0.1.0 — Grünwald, jornadas e apresentação
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
@@ -11,20 +11,20 @@
 - **Passo 5 (IA de inimigos):** `BanditDummy` com percepção por raio + linha de visão (`PhysicsRayQueryParameters2D`), leash, telegraph em `WINDUP`, reação a parry (`on_parried`) e recompensa de `+35 XP` ao morrer
 - **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (ciclo contínuo de tempo), `DayNightVisuals` (`CanvasModulate` + 2 `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
 - **Passo 7 (Companion Konrad):** `KonradCompanion` segue sem bloquear passagem (`collision_layer = 4`), combate no mesmo Combat Core, recuperação automática de stuck/distância e estado `INCAPACITATED` com resgate (`E`)
-- **Inventário e equipamento:** 71 Resources no catálogo; pelo menos cinco variantes por tipo de arma (espada, espada grande, adaga, arco), por slot (cabeça, peito, mãos, pernas, pés, colar, anel) e cinco consumíveis distintos; raridades Comum, Incomum, Raro, Épico e Lendário. Itens alteram HP, stamina, dano, defesa, crítico e custo de esquiva. Consumíveis restauram HP e/ou stamina. Inventário em `I`.
+- **Inventário e equipamento:** 73 Resources no catálogo; pelo menos cinco variantes por tipo de arma (espada, espada grande, adaga, arco), por slot (cabeça, peito, mãos, pernas, pés, colar, anel) e cinco consumíveis distintos; raridades Comum, Incomum, Raro, Épico e Lendário. Itens alteram HP, stamina, dano, defesa, crítico e custo de esquiva. Consumíveis restauram HP e/ou stamina. Inventário em `I`.
 - **Passo 9 (Progressão e Morte Central):** `ProgressionComponent` (pontos obtidos/disponíveis/investidos separados, `level_down` seguro) e `DeathResolver` centralizado (resgate na praça junto a Gerda + perda controlada de XP, sem perda de equipamento)
 - **Passo 10 (Save/Load JSON versionado):** `SaveManager` (`user://grunwald-save-v1.json`, `schema_version = 1`, escrita atômica `.tmp` + rename, invariantes sem NaN/negativos, salvar/carregar pelo menu ESC)
 - **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (boot e `--script`, exit code 0)
 
 ## ATUAL
 
-Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito salas: entrada, dois combates, miniboss, descanso, combate, tesouro e Guardião Sem Nome. Portas de progressão bloqueiam avanço até limpar cada encontro; o descanso e a sala de tesouro são atravessados automaticamente depois que o combate anterior é vencido. O capitão da cripta tem mais vida e dano, recompensa com coroas e item; inimigos comuns podem render ferro. Derrotar o Guardião ativa a saída e permite retornar à vila. Grünwald tem seis moradores, quatro casas, cinquenta árvores, estradas para o Marco Partido e uma trilha para a clareira do acampamento. Dois bandidos defendem o acampamento, separados do espaço habitado. Menu ESC, caderno por capítulos condicionados aos fatos da sessão, mapa textual, configurações e inventário em I estão integrados. Q alterna a arma corpo a corpo e arco; R dispara Pulso Arcano em área com recarga de 7 s. Baús sorteiam itens por raridade usando seed da dungeon. A regressão simula entradas do jogador no mundo renderizado e verifica a passagem pelas portas com o corpo físico. A eliminação dos encontros da cripta é assistida no teste.
+Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito salas: entrada, dois combates, miniboss, descanso, combate, tesouro e Guardião Sem Nome. Portas de progressão bloqueiam avanço até limpar cada encontro; o descanso e a sala de tesouro são atravessados automaticamente depois que o combate anterior é vencido. O capitão da cripta tem mais vida e dano, recompensa com coroas e item; inimigos comuns podem render ferro. Derrotar o Guardião ativa a saída e permite retornar à vila. Grünwald tem residentes com funções específicas, quatro casas, cinquenta árvores, estradas para o Marco Partido e uma trilha para a clareira do acampamento. Dois bandidos defendem o acampamento, separados do espaço habitado. Menu ESC, caderno por capítulos condicionados aos fatos da sessão, mapa textual, configurações e inventário em I estão integrados. Q alterna a arma corpo a corpo e arco; R dispara Pulso Arcano em área com recarga de 7 s. Baús sorteiam itens por raridade usando seed da dungeon. A regressão simula entradas do jogador no mundo renderizado e verifica a passagem pelas portas com o corpo físico. A eliminação dos encontros da cripta é assistida no teste.
 
 ## PRÓXIMO
 
 1. Sessão humana completa para ajustar o ritmo da cripta, a pressão dos dois bandidos e o equilíbrio entre armas.
 2. Revisar balanceamento de itens e distribuição de raridades após playtest.
-3. Iniciar arte e áudio depois que Marcos aprovar a experiência mecânica.
+3. Cutscenes e capítulos fora de Grünwald ficam para uma etapa posterior, conforme pedido de Marcos.
 
 ## BUGS CONHECIDOS
 
@@ -38,7 +38,7 @@ Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito sa
 ## INVENTÁRIO E LOOT — 30/11/2026
 
 - Q equipa alternadamente o arco disponível e a última arma corpo a corpo; ataque dispara flecha no modo arco. R permanece habilidade de área.
-- O catálogo conta 71 arquivos `.tres`, com pelo menos cinco itens por tipo de arma e por slot de armadura/joia, além de cinco consumíveis; todos mantêm os cinco níveis de raridade suportados.
+- Na revisão anterior, o catálogo contava 71 arquivos `.tres`, com pelo menos cinco itens por tipo de arma e por slot de armadura/joia, além de cinco consumíveis; todos mantêm os cinco níveis de raridade suportados.
 - Cada peça pode alterar vida máxima, stamina máxima, dano, defesa, chance crítica e custo de esquiva; o equipamento persistido em JSON mantém slots e IDs, com saves antigos compatíveis.
 - Baús da cripta sorteiam item do catálogo com pesos por raridade e seed da dungeon; mensagem informa nome e raridade.
 - Referências de implementação consultadas: [RunTheLi/Inventory_system](https://github.com/RunTheLi/Inventory_system), [CodingQuests/godot-inventory-system](https://github.com/CodingQuests/godot-inventory-system) e [OctoD/godot-gameplay-systems equipment](https://github.com/OctoD/godot-gameplay-systems/blob/main/docs/inventory/equipment.md). Foram usados como precedentes para Resources de itens, slots e integração de equipamento; sem importar plugins ou dependências.
@@ -62,3 +62,14 @@ Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito sa
 - A suíte exercitou os botões reais do Input Map, a visibilidade do arco na janela de dano, o bloqueio e o limite de deslocamento. A validação passou em headless e no renderizador OpenGL.
 - Referência para separar leitura do golpe e reação ao impacto: [Godot Enemy AI](https://github.com/CodingQuests/godot-enemy-ai). A colisão usa o percurso de `move_and_collide()` descrito na [documentação do Godot](https://github.com/godotengine/godot-docs/blob/master/tutorials/physics/using_character_body_2d.rst).
 - [Relatório da revisão e dos ajustes](../reports/2026-11-30-revisao-e-combate.md).
+
+## GRÜNWALD E JORNADAS — 30/11/2026
+
+- O jogo começa em um menu com Jogar, Opções e Sair. Jornada de Marcos preserva o caminho legado, enquanto Jornada II, Jornada III e Laboratório usam arquivos independentes.
+- ESC abre o catálogo dos 73 itens e as coleções de referências. O Laboratório inclui hora e pausa do relógio, pontos de teleporte, coordenadas com validação de colisão, restauração, moeda, recrutamento e entrega de itens.
+- Konrad começa na ronda da praça. Qualquer combinação de três feitos distintos entre relatos, ervas, ferro, colheita, defesa do acampamento e vitória na cripta autoriza o convite pela conversa. O save registra o recrutamento por jornada.
+- A colheita de Eliza, o ferro de Henning, o descanso com Helga, a água do poço e o boneco de treino agora têm efeito jogável. Brunna entrega uma Lâmina do Marco após a cripta e o Guardião dá um fragmento narrativo único.
+- A noite tem seis horários de incursão, com até quatro sombras simultâneas e dissipação ao amanhecer. O vínculo profundo entre guardas, ferimentos civis e reputação continua uma expansão futura.
+- O terreno contínuo da vila foi composto a partir dos recursos aprovados, com transições graduais entre estrada, praça, jardim e floresta. Foram integradas animações e retratos do elenco da vila, arte de construções, ícones dos itens e pisos da cripta. A galeria no catálogo preserva as 31 referências, incluindo os Morigan e o castelo.
+- Quatro faixas do material original tocam em laço no título, na vila, na cripta e no Guardião. As opções independentes de música e efeitos persistem. As outras duas faixas ficam no arquivo de referências.
+- [Relatório desta etapa](../reports/2026-11-30-grunwald-jornadas.md).

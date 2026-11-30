@@ -9,7 +9,8 @@ extends CanvasLayer
 @onready var feedback_label: Label = $FeedbackLabel
 @onready var clock_label: Label = $ClockLabel
 @onready var dialogue_panel: PanelContainer = $DialoguePanel
-@onready var dialogue_label: Label = $DialoguePanel/DialogueLabel
+@onready var dialogue_label: Label = $DialoguePanel/DialogueRow/DialogueLabel
+@onready var portrait: TextureRect = $DialoguePanel/DialogueRow/Portrait
 
 var _feedback_timer: float = 0.0
 var _dialogue_timer: float = 0.0
@@ -92,13 +93,16 @@ func _update_clock_label() -> void:
 
 
 func _get_clock() -> Node:
-	return get_node_or_null(^"/root/GameClock")
+	return get_node_or_null(^"/root/GameClock") if is_inside_tree() else null
 
 
 func _on_dialogue_requested(speaker: String, line: String) -> void:
 	if dialogue_panel == null or dialogue_label == null:
 		return
 	dialogue_label.text = "%s: %s" % [speaker, line]
+	var path: String = "res://assets/vadronia/portraits/%s.png" % speaker.to_lower()
+	portrait.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	portrait.visible = portrait.texture != null
 	dialogue_panel.visible = true
 	_dialogue_timer = 4.5
 

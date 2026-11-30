@@ -1,6 +1,8 @@
 extends CanvasLayer
 
-enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP }
+enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES }
+
+const DEV_PANEL: Script = preload("res://scenes/ui/developer_panel.gd")
 
 const PANEL_COLOR := Color(0.055, 0.065, 0.085, 0.96)
 const GOLD := Color(0.86, 0.72, 0.43, 1.0)
@@ -123,7 +125,12 @@ func _show_page(page: Page) -> void:
 			_add_button("História", func() -> void: _show_page(Page.HISTORY))
 			_add_button("Mapa", func() -> void: _show_page(Page.MAP))
 			_add_button("Salvar / carregar", func() -> void: _show_page(Page.SAVE_LOAD))
+			_add_button("Catálogo de itens", func() -> void: _show_page(Page.CATALOG))
 			_add_button("Configurações", func() -> void: _show_page(Page.SETTINGS))
+			var saves: Node = get_node_or_null(^"/root/SaveManager")
+			if saves != null and int(saves.get("active_slot")) == 0:
+				_add_button("Ferramentas de teste", func() -> void: _show_page(Page.DEV))
+			_add_button("Voltar ao menu inicial", _confirm_title)
 		Page.HISTORY:
 			_show_history()
 		Page.MAP:
@@ -136,6 +143,12 @@ func _show_page(page: Page) -> void:
 			_show_save_load()
 		Page.SHOP:
 			_show_shop()
+		Page.CATALOG:
+			_show_catalog()
+		Page.DEV:
+			_show_dev()
+		Page.REFERENCES:
+			_show_references()
 
 
 func _clear_page() -> void:
@@ -154,6 +167,9 @@ func open_shop() -> void:
 func _show_save_load(message: String = "") -> void:
 	_clear_page()
 	_title.text = "JORNADA"
+	var current: Node = get_node_or_null(^"/root/SaveManager")
+	if current != null and String(current.get("save_path")) == String(current.call("slot_path", int(current.get("active_slot")))):
+		_title.text = String(current.call("slot_label", int(current.get("active_slot")))).to_upper()
 	if not message.is_empty():
 		_add_label(message)
 	_add_button("Salvar partida", _save_from_menu)
@@ -258,6 +274,9 @@ func _show_history() -> void:
 	var main_node: Node = get_tree().current_scene
 	if main_node != null and main_node.has_method("get_quest_summary"):
 		_add_label(String(main_node.call("get_quest_summary")))
+		if main_node is MainWorld:
+			var world: MainWorld = main_node as MainWorld
+			_add_label("Grünwald · Confiança %d · Konrad %s" % [world.village_reputation(), "recrutado" if bool(world.story_flags.get("konrad_recruited", false)) else "na ronda"])
 	var chapters: Array[Dictionary] = _get_chapters()
 	_chapter_index = clampi(_chapter_index, 0, chapters.size() - 1)
 	var chapter: Dictionary = chapters[_chapter_index]
@@ -318,15 +337,16 @@ func _get_chapters() -> Array[Dictionary]:
 
 func _show_map() -> void:
 	_title.text = "MAPA CONHECIDO"
-	var main_node: Node = get_tree().current_scene
-	var in_dungeon: bool = bool(main_node.get("in_dungeon")) if main_node != null else false
-	var label := Label.new()
-	label.custom_minimum_size = Vector2(0, 260)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 20)
-	label.text = "VADRONIA\n  └─ Grünwald%s\n       • Praça e casas\n       • Estrada a leste\n       • Marco Partido%s\n       • Bosque e acampamento a sudeste" % ["  ← VOCÊ" if not in_dungeon else "", "  ← VOCÊ" if in_dungeon else " (relatos)" ]
-	_content.add_child(label)
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	var map := TextureRect.new()
+	map.texture = load("res://assets/vadronia/world/grunwald_map.png") as Texture2D
+	map.custom_minimum_size = Vector2(550, 250)
+	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_content.add_child(map)
+	_add_label("Praça e poço · Marco Partido a leste · Acampamento a sudeste")
+	if world != null:
+		_add_label("Você está na Cripta" if world.in_dungeon else "Você está em Grünwald")
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
 
 
@@ -343,19 +363,88 @@ func _show_settings() -> void:
 			hud.visible = enabled
 	)
 	_content.add_child(hud_toggle)
-	var volume_label := Label.new()
-	volume_label.text = "Volume geral"
-	_content.add_child(volume_label)
-	var volume := HSlider.new()
-	volume.min_value = 0.0
-	volume.max_value = 1.0
-	volume.step = 0.05
-	volume.value = db_to_linear(AudioServer.get_bus_volume_db(0))
-	volume.value_changed.connect(func(value: float) -> void:
-		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(value, 0.001)))
-		AudioServer.set_bus_mute(0, value <= 0.001)
-	)
-	_content.add_child(volume)
+	var audio: Node = get_node_or_null(^"/root/GameAudio")
+	if audio != null:
+		for bus in [&"Music", &"Effects"]:
+			_add_label("Música" if bus == &"Music" else "Efeitos")
+			var volume := HSlider.new()
+			volume.max_value = 1.0
+			volume.step = 0.05
+			volume.value = float(audio.call("get_volume", bus))
+			volume.value_changed.connect(func(value: float) -> void: audio.call("set_volume", bus, value))
+			_content.add_child(volume)
+	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
+
+
+func _confirm_title() -> void:
+	_clear_page()
+	_title.text = "VOLTAR AO INÍCIO"
+	_add_label("Salve antes de sair se quiser manter seu progresso.")
+	_add_button("Voltar ao menu inicial", func() -> void:
+		_close_menu()
+		var clock: Node = get_node_or_null(^"/root/GameClock")
+		if clock != null:
+			clock.set("paused", false)
+		get_tree().change_scene_to_file("res://scenes/ui/title_screen.tscn"))
+	_add_button("Cancelar", func() -> void: _show_page(Page.MENU))
+
+
+func _show_catalog() -> void:
+	_title.text = "CATÁLOGO DE ITENS"
+	var player: Player = _get_player()
+	if player == null:
+		return
+	var search := LineEdit.new()
+	search.placeholder_text = "Buscar por nome, tipo ou raridade"
+	_content.add_child(search)
+	var matches := ItemList.new()
+	matches.custom_minimum_size = Vector2(530, 215)
+	matches.fixed_icon_size = Vector2i(32, 32)
+	_content.add_child(matches)
+	var info := Label.new()
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(info)
+	var refill := func(query: String) -> void:
+		matches.clear()
+		info.text = ""
+		for item in player.inventory.catalog:
+			if not query.strip_edges().is_empty() and not _item_details(item).to_lower().contains(query.strip_edges().to_lower()):
+				continue
+			var row: int = matches.add_item(item.display_name, ItemArt.icon(item))
+			matches.set_item_metadata(row, item)
+		if matches.item_count > 0:
+			matches.select(0)
+			info.text = _item_details(matches.get_item_metadata(0) as ItemData)
+	search.text_changed.connect(refill)
+	matches.item_selected.connect(func(index: int) -> void: info.text = _item_details(matches.get_item_metadata(index) as ItemData))
+	refill.call("")
+	_add_button("Referências de arte", func() -> void: _show_page(Page.REFERENCES))
+	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
+
+
+func _show_references() -> void:
+	_title.text = "REFERÊNCIAS DE ARTE"
+	for collection in [["Personagens da vila e Morigan", "npcs-vila"], ["Protagonista", "player"], ["Castelo Morigan", "castelo-morigan"]]:
+		_add_label(collection[0])
+		var picture := TextureRect.new()
+		picture.texture = load("res://assets/vadronia/portraits/%s-referencias.jpg" % collection[1]) as Texture2D
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.custom_minimum_size = Vector2(550, 460 if collection[1] == "npcs-vila" else 160)
+		_content.add_child(picture)
+	_add_button("Voltar ao catálogo", func() -> void: _show_page(Page.CATALOG))
+
+
+func _show_dev() -> void:
+	var saves: Node = get_node_or_null(^"/root/SaveManager")
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if saves == null or world == null or int(saves.get("active_slot")) != 0:
+		_show_page(Page.MENU)
+		return
+	_title.text = "FERRAMENTAS DE TESTE"
+	var panel: VBoxContainer = DEV_PANEL.new()
+	_content.add_child(panel)
+	panel.call("configure", world, saves)
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
 
 
@@ -415,6 +504,8 @@ func _show_inventory() -> void:
 			_inventory_label(list, ["Armas", "Armaduras e joias", "Consumíveis", "Missão"][category], GOLD)
 		var is_equipped: bool = inv.equipped_weapon_id == item.id or inv.equipped_items.values().has(item.id)
 		var button := _make_button("%s%s  ×%d" % ["◆  " if is_equipped else "", item.display_name, inv.get_quantity(item.id)])
+		button.icon = ItemArt.icon(item)
+		button.add_theme_constant_override("icon_max_width", 30)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.toggle_mode = true
 		button.button_group = selection_group
@@ -451,6 +542,12 @@ func _inspect_inventory_item(id: StringName) -> void:
 	if item == null:
 		_inventory_label(_inventory_detail, "Inventário vazio", MUTED)
 		return
+	var portrait := TextureRect.new()
+	portrait.texture = ItemArt.icon(item)
+	portrait.custom_minimum_size = Vector2(64, 64)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_inventory_detail.add_child(portrait)
 	_inventory_label(_inventory_detail, _item_details(item))
 	var worn: ItemData = null
 	if item.category == ItemData.Category.WEAPON:

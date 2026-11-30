@@ -12,13 +12,14 @@ config_version=5
 
 config/name="Projeto R"
 config/description="Action RPG 2D — Projeto R / Vadronia"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/ui/title_screen.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
 
 GameClock="*res://scripts/autoload/game_clock.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
+GameAudio="*res://scripts/autoload/game_audio.gd"
 
 [display]
 

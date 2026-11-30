@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://player_scene"]
 
+[ext_resource type="Script" path="res://scripts/world/actor_art.gd" id="90_art"]
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://resources/attacks/player_sword_slash.tres" id="2_attack"]
 [ext_resource type="Script" path="res://scenes/components/health_component.gd" id="3_health"]
@@ -52,6 +53,11 @@ polygon = PackedVector2Array(-6, -12, 6, -12, 7, 4, -7, 4)
 position = Vector2(0, -14)
 color = Color(0.92, 0.78, 0.64, 1)
 polygon = PackedVector2Array(-4, -5, 4, -5, 4, 3, -4, 3)
+
+[node name="ActorArt" type="Sprite2D" parent="."]
+script = ExtResource("90_art")
+sheet_key = &"player"
+height = 38.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 2)

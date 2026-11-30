@@ -82,7 +82,20 @@ offset_top = 880.0
 offset_right = 1560.0
 offset_bottom = 980.0
 
-[node name="DialogueLabel" type="Label" parent="DialoguePanel"]
+[node name="DialogueRow" type="HBoxContainer" parent="DialoguePanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Portrait" type="TextureRect" parent="DialoguePanel/DialogueRow"]
+visible = false
+custom_minimum_size = Vector2(80, 90)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
+
+[node name="DialogueLabel" type="Label" parent="DialoguePanel/DialogueRow"]
+size_flags_horizontal = 3
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3

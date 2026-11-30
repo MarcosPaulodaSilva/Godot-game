@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bandit_dummy_scene"]
 
+[ext_resource type="Script" path="res://scripts/world/actor_art.gd" id="90_art"]
 [ext_resource type="Script" path="res://scenes/enemies/bandit_dummy.gd" id="1_bandit"]
 [ext_resource type="Resource" path="res://resources/attacks/bandit_slash.tres" id="2_attack"]
 [ext_resource type="Script" path="res://scenes/components/health_component.gd" id="3_health"]
@@ -31,6 +32,11 @@ polygon = PackedVector2Array(-6, -12, 6, -12, 7, 4, -7, 4)
 position = Vector2(0, -14)
 color = Color(0.84, 0.72, 0.6, 1)
 polygon = PackedVector2Array(-4, -5, 4, -5, 4, 3, -4, 3)
+
+[node name="ActorArt" type="Sprite2D" parent="."]
+script = ExtResource("90_art")
+sheet_key = &"bandit"
+height = 38.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 2)
