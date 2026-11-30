@@ -25,6 +25,10 @@ enum AttackPhase { STARTUP, ACTIVE, RECOVERY }
 var move_direction: Vector2 = Vector2.ZERO
 var aim_direction: Vector2 = Vector2.DOWN
 var facing_direction: Vector2 = Vector2.DOWN
+var attack_direction: Vector2 = Vector2.DOWN
+var shot_direction: Vector2 = Vector2.DOWN
+var shot_pose_left: float = 0.0
+var is_running: bool = false
 
 var state: State = State.MOVE
 var attack_phase: AttackPhase = AttackPhase.STARTUP
@@ -40,10 +44,7 @@ var last_melee_weapon_id: StringName = &"iron_sword"
 @onready var hitbox: Hitbox = $HitboxPivot/Hitbox
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hurtbox: Hurtbox = $Hurtbox
-@onready var aim_indicator: Node2D = $AimIndicator
-@onready var body_visual: Polygon2D = $BodyVisual
-@onready var slash_visual: Polygon2D = $HitboxPivot/SlashVisual
-@onready var shield_visual: Polygon2D = $ShieldVisual
+@onready var slash_visual: Node2D = $ActorArt/SwingTrail
 
 var _using_mouse_aim: bool = true
 var _state_timer: float = 0.0
@@ -53,10 +54,8 @@ var _knockback_velocity: Vector2 = Vector2.ZERO
 var _buffered_action: StringName = &""
 var _buffer_time: float = 0.0
 var _flash_timer: float = 0.0
-var _base_body_color: Color = Color(0.24, 0.48, 0.78, 1.0)
 var _bow_cooldown: float = 0.0
 var _pulse_cooldown: float = 0.0
-var _held_weapon: Sprite2D
 
 const MAX_KNOCKBACK_SPEED: float = 320.0
 const KNOCKBACK_DECELERATION: float = 900.0
@@ -66,8 +65,6 @@ const ABILITY_HITBOX_SCRIPT: Script = preload("res://scenes/player/player_abilit
 func _ready() -> void:
 	add_to_group(&"player")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	if body_visual != null:
-		_base_body_color = body_visual.color
 	if hitbox != null:
 		hitbox.owner_node = self
 		hitbox.team = &"player"
@@ -79,22 +76,12 @@ func _ready() -> void:
 		health.died.connect(_on_died)
 	if stamina != null:
 		stamina.guard_broken.connect(_on_guard_broken)
-	_held_weapon = Sprite2D.new()
-	_held_weapon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_held_weapon.scale = Vector2.ONE * 0.76
-	_held_weapon.z_index = 1
-	add_child(_held_weapon)
 	if inventory != null:
 		inventory.weapon_equipped.connect(_on_weapon_equipped)
-		_held_weapon.texture = ItemArt.icon(inventory.get_equipped_weapon())
 	if progression != null:
 		apply_progression_stats()
 	if inventory != null and inventory.get_equipped_weapon() != null and inventory.get_equipped_weapon().weapon_type != ItemData.WeaponType.BOW:
 		last_melee_weapon_id = inventory.equipped_weapon_id
-	if slash_visual != null:
-		slash_visual.visible = false
-	if shield_visual != null:
-		shield_visual.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,7 +123,6 @@ func _physics_process(delta: float) -> void:
 			_knockback_velocity = Vector2.ZERO
 		else:
 			_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, KNOCKBACK_DECELERATION * delta)
-	_update_visuals()
 
 
 func _update_timers(delta: float) -> void:
@@ -144,6 +130,7 @@ func _update_timers(delta: float) -> void:
 	if _buffer_time == 0.0:
 		_buffered_action = &""
 	_bow_cooldown = maxf(0.0, _bow_cooldown - delta)
+	shot_pose_left = maxf(0.0, shot_pose_left - delta)
 	_pulse_cooldown = maxf(0.0, _pulse_cooldown - delta)
 	if riposte_timer > 0.0:
 		riposte_timer = maxf(0.0, riposte_timer - delta)
@@ -200,7 +187,7 @@ func _process_move_state(delta: float) -> void:
 			return
 
 	var wants_run: bool = Input.is_action_pressed("run") and move_direction.length_squared() > 0.01
-	var is_running: bool = wants_run and stamina.consume(run_stamina_per_sec * delta)
+	is_running = wants_run and stamina.consume(run_stamina_per_sec * delta)
 	var target_speed: float = run_speed if is_running else walk_speed
 
 	if move_direction.length_squared() > 0.0:
@@ -229,9 +216,9 @@ func _try_enter_attack() -> bool:
 		riposte_timer = 0.0
 		combat_feedback.emit("RIPOSTE!", Color(1.0, 0.85, 0.2))
 
-	hitbox_pivot.rotation = aim_direction.angle()
+	attack_direction = aim_direction
+	hitbox_pivot.rotation = attack_direction.angle()
 	hitbox.position = Vector2(primary_attack.attack_range, 0.0)
-	slash_visual.scale = Vector2.ONE * (primary_attack.attack_range + 8.0) / 32.0
 	hitbox.configure_from_attack(primary_attack, dmg_mult, stagger_bonus)
 	if progression != null:
 		hitbox.damage += progression.get_damage_bonus() + int(inventory.get_equipment_totals().damage)
@@ -252,20 +239,12 @@ func _process_attack_state(delta: float) -> void:
 				attack_phase = AttackPhase.ACTIVE
 				_state_timer = primary_attack.active_time
 				hitbox.set_active(true)
-				slash_visual.rotation = -0.34
-				slash_visual.modulate.a = 1.0
-				slash_visual.show()
 				_play_effect(&"swing")
 		AttackPhase.ACTIVE:
-			var swing: float = 1.0 - clampf(_state_timer / maxf(primary_attack.active_time, 0.001), 0.0, 1.0)
-			slash_visual.rotation = lerpf(-0.34, 0.34, swing)
-			slash_visual.modulate.a = lerpf(1.0, 0.55, swing)
 			if _state_timer <= 0.0:
 				attack_phase = AttackPhase.RECOVERY
 				_state_timer = primary_attack.recovery_time
 				hitbox.set_active(false)
-				if slash_visual != null:
-					slash_visual.visible = false
 		AttackPhase.RECOVERY:
 			if _buffered_action == &"dodge" and _try_enter_dodge():
 				_buffered_action = &""
@@ -282,8 +261,6 @@ func _enter_block() -> void:
 	state = State.BLOCK
 	_block_elapsed = 0.0
 	stamina.regen_paused = true
-	if shield_visual != null:
-		shield_visual.visible = true
 
 
 func _process_block_state(delta: float) -> void:
@@ -304,8 +281,6 @@ func _process_block_state(delta: float) -> void:
 func _exit_block() -> void:
 	state = State.MOVE
 	stamina.regen_paused = false
-	if shield_visual != null:
-		shield_visual.visible = false
 
 
 func _try_enter_dodge() -> bool:
@@ -327,6 +302,8 @@ func _cast_bow() -> bool:
 	if _bow_cooldown > 0.0 or not stamina.consume(14.0):
 		return false
 	_bow_cooldown = 0.6
+	shot_direction = aim_direction
+	shot_pose_left = 0.21
 	var equipment: Dictionary = inventory.get_equipment_totals()
 	var damage: int = 14 + progression.get_damage_bonus() + int(equipment.damage)
 	var crit: float = float(equipment.crit)
@@ -393,8 +370,6 @@ func _enter_stagger(duration: float) -> void:
 	hitbox.set_active(false)
 	if slash_visual != null:
 		slash_visual.visible = false
-	if shield_visual != null:
-		shield_visual.visible = false
 	hurtbox.invulnerable = false
 	stamina.regen_paused = false
 
@@ -461,8 +436,6 @@ func _on_died() -> void:
 	hurtbox.invulnerable = true
 	if slash_visual != null:
 		slash_visual.visible = false
-	if shield_visual != null:
-		shield_visual.visible = false
 	combat_feedback.emit("DERROTADO...", Color(0.9, 0.2, 0.2))
 	get_tree().create_timer(0.8).timeout.connect(func() -> void:
 		if is_instance_valid(self) and state == State.DEAD:
@@ -487,6 +460,8 @@ func reset_combat_state() -> void:
 	riposte_timer = 0.0
 	_knockback_velocity = Vector2.ZERO
 	velocity = Vector2.ZERO
+	shot_pose_left = 0.0
+	is_running = false
 
 
 func apply_progression_stats() -> void:
@@ -504,8 +479,12 @@ func apply_progression_stats() -> void:
 
 
 func _on_weapon_equipped(item: ItemData) -> void:
-	if _held_weapon != null:
-		_held_weapon.texture = ItemArt.icon(item)
+	shot_pose_left = 0.0
+	if state == State.ATTACK:
+		hitbox.set_active(false)
+		slash_visual.hide()
+		stamina.regen_paused = false
+		state = State.MOVE
 	if item != null:
 		if item.attack_data != null:
 			primary_attack = item.attack_data
@@ -527,28 +506,22 @@ func _find_konrad() -> KonradCompanion:
 	return comps[0] as KonradCompanion
 
 
-func _update_visuals() -> void:
-	if _held_weapon != null:
-		_held_weapon.visible = state in [State.ATTACK, State.BLOCK] or ranged_mode
-		_held_weapon.position = aim_direction * (15.0 if state == State.ATTACK else 12.0) + Vector2(0, -10)
-		_held_weapon.rotation = aim_direction.angle() + PI * 0.5
-	if aim_indicator != null:
-		aim_indicator.rotation = aim_direction.angle()
-	if body_visual != null:
-		if absf(aim_direction.x) > 0.1:
-			body_visual.scale.x = -1.0 if aim_direction.x < 0.0 else 1.0
-		if state == State.DEAD:
-			body_visual.color = Color(0.35, 0.2, 0.2, 0.7)
-		elif _flash_timer > 0.0:
-			body_visual.color = Color(1.0, 1.0, 1.0, 1.0)
-		elif state == State.DODGE:
-			body_visual.color = Color(0.55, 0.78, 1.0, 0.65)
-		elif state == State.STAGGER:
-			body_visual.color = Color(0.9, 0.45, 0.2, 1.0)
-		else:
-			body_visual.color = _base_body_color
+func attack_pose_progress() -> float:
+	var duration: float = primary_attack.startup_time
+	if attack_phase == AttackPhase.ACTIVE:
+		duration = primary_attack.active_time
+	elif attack_phase == AttackPhase.RECOVERY:
+		duration = primary_attack.recovery_time
+	return 1.0 - clampf(_state_timer / maxf(duration, 0.001), 0.0, 1.0)
 
-	if shield_visual != null and shield_visual.visible:
-		shield_visual.rotation = aim_direction.angle()
-		shield_visual.color = Color(0.55, 0.95, 1.0, 0.95) if _block_elapsed <= parry_window else Color(0.7, 0.75, 0.85, 0.8)
 
+func dodge_pose_direction() -> Vector2:
+	return _dodge_dir
+
+
+func is_impact_flash() -> bool:
+	return _flash_timer > 0.0
+
+
+func is_parry_pose() -> bool:
+	return _block_elapsed <= parry_window

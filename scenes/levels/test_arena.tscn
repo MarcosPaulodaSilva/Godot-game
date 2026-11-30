@@ -3105,21 +3105,25 @@ offset = Vector2(0, -3.029)
 [node name="MarketLamp" type="PointLight2D" parent="." groups=["night_light"]]
 position = Vector2(126, 36)
 texture = SubResource("lamp_texture")
+energy = 0.0
 texture_scale = 1.25
 
 [node name="ForgeLamp" type="PointLight2D" parent="." groups=["night_light"]]
 position = Vector2(-128, 26)
 texture = SubResource("lamp_texture")
+energy = 0.0
 texture_scale = 1.25
 
 [node name="FarmLamp" type="PointLight2D" parent="." groups=["night_light"]]
 position = Vector2(280, 183)
 texture = SubResource("lamp_texture")
+energy = 0.0
 texture_scale = 1.25
 
 [node name="LandingLamp" type="PointLight2D" parent="." groups=["night_light"]]
 position = Vector2(-478, -82)
 texture = SubResource("lamp_texture")
+energy = 0.0
 texture_scale = 1.25
 
 [node name="PortalGlow" type="PointLight2D" parent="RuinedSanctuary"]

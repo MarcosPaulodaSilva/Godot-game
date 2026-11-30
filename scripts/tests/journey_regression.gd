@@ -60,9 +60,9 @@ func run() -> void:
 	var guides: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
 	for actor in world.entities.get_children():
 		var art: ActorArt = actor.get_node_or_null(^"ActorArt") as ActorArt
-		if art == null:
+		if art == null or actor is Player:
 			continue
-		expect(art.texture.get_size() == Vector2(96, 28) and art.hframes == 4 and art.vframes == 1, "Each cast member uses the same directional atlas scale")
+		expect(art.texture.get_size() == Vector2(96, 32) and art.hframes == 4 and art.vframes == 1, "Each cast member uses the same directional atlas scale")
 		for i in range(guides.size()):
 			art.face(guides[i])
 			expect(art.frame == i, "Direction should select the matching static pose")
@@ -72,7 +72,7 @@ func run() -> void:
 	await frames(16)
 	expect(player_art.frame == 1, "Standing still keeps the last pose without cycling frames")
 	player_art.face(Vector2.DOWN)
-	await picture("21-grunwald-revisada")
+	await picture("27-elenco-em-grunwald")
 	var saved_position: Vector2 = world.player.global_position
 	world.player.global_position = Vector2(-523, -146)
 	var camera: FollowCamera = world.get_node(^"Camera2D") as FollowCamera

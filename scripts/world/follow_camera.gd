@@ -36,9 +36,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var desired_look_ahead: Vector2 = Vector2.ZERO
-	var aim_dir: Variant = _target.get("aim_direction")
-	if aim_dir is Vector2:
-		desired_look_ahead = (aim_dir as Vector2) * look_ahead_distance
+	var facing: Variant = _target.get("facing_direction")
+	if facing is Vector2:
+		desired_look_ahead = (facing as Vector2) * look_ahead_distance
 
 	var look_t: float = 1.0 - exp(-look_ahead_speed * delta)
 	_current_look_ahead = _current_look_ahead.lerp(desired_look_ahead, look_t)

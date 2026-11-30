@@ -34,7 +34,7 @@ func apply_sheet(key: StringName) -> void:
 	vframes = 1
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	scale = Vector2.ONE * 2.0 / _actor.scale
-	offset = Vector2(0, -12)
+	offset = Vector2(0, -13)
 	frame = 0
 
 
@@ -42,7 +42,7 @@ func face(direction: Vector2) -> void:
 	if direction.length_squared() < 0.001:
 		return
 	_direction = direction
-	frame = _frame_for(_direction)
+	frame_coords.x = _frame_for(_direction)
 
 
 func _frame_for(direction: Vector2) -> int:
@@ -51,15 +51,21 @@ func _frame_for(direction: Vector2) -> int:
 	return 0 if direction.y > 0.0 else 2
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if texture == null:
 		return
 	var travel: Vector2 = _actor.global_position - _prev
 	_prev = _actor.global_position
-	if _actor is Player and _actor.state in [Player.State.ATTACK, Player.State.BLOCK]:
-		face(_actor.aim_direction)
-	elif travel.length_squared() > 0.025 and travel.length_squared() < 256.0:
+	_update_pose(travel, delta)
+	_update_tint()
+
+
+func _update_pose(travel: Vector2, _delta: float) -> void:
+	if travel.length_squared() > 0.025 and travel.length_squared() < 256.0:
 		face(travel)
+
+
+func _update_tint() -> void:
 	if _body != null:
 		var flash: bool = _body.color.r > 0.94 and _body.color.g > 0.94 and _body.color.b > 0.94
 		self_modulate = Color(1.45, 1.45, 1.45) if flash else Color(1, 1, 1, _body.color.a)

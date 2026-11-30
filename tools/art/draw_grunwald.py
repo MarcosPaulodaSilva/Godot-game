@@ -4,6 +4,7 @@ Run from the project root with Python and Pillow. No input images are used.
 """
 from pathlib import Path
 
+from draw_cast import write_cast
 from grunwald_layout import (CAMP, DECOR, FARM_BEDS, PLAZA, PLAZA_APRONS, ROUTES, RUIN, STORY_PROPS,
                              STRUCTURES, TARN_BANK, TARN_WATER, trees)
 import math
@@ -37,175 +38,6 @@ def save(im, path):
     file = ASSETS / path
     file.parent.mkdir(parents=True, exist_ok=True)
     im.save(file, optimize=True)
-
-
-# Each cast member shares the 24x28 grid and the baseline at y=25.
-# Role markers remain attached to the same anatomical side when the actor turns.
-CAST = {
-    "player": ("#c98960", "#5c3d37", "#456a8d", "#7fb4b5", "traveler"),
-    "konrad": ("#be8569", "#36313e", "#54727c", "#e0b163", "guard"),
-    "gerda": ("#bc805e", "#e0bd97", "#69784e", "#bfc97d", "shawl"),
-    "elsbeth": ("#c48a65", "#4e3c4a", "#796387", "#e8b5d0", "medic"),
-    "eliza": ("#b77752", "#734637", "#63885d", "#edc875", "farm"),
-    "marta": ("#c78b63", "#814737", "#487d77", "#9bc895", "herbs"),
-    "henning": ("#af755a", "#b89977", "#7a4b41", "#dc9b6e", "smith"),
-    "brunna": ("#be8266", "#733b48", "#805065", "#dc9f5f", "guild"),
-    "bran": ("#a56d58", "#4b3b47", "#4c6263", "#84b2a1", "hood"),
-    "lukas": ("#c48558", "#643d31", "#966b49", "#e1a763", "driver"),
-    "helga": ("#bd7e5a", "#553b3b", "#9d5b53", "#f2d39a", "inn"),
-    "otto": ("#ae7558", "#4d363b", "#6e547f", "#d8a46a", "merchant"),
-    "nicasia": ("#dc9f78", "#582e3e", "#575e8b", "#ebc582", "guild"),
-    "bandit": ("#ac705e", "#442e3d", "#914d56", "#e5836f", "raider"),
-    "captain": ("#9e696d", "#432d45", "#98515e", "#ddad79", "captain"),
-    "guardian": ("#9694a6", "#3f3b55", "#544975", "#aba8ed", "guardian"),
-    "shade": ("#666991", "#39384f", "#54466f", "#bf9cd8", "shade"),
-}
-
-
-def actor(key, side):
-    skin, hair, cloth, trim, role = CAST[key]
-    im, d = surface(24, 28)
-    p, r, ln = d.polygon, d.rectangle, d.line
-    upright = side in ("front", "back")
-    s = 1 if side == "right" else -1
-    robe = role in ("shawl", "medic", "herbs", "inn", "guild", "shade", "guardian")
-    plate = role in ("guard", "captain", "guardian")
-    # Boots share their endpoint and height; stance is fixed in all four views.
-    if upright:
-        p([(7, 19),(16,19),(17,24),(18,26),(13,26),(12,24),(11,24),(10,26),(5,26),(6,23)], fill=INK)
-        r((7,23,9,24),fill=WOOD);r((14,23,16,24),fill=WOOD)
-        r((7,25,9,25),fill="#9d7155");r((14,25,16,25),fill="#9d7155")
-        p([(8,9),(15,9),(19,12),(20,17),(17,18),(18 if robe else 16,23 if robe else 21),
-           (6 if robe else 7,23 if robe else 21),(7,18),(4,18),(4,14)], fill=INK)
-        p([(8,11),(15,11),(18,13),(18,16),(16,16),(16,19),(17 if robe else 15,22 if robe else 20),
-           (7 if robe else 8,22 if robe else 20),(8,16),(5,17),(5,14)],fill=cloth)
-        ln([(7,13),(9,11),(14,11),(17,13)],fill=trim,width=1)
-        ln([(15,15),(15,18),(16,20)],fill=SHADE,width=1)
-        r((5,16,6,17),fill=skin);r((17,16,18,17),fill=skin)
-        if robe:
-            ln([(9,17),(8,21),(14,21)],fill=trim,width=1)
-        if side == "front":
-            ln([(8,17),(15,17)],fill=INK,width=1)
-            r((11,17,12,18),fill=trim)
-            if role in ("medic","inn","smith"):
-                p([(9,13),(14,13),(14,19),(15,22),(8,22),(9,18)],fill=trim)
-                ln([(10,14),(10,20)],fill=CREAM,width=1)
-            elif role in ("travel","traveler","guard","captain","guild"):
-                ln([(8,12),(14,18)],fill=trim,width=1)
-        else:
-            p([(7,13),(15,12),(16,19),(14,21),(8,20)],fill=cloth)
-            ln([(8,14),(10,17),(10,20)],fill=trim,width=1)
-            if role in ("traveler","guard","driver","herbs","hood"):
-                r((8,14,14,19),fill=INK);r((9,14,13,18),fill=WOOD)
-                ln([(9,15),(13,15),(13,17)],fill=trim,width=1)
-        p([(8,2),(14,2),(17,5),(17,9),(15,11),(8,11),(6,9),(6,5)],fill=INK)
-        p([(8,3),(14,3),(16,5),(16,8),(14,10),(9,10),(7,8),(7,5)],fill=skin if side=="front" else hair)
-        if side == "front":
-            p([(7,5),(9,3),(14,3),(16,5),(16,6),(13,5),(11,7),(10,5),(8,6)],fill=hair)
-            d.point((9,7),fill=INK);d.point((14,7),fill=INK)
-            ln([(10,9),(12,9)],fill=CREAM,width=1)
-        else:
-            ln([(8,5),(9,4),(13,4)],fill=trim if plate else cloth,width=1)
-    else:
-        # Anatomical side view, with separate outline, nose and near shoulder.
-        x=lambda v: 12+(v-12)*s
-        def poly(coords,c):
-            p([(x(a),b) for a,b in coords],fill=c)
-        def box(a,y,b,z,c):
-            r((min(x(a),x(b)),y,max(x(a),x(b)),z),fill=c)
-        poly([(8,20),(14,20),(15,24),(17,25),(17,26),(8,26),(7,25)],INK)
-        box(9,23,12,25,WOOD);box(13,25,16,25,"#9d7155")
-        poly([(9,9),(14,10),(16,13),(17,17),(16,20),(16,23),(7,23),(8,18),(6,16),(7,12)],INK)
-        poly([(9,11),(13,11),(15,13),(16,16),(14,18),(15,22 if robe else 20),(8,22 if robe else 20),(8,16),(7,15)],cloth)
-        box(9,13,12,16,trim);box(12,16,14,17,skin)
-        poly([(9,2),(14,3),(16,5),(16,7),(18,8),(16,9),(15,11),(9,11),(7,8),(7,4)],INK)
-        poly([(9,3),(14,4),(15,5),(15,7),(16,8),(14,10),(10,10),(8,8),(8,4)],skin)
-        poly([(9,3),(13,3),(15,5),(12,6),(10,9),(8,8),(8,5)],hair)
-        d.point((x(14),7),fill=INK)
-    # Trade, rank or faction markers visible even at normal exploration zoom.
-    if plate:
-        p([(5,6),(7,2),(15,2),(18,6),(17,8),(14,6),(8,6),(6,8)],fill=INK)
-        p([(7,5),(9,3),(14,3),(16,5),(13,5),(12,6)],fill=trim)
-        r((7,13,8,15),fill=trim);r((15,13,16,15),fill=trim)
-    if role == "guard":
-        p([(6,6),(7,3),(9,1),(14,1),(17,3),(18,6),(15,7),(8,7)],fill=INK)
-        p([(7,5),(9,2),(14,2),(16,4),(16,6),(8,6)],fill=cloth)
-        ln([(9,3),(13,2),(15,4)],fill="#88a9a8")
-        ln([(7,6),(16,6)],fill=trim)
-        if side == "front":
-            r((11,6,12,8),fill=trim)
-        else:
-            d.point((15 if side=="right" else 7,7),fill=trim)
-    if role == "driver":
-        p([(5,5),(8,2),(13,1),(16,2),(17,4),(19,5),(18,6),(5,6)],fill=INK)
-        p([(7,4),(9,2),(13,2),(16,4),(16,5),(7,5)],fill="#99624e")
-        ln([(9,3),(14,3)],fill=trim)
-    if role == "farm":
-        p([(4,6),(6,4),(8,4),(9,1),(14,1),(16,4),(18,5),(19,7),(4,7)],fill=INK)
-        p([(5,6),(9,4),(10,2),(14,2),(15,4),(18,6)],fill=trim)
-        ln([(9,4),(15,4)],fill=WOOD,width=1)
-    if role in ("hood","shade"):
-        p([(5,7),(7,3),(11,1),(16,3),(18,8),(16,11),(8,11)],fill=INK)
-        p([(7,7),(9,4),(12,2),(15,4),(17,8),(16,10),(8,10)],fill=cloth)
-        if side != "back":
-            ln([(9,8),(14,8)],fill=INK,width=2)
-            d.point((10,8),fill=trim);d.point((13,8),fill=trim)
-    if role in ("captain","guardian"):
-        p([(7,4),(6,0),(10,3),(12,0),(14,3),(18,0),(17,5)],fill=trim)
-    prop_side = 1 if side in ("front","right") else -1
-    px = 17 if prop_side > 0 else 4
-    if role == "smith":
-        if side == "front":
-            p([(7,8),(10,9),(13,9),(16,8),(15,11),(12,13),(9,11)],fill=hair)
-            ln([(10,10),(13,10)],fill="#dec3a1")
-        ln([(px,14),(px+prop_side*2,21)],fill=WOOD,width=2)
-        r((px-2,12,px+3,14),fill=INK);ln([(px-1,12),(px+2,12)],fill="#a9a6a0")
-    if role in ("farm","herbs","merchant","driver"):
-        r((px-2,16,px+2,20),fill=INK);r((px-1,17,px+1,19),fill=WOOD)
-        d.point((px,16),fill=trim)
-    if role == "raider":
-        if side != "back":
-            ln([(8,9),(15,9)],fill=SHADE,width=2)
-        ln([(7,9),(17,11)],fill=trim,width=2)
-    if role == "shawl":
-        p([(6,7),(7,4),(9,2),(15,2),(17,4),(17,7),(15,6),(9,6)],fill="#d7ba89")
-        ln([(9,4),(13,3),(16,5)],fill="#f0d8a7")
-    if role in ("herbs","medic"):
-        braid = 16 if side in ("right","front") else 7
-        ln([(braid,5),(braid,9),(braid-1,12),(braid,14)],fill=hair,width=2)
-        d.point((braid,13),fill=trim)
-    if role == "merchant":
-        p([(6,4),(8,2),(16,2),(18,5),(16,6),(7,6)],fill=INK)
-        p([(7,4),(9,2),(15,3),(17,5),(8,5)],fill=cloth)
-    if role == "medic":
-        r((4,14,7,17),fill=INK);r((5,13,6,16),fill="#eab9db")
-    if role == "inn":
-        r((17,15,21,18),fill=INK);r((18,15,20,17),fill=GOLD)
-    if role in ("guild","guard"):
-        d.point((12,13),fill=GOLD)
-    return im
-
-
-def cast_assets():
-    rows = tuple(CAST)
-    preview = Image.new("RGB",(4*27+62,len(rows)*30+17),"#202532")
-    labels = ImageDraw.Draw(preview)
-    for i,direction in enumerate(("frente","direita","costas","esquerda")):
-        labels.text((62+i*27,2),str(i+1),fill=CREAM)
-    for line,key in enumerate(rows):
-        sheet = Image.new("RGBA",(96,28))
-        for col,direction in enumerate(("front","right","back","left")):
-            frame = actor(key,direction)
-            sheet.alpha_composite(frame,(24*col,0))
-            preview.paste(frame,(62+27*col,15+30*line),frame)
-        labels.text((4,23+30*line),key,fill=CREAM)
-        save(sheet,f"actors/{key}.png")
-        portrait, d = surface(52,56)
-        d.rounded_rectangle((1,1,50,54),radius=6,fill="#313943",outline="#a98261")
-        d.line((7,47,45,47),fill="#58505a")
-        portrait.alpha_composite(actor(key,"front").resize((48,56),Image.Resampling.NEAREST),(2,-2))
-        save(portrait,f"portraits/{key}.png")
-    return preview.resize((preview.width*3,preview.height*3),Image.Resampling.NEAREST)
 
 
 def tree(kind):
@@ -836,7 +668,7 @@ def world_assets():
 
 if __name__ == "__main__":
     import sys
-    preview = cast_assets()
+    preview = write_cast()
     world_assets()
     from write_grunwald_scene import write_scene
     write_scene()

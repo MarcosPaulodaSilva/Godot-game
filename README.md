@@ -24,6 +24,7 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 
 Leia [`docs/project-state/PROJECT_STATE.md`](docs/project-state/PROJECT_STATE.md)
 para o estado detalhado do vertical slice e os próximos critérios de validação.
+O [relatório do elenco e do combate visual](docs/reports/2026-11-30-elenco-e-combate-visual.md) descreve as quatro vistas, as animações do protagonista e a empunhadura.
 O [relatório de polimento](docs/reports/2026-11-30-grunwald-polimento.md) descreve o lago, as missões, o relógio e as ordens de Konrad.
 O [relatório de Grünwald, fazenda e ruína](docs/reports/2026-11-30-grunwald-vila-e-ruina.md) descreve o mapa, a arte jogável e a validação.
 A regressão cobre a travessia do bosque, combate, equipamento e retorno da

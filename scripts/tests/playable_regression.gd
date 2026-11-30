@@ -36,6 +36,7 @@ func run() -> void:
 	player = world.player
 	await ticks(10)
 	await screenshot("01-chegada")
+	await motion_checks()
 	await inventory_checks()
 	await village_and_combat()
 	await combat_contacts()
@@ -46,6 +47,40 @@ func run() -> void:
 	await process_frame
 	print("PLAYABLE REGRESSION: %d failure(s)." % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func motion_checks() -> void:
+	var art: ActorArt = player.get_node(^"ActorArt") as ActorArt
+	var start: Vector2 = player.global_position
+	check(not player.has_node(^"AimIndicator"), "Aiming does not draw the old cursor arrow")
+	player.global_position = Vector2(-85, 118)
+	player.reset_combat_state()
+	await ticks(6)
+	var walk_poses: Dictionary = {}
+	Input.action_press(&"move_right")
+	for i in range(27):
+		await physics_frame
+		if art.frame_coords.y in range(1, 5):
+			walk_poses[art.frame_coords.y] = true
+	await screenshot("28-caminhada-em-jogo")
+	check(walk_poses.size() == 4 and art.frame_coords.x == 1, "Movement plays four right-facing walk poses")
+	var run_poses: Dictionary = {}
+	Input.action_press(&"run")
+	for i in range(25):
+		await physics_frame
+		if art.frame_coords.y in range(5, 9):
+			run_poses[art.frame_coords.y] = true
+	await screenshot("29-corrida-em-jogo")
+	check(run_poses.size() == 4, "Sprint plays a different four-pose cycle")
+	Input.action_release(&"run")
+	await tap(&"dodge")
+	check(art.frame_coords.y == 9, "Dodge uses its own pose")
+	Input.action_release(&"move_right")
+	await ticks(28)
+	check(art.frame_coords.y == 0, "Stopping restores the idle pose")
+	player.global_position = start
+	player.reset_combat_state()
+	await ticks(8)
 
 
 func lake_quest() -> void:
@@ -212,6 +247,9 @@ func village_and_combat() -> void:
 	await ticks(3)
 	mouse_button(MOUSE_BUTTON_LEFT, false)
 	check(player.get("_bow_cooldown") > 0.0, "Left mouse fires with the bow")
+	var art: ActorArt = player.get_node(^"ActorArt") as ActorArt
+	check(art.frame_coords.y == 15, "The bow has a release pose")
+	await screenshot("32-arco-em-jogo")
 	await tap(&"ability_pulse")
 	check(player.get("_pulse_cooldown") > 0.0, "R activates pulse")
 	player.health.take_damage(player.health.max_hp)
@@ -221,43 +259,57 @@ func village_and_combat() -> void:
 
 func combat_contacts() -> void:
 	var enemy: BanditDummy = preload("res://scenes/enemies/bandit_dummy.tscn").instantiate() as BanditDummy
-	enemy.position = Vector2(-270, 35)
+	enemy.position = Vector2(117, 185)
 	enemy.detection_radius = 0.0
 	world.add_child(enemy)
-	player.global_position = Vector2(-301, 35)
+	player.global_position = Vector2(86, 185)
 	player.reset_combat_state()
 	player.inventory.equip_weapon(&"iron_sword")
+	world.hud.dismiss_dialogue()
+	await ticks(6)
 	player.set("_using_mouse_aim", false)
 	player.aim_direction = Vector2.RIGHT
 	var enemy_hp: int = enemy.health.current_hp
-	mouse_button(MOUSE_BUTTON_LEFT, true)
+	Input.action_press(&"attack")
 	await ticks(3)
-	mouse_button(MOUSE_BUTTON_LEFT, false)
+	Input.action_release(&"attack")
+	var art: ActorArt = player.get_node(^"ActorArt") as ActorArt
+	var blade: Sprite2D = art.get_node(^"Weapon") as Sprite2D
+	check(art.frame_coords.y == 11 and blade.visible and not player.hitbox.is_active, "Sword windup poses the hand before the damage window")
+	player.aim_direction = Vector2.LEFT
 	for i in range(20):
 		if player.slash_visual.visible:
 			break
 		await physics_frame
 	check(player.slash_visual.visible and player.hitbox.is_active, "The sword arc must be visible during the real hit window")
-	await screenshot("06-golpe-espada")
+	check(art.frame_coords == Vector2i(1, 12) and is_zero_approx(player.hitbox_pivot.rotation), "Swing animation and collision keep the original direction after aiming elsewhere")
+	await ticks(2)
+	await screenshot("30-golpe-em-jogo")
 	await ticks(24)
 	check(enemy.health.current_hp < enemy_hp, "Left mouse sword attack must reach enemy through physical hitbox")
 	await ticks(20)
-	player.global_position = Vector2(-301, 35)
-	enemy.global_position = Vector2(-276, 35)
+	player.global_position = Vector2(86, 185)
+	enemy.global_position = Vector2(111, 185)
 	enemy.velocity = Vector2.ZERO
+	player.aim_direction = Vector2.RIGHT
 	enemy.call("_start_windup", Vector2.LEFT)
 	enemy.set("_state_timer", 0.10)
 	var hp_before: int = player.health.current_hp
 	mouse_button(MOUSE_BUTTON_RIGHT, true)
 	await ticks(10)
+	var shield: Sprite2D = art.get_node(^"Shield") as Sprite2D
+	check(shield.visible and art.frame_coords.y == 10, "Blocking raises the shield on a guard pose")
+	await screenshot("31-escudo-em-jogo")
 	check(player.riposte_timer > 0.0 and player.health.current_hp == hp_before, "Late block must parry a physical enemy hit")
 	mouse_button(MOUSE_BUTTON_RIGHT, false)
 	await ticks(4)
-	player.global_position = Vector2(-301, 35)
-	enemy.global_position = Vector2(-276, 35)
+	player.global_position = Vector2(86, 185)
+	enemy.global_position = Vector2(111, 185)
 	mouse_button(MOUSE_BUTTON_RIGHT, true)
 	await ticks(18)
 	var stamina_before: float = player.stamina.current_stamina
+	enemy.global_position = player.global_position + Vector2(24, 0)
+	enemy.set("_knockback_velocity", Vector2.ZERO)
 	enemy.call("_start_windup", Vector2.LEFT)
 	enemy.set("_state_timer", 0.06)
 	await ticks(10)

@@ -99,7 +99,7 @@ def write_scene():
     resources.extend(['[sub_resource type="Gradient" id="lamp_glow"]\ncolors = PackedColorArray(1, 0.88, 0.62, 1, 0, 0, 0, 0)',
                       '[sub_resource type="GradientTexture2D" id="lamp_texture"]\ngradient = SubResource("lamp_glow")\nwidth = 128\nheight = 128\nfill = 1\nfill_from = Vector2(0.5, 0.5)\nfill_to = Vector2(0.5, 0)'])
     for name,x,y in (("MarketLamp",126,36),("ForgeLamp",-128,26),("FarmLamp",280,183),("LandingLamp",-478,-82)):
-        nodes.append(f'[node name="{name}" type="PointLight2D" parent="." groups=["night_light"]]\nposition = {vector(x,y)}\ntexture = SubResource("lamp_texture")\ntexture_scale = 1.25')
+        nodes.append(f'[node name="{name}" type="PointLight2D" parent="." groups=["night_light"]]\nposition = {vector(x,y)}\ntexture = SubResource("lamp_texture")\nenergy = 0.0\ntexture_scale = 1.25')
     node("PortalGlow","PointLight2D","RuinedSanctuary",position=vector(0,-45),
          texture='SubResource("lamp_texture")',color="Color(0.73, 0.51, 0.97, 1)",energy=0.55,texture_scale=0.74)
     SCENE.write_text("\n\n".join(["\n".join(parts[:1]), "\n".join(parts[1:]), *resources, *nodes])+"\n",encoding="utf-8")
