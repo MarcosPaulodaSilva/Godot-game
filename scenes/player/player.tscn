@@ -6,6 +6,12 @@
 [ext_resource type="Script" path="res://scenes/components/stamina_component.gd" id="4_stamina"]
 [ext_resource type="PackedScene" uid="uid://hitbox_scene" path="res://scenes/components/hitbox.tscn" id="5_hitbox"]
 [ext_resource type="PackedScene" uid="uid://hurtbox_scene" path="res://scenes/components/hurtbox.tscn" id="6_hurtbox"]
+[ext_resource type="Script" path="res://scenes/components/inventory_component.gd" id="7_inventory"]
+[ext_resource type="Script" path="res://scenes/components/progression_component.gd" id="8_progression"]
+[ext_resource type="Resource" path="res://resources/items/iron_sword.tres" id="9_iron"]
+[ext_resource type="Resource" path="res://resources/items/scout_dagger.tres" id="10_dagger"]
+[ext_resource type="Resource" path="res://resources/items/steel_greatsword.tres" id="11_greatsword"]
+[ext_resource type="Resource" path="res://resources/items/healing_tonic.tres" id="12_tonic"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 6.0
@@ -22,6 +28,14 @@ max_hp = 100
 [node name="StaminaComponent" type="Node" parent="."]
 script = ExtResource("4_stamina")
 max_stamina = 100.0
+
+[node name="InventoryComponent" type="Node" parent="."]
+script = ExtResource("7_inventory")
+catalog = Array[Resource]([ExtResource("9_iron"), ExtResource("10_dagger"), ExtResource("11_greatsword"), ExtResource("12_tonic")])
+starter_weapon_id = &"iron_sword"
+
+[node name="ProgressionComponent" type="Node" parent="."]
+script = ExtResource("8_progression")
 
 [node name="Shadow" type="Polygon2D" parent="."]
 position = Vector2(0, 6)

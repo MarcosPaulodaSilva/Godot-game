@@ -141,4 +141,47 @@ func _test_player_parry_block_and_death() -> void:
 		konrad._physics_process(0.016)
 		_assert(konrad.global_position.distance_to(player.global_position) < konrad.teleport_distance, "Far Konrad repositions safely near player")
 
+	# 7) Test Inventory & Weapon Switching (Passo 8)
+	_assert(player.inventory != null, "Player has InventoryComponent")
+	if player.inventory != null:
+		_assert(not player.inventory.add_item(&"steel_greatsword", 1), "Unique item steel_greatsword cannot duplicate")
+		_assert(player.inventory.get_quantity(&"steel_greatsword") == 1, "Unique item quantity stays 1")
+		_assert(player.inventory.equip_weapon(&"scout_dagger"), "Can equip scout_dagger")
+		_assert(player.primary_attack.attack_name == &"dagger_thrust", "Equipping dagger changes player primary_attack")
+		player.health.take_damage(50)
+		var hp_mid: int = player.health.current_hp
+		var tonics_before: int = player.inventory.get_quantity(&"healing_tonic")
+		_assert(player.inventory.use_consumable(&"healing_tonic", player.health), "Healing tonic heals damaged player")
+		_assert(player.health.current_hp > hp_mid and player.inventory.get_quantity(&"healing_tonic") == tonics_before - 1, "Tonic restores HP and decrements quantity")
+
+	# 8) Test Progression & Level-Down + DeathResolver (Passo 9)
+	_assert(player.progression != null, "Player has ProgressionComponent")
+	if player.progression != null:
+		# BanditEast death in test 4 already granted 35 XP
+		player.progression.gain_xp(85)
+		_assert(player.progression.level == 2 and player.progression.points_available == 2, "Reaching 120 total XP levels up to 2 with 2 points")
+		_assert(player.progression.invest_point(&"vit"), "Can invest point in VIT")
+		_assert(player.progression.points_invested == 1 and player.progression.points_available == 1, "Invested and available points tracked separately")
+		player.progression.lose_xp(50)
+		_assert(player.progression.level == 1 and player.progression.points_earned == 0 and player.progression.points_invested == 0, "Level-down revokes earned and invested points cleanly")
+
+	DeathResolver.resolve_overworld_death(player, Vector2(-10, 30))
+	_assert(player.health.current_hp == player.health.max_hp and player.state == Player.State.MOVE, "DeathResolver restores player to MOVE at full HP")
+	_assert(player.global_position.is_equal_approx(Vector2(-10, 30)), "DeathResolver moves player to rescue position")
+
+	# 9) Test Save/Load JSON (Passo 10)
+	var save_script: GDScript = load("res://scripts/autoload/save_manager.gd") as GDScript
+	var sm: Node = save_script.new()
+	var test_save_path: String = "user://test-save-v1.json"
+	player.global_position = Vector2(77, -33)
+	player.inventory.equip_weapon(&"steel_greatsword")
+	_assert(sm.call("save_game", player, konrad, test_save_path), "SaveManager writes JSON save")
+	player.global_position = Vector2.ZERO
+	player.inventory.equip_weapon(&"iron_sword")
+	_assert(sm.call("load_game", player, konrad, test_save_path), "SaveManager loads JSON save")
+	_assert(player.global_position.is_equal_approx(Vector2(77, -33)), "Loaded position matches saved position")
+	_assert(player.inventory.equipped_weapon_id == &"steel_greatsword", "Loaded equipped weapon matches saved weapon")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save_path))
+	sm.free()
+
 	main_inst.free()
