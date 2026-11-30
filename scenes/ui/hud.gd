@@ -5,6 +5,7 @@ extends CanvasLayer
 
 @onready var hp_bar: ProgressBar = $MarginContainer/VBoxContainer/HpBar
 @onready var stamina_bar: ProgressBar = $MarginContainer/VBoxContainer/StaminaBar
+@onready var status_line: Label = $MarginContainer/VBoxContainer/StatusLine
 @onready var feedback_label: Label = $FeedbackLabel
 @onready var clock_label: Label = $ClockLabel
 @onready var dialogue_panel: PanelContainer = $DialoguePanel
@@ -41,6 +42,16 @@ func _ready() -> void:
 		stamina_bar.max_value = stam_comp.max_stamina
 		stamina_bar.value = stam_comp.current_stamina
 		stam_comp.stamina_changed.connect(_on_stamina_changed)
+
+	var prog: ProgressionComponent = player.get_node_or_null(^"ProgressionComponent") as ProgressionComponent
+	if prog != null:
+		prog.progression_changed.connect(func(_l: int, _x: int, _n: int) -> void: _update_status_line(player))
+
+	var inv: InventoryComponent = player.get_node_or_null(^"InventoryComponent") as InventoryComponent
+	if inv != null:
+		inv.inventory_changed.connect(func() -> void: _update_status_line(player))
+
+	_update_status_line(player)
 
 	if player.has_signal(&"combat_feedback"):
 		player.connect(&"combat_feedback", _on_combat_feedback)
@@ -95,6 +106,21 @@ func _on_health_changed(current: int, maximum: int) -> void:
 func _on_stamina_changed(current: float, maximum: float) -> void:
 	stamina_bar.max_value = maximum
 	stamina_bar.value = current
+
+
+func _update_status_line(player: Node) -> void:
+	if status_line == null or player == null:
+		return
+	var prog: ProgressionComponent = player.get_node_or_null(^"ProgressionComponent") as ProgressionComponent
+	var inv: InventoryComponent = player.get_node_or_null(^"InventoryComponent") as InventoryComponent
+	var lvl_str: String = "Nv %d (%d/%d XP)" % [prog.level, prog.xp, prog.xp_to_next] if prog != null else ""
+	var weapon_name: String = ""
+	var tonics: int = 0
+	if inv != null:
+		var w: ItemData = inv.get_equipped_weapon()
+		weapon_name = w.display_name if w != null else "-"
+		tonics = inv.get_quantity(&"healing_tonic")
+	status_line.text = "%s  |  Arma: %s  |  Tônicos: %d" % [lvl_str, weapon_name, tonics]
 
 
 func _on_combat_feedback(text: String, color: Color) -> void:

@@ -19,6 +19,7 @@ enum AttackPhase { STARTUP, ACTIVE, RECOVERY }
 @export var parry_window: float = 0.18
 @export var riposte_window: float = 1.35
 @export var parry_stun_duration: float = 1.1
+@export var rescue_position: Vector2 = Vector2(-20, 40)
 
 var move_direction: Vector2 = Vector2.ZERO
 var aim_direction: Vector2 = Vector2.DOWN
@@ -30,6 +31,8 @@ var riposte_timer: float = 0.0
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var stamina: StaminaComponent = $StaminaComponent
+@onready var inventory: InventoryComponent = $InventoryComponent
+@onready var progression: ProgressionComponent = $ProgressionComponent
 @onready var hitbox: Hitbox = $HitboxPivot/Hitbox
 @onready var hitbox_pivot: Node2D = $HitboxPivot
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -46,6 +49,10 @@ var _knockback_velocity: Vector2 = Vector2.ZERO
 var _buffered_action: StringName = &""
 var _flash_timer: float = 0.0
 var _base_body_color: Color = Color(0.24, 0.48, 0.78, 1.0)
+var _bow_cooldown: float = 0.0
+var _pulse_cooldown: float = 0.0
+
+const ABILITY_HITBOX_SCRIPT: Script = preload("res://scenes/player/player_ability_hitbox.gd")
 
 
 func _ready() -> void:
@@ -64,6 +71,10 @@ func _ready() -> void:
 		health.died.connect(_on_died)
 	if stamina != null:
 		stamina.guard_broken.connect(_on_guard_broken)
+	if inventory != null:
+		inventory.weapon_equipped.connect(_on_weapon_equipped)
+	if progression != null:
+		apply_progression_stats()
 	if slash_visual != null:
 		slash_visual.visible = false
 	if shield_visual != null:
@@ -73,6 +84,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_using_mouse_aim = true
+	elif event is InputEventKey:
+		var key_ev: InputEventKey = event as InputEventKey
+		if key_ev.pressed and not key_ev.echo:
+			_handle_quick_keys(key_ev.physical_keycode)
 
 
 func _physics_process(delta: float) -> void:
@@ -83,6 +98,11 @@ func _physics_process(delta: float) -> void:
 	_update_move_input()
 	_update_aim()
 	_buffer_combat_inputs()
+	if state == State.MOVE:
+		if Input.is_action_just_pressed("ability_bow"):
+			_cast_bow()
+		elif Input.is_action_just_pressed("ability_pulse"):
+			_cast_arcane_pulse()
 
 	match state:
 		State.MOVE:
@@ -105,6 +125,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_timers(delta: float) -> void:
+	_bow_cooldown = maxf(0.0, _bow_cooldown - delta)
+	_pulse_cooldown = maxf(0.0, _pulse_cooldown - delta)
 	if riposte_timer > 0.0:
 		riposte_timer = maxf(0.0, riposte_timer - delta)
 	if _flash_timer > 0.0:
@@ -188,6 +210,8 @@ func _try_enter_attack() -> bool:
 	hitbox_pivot.rotation = aim_direction.angle()
 	hitbox.position = Vector2(primary_attack.attack_range, 0.0)
 	hitbox.configure_from_attack(primary_attack, dmg_mult, stagger_bonus)
+	if progression != null:
+		hitbox.damage += progression.get_damage_bonus()
 	hitbox.set_active(false)
 	return true
 
@@ -265,6 +289,33 @@ func _try_enter_dodge() -> bool:
 	if slash_visual != null:
 		slash_visual.visible = false
 	return true
+
+
+func _cast_bow() -> void:
+	if _bow_cooldown > 0.0 or not stamina.consume(14.0):
+		return
+	_bow_cooldown = 0.6
+	_spawn_ability_hitbox(aim_direction, 520.0, 0.9, 5.0, 14, 110.0, 0.08, 12.0)
+	combat_feedback.emit("Flecha", Color(0.92, 0.84, 0.61))
+
+
+func _cast_arcane_pulse() -> void:
+	if _pulse_cooldown > 0.0 or not stamina.consume(28.0):
+		return
+	_pulse_cooldown = 7.0
+	_spawn_ability_hitbox(Vector2.ZERO, 0.0, 0.16, 44.0, 16, 210.0, 0.25, 18.0)
+	combat_feedback.emit("Pulso Arcano", Color(0.55, 0.78, 1.0))
+
+
+func _spawn_ability_hitbox(direction: Vector2, speed: float, duration: float, radius: float, damage: int, knockback: float, stagger: float, offset: float) -> void:
+	var ability := Area2D.new()
+	ability.set_script(ABILITY_HITBOX_SCRIPT)
+	ability.call("configure_ability", direction, speed, duration, radius, damage, knockback, stagger)
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return
+	scene.add_child(ability)
+	ability.global_position = global_position + direction.normalized() * offset
 
 
 func _process_dodge_state(delta: float) -> void:
@@ -349,7 +400,56 @@ func _on_died() -> void:
 		slash_visual.visible = false
 	if shield_visual != null:
 		shield_visual.visible = false
-	combat_feedback.emit("DERROTADO", Color(0.9, 0.2, 0.2))
+	combat_feedback.emit("DERROTADO...", Color(0.9, 0.2, 0.2))
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		if is_instance_valid(self) and state == State.DEAD:
+			var main_node: Node = get_tree().current_scene
+			if main_node != null and main_node.has_method("exit_crypt") and bool(main_node.get("in_dungeon")):
+				main_node.call("exit_crypt")
+			DeathResolver.resolve_overworld_death(self, rescue_position)
+	)
+
+
+func apply_progression_stats() -> void:
+	if progression == null:
+		return
+	if health != null:
+		health.max_hp = progression.get_max_hp()
+		health.current_hp = mini(health.current_hp, health.max_hp)
+		health.health_changed.emit(health.current_hp, health.max_hp)
+	if stamina != null:
+		stamina.max_stamina = progression.get_max_stamina()
+		stamina.current_stamina = minf(stamina.current_stamina, stamina.max_stamina)
+		stamina.stamina_changed.emit(stamina.current_stamina, stamina.max_stamina)
+
+
+func _on_weapon_equipped(item: ItemData) -> void:
+	if item != null and item.attack_data != null:
+		primary_attack = item.attack_data
+		combat_feedback.emit("Equipado: %s" % item.display_name, Color(0.85, 0.92, 1.0))
+
+
+func _handle_quick_keys(keycode: int) -> void:
+	if state == State.DEAD:
+		return
+	match keycode:
+		KEY_F5:
+			var konrad: KonradCompanion = _find_konrad()
+			var save_mgr: Node = get_node_or_null(^"/root/SaveManager")
+			if save_mgr != null and save_mgr.call("save_game", self, konrad):
+				combat_feedback.emit("Jogo salvo", Color(0.55, 0.95, 0.7))
+		KEY_F9:
+			var konrad: KonradCompanion = _find_konrad()
+			var save_mgr: Node = get_node_or_null(^"/root/SaveManager")
+			if save_mgr != null and save_mgr.call("load_game", self, konrad):
+				combat_feedback.emit("Jogo carregado", Color(0.55, 0.85, 1.0))
+
+
+func _find_konrad() -> KonradCompanion:
+	var comps: Array[Node] = get_tree().get_nodes_in_group(&"companion")
+	if comps.is_empty():
+		return null
+	return comps[0] as KonradCompanion
 
 
 func _update_visuals() -> void:
@@ -372,3 +472,4 @@ func _update_visuals() -> void:
 	if shield_visual != null and shield_visual.visible:
 		shield_visual.rotation = aim_direction.angle()
 		shield_visual.color = Color(0.55, 0.95, 1.0, 0.95) if _block_elapsed <= parry_window else Color(0.7, 0.75, 0.85, 0.8)
+

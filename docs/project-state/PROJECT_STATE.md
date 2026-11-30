@@ -1,43 +1,37 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.0.4 — Passos 1–7 (inclui Companion Konrad)
+**Versão:** 0.0.6 — Passo 11 em integração (Cripta do Marco Partido)
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
 ## FEITO
 
 - **Passos 1–3 (Base):** Player 8-dir/360° + corrida + mira independente, `TestArena` (chão, praça, paredes, casa, poço, árvores), `FollowCamera` com look-ahead e zoom `3x`
-- **Passo 4 (Combat Core compartilhado):**
-  - `AttackData` (`scripts/combat/attack_data.gd`), `HealthComponent`, `StaminaComponent`, `Hitbox` (single-hit por janela, times), `Hurtbox` (i-frames)
-  - `Player`: estados `MOVE / ATTACK / BLOCK / DODGE / STAGGER / DEAD`, ataque em fases `STARTUP -> ACTIVE -> RECOVERY` com input buffering, **Block e Parry no mesmo comando** (janela de parry `0.18s` sem custo de stamina + stun no atacante + janela de `RIPOSTE!` `1.35s` com `+35%` de dano), Guard Break ao zerar stamina, esquiva com i-frames e colisão por `move_and_slide()`
-  - `HUD` (`scenes/ui/hud.tscn`): barras de HP/Stamina, feedback de combate (`PARRY!`, `BLOCK`, `RIPOSTE!`, `GUARD BREAK!`), relógio e caixa de diálogo
-- **Passo 5 (IA de inimigo mínima):**
-  - `BanditDummy` (`scenes/enemies/bandit_dummy.tscn`): reutiliza o mesmo Combat Core, estados `IDLE / CHASE / WINDUP / ATTACK / RECOVER / STAGGER / RETURN / DEAD`, percepção com raio + linha de visão (`PhysicsRayQueryParameters2D`, sem atravessar paredes), leash para spawn, telegraph visível antes do golpe e reação a parry (`on_parried`)
-- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):**
-  - `GameClock` (autoload): ciclo de 24h com fases `Amanhecer / Dia / Entardecer / Noite` (atalho `F6` avança `+3h` para teste)
-  - `DayNightVisuals` (`CanvasModulate`) + 2 lanternas `PointLight2D` que acendem ao entardecer/noite
-  - `VillagerNPC` (`Gerda`): vai para a praça de dia, retorna para casa ao entardecer/noite e entra em abrigo seguro (`is_sheltered = true`, invulnerável), diálogo contextual com `E`
-- **Passo 7 (Companion Konrad):**
-  - `KonradCompanion` (`scenes/npcs/konrad_companion.tscn`): segue o jogador sem bloquear passagem (`collision_layer = 4`), combate inimigos próximos usando o mesmo Combat Core, recuperação automática se ficar preso ou distante (`> 220px`), estado `INCAPACITATED` com resgate via `E`
+- **Passo 4 (Combat Core compartilhado):** `AttackData`, `HealthComponent`, `StaminaComponent`, `Hitbox` (single-hit por janela, times), `Hurtbox` (i-frames), ataque em fases (`STARTUP -> ACTIVE -> RECOVERY`), input buffering, Block/Parry no mesmo comando (`0.18s` parry -> `RIPOSTE!` `1.35s` `+35%` dano), Guard Break e esquiva com i-frames
+- **Passo 5 (IA de inimigo mínima):** `BanditDummy` com percepção por raio + linha de visão (`PhysicsRayQueryParameters2D`), leash, telegraph em `WINDUP`, reação a parry (`on_parried`) e recompensa de `+35 XP` ao morrer
+- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (`F6` avança `+3h`), `DayNightVisuals` (`CanvasModulate` + 2 `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
+- **Passo 7 (Companion Konrad):** `KonradCompanion` segue sem bloquear passagem (`collision_layer = 4`), combate no mesmo Combat Core, recuperação automática de stuck/distância e estado `INCAPACITATED` com resgate (`E`)
+- **Passo 8 (Inventário e Equipamento):** `ItemData`, `InventoryComponent` (único não duplica, quantidades `>= 0`), 3 armas com comportamento distinto (`iron_sword` `1`, `scout_dagger` `2`, `steel_greatsword` `3`) + consumível `healing_tonic`; abrir inventário em `I`.
+- **Passo 9 (Progressão e Morte Central):** `ProgressionComponent` (pontos obtidos/disponíveis/investidos separados, `level_down` seguro) e `DeathResolver` centralizado (resgate na praça junto a Gerda + perda controlada de XP, sem perda de equipamento)
+- **Passo 10 (Save/Load JSON versionado):** `SaveManager` (`user://grunwald-save-v1.json`, `schema_version = 1`, escrita atômica `.tmp` + rename, invariantes sem NaN/negativos, `F5` salva / `F9` carrega)
 - **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (`--quit-after 5` e `--script`, exit code 0)
 
 ## ATUAL
 
-Passos 1–7 do vertical slice implementados e validados em headless. Projeto registrado no `projects.cfg` do launcher da Godot.
+Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. Nesta revisão, o menu ESC, o caderno por capítulos condicionados aos fatos da sessão, o mapa textual, configurações e inventário em I foram iniciados. Q dispara uma flecha que consome stamina; R dispara um Pulso Arcano em área com recarga de 7 s. As duas habilidades usam o Hitbox/Hurtbox atual. Tudo aguarda validação visual/interativa no editor. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
 
 ## PRÓXIMO
 
-1. **Passo 8 — Inventário e equipamento mínimos** (trocar arma muda comportamento)
-2. **Passo 9 — Morte do jogador com resolver central** (resgate em cidade + perda controlada de XP)
-3. **Passo 10 — Save/Load JSON versionado**
-4. **Passo 11 — Dungeon curta (Cripta do Marco Partido)**
+1. **Validação visual/interativa** no editor Godot: menu ESC, capítulos, mapa, inventário, ataque/defesa, flecha e pulso; depois percorrer a cripta e checar portas, combate, chefe, saída e morte.
+2. Corrigir problemas observados na validação e confirmar o inventário e as habilidades dentro/fora da cripta.
+3. Depois da validação das mecânicas, iniciar importação seletiva de arte/animações e música integrada ao jogo.
 
 ## BUGS CONHECIDOS
 
-- `git push` para `origin/main` pendente por autenticação no terminal.
+- A autenticação do Git pela CLI não está disponível nesta sessão; a branch de trabalho foi publicada pela conexão GitHub e sincronizada localmente. Se essa conexão não estiver disponível em uma sessão futura, verificar a autenticação antes de prometer publicação.
+- O Passo 11 não foi validado visualmente nesta retomada; a cena do Guardião tinha uma declaração de recurso malformada, corrigida nesta sessão.
 
 ## DECISÕES IMPORTANTES
 
 - Engine: Godot 4.7.2, 2D top-down (`MOTION_MODE_FLOATING`), `gl_compatibility`, `1920x1080` com `Camera2D` zoom `3x`
-- Combat Core compartilhado entre Player e Inimigos via composição (`HealthComponent`, `StaminaComponent`, `Hitbox`, `Hurtbox`, `AttackData`)
-- `GameClock` como autoload global leve para sincronizar iluminação, rotinas de NPC e HUD
+- Autoloads acessados com `get_node_or_null(^"/root/...")` nos scripts acoplados para manter compatibilidade tanto no jogo quanto em testes `--script` headless

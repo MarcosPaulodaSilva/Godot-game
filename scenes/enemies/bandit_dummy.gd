@@ -8,6 +8,7 @@ enum AIState { IDLE, CHASE, WINDUP, ATTACK, RECOVER, STAGGER, RETURN, DEAD }
 @export var leash_radius: float = 250.0
 @export var attack_trigger_range: float = 26.0
 @export var perception_interval: float = 0.15
+@export var xp_reward: int = 35
 @export var primary_attack: AttackData
 
 var ai_state: AIState = AIState.IDLE
@@ -269,6 +270,13 @@ func _on_died() -> void:
 	var body_col: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 	if body_col != null:
 		body_col.set_deferred("disabled", true)
+	var player: Node2D = _find_player()
+	if player != null:
+		var prog: ProgressionComponent = player.get_node_or_null(^"ProgressionComponent") as ProgressionComponent
+		if prog != null:
+			prog.gain_xp(xp_reward)
+			if player.has_method("apply_progression_stats"):
+				player.call("apply_progression_stats")
 
 
 func _update_visuals() -> void:

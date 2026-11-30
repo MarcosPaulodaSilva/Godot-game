@@ -34,9 +34,9 @@ func configure_from_attack(attack: AttackData, damage_multiplier: float = 1.0, s
 
 func set_active(active: bool) -> void:
 	is_active = active
-	monitoring = active
+	set_deferred("monitoring", active)
 	if collision_shape != null:
-		collision_shape.disabled = not active
+		collision_shape.set_deferred("disabled", not active)
 	if active:
 		_hit_targets.clear()
 
@@ -48,3 +48,4 @@ func try_register_target(target_id: int) -> bool:
 		return false
 	_hit_targets[target_id] = true
 	return true
+
