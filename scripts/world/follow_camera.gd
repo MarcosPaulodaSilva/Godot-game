@@ -1,0 +1,34 @@
+class_name FollowCamera
+extends Camera2D
+
+@export var target_path: NodePath
+@export var follow_speed: float = 10.0
+@export var look_ahead_distance: float = 36.0
+@export var look_ahead_speed: float = 6.0
+
+var _target: Node2D = null
+var _current_look_ahead: Vector2 = Vector2.ZERO
+
+
+func _ready() -> void:
+	if not target_path.is_empty():
+		_target = get_node_or_null(target_path) as Node2D
+	if _target != null:
+		global_position = _target.global_position
+
+
+func _physics_process(delta: float) -> void:
+	if _target == null:
+		return
+
+	var desired_look_ahead: Vector2 = Vector2.ZERO
+	var aim_dir: Variant = _target.get("aim_direction")
+	if aim_dir is Vector2:
+		desired_look_ahead = (aim_dir as Vector2) * look_ahead_distance
+
+	var look_t: float = 1.0 - exp(-look_ahead_speed * delta)
+	_current_look_ahead = _current_look_ahead.lerp(desired_look_ahead, look_t)
+
+	var desired_pos: Vector2 = _target.global_position + _current_look_ahead
+	var follow_t: float = 1.0 - exp(-follow_speed * delta)
+	global_position = global_position.lerp(desired_pos, follow_t)

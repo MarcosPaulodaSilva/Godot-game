@@ -1,0 +1,131 @@
+extends SceneTree
+
+var _failures: int = 0
+
+
+func _initialize() -> void:
+	await _run_all()
+	if _failures > 0:
+		push_error("COMBAT SMOKE TEST FAILED: %d failure(s)" % _failures)
+		quit(1)
+	else:
+		print("COMBAT SMOKE TEST PASSED: all checks ok.")
+		quit(0)
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if not cond:
+		_failures += 1
+		push_error("ASSERT FAILED: " + msg)
+
+
+func _run_all() -> void:
+	_test_health_component()
+	_test_stamina_component()
+	_test_hitbox_single_hit_and_teams()
+	await _test_player_parry_block_and_death()
+
+
+func _test_health_component() -> void:
+	var hc := HealthComponent.new()
+	hc.max_hp = 50
+	hc._ready()
+	_assert(hc.current_hp == 50, "HealthComponent starts at max_hp")
+	var dealt: int = hc.take_damage(20)
+	_assert(dealt == 20 and hc.current_hp == 30, "take_damage reduces HP")
+	var healed: int = hc.heal(10)
+	_assert(healed == 10 and hc.current_hp == 40, "heal restores HP")
+	var lethal: int = hc.take_damage(100)
+	_assert(lethal == 40 and hc.current_hp == 0 and hc.is_dead(), "lethal damage clamps to 0 and marks dead")
+	_assert(hc.take_damage(10) == 0, "dead entity takes 0 damage")
+	_assert(hc.heal(10) == 0, "dead entity cannot heal")
+	hc.free()
+
+
+func _test_stamina_component() -> void:
+	var sc := StaminaComponent.new()
+	sc.max_stamina = 40.0
+	sc._ready()
+	_assert(sc.consume(15.0) and is_equal_approx(sc.current_stamina, 25.0), "consume deducts stamina")
+	_assert(not sc.consume(30.0) and is_equal_approx(sc.current_stamina, 25.0), "consume fails if insufficient")
+	_assert(sc.absorb_block_hit(20.0) and is_equal_approx(sc.current_stamina, 5.0), "block holds when stamina >= cost")
+	_assert(not sc.absorb_block_hit(20.0) and is_equal_approx(sc.current_stamina, 0.0), "guard break when stamina < cost")
+	sc.free()
+
+
+func _test_hitbox_single_hit_and_teams() -> void:
+	var hb := Hitbox.new()
+	hb.team = &"player"
+	hb.set_active(true)
+	var target_id: int = 12345
+	_assert(hb.try_register_target(target_id), "first hit registers")
+	_assert(not hb.try_register_target(target_id), "duplicate hit in same active window rejected")
+	hb.set_active(true)
+	_assert(hb.try_register_target(target_id), "new active window resets hit list")
+	hb.set_active(false)
+	_assert(not hb.try_register_target(target_id), "inactive hitbox rejects hits")
+	hb.free()
+
+
+func _test_player_parry_block_and_death() -> void:
+	var main_packed: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	_assert(main_packed != null, "main.tscn loads")
+	if main_packed == null:
+		return
+
+	var main_inst: Node = main_packed.instantiate()
+	root.add_child(main_inst)
+	await process_frame
+
+	var player: Player = main_inst.get_node_or_null(^"Entities/Player") as Player
+	var bandit: BanditDummy = main_inst.get_node_or_null(^"Entities/BanditEast") as BanditDummy
+	_assert(player != null and bandit != null, "Player and BanditEast exist in main.tscn")
+	if player == null or bandit == null:
+		main_inst.queue_free()
+		return
+
+	# 1) Test Parry
+	player._enter_block()
+	player._block_elapsed = 0.05
+	var hp_before: int = player.health.current_hp
+	var stam_before: float = player.stamina.current_stamina
+	bandit.hitbox.configure_from_attack(bandit.primary_attack)
+	bandit.hitbox.set_active(true)
+	player._on_hurtbox_hit_received(bandit.hitbox)
+	_assert(player.health.current_hp == hp_before, "Parry prevents HP damage")
+	_assert(is_equal_approx(player.stamina.current_stamina, stam_before), "Parry costs 0 stamina")
+	_assert(player.riposte_timer > 0.0, "Parry opens riposte window")
+	_assert(bandit.ai_state == BanditDummy.AIState.STAGGER, "Parry staggers attacker")
+
+	# 2) Test Block (after parry window)
+	player._block_elapsed = player.parry_window + 0.1
+	player._on_hurtbox_hit_received(bandit.hitbox)
+	_assert(player.health.current_hp == hp_before, "Block prevents HP damage while stamina holds")
+	_assert(player.stamina.current_stamina < stam_before, "Block consumes stamina")
+
+	# 3) Test Guard Break
+	player.stamina.current_stamina = 5.0
+	player._on_hurtbox_hit_received(bandit.hitbox)
+	_assert(player.state == Player.State.STAGGER, "Guard break puts player in STAGGER")
+	_assert(player.health.current_hp < hp_before, "Guard break deals reduced chip damage")
+
+	# 4) Test Enemy Death
+	bandit.health.take_damage(999)
+	_assert(bandit.ai_state == BanditDummy.AIState.DEAD, "Bandit enters DEAD state at 0 HP")
+	_assert(not bandit.hitbox.is_active, "Dead bandit hitbox is inactive")
+
+	# 5) Test GameClock phases
+	var clock_script: GDScript = load("res://scripts/autoload/game_clock.gd") as GDScript
+	var clock: Node = clock_script.new()
+	clock.set("start_hour", 8.0)
+	clock._ready()
+	_assert(clock.get("current_phase") == 1, "08:00 is DAY")
+	clock.call("set_hour", 18.0)
+	_assert(clock.get("current_phase") == 2, "18:00 is DUSK")
+	clock.call("set_hour", 22.0)
+	_assert(clock.get("current_phase") == 3, "22:00 is NIGHT")
+	clock.call("set_hour", 6.0)
+	_assert(clock.get("current_phase") == 0, "06:00 is DAWN")
+	clock.free()
+
+	main_inst.free()

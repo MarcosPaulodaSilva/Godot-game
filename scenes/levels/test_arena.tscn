@@ -1,0 +1,154 @@
+[gd_scene format=3 uid="uid://test_arena_scene"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(640, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(24, 360)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_house"]
+size = Vector2(96, 56)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_well"]
+radius = 18.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_tree"]
+radius = 10.0
+
+[sub_resource type="Gradient" id="Gradient_lantern"]
+colors = PackedColorArray(1, 0.88, 0.62, 1, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_lantern"]
+gradient = SubResource("Gradient_lantern")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="TestArena" type="Node2D"]
+
+[node name="Ground" type="Polygon2D" parent="."]
+z_index = -10
+color = Color(0.29, 0.42, 0.25, 1)
+polygon = PackedVector2Array(-320, -180, 320, -180, 320, 180, -320, 180)
+
+[node name="Plaza" type="Polygon2D" parent="."]
+z_index = -9
+color = Color(0.54, 0.51, 0.45, 1)
+polygon = PackedVector2Array(-110, -70, 110, -70, 110, 70, -110, 70)
+
+[node name="NorthWall" type="StaticBody2D" parent="."]
+position = Vector2(0, -180)
+
+[node name="Visual" type="Polygon2D" parent="NorthWall"]
+color = Color(0.32, 0.31, 0.34, 1)
+polygon = PackedVector2Array(-320, -12, 320, -12, 320, 12, -320, 12)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="NorthWall"]
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="SouthWall" type="StaticBody2D" parent="."]
+position = Vector2(0, 180)
+
+[node name="Visual" type="Polygon2D" parent="SouthWall"]
+color = Color(0.32, 0.31, 0.34, 1)
+polygon = PackedVector2Array(-320, -12, 320, -12, 320, 12, -320, 12)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SouthWall"]
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="WestWall" type="StaticBody2D" parent="."]
+position = Vector2(-320, 0)
+
+[node name="Visual" type="Polygon2D" parent="WestWall"]
+color = Color(0.32, 0.31, 0.34, 1)
+polygon = PackedVector2Array(-12, -180, 12, -180, 12, 180, -12, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WestWall"]
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="EastWall" type="StaticBody2D" parent="."]
+position = Vector2(320, 0)
+
+[node name="Visual" type="Polygon2D" parent="EastWall"]
+color = Color(0.32, 0.31, 0.34, 1)
+polygon = PackedVector2Array(-12, -180, 12, -180, 12, 180, -12, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastWall"]
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="HousePlaceholder" type="StaticBody2D" parent="."]
+position = Vector2(-180, -80)
+
+[node name="Base" type="Polygon2D" parent="HousePlaceholder"]
+color = Color(0.64, 0.56, 0.44, 1)
+polygon = PackedVector2Array(-48, -28, 48, -28, 48, 28, -48, 28)
+
+[node name="Roof" type="Polygon2D" parent="HousePlaceholder"]
+position = Vector2(0, -28)
+color = Color(0.55, 0.24, 0.19, 1)
+polygon = PackedVector2Array(-54, 0, 0, -28, 54, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HousePlaceholder"]
+shape = SubResource("RectangleShape2D_house")
+
+[node name="WellPlaceholder" type="StaticBody2D" parent="."]
+position = Vector2(0, 0)
+
+[node name="Visual" type="Polygon2D" parent="WellPlaceholder"]
+color = Color(0.42, 0.44, 0.48, 1)
+polygon = PackedVector2Array(-18, 0, -13, -13, 0, -18, 13, -13, 18, 0, 13, 13, 0, 18, -13, 13)
+
+[node name="Water" type="Polygon2D" parent="WellPlaceholder"]
+color = Color(0.16, 0.35, 0.56, 1)
+polygon = PackedVector2Array(-11, 0, -8, -8, 0, -11, 8, -8, 11, 0, 8, 8, 0, 11, -8, 8)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WellPlaceholder"]
+shape = SubResource("CircleShape2D_well")
+
+[node name="Tree1" type="StaticBody2D" parent="."]
+position = Vector2(160, -75)
+
+[node name="Trunk" type="Polygon2D" parent="Tree1"]
+color = Color(0.36, 0.23, 0.14, 1)
+polygon = PackedVector2Array(-5, -14, 5, -14, 6, 8, -6, 8)
+
+[node name="Canopy" type="Polygon2D" parent="Tree1"]
+position = Vector2(0, -22)
+color = Color(0.18, 0.44, 0.2, 1)
+polygon = PackedVector2Array(-20, 4, -14, -14, 0, -20, 14, -14, 20, 4, 10, 12, -10, 12)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tree1"]
+position = Vector2(0, 2)
+shape = SubResource("CircleShape2D_tree")
+
+[node name="Tree2" type="StaticBody2D" parent="."]
+position = Vector2(195, -50)
+
+[node name="Trunk" type="Polygon2D" parent="Tree2"]
+color = Color(0.36, 0.23, 0.14, 1)
+polygon = PackedVector2Array(-5, -14, 5, -14, 6, 8, -6, 8)
+
+[node name="Canopy" type="Polygon2D" parent="Tree2"]
+position = Vector2(0, -22)
+color = Color(0.15, 0.38, 0.18, 1)
+polygon = PackedVector2Array(-20, 4, -14, -14, 0, -20, 14, -14, 20, 4, 10, 12, -10, 12)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tree2"]
+position = Vector2(0, 2)
+shape = SubResource("CircleShape2D_tree")
+
+[node name="PlazaLantern" type="PointLight2D" parent="." groups=["night_light"]]
+position = Vector2(0, -28)
+color = Color(1, 0.8, 0.45, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_lantern")
+texture_scale = 1.6
+
+[node name="HouseLantern" type="PointLight2D" parent="." groups=["night_light"]]
+position = Vector2(-180, -45)
+color = Color(1, 0.78, 0.42, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_lantern")
+texture_scale = 1.4

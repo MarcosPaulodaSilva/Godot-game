@@ -1,37 +1,42 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.0.1 — Esqueleto inicial
-**Data:** 2026-11-29
+**Versão:** 0.0.3 — Combat Core, IA mínima e ciclo Dia/Noite
+**Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
 ## FEITO
 
-- Repositório criado e clonado
-- Estrutura de diretórios definida
-- `project.godot` configurado para 2D (1920×1080, pixel art, canvas_items stretch)
-- Cena principal `main.tscn` criada
-- `AGENTS.md` com filosofia de desenvolvimento
-- `.gitignore` configurado
+- **Passos 1–3 (Base):** Player 8-dir/360° + corrida + mira independente, `TestArena` (chão, praça, paredes, casa, poço, árvores), `FollowCamera` com look-ahead e zoom `3x`
+- **Passo 4 (Combat Core compartilhado):**
+  - `AttackData` (`scripts/combat/attack_data.gd`), `HealthComponent`, `StaminaComponent`, `Hitbox` (single-hit por janela, times), `Hurtbox` (i-frames)
+  - `Player`: estados `MOVE / ATTACK / BLOCK / DODGE / STAGGER / DEAD`, ataque em fases `STARTUP -> ACTIVE -> RECOVERY` com input buffering, **Block e Parry no mesmo comando** (janela de parry `0.18s` sem custo de stamina + stun no atacante + janela de `RIPOSTE!` `1.35s` com `+35%` de dano), Guard Break ao zerar stamina, esquiva com i-frames e colisão por `move_and_slide()`
+  - `HUD` (`scenes/ui/hud.tscn`): barras de HP/Stamina, feedback de combate (`PARRY!`, `BLOCK`, `RIPOSTE!`, `GUARD BREAK!`), relógio e caixa de diálogo
+- **Passo 5 (IA de inimigo mínima):**
+  - `BanditDummy` (`scenes/enemies/bandit_dummy.tscn`): reutiliza o mesmo Combat Core, estados `IDLE / CHASE / WINDUP / ATTACK / RECOVER / STAGGER / RETURN / DEAD`, percepção com raio + linha de visão (`PhysicsRayQueryParameters2D`, sem atravessar paredes), leash para spawn, telegraph visível antes do golpe e reação a parry (`on_parried`)
+- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):**
+  - `GameClock` (autoload): ciclo de 24h com fases `Amanhecer / Dia / Entardecer / Noite` (atalho `F6` avança `+3h` para teste)
+  - `DayNightVisuals` (`CanvasModulate`) + 2 lanternas `PointLight2D` que acendem ao entardecer/noite
+  - `VillagerNPC` (`Gerda`): vai para a praça de dia, retorna para casa ao entardecer/noite e entra em abrigo seguro (`is_sheltered = true`, invulnerável), diálogo contextual com `E`
+- **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (`--quit-after 5` e `--script`, exit code 0)
 
 ## ATUAL
 
-Projeto vazio. Pronto para abrir no editor Godot e começar o vertical slice.
+Passos 1–6 do vertical slice implementados e validados em headless. Próximo passo: Companion (Konrad) ou validação interativa no editor.
 
 ## PRÓXIMO
 
-1. Abrir no editor Godot para gerar `.godot/` e validar configuração
-2. Player: cena, sprite placeholder, movimento 8-dir, colisão
-3. Tilemap: chão e paredes básicas para teste de colisão
-4. Câmera: follow suave com look-ahead
+1. **Passo 7 — Companion (Konrad):** seguir jogador sem bloquear passagem, combater inimigos próximos usando o mesmo Combat Core, estado `INCAPACITATED` com resgate e recuperação segura de posição (stuck detection)
+2. **Passo 8 — Inventário e equipamento mínimos**
+3. **Passo 9 — Morte do jogador com resolver central**
+4. **Passo 10 — Save/Load JSON versionado**
+5. **Passo 11 — Dungeon curta (Cripta do Marco Partido)**
 
 ## BUGS CONHECIDOS
 
-Nenhum (projeto vazio).
+- `git push` para `origin/main` pendente por autenticação no terminal.
 
 ## DECISÕES IMPORTANTES
 
-- Engine: Godot 4.7.2 (decisão do usuário)
-- Perspectiva: 2D top-down (herança do projeto Unity)
-- Renderer: GL Compatibility (performance em hardware modesto)
-- Resolução: 1920×1080 com stretch canvas_items
-- Filtro de textura: Nearest (pixel art)
+- Engine: Godot 4.7.2, 2D top-down (`MOTION_MODE_FLOATING`), `gl_compatibility`, `1920x1080` com `Camera2D` zoom `3x`
+- Combat Core compartilhado entre Player e Inimigos via composição (`HealthComponent`, `StaminaComponent`, `Hitbox`, `Hurtbox`, `AttackData`)
+- `GameClock` como autoload global leve para sincronizar iluminação, rotinas de NPC e HUD

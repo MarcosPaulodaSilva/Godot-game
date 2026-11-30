@@ -1,6 +1,39 @@
 [gd_scene format=3 uid="uid://main_scene"]
 
+[ext_resource type="PackedScene" uid="uid://test_arena_scene" path="res://scenes/levels/test_arena.tscn" id="1_arena"]
+[ext_resource type="PackedScene" uid="uid://player_scene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/world/follow_camera.gd" id="3_camera"]
+[ext_resource type="PackedScene" uid="uid://bandit_dummy_scene" path="res://scenes/enemies/bandit_dummy.tscn" id="4_bandit"]
+[ext_resource type="PackedScene" uid="uid://hud_scene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/world/day_night_visuals.gd" id="6_daynight"]
+[ext_resource type="PackedScene" uid="uid://villager_npc_scene" path="res://scenes/npcs/villager_npc.tscn" id="7_npc"]
+
 [node name="Main" type="Node2D"]
 
+[node name="DayNightVisuals" type="CanvasModulate" parent="."]
+script = ExtResource("6_daynight")
+
+[node name="TestArena" parent="." instance=ExtResource("1_arena")]
+
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="Entities" instance=ExtResource("2_player")]
+position = Vector2(0, 48)
+
+[node name="Gerda" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(-45, 20)
+
+[node name="BanditEast" parent="Entities" instance=ExtResource("4_bandit")]
+position = Vector2(120, 20)
+
+[node name="BanditNorthWest" parent="Entities" instance=ExtResource("4_bandit")]
+position = Vector2(-180, -135)
+
 [node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(960, 540)
+zoom = Vector2(3, 3)
+script = ExtResource("3_camera")
+target_path = NodePath("../Entities/Player")
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]
+player_path = NodePath("../Entities/Player")

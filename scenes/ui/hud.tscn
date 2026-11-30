@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://hud_scene"]
+
+[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 324.0
+offset_bottom = 96.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HpBar" type="ProgressBar" parent="MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(280, 24)
+layout_mode = 2
+value = 100.0
+
+[node name="StaminaBar" type="ProgressBar" parent="MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(280, 18)
+layout_mode = 2
+value = 100.0
+
+[node name="FeedbackLabel" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 104.0
+offset_right = 340.0
+offset_bottom = 140.0
+theme_override_font_sizes/font_size = 24
+text = ""
+
+[node name="ClockLabel" type="Label" parent="."]
+offset_left = 1580.0
+offset_top = 24.0
+offset_right = 1896.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+text = "08:00 — Dia"
+
+[node name="DialoguePanel" type="PanelContainer" parent="."]
+visible = false
+offset_left = 360.0
+offset_top = 880.0
+offset_right = 1560.0
+offset_bottom = 980.0
+
+[node name="DialogueLabel" type="Label" parent="DialoguePanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+text = ""
+
+[node name="ControlsHint" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 1028.0
+offset_right = 1200.0
+offset_bottom = 1058.0
+theme_override_font_sizes/font_size = 18
+text = "WASD: Mover | Shift: Correr | Espaco: Esquiva | Esq: Atacar | Dir: Bloquear/Parry | E: Falar | F6: +3h"
