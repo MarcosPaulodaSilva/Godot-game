@@ -9,7 +9,7 @@ extends CanvasModulate
 
 func _process(delta: float) -> void:
 	var main_node: Node = get_tree().current_scene
-	if main_node != null and bool(main_node.get("in_dungeon")):
+	if main_node != null and main_node.get("in_dungeon") == true:
 		return
 	var h: float = GameClock.current_hour
 	var target: Color = _target_color_for_hour(h)
@@ -40,3 +40,4 @@ func _light_strength_for_hour(h: float) -> float:
 	if h >= 17.5 or h < 6.5:
 		return 0.95
 	return 0.0
+

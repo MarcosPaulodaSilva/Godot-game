@@ -1,7 +1,7 @@
 class_name DeathResolver
 extends RefCounted
 
-static func resolve_overworld_death(player: Player, rescue_position: Vector2) -> void:
+static func resolve_overworld_death(player: CharacterBody2D, rescue_position: Vector2) -> void:
 	if player == null:
 		return
 
@@ -9,15 +9,22 @@ static func resolve_overworld_death(player: Player, rescue_position: Vector2) ->
 	if prog != null:
 		var loss: int = maxi(15, roundi(float(prog.xp) * 0.3))
 		prog.lose_xp(loss)
-		player.apply_progression_stats()
+		player.call("apply_progression_stats")
 
 	player.global_position = rescue_position
 	player.velocity = Vector2.ZERO
-	player.state = Player.State.MOVE
-	player.hurtbox.invulnerable = false
-	player.stamina.regen_paused = false
-	player.health.current_hp = player.health.max_hp
-	player.health.health_changed.emit(player.health.current_hp, player.health.max_hp)
-	player.stamina.current_stamina = player.stamina.max_stamina
-	player.stamina.stamina_changed.emit(player.stamina.current_stamina, player.stamina.max_stamina)
-	player.combat_feedback.emit("Resgatado na praça (-XP)", Color(0.95, 0.78, 0.35))
+	player.set("state", 0)
+	var hurtbox: Hurtbox = player.get_node_or_null(^"Hurtbox") as Hurtbox
+	var health: HealthComponent = player.get_node_or_null(^"HealthComponent") as HealthComponent
+	var stamina: StaminaComponent = player.get_node_or_null(^"StaminaComponent") as StaminaComponent
+	if hurtbox != null:
+		hurtbox.invulnerable = false
+	if health != null:
+		health.current_hp = health.max_hp
+		health.health_changed.emit(health.current_hp, health.max_hp)
+	if stamina != null:
+		stamina.regen_paused = false
+		stamina.current_stamina = stamina.max_stamina
+		stamina.stamina_changed.emit(stamina.current_stamina, stamina.max_stamina)
+	player.emit_signal("combat_feedback", "Resgatado na praça (-XP)", Color(0.95, 0.78, 0.35))
+
