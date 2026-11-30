@@ -26,21 +26,21 @@ func _process(delta: float) -> void:
 
 
 func _target_color_for_hour(h: float) -> Color:
-	if h >= 5.0 and h < 7.0:
-		return night_color.lerp(dawn_color, (h - 5.0) / 2.0)
+	if h >= 6.0 and h < 7.0:
+		return night_color.lerp(dawn_color, h - 6.0)
 	if h >= 7.0 and h < 9.0:
 		return dawn_color.lerp(day_color, (h - 7.0) / 2.0)
-	if h >= 9.0 and h < 17.0:
+	if h >= 9.0 and h < 18.0:
 		return day_color
-	if h >= 17.0 and h < 19.0:
-		return day_color.lerp(dusk_color, (h - 17.0) / 2.0)
-	if h >= 19.0 and h < 21.0:
-		return dusk_color.lerp(night_color, (h - 19.0) / 2.0)
+	if h >= 18.0 and h < 19.5:
+		return day_color.lerp(dusk_color, (h - 18.0) / 1.5)
+	if h >= 19.5 and h < 20.5:
+		return dusk_color.lerp(night_color, h - 19.5)
 	return night_color
 
 
 func _light_strength_for_hour(h: float) -> float:
-	if h >= 17.5 or h < 6.5:
+	if h >= 18.5 or h < 6.7:
 		return 0.95
 	return 0.0
 

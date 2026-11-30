@@ -1,6 +1,6 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.1.0 — Grünwald, jornadas e Ruína do Marco Partido
+**Versão:** 0.1.0 — Polimento do trecho jogável de Grünwald
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
@@ -19,6 +19,8 @@
 ## ATUAL
 
 Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito salas: entrada, dois combates, miniboss, descanso, combate, tesouro e Guardião Sem Nome. Portas de progressão bloqueiam avanço até limpar cada encontro; o descanso e a sala de tesouro são atravessados automaticamente depois que o combate anterior é vencido. O capitão da cripta tem mais vida e dano, recompensa com coroas e item; inimigos comuns podem render ferro. Derrotar o Guardião ativa a saída e permite retornar à vila. Grünwald tem praça de serviços, fazenda, pomar, bosque e ruína acessível por uma trilha ao nordeste. O portal do Marco Partido fica sob o arco e abre após os três relatos. Outra trilha segue para o acampamento dos bandidos. O terreno, as construções e os sprites direcionais são descritos no [relatório de Grünwald](../reports/2026-11-30-grunwald-vila-e-ruina.md). Menu ESC, caderno por capítulos condicionados aos fatos da sessão, mapa da vila, configurações e inventário em I estão integrados. Q alterna a arma corpo a corpo e arco; R dispara Pulso Arcano em área com recarga de 7 s. Baús sorteiam itens por raridade usando seed da dungeon. A regressão simula entradas do jogador no mundo renderizado e verifica a passagem pelas portas com o corpo físico. A eliminação dos encontros da cripta é assistida no teste.
+
+O [relatório de polimento](../reports/2026-11-30-grunwald-polimento.md) cobre o ancoradouro, o diário de missões, os horários de luz e noite, o reaparecimento ao amanhecer e as ordens persistentes de Konrad.
 
 ## PRÓXIMO
 

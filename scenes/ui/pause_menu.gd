@@ -1,10 +1,10 @@
 extends CanvasLayer
 
-enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES }
+enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION }
 
 const DEV_PANEL: Script = preload("res://scenes/ui/developer_panel.gd")
 
-const PANEL_COLOR := Color(0.10, 0.12, 0.17, 0.97)
+const PANEL_COLOR := Color(0.075, 0.117, 0.132, 0.98)
 const GOLD := Color(0.86, 0.72, 0.43, 1.0)
 const MUTED := Color(0.72, 0.75, 0.79, 1.0)
 
@@ -14,6 +14,8 @@ var _chapter_index: int = 0
 var _inventory_selection: StringName = &""
 var _inventory_detail: VBoxContainer
 var _content: VBoxContainer
+var _frame: PanelContainer
+var _scroll: ScrollContainer
 var _title: Label
 var _footer: Label
 
@@ -43,7 +45,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	if _is_open:
-		if _page == Page.MENU:
+		if _page in [Page.MENU, Page.COMPANION]:
 			_close_menu()
 		else:
 			_show_page(Page.MENU)
@@ -63,23 +65,24 @@ func _build_interface() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640, 470)
+	_frame = PanelContainer.new()
+	_frame.custom_minimum_size = Vector2(640, 470)
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL_COLOR
 	style.border_color = GOLD
-	style.set_border_width_all(2)
+	style.set_border_width_all(1)
+	style.border_width_top = 3
 	style.set_corner_radius_all(3)
 	style.content_margin_left = 24
 	style.content_margin_right = 24
 	style.content_margin_top = 18
 	style.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
+	_frame.add_theme_stylebox_override("panel", style)
+	center.add_child(_frame)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
-	panel.add_child(column)
+	_frame.add_child(column)
 
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -89,11 +92,11 @@ func _build_interface() -> void:
 
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 12)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 330)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	scroll.add_child(_content)
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_scroll)
+	_scroll.add_child(_content)
 
 	_footer = Label.new()
 	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -118,12 +121,16 @@ func _close_menu() -> void:
 
 func _show_page(page: Page) -> void:
 	_page = page
+	_frame.custom_minimum_size.y = 0.0 if page == Page.COMPANION else 470.0
+	_scroll.custom_minimum_size.y = 195.0 if page == Page.COMPANION else 420.0
+	_scroll.scroll_vertical = 0
+	_footer.text = "ESC · fechar" if page == Page.COMPANION else "ESC · voltar"
 	_clear_page()
 	match page:
 		Page.MENU:
 			_title.text = "GRÜNWALD"
 			_add_button("Continuar", _close_menu)
-			_add_button("História", func() -> void: _show_page(Page.HISTORY))
+			_add_button("Diário e história", func() -> void: _show_page(Page.HISTORY))
 			_add_button("Mapa", func() -> void: _show_page(Page.MAP))
 			_add_button("Salvar / carregar", func() -> void: _show_page(Page.SAVE_LOAD))
 			_add_button("Catálogo de itens", func() -> void: _show_page(Page.CATALOG))
@@ -150,12 +157,41 @@ func _show_page(page: Page) -> void:
 			_show_dev()
 		Page.REFERENCES:
 			_show_references()
+		Page.COMPANION:
+			_show_companion()
 
 
 func _clear_page() -> void:
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
+
+
+func open_companion() -> void:
+	_is_open = true
+	visible = true
+	get_tree().paused = true
+	_show_page(Page.COMPANION)
+
+
+func _show_companion() -> void:
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	_title.text = "KONRAD"
+	var duty: String = world.konrad_status()
+	_add_label("Konrad está " + duty + ".")
+	if duty != "acompanhando":
+		_add_button("Siga comigo", func() -> void:
+			world.choose_konrad_duty(&"follow")
+			_close_menu())
+	if duty == "acompanhando":
+		_add_button("Espere aqui", func() -> void:
+			world.choose_konrad_duty(&"wait")
+			_close_menu())
+	if duty != "na praça":
+		_add_button("Volte para a praça", func() -> void:
+			world.choose_konrad_duty(&"post")
+			_close_menu())
+	_add_button("Fechar conversa", _close_menu)
 
 
 func open_shop() -> void:
@@ -272,12 +308,23 @@ func _turn_in_iron() -> void:
 
 func _show_history() -> void:
 	_title.text = "CADERNO DE VIAGEM"
-	var main_node: Node = get_tree().current_scene
-	if main_node != null and main_node.has_method("get_quest_summary"):
-		_add_label(String(main_node.call("get_quest_summary")))
-		if main_node is MainWorld:
-			var world: MainWorld = main_node as MainWorld
-			_add_label("Grünwald · Confiança %d · Konrad %s" % [world.village_reputation(), "recrutado" if bool(world.story_flags.get("konrad_recruited", false)) else "na ronda"])
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null:
+		var trust := Label.new()
+		trust.text = "Confiança %d/3   ·   Konrad %s" % [world.village_reputation(), world.konrad_status()]
+		trust.add_theme_color_override("font_color", MUTED)
+		_content.add_child(trust)
+		for entry in world.village_journal():
+			var heading := Label.new()
+			heading.text = entry.title
+			heading.add_theme_color_override("font_color", Color("#9cdbba") if entry.done else GOLD)
+			_content.add_child(heading)
+			var step := Label.new()
+			step.text = entry.step
+			step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			step.add_theme_color_override("font_color", MUTED)
+			_content.add_child(step)
+		_content.add_child(HSeparator.new())
 	var chapters: Array[Dictionary] = _get_chapters()
 	_chapter_index = clampi(_chapter_index, 0, chapters.size() - 1)
 	var chapter: Dictionary = chapters[_chapter_index]
@@ -289,7 +336,7 @@ func _show_history() -> void:
 	var body := RichTextLabel.new()
 	body.fit_content = true
 	body.scroll_active = true
-	body.custom_minimum_size = Vector2(0, 245)
+	body.custom_minimum_size = Vector2(0, 105)
 	body.bbcode_enabled = true
 	body.add_theme_color_override("default_color", Color(0.9, 0.9, 0.87, 1.0))
 	body.text = chapter.text
@@ -328,7 +375,7 @@ func _get_chapters() -> Array[Dictionary]:
 	var player: Player = _get_player()
 	var recovered_iron: int = player.inventory.get_quantity(&"recovered_iron") if player != null and player.inventory != null else 0
 	if recovered_iron > 0 or bool(flags.get("ferro_quest_complete", false)):
-		chapters.append({"title": "Ferro recuperado", "text": "Peças úteis do equipamento dos bandidos podem ser entregues na banca de Otto." + (" A entrega foi registrada." if bool(flags.get("ferro_quest_complete", false)) else "")})
+		chapters.append({"title": "Ferro recuperado", "text": "Henning, na forja, e Otto, na banca da praça, recebem ferro recuperado dos bandidos." + (" A entrega foi registrada." if bool(flags.get("ferro_quest_complete", false)) else "")})
 	if bool(flags.get("crypt_entered", false)):
 		chapters.append({"title": "A Cripta do Marco Partido", "text": "Você atravessou o portal da ruína do Marco Partido e entrou na cripta. Salas e encontros guardam o caminho até um Guardião Sem Nome. A origem do lugar e da civilização antiga continuam sem resposta."})
 	if bool(flags.get("crypt_cleared", false)):
@@ -345,7 +392,7 @@ func _show_map() -> void:
 	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_content.add_child(map)
-	_add_label("Praça e poço · Ruína a nordeste · Fazenda ao sul · Acampamento a sudeste")
+	_add_label("Lago a noroeste · Praça e poço · Ruína a nordeste\nFazenda ao sul · Acampamento a sudeste")
 	if world != null:
 		_add_label("Você está na Cripta" if world.in_dungeon else "Você está em Grünwald")
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))

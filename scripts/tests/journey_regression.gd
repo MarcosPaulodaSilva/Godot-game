@@ -72,10 +72,23 @@ func run() -> void:
 	await frames(16)
 	expect(player_art.frame == 1, "Standing still keeps the last pose without cycling frames")
 	player_art.face(Vector2.DOWN)
-	await picture("09-grunwald")
+	await picture("21-grunwald-revisada")
 	var saved_position: Vector2 = world.player.global_position
-	world.player.global_position = Vector2(296, 236)
+	world.player.global_position = Vector2(-523, -146)
 	var camera: FollowCamera = world.get_node(^"Camera2D") as FollowCamera
+	camera.frame_player(2.2)
+	await frames(16)
+	await picture("22-lago-grunwald")
+	var tree_art: Sprite2D = world.test_arena.get_node(^"TarnBeltTree1/Art") as Sprite2D
+	world.player.global_position = tree_art.global_position + Vector2(0, -12)
+	for i in range(23):
+		await physics_frame
+	expect(tree_art.modulate.a < 0.53, "The canopy fades when it covers the hero's upper body")
+	world.player.global_position = saved_position
+	for i in range(23):
+		await physics_frame
+	expect(tree_art.modulate.a > 0.95, "The canopy returns to full opacity away from the player")
+	world.player.global_position = Vector2(296, 236)
 	camera.frame_player(2.2)
 	await frames()
 	await picture("18-fazenda")
@@ -109,6 +122,34 @@ func run() -> void:
 	expect(world.village_reputation() == 3 and not world.konrad.visible, "Three distinct deeds earn trust, guard waits for conversation")
 	world.konrad_guard.interact()
 	expect(world.konrad.visible and not world.konrad_guard.visible, "Konrad joins only after trusted conversation")
+	world.konrad.global_position = world.player.global_position + Vector2(12, 0)
+	world.konrad.interact()
+	expect(int(menu.get("_page")) == 10 and paused, "Talking to the companion opens his command panel")
+	await picture("24-escolhas-konrad")
+	menu.call("_close_menu")
+	world.choose_konrad_duty(&"wait")
+	var wait_position: Vector2 = world.konrad.global_position
+	world.player.global_position = Vector2(360, -26)
+	for i in range(30):
+		await physics_frame
+	expect(world.konrad.global_position.distance_to(wait_position) < 2.0, "Konrad must not teleport to the player while waiting")
+	expect(world.enter_crypt(1047), "World can enter the crypt with Konrad outside")
+	expect(not world.konrad.visible, "Waiting outside cannot follow through the portal")
+	await frames()
+	await picture("25-cripta-polida")
+	var cave_save: String = directory.path_join("waiting-outside.json")
+	expect(bool(saves.call("save_game", world.player, world.konrad, cave_save)), "Can save inside the crypt with Konrad outside")
+	expect(bool(saves.call("load_game", world.player, world.konrad, cave_save)), "Can load Konrad's standing order from inside the crypt")
+	DirAccess.remove_absolute(cave_save)
+	expect(world.in_dungeon and not world.konrad.visible, "The crypt save keeps the companion outside")
+	world.exit_crypt()
+	expect(world.konrad.visible and world.konrad.global_position.distance_to(wait_position) < 2.0, "Return preserves Konrad's waiting spot")
+	world.player.global_position = Vector2(0, 48)
+	menu.call("_open_menu")
+	menu.call("_show_page", 1)
+	await frames()
+	await picture("23-diario-grunwald")
+	menu.call("_close_menu")
 	var coins: int = world.player.inventory.coins
 	expect(bool(saves.call("save_game", world.player, world.konrad)), "Marcos slot writes")
 	expect(FileAccess.file_exists(saves.call("slot_path", 1)) and not FileAccess.file_exists(saves.call("slot_path", 0)), "Normal save must not create lab file")
@@ -132,13 +173,28 @@ func run() -> void:
 	current_scene.call("_play_slot", 1)
 	await frames(6)
 	world = current_scene as MainWorld
-	expect(world.konrad.visible and world.village_reputation() == 3 and world.player.inventory.coins == coins, "Title restores trust and original currency from Marcos slot")
+	expect(world.konrad.visible and world.konrad.waiting and world.village_reputation() == 3 and world.player.inventory.coins == coins, "Title restores trust, waiting order and original currency from Marcos slot")
+	world.choose_konrad_duty(&"post")
+	expect(not world.konrad.visible and world.konrad_guard.visible, "Returning to the plaza restores the guard")
+	world.konrad_guard.interact()
+	expect(paused, "Trusted guard opens orders when approached again")
+	(world.get_node(^"PauseMenu") as CanvasLayer).call("_close_menu")
+	world.choose_konrad_duty(&"follow")
+	expect(world.konrad.visible and not world.konrad.waiting, "Follow can resume without doing the reputation quests again")
 	world.player.global_position = Vector2(-180, -52)
 	expect(bool(saves.call("save_game", world.player, world.konrad)), "Test can reproduce a legacy save inside a relocated house")
 	expect(bool(saves.call("load_game", world.player, world.konrad)), "Legacy position loads")
 	for i in range(3):
 		await physics_frame
 	expect(world.player.global_position.distance_to(Vector2(0, 48)) < 4.0, "Old saves overlapping moved terrain recover at the plaza")
+	clock.call("set_hour", 6.0)
+	clock.call("advance_time", 300.0)
+	expect(is_equal_approx(float(clock.get("current_hour")), 20.0), "Daylight lasts five minutes")
+	clock.call("advance_time", 120.0)
+	expect(is_equal_approx(float(clock.get("current_hour")), 6.0), "Night ends in two minutes")
+	world.gerda.health.take_damage(999)
+	world.bandit_east.health.take_damage(999)
+	expect(world.gerda.is_sheltered and world.bandit_east.health.is_dead(), "Defeat hides a villager and clears a bandit until dawn")
 	clock.call("set_hour", 21.45)
 	await frames(3)
 	expect(get_nodes_in_group(&"night_shade").size() == 1, "Dusk starts a bounded first raid")
@@ -146,9 +202,17 @@ func run() -> void:
 	clock.call("set_hour", 4.6)
 	await frames(3)
 	expect(get_nodes_in_group(&"night_shade").size() <= 4, "Night raids respect the cap")
+	world.player.global_position = world.bandit_east.spawn_position()
 	clock.call("set_hour", 6.0)
-	await frames(3)
+	for i in range(24):
+		await physics_frame
+	expect(world.bandit_east.health.is_dead(), "A bandit cannot respawn next to the player")
+	world.player.global_position = Vector2(0, 48)
 	expect(get_nodes_in_group(&"night_shade").is_empty(), "Dawn clears lingering shades")
+	expect(world.gerda.visible and not world.gerda.health.is_dead(), "Villagers are alive again at dawn")
+	for i in range(28):
+		await physics_frame
+	expect(not world.bandit_east.health.is_dead() and world.bandit_east.global_position.distance_to(world.bandit_east.spawn_position()) < 3.0, "Bandit returns to camp at dawn out of player range")
 	for id in [0, 1]:
 		DirAccess.remove_absolute(saves.call("slot_path", id))
 	DirAccess.remove_absolute(directory)

@@ -1,7 +1,7 @@
 extends Node2D
 
 const SHADE: PackedScene = preload("res://scenes/enemies/bandit_dummy.tscn")
-const WAVE_HOURS: Array[float] = [21.4, 22.8, 24.4, 25.7, 27.0, 28.5]
+const WAVE_HOURS: Array[float] = [20.6, 23.1, 25.6, 28.1]
 const ENTRANCES: Array[Vector2] = [Vector2(-505, 19), Vector2(391, 13), Vector2(-48, 266)]
 var _hour: float = -1.0
 var _wave: int = -1
@@ -18,7 +18,7 @@ func _on_hour(hour: float) -> void:
 		return
 	var world: MainWorld = get_parent() as MainWorld
 	var night_hour: float = hour + 24.0 if hour < 6.0 else hour
-	if (hour >= 6.0 and hour < 21.0) or world.in_dungeon:
+	if (hour >= 6.0 and hour < 20.0) or world.in_dungeon:
 		if _wave >= 0:
 			clear_shades()
 		_hour = -1.0

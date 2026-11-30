@@ -55,6 +55,17 @@ point_id = &"east_trail_sign"
 speaker = "BIFURCAÇÃO DO BOSQUE"
 text = "Nordeste: Ruína do Marco Partido. Sudeste: trilha da clareira. Oeste: praça de Grünwald."
 
+[node name="LakeSign" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(-441, 22)
+point_id = &"lake_sign"
+speaker = "PLACAS DO ANCORADOURO"
+text = "Lago de Grünwald · siga o caminho mais claro até o deque."
+
+[node name="LandingRope" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(-508, -148)
+point_id = &"landing_rope"
+speaker = "CORDA DO ANCORADOURO"
+
 [node name="HerbNorth" parent="TestArena" instance=ExtResource("9_story")]
 position = Vector2(334, -69)
 point_id = &"herb_north"
@@ -140,6 +151,7 @@ profession = "Armeira da Guilda"
 sprite_key = &"brunna"
 outfit_color = Color(0.74, 0.40, 0.31, 1)
 work_position = Vector2(32, -82)
+afternoon_position = Vector2(122, 3)
 home_position = Vector2(0, -92)
 day_line = "As caravanas deixam rastros diferentes quando alguém leva peso demais."
 dusk_line = "A estrada fica perigosa depois que as lanternas se apagam."
@@ -193,6 +205,7 @@ display_name = "Lukas"
 profession = "Carreteiro"
 sprite_key = &"lukas"
 work_position = Vector2(-383, 91)
+afternoon_position = Vector2(-151, 52)
 home_position = Vector2(-357, 78)
 day_line = "A carroça leva as encomendas dos mercadores pela estrada oeste."
 extra_lines = PackedStringArray("O poço fica no centro. Se perdeu o fôlego, pare por lá.", "Ao cair da tarde descarrego a carroça e volto pelo pátio oeste.")
@@ -217,6 +230,16 @@ work_position = Vector2(118, -14)
 home_position = Vector2(118, -14)
 day_line = "Faço a ronda da praça e da estrada."
 guard_duty = true
+
+[node name="Otto" parent="Entities" instance=ExtResource("7_npc")]
+position = Vector2(-93, 39)
+npc_id = &"otto"
+display_name = "Otto"
+profession = "Mercador"
+sprite_key = &"otto"
+work_position = Vector2(-93, 39)
+home_position = Vector2(-116, -15)
+day_line = "A banca está aberta. Provisões de um lado e ferramentas do outro."
 
 [node name="BanditEast" parent="Entities" instance=ExtResource("4_bandit")]
 position = Vector2(533, 137)

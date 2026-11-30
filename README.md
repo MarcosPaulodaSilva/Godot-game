@@ -9,7 +9,7 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 
 1. Abra `project.godot` no Godot 4.7.2.
 2. Execute com **F5**. Em **Jogar**, escolha **Jornada de Marcos**, **Jornada II**, **Jornada III** ou **Laboratório**. A Jornada de Marcos usa o mesmo arquivo do save antigo. Cada outro slot tem seu próprio arquivo.
-3. Na praça, converse com os moradores. Leia os três relatos e siga a trilha nordeste do bosque até o portal sob a ruína do Marco Partido. Ajude três vezes a vila e fale com Konrad para convidá-lo.
+3. Na praça, converse com os moradores. Leia os três relatos e siga a trilha nordeste do bosque até o portal sob a ruína do Marco Partido. Ajude três vezes a vila e fale com Konrad para convidá-lo. Depois, use **E** perto dele para pedir que espere, volte à praça ou acompanhe você.
 
 ## Controles
 
@@ -17,13 +17,14 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 - **Botão esquerdo**: atacar com a arma ativa ou disparar o arco. **Botão direito**: usar o escudo para bloquear ou aparar.
 - **Espaço**: esquivar; **Q**: alternar entre a arma corpo a corpo equipada e o arco; **R**: Pulso Arcano.
 - **E**: interagir; **I**: inventário.
-- **ESC**: menu com história, mapa, configurações e controles.
+- **ESC**: menu com o diário de missões, história, mapa, configurações e controles.
 - Salvar, carregar, catálogo e mapa ficam no menu **ESC**. As ferramentas de teste aparecem em **ESC** quando a jornada ativa é o **Laboratório**.
 
 ## Estado do projeto
 
 Leia [`docs/project-state/PROJECT_STATE.md`](docs/project-state/PROJECT_STATE.md)
 para o estado detalhado do vertical slice e os próximos critérios de validação.
+O [relatório de polimento](docs/reports/2026-11-30-grunwald-polimento.md) descreve o lago, as missões, o relógio e as ordens de Konrad.
 O [relatório de Grünwald, fazenda e ruína](docs/reports/2026-11-30-grunwald-vila-e-ruina.md) descreve o mapa, a arte jogável e a validação.
 A regressão cobre a travessia do bosque, combate, equipamento e retorno da
 cripta. A edição de equipamento fica em **I**, com atributos à vista. Carregar

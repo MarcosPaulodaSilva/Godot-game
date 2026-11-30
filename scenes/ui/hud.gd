@@ -99,12 +99,18 @@ func _get_clock() -> Node:
 func _on_dialogue_requested(speaker: String, line: String) -> void:
 	if dialogue_panel == null or dialogue_label == null:
 		return
-	dialogue_label.text = "%s: %s" % [speaker, line]
+	dialogue_label.text = "%s\n%s" % [speaker, line]
 	var path: String = "res://assets/vadronia/portraits/%s.png" % speaker.to_lower()
 	portrait.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	portrait.visible = portrait.texture != null
 	dialogue_panel.visible = true
-	_dialogue_timer = 4.5
+	_dialogue_timer = clampf(2.0 + line.length() / 22.0, 4.5, 10.0)
+
+
+
+func dismiss_dialogue() -> void:
+	_dialogue_timer = 0.0
+	dialogue_panel.hide()
 
 
 func _on_health_changed(current: int, maximum: int) -> void:

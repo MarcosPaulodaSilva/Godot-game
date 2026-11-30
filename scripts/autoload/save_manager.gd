@@ -189,14 +189,18 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 			player.stamina.stamina_changed.emit(loaded_stam, player.stamina.max_stamina)
 
 	if konrad != null and data.get("konrad") is Dictionary:
+		var stationary: bool = (data.get("story_flags", {}) as Dictionary).get("konrad_waiting", false) == true
 		var k_data: Dictionary = data["konrad"] as Dictionary
 		var kx: float = float(k_data.get("x", konrad.global_position.x))
 		var ky: float = float(k_data.get("y", konrad.global_position.y))
-		if not restart_crypt and is_finite(kx) and is_finite(ky):
+		if (not restart_crypt or stationary) and is_finite(kx) and is_finite(ky):
 			konrad.global_position = Vector2(kx, ky)
 		konrad.health.current_hp = clampi(int(k_data.get("hp", konrad.health.max_hp)), 1, konrad.health.max_hp)
 		konrad.companion_state = KonradCompanion.CompanionState.FOLLOW
 		konrad.hurtbox.invulnerable = false
+		konrad.hitbox.set_active(false)
+		konrad.slash_visual.hide()
+		konrad.status_label.text = ""
 
 	if main_node is MainWorld:
 		(main_node as MainWorld).refresh_world_flags()

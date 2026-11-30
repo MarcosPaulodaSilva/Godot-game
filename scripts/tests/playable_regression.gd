@@ -40,11 +40,30 @@ func run() -> void:
 	await village_and_combat()
 	await combat_contacts()
 	await dungeon_checks(saves)
+	await lake_quest()
 	world.queue_free()
 	await process_frame
 	await process_frame
 	print("PLAYABLE REGRESSION: %d failure(s)." % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func lake_quest() -> void:
+	player.global_position = Vector2(0, 48)
+	world.choose_konrad_duty(&"post")
+	check(await move_to(Vector2(-62, 57)), "Can approach Gerda near the well")
+	await tap(&"interact")
+	check(world.story_flags.get("landing_started", false), "E opens Gerda's lake task")
+	for place in [Vector2(-62, 19), Vector2(-165, 17), Vector2(-316, 21), Vector2(-440, 16),
+			Vector2(-462, -25), Vector2(-487, -71), Vector2(-514, -109), Vector2(-524, -148), Vector2(-524, -166)]:
+		check(await move_to(place), "Can follow the west trail onto the pier at %s" % place)
+	await tap(&"interact")
+	check(world.story_flags.get("landing_rope", false), "A player on the pier can collect the rope")
+	for place in [Vector2(-524, -143), Vector2(-515, -107), Vector2(-487, -70), Vector2(-462, -25),
+			Vector2(-440, 16), Vector2(-314, 20), Vector2(-164, 16), Vector2(-65, 15), Vector2(-66, 54)]:
+		check(await move_to(place), "Can return from the lake along the trail at %s" % place)
+	await tap(&"interact")
+	check(world.story_flags.get("landing_done", false), "Returning the rope finishes the request")
 
 
 func check(ok: bool, description: String) -> void:
@@ -166,7 +185,7 @@ func inventory_checks() -> void:
 func village_and_combat() -> void:
 	check(await move_to(Vector2(-46, 37)), "Gerda is reachable on foot")
 	await tap(&"interact")
-	check(world.hud.dialogue_label.text.begins_with("Gerda:"), "Contextual E opens Gerda dialogue")
+	check(world.hud.dialogue_label.text.begins_with("Gerda\n"), "Contextual E opens Gerda dialogue")
 	await screenshot("03-praca")
 	for pos in [Vector2(166, 22), Vector2(270, 21), Vector2(372, 29), Vector2(471, 83)]:
 		check(await move_to(pos), "Forest path blocked at %s" % pos)

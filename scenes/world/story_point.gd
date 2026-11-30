@@ -30,6 +30,8 @@ func _ready() -> void:
 		&"merchant", &"vozes_banca": sprite_key = "stall"
 		&"vozes_guilda", &"vozes_mural": sprite_key = "sign"
 		&"harvest_crate": sprite_key = "produce"
+		&"landing_rope": sprite_key = "rope"
+		&"lake_sign": sprite_key = "sign"
 		&"well", &"east_trail_sign":
 			$Visual.hide()
 			$SignAccent.hide()
@@ -39,7 +41,7 @@ func _ready() -> void:
 		var art := Sprite2D.new()
 		art.texture = load("res://assets/vadronia/world/%s.png" % sprite_key) as Texture2D
 		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var width: float = 53.0 if sprite_key == "stall" else (24.0 if sprite_key == "sign" else 20.0)
+		var width: float = (60.0 if point_id == &"merchant" else 53.0) if sprite_key == "stall" else (24.0 if sprite_key == "sign" else 20.0)
 		art.scale = Vector2.ONE * width / art.texture.get_width()
 		art.offset.y = -art.texture.get_height() * 0.40
 		add_child(art)
@@ -57,6 +59,8 @@ func can_interact() -> bool:
 
 
 func get_interaction_hint() -> String:
+	if point_id == &"landing_rope":
+		return "Examinar a corda"
 	if point_id == &"well":
 		return "Beber água do poço"
 	if point_id == &"harvest_crate":

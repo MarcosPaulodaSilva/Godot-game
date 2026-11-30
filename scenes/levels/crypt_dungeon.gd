@@ -159,6 +159,15 @@ func _build_room_geometry(room: CryptLayout.RoomNode, center: Vector2) -> void:
 	floor_poly.uv = PackedVector2Array([Vector2.ZERO, Vector2(110, 0), Vector2(110, 80), Vector2(0, 80)])
 	floor_poly.position = center
 	add_child(floor_poly)
+	if room.type in [CryptLayout.RoomType.ENTRANCE, CryptLayout.RoomType.BOSS]:
+		var sigil := Sprite2D.new()
+		var art: String = "crypt_sigil" if room.type == CryptLayout.RoomType.BOSS else "crypt_seal"
+		sigil.texture = load("res://assets/vadronia/world/%s.png" % art) as Texture2D
+		sigil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sigil.scale = Vector2.ONE * 1.7
+		sigil.position = center
+		sigil.z_index = -9
+		add_child(sigil)
 	for dx in [-1.0, 1.0]:
 		_room_prop("brazier", center + Vector2(dx * (hw - 21.0), -hh + 23.0), 26.0)
 

@@ -24,7 +24,7 @@ func frame_player(zoom_level: float) -> void:
 	limit_top = -350 if in_village else -10000000
 	limit_bottom = 350 if in_village else 10000000
 	zoom = Vector2.ONE * zoom_level
-	_framing_offset = Vector2(0, -36) if in_village else Vector2.ZERO
+	_framing_offset = Vector2(0, -48) if in_village else Vector2.ZERO
 	_current_look_ahead = Vector2.ZERO
 	if _target != null:
 		global_position = _target.global_position + _framing_offset

@@ -308,7 +308,53 @@ def house(kind):
 def prop(key):
     im,d=surface(38,38)
     r,p,l,e=d.rectangle,d.polygon,d.line,d.ellipse
-    if key in ("rocks","marker","ore"):
+    if key == "pier":
+        im,d=surface(31,38)
+        p,r,l=d.polygon,d.rectangle,d.line
+        p([(2,31),(2,2),(27,2),(28,36),(4,37)],fill=(34,44,47,140))
+        r((4,1,25,35),fill=INK)
+        r((6,2,23,34),fill="#a28262")
+        for y in range(3,35,4):
+            r((7,y,22,y+1),fill="#d0ad81")
+            l([(7,y+2),(22,y+2)],fill="#70594f")
+            d.point((8,y),fill="#594951");d.point((21,y),fill="#594951")
+        for x,y in [(4,3),(24,3),(4,18),(24,18),(4,31),(24,31)]:
+            r((x-2,y-1,x+2,y+6),fill=INK)
+            r((x-1,y,x+1,y+4),fill="#8c6955")
+            d.point((x,y),fill=GOLD)
+        l([(4,5),(4,17),(4,30)],fill="#ccaa79")
+        l([(24,5),(24,17),(24,30)],fill="#ccaa79")
+    elif key == "reeds":
+        for i,x in enumerate((5,9,13,17,23,27,33)):
+            y=32-(i*7)%13
+            l([(18,34),(x,31),(x,y)],fill="#4b7457",width=2)
+            l([(x,y+3),(x+1,y)],fill="#98a975")
+            if i%2==0:
+                r((x-1,y-2,x+1,y+1),fill="#9e7655")
+        l([(8,35),(15,34),(28,35)],fill="#a0ac72")
+    elif key == "rope":
+        e((3,19,35,34),fill="#544338")
+        for c,box in [("#8c6a4c",(4,19,34,32)),("#d5ae78",(5,20,33,30)),("#98754e",(9,22,29,29)),("#e5be81",(12,23,26,27))]:
+            e(box,outline=c,width=2)
+        l([(19,23),(23,18),(28,17),(31,13)],fill="#d5ae78",width=2)
+        d.point((31,13),fill="#f1ca88")
+    elif key == "planter":
+        p([(2,28),(35,28),(33,36),(5,36)],fill=INK)
+        r((5,29,33,33),fill="#926453")
+        l([(5,33),(33,33)],fill="#c48f6d")
+        for i,x in enumerate(range(5,34,4)):
+            y=24-i%3*3
+            l([(x,28),(x,y)],fill="#6e9d67",width=2)
+            e((x-1,y-2,x+1,y),fill=("#e2ab7c","#eccf92","#d28d86")[i%3])
+            d.point((x,y-1),fill="#ffeead")
+    elif key == "books":
+        r((4,25,34,30),fill=INK)
+        r((5,26,33,28),fill="#a17b5e")
+        for i,col in enumerate(("#875763","#587578","#aa724e","#6f805d")):
+            x=7+i*6
+            r((x,15+i%2*4,x+5,25),fill=col,outline=INK)
+            r((x+1,17+i%2*4,x+4,18+i%2*4),fill=CREAM)
+    elif key in ("rocks","marker","ore"):
         e((1,28,37,36),fill=(29,38,44,85))
         p([(3,29),(6,21),(12,21),(14,10),(21,5),(25,12),(29,18),(33,21),(36,30),(24,34),(10,34)],fill=INK)
         p([(5,29),(8,23),(14,23),(16,11),(22,8),(26,15),(25,28),(17,32),(8,32)],fill=STONE)
@@ -505,14 +551,21 @@ def terrain():
             d.line([(x,y+1),(x+1,y),(x+2,y+1)],fill=c)
         else:
             d.point((x,y),fill=c)
-    # Outlying tarn with stepping stones and reed margin.
-    d.polygon([to_canvas(p) for p in TARN_BANK],fill="#718874")
-    d.polygon([to_canvas(p) for p in TARN_WATER],fill="#537c80")
-    d.polygon([to_canvas(p) for p in [(-587,-218),(-576,-250),(-524,-266),(-474,-248),(-453,-212),
-        (-479,-184),(-526,-163),(-569,-178)]],fill="#466c78")
-    for x,y,width in [(-563,-224,13),(-533,-261,10),(-501,-234,17),(-552,-187,14),(-484,-204,8),(-518,-173,10)]:
-        x,y=to_canvas((x,y));d.line((x,y,x+width,y),fill="#689a91")
-        d.point((x+width-1,y-1),fill="#97b6a2")
+    # Open bank, layered shallow water and leaf-sized reeds painted onto the shoreline.
+    d.polygon([to_canvas(p) for p in TARN_BANK],fill="#7b9575")
+    d.polygon([to_canvas(p) for p in TARN_WATER],fill="#69958c")
+    d.polygon([to_canvas(p) for p in [(-588,-218),(-571,-248),(-524,-264),(-474,-245),(-452,-213),
+        (-475,-187),(-525,-166),(-567,-180)]],fill="#4f7e84")
+    d.polygon([to_canvas(p) for p in [(-575,-216),(-561,-239),(-520,-253),(-480,-234),
+        (-467,-213),(-490,-192),(-532,-180),(-557,-188)]],fill="#426b79")
+    for x,y,width in [(-563,-224,13),(-533,-261,10),(-501,-234,17),(-552,-187,14),(-484,-204,8),(-518,-173,10),
+                      (-580,-213,9),(-558,-249,8),(-501,-192,11),(-468,-220,5),(-546,-178,7)]:
+        x,y=to_canvas((x,y));d.line((x,y,x+width,y),fill="#76a69a")
+        d.point((x+width-1,y-1),fill="#a6c7b1")
+    for x,y in [(-573,-190),(-580,-195),(-563,-197),(-478,-225),(-469,-229),(-551,-254),(-540,-247)]:
+        x,y=to_canvas((x,y))
+        d.ellipse((x-2,y-1,x+2,y),fill="#8aa777")
+        d.point((x+1,y-1),fill="#cfba91")
     # Road shoulders and paths share the same stone-free palette.
     shoulders=Image.new("L",im.size);path=Image.new("L",im.size)
     for line, width in ROUTES:
@@ -546,14 +599,25 @@ def terrain():
     md=ImageDraw.Draw(plaza_mask)
     for border in (PLAZA, *PLAZA_APRONS):
         md.polygon([to_canvas(p) for p in border],fill=255)
-    im.paste("#6c6f70",(0,0),plaza_mask)
-    for row,y in enumerate(range(0,360,7)):
-        for x in range(-4+(row%2)*5,640,10):
-            if 0<=x<630 and plaza_mask.getpixel((x,y)) and plaza_mask.getpixel((x+9,min(359,y+6))):
-                c=rng.choice(palette("#a1a098","#9a9993","#aaa59a","#92948d","#9d9b91"))
-                d.rounded_rectangle((x,y,x+8,y+5),radius=1,fill=c)
-                d.line((x+1,y,x+7,y),fill="#b6afa2")
-                if rng.randrange(5)==0:d.point((x+3,y+2),fill="#8c8d85")
+    rng_stone = random.Random(402)
+    im.paste("#777471",(0,0),plaza_mask)
+    for row,y in enumerate(range(0,360,6)):
+        x = -8 + (row % 3) * 3
+        while x < 640:
+            width = rng_stone.choice((6,7,9,10))
+            if x >= 0 and x+width<640 and plaza_mask.getpixel((x,y)) and plaza_mask.getpixel((x+width,min(359,y+5))):
+                c=rng_stone.choice(("#96948a","#a19c8c","#a7a294","#908d83","#a49b8c","#9b988e"))
+                d.rounded_rectangle((x,y,x+width-1,y+4),radius=1,fill=c)
+                d.line((x+1,y,x+width-2,y),fill="#b3ab99")
+                d.line((x+1,y+4,x+width-2,y+4),fill="#84817a")
+                if rng_stone.randrange(4)==0:
+                    d.point((x+width//2,y+2),fill="#bbb09a")
+            x+=width+1
+    border=[to_canvas(point) for point in PLAZA]
+    d.line(border+[border[0]],fill="#b4a88d",width=2,joint="curve")
+    x,y=to_canvas((12,12))
+    d.ellipse((x-17,y-11,x+17,y+11),outline="#d1b78e",width=2)
+    d.ellipse((x-15,y-9,x+15,y+9),outline="#817b70")
     # Four broad plots, with soil rows identifiable from the farm gate.
     for field,(x0,y0,w,h) in enumerate(FARM_BEDS):
         x,y=to_canvas((x0,y0))
@@ -674,7 +738,26 @@ def crypt_assets():
             d.rounded_rectangle((x,y,x+10,y+6),radius=1,fill=rng.choice(colors))
             d.line((x+2,y,x+8,y),fill="#76727a")
             if rng.randrange(4)==0:d.point((x+4,y+3),fill="#454654")
+    # Worn edging and darkened wall seams give the center arena a clear silhouette.
+    for x,y in [(5,4),(104,4),(5,75),(104,75)]:
+        d.rectangle((x-1,y-1,x+1,y+1),fill="#948178")
+    for x,y,w,h in [(0,0,109,79),(2,2,107,77),(4,4,105,75)]:
+        d.rectangle((x,y,w,h),outline=("#333643" if x!=4 else "#646171"))
+    d.line((9,7,100,7),fill="#6e6871")
+    d.line((9,72,100,72),fill="#565363")
+    for x,y,w in [(22,15,8),(72,61,10),(90,29,6),(14,58,6),(41,55,7),(51,24,8)]:
+        d.line([(x,y),(x+2,y+1),(x+4,y),(x+w,y+2)],fill="#3f404d")
     save(im,"world/crypt_floor.png")
+    for key,color in [("crypt_sigil","#8c758e"),("crypt_seal","#9f8b73")]:
+        mosaic,draw=surface(55,42)
+        draw.ellipse((1,4,53,38), fill=(30,30,44,95), outline="#444351", width=2)
+        draw.ellipse((4,6,50,35), outline=color)
+        draw.ellipse((6,8,48,33), outline="#6c6470")
+        draw.polygon([(27,8),(44,20),(27,32),(10,20)],outline=color)
+        draw.polygon([(22,20),(27,15),(32,20),(27,25)],fill="#50505d",outline=color)
+        for x,y in [(27,5),(27,36),(4,20),(50,20),(15,10),(39,10),(15,31),(39,31)]:
+            draw.rectangle((x-1,y-1,x+1,y+1),fill=color)
+        save(mosaic,f"world/{key}.png")
     wall=Image.new("RGB",(36,16),"#343640")
     d=ImageDraw.Draw(wall)
     for row in range(3):
@@ -691,7 +774,8 @@ def world_assets():
     for key in ("oak","birch","pine"):
         save(tree(key),f"world/{key}.png")
     for key in ("barrels","bench","cart","hay","fence","flowers","plants","rocks","tent","lantern","produce","well","stall","sign",
-                "fire","dummy","chest","brazier","milestone","crate","shrubs","lavender","bridge"):
+                "fire","dummy","chest","brazier","milestone","crate","shrubs","lavender","bridge",
+                "pier","reeds","rope","planter","books"):
         im=prop(key)
         box=im.getbbox()
         if box:

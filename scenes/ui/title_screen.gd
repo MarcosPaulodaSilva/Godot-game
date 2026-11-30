@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.05, 0.045, 0.30)
+	shade.color = Color(0.035, 0.08, 0.085, 0.18)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -37,9 +37,14 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 530.0
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color(0.10, 0.12, 0.17, 0.97)
+	frame.bg_color = Color(0.075, 0.117, 0.132, 0.96)
 	frame.border_color = Color("#ab896a")
-	frame.set_border_width_all(2)
+	frame.set_border_width_all(1)
+	frame.border_width_top = 3
+	frame.set_corner_radius_all(4)
+	frame.shadow_color = Color(0.02, 0.04, 0.06, 0.60)
+	frame.shadow_size = 16
+	frame.shadow_offset = Vector2(3, 12)
 	frame.set_content_margin_all(32.0)
 	panel.add_theme_stylebox_override("panel", frame)
 	positioner.add_child(panel)

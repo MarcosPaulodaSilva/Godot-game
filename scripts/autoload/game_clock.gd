@@ -5,7 +5,13 @@ enum Phase { DAWN, DAY, DUSK, NIGHT }
 signal phase_changed(new_phase: Phase)
 signal time_updated(hour: float)
 
-@export var day_duration_seconds: float = 180.0
+const LIGHT_START: float = 6.0
+const NIGHT_START: float = 20.0
+const LIGHT_HOURS: float = NIGHT_START - LIGHT_START
+const DARK_HOURS: float = 24.0 - LIGHT_HOURS
+
+@export var daylight_seconds: float = 300.0
+@export var night_seconds: float = 120.0
 @export var start_hour: float = 8.0
 
 var current_hour: float = 8.0
@@ -19,19 +25,33 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if paused or day_duration_seconds <= 0.0:
+	if not paused:
+		advance_time(delta)
+
+
+func advance_time(seconds: float) -> void:
+	if seconds <= 0.0 or daylight_seconds <= 0.0 or night_seconds <= 0.0:
 		return
-	var hours_per_second: float = 24.0 / day_duration_seconds
-	set_hour(current_hour + hours_per_second * delta)
+	var remaining: float = seconds
+	while remaining > 0.0:
+		var daylight: bool = current_hour >= LIGHT_START and current_hour < NIGHT_START
+		var rate: float = LIGHT_HOURS / daylight_seconds if daylight else DARK_HOURS / night_seconds
+		var boundary: float = NIGHT_START if daylight else LIGHT_START
+		var seconds_to_boundary: float = fposmod(boundary - current_hour, 24.0) / rate
+		if remaining < seconds_to_boundary:
+			set_hour(current_hour + rate * remaining)
+			return
+		remaining -= seconds_to_boundary
+		set_hour(boundary)
 
 
 func set_hour(hour: float) -> void:
 	current_hour = fposmod(hour, 24.0)
-	time_updated.emit(current_hour)
 	var next_phase: Phase = _compute_phase(current_hour)
 	if next_phase != current_phase:
 		current_phase = next_phase
 		phase_changed.emit(current_phase)
+	time_updated.emit(current_hour)
 
 
 func advance_hours(hours: float) -> void:
@@ -58,10 +78,10 @@ func get_formatted_time() -> String:
 
 
 func _compute_phase(hour: float) -> Phase:
-	if hour >= 5.0 and hour < 7.0:
+	if hour >= LIGHT_START and hour < 7.0:
 		return Phase.DAWN
-	if hour >= 7.0 and hour < 17.0:
+	if hour >= 7.0 and hour < 18.0:
 		return Phase.DAY
-	if hour >= 17.0 and hour < 19.0:
+	if hour >= 18.0 and hour < NIGHT_START:
 		return Phase.DUSK
 	return Phase.NIGHT

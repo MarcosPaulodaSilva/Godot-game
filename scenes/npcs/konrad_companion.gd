@@ -2,6 +2,7 @@ class_name KonradCompanion
 extends CharacterBody2D
 
 signal state_changed(new_state: int)
+signal commands_requested
 
 enum CompanionState { FOLLOW, WINDUP, ATTACK, RECOVER, STAGGER, INCAPACITATED, DEAD }
 
@@ -12,9 +13,10 @@ enum CompanionState { FOLLOW, WINDUP, ATTACK, RECOVER, STAGGER, INCAPACITATED, D
 @export var teleport_distance: float = 220.0
 @export var combat_radius: float = 135.0
 @export var revive_duration: float = 12.0
-@export var revive_radius: float = 28.0
+@export var interact_radius: float = 32.0
 @export var primary_attack: AttackData
 
+var waiting: bool = false
 var companion_state: CompanionState = CompanionState.FOLLOW
 var _leader: Node2D = null
 var _enemy_target: Node2D = null
@@ -56,13 +58,26 @@ func _ready() -> void:
 		status_label.text = ""
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if companion_state != CompanionState.INCAPACITATED:
+func can_interact() -> bool:
+	return is_visible_in_tree() and companion_state != CompanionState.DEAD
+
+
+func interact() -> void:
+	if companion_state == CompanionState.INCAPACITATED:
+		revive()
+	else:
+		commands_requested.emit()
+
+
+func set_waiting(value: bool) -> void:
+	waiting = value
+	if not waiting or companion_state == CompanionState.INCAPACITATED:
 		return
-	if event.is_action_pressed("interact"):
-		_find_leader()
-		if _leader != null and global_position.distance_to(_leader.global_position) <= revive_radius:
-			revive()
+	velocity = Vector2.ZERO
+	_knockback_velocity = Vector2.ZERO
+	companion_state = CompanionState.FOLLOW
+	hitbox.set_active(false)
+	slash_visual.hide()
 
 
 func _physics_process(delta: float) -> void:
@@ -105,7 +120,7 @@ func _find_leader() -> void:
 
 
 func _process_follow(delta: float) -> void:
-	if _leader == null:
+	if waiting or _leader == null:
 		velocity = Vector2.ZERO
 		return
 
@@ -231,7 +246,7 @@ func _process_incapacitated(delta: float) -> void:
 	velocity = Vector2.ZERO
 	_state_timer -= delta
 	if status_label != null:
-		status_label.text = "DOWN (%ds) [E]" % ceili(maxf(0.0, _state_timer))
+		status_label.text = "Ferido · %ds" % ceili(maxf(0.0, _state_timer))
 	if _state_timer <= 0.0:
 		# Em overworld no slice, recupera com HP baixo em vez de permadeath injusto
 		revive(0.35)
@@ -257,7 +272,7 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 	if dealt > 0:
 		_flash_timer = 0.14
 		var away: Vector2 = (global_position - source_pos).normalized()
-		_knockback_velocity = away * incoming.knockback_force
+		_knockback_velocity = away * incoming.knockback_force if not waiting else Vector2.ZERO
 		if incoming.stagger_duration > 0.0 and companion_state != CompanionState.INCAPACITATED:
 			hitbox.set_active(false)
 			if slash_visual != null:

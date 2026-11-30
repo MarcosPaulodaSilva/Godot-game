@@ -261,6 +261,10 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 			_state_timer = incoming.stagger_duration
 
 
+func spawn_position() -> Vector2:
+	return _spawn_position
+
+
 func restore_camp_state(defeated: bool) -> void:
 	if defeated == health.is_dead():
 		return
@@ -271,6 +275,8 @@ func restore_camp_state(defeated: bool) -> void:
 		global_position = _spawn_position
 		_target = null
 		_has_last_known = false
+		_perception_timer = 0.0
+		_flash_timer = 0.0
 	_update_visuals()
 
 

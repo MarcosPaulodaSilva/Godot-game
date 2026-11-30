@@ -1,9 +1,10 @@
 [gd_scene format=3 uid="uid://test_arena_scene"]
 
+[ext_resource type="Script" path="res://scenes/levels/lake_ripples.gd" id="lake_ripples"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/barrels.png" id="barrels"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/bench.png" id="bench"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/birch.png" id="birch"]
-[ext_resource type="Texture2D" path="res://assets/vadronia/world/bridge.png" id="bridge"]
+[ext_resource type="Texture2D" path="res://assets/vadronia/world/books.png" id="books"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/cart.png" id="cart"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/cottage.png" id="cottage"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/crate.png" id="crate"]
@@ -21,9 +22,12 @@
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/lavender.png" id="lavender"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/milestone.png" id="milestone"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/oak.png" id="oak"]
+[ext_resource type="Texture2D" path="res://assets/vadronia/world/pier.png" id="pier"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/pine.png" id="pine"]
+[ext_resource type="Texture2D" path="res://assets/vadronia/world/planter.png" id="planter"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/plants.png" id="plants"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/produce.png" id="produce"]
+[ext_resource type="Texture2D" path="res://assets/vadronia/world/reeds.png" id="reeds"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/rocks.png" id="rocks"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/ruin.png" id="ruin"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/shrubs.png" id="shrubs"]
@@ -79,8 +83,14 @@ size = Vector2(23, 23)
 [sub_resource type="RectangleShape2D" id="rect_37_11"]
 size = Vector2(37, 11)
 
-[sub_resource type="ConvexPolygonShape2D" id="tarn"]
-points = PackedVector2Array(-596, -213, -577, -254, -523, -270, -466, -251, -444, -211, -467, -183, -523, -159, -570, -169)
+[sub_resource type="ConvexPolygonShape2D" id="tarn_1"]
+points = PackedVector2Array(-590, -190, -596, -213, -577, -254, -523, -270, -466, -251, -444, -211, -459, -190)
+
+[sub_resource type="ConvexPolygonShape2D" id="tarn_2"]
+points = PackedVector2Array(-590, -190, -536, -190, -536, -162, -570, -169)
+
+[sub_resource type="ConvexPolygonShape2D" id="tarn_3"]
+points = PackedVector2Array(-510, -190, -459, -190, -467, -183, -510, -165)
 
 [sub_resource type="CircleShape2D" id="trunk"]
 radius = 8.0
@@ -335,12 +345,24 @@ shape = SubResource("rect_37_11")
 position = Vector2(0, 0)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Tarn"]
+[node name="Water1" type="CollisionShape2D" parent="Tarn"]
 position = Vector2(0, 0)
-shape = SubResource("tarn")
+shape = SubResource("tarn_1")
+
+[node name="Water2" type="CollisionShape2D" parent="Tarn"]
+position = Vector2(0, 0)
+shape = SubResource("tarn_2")
+
+[node name="Water3" type="CollisionShape2D" parent="Tarn"]
+position = Vector2(0, 0)
+shape = SubResource("tarn_3")
+
+[node name="LakeRipples" type="Node2D" parent="."]
+z_index = -9
+script = ExtResource("lake_ripples")
 
 [node name="NorthRidgeTree1" type="StaticBody2D" parent="."]
-position = Vector2(-611, -309)
+position = Vector2(-611, -321)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRidgeTree1"]
@@ -354,7 +376,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -17.382)
 
 [node name="NorthRidgeTree2" type="StaticBody2D" parent="."]
-position = Vector2(-572, -327)
+position = Vector2(-572, -339)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRidgeTree2"]
@@ -368,7 +390,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -18.625)
 
 [node name="NorthRidgeTree3" type="StaticBody2D" parent="."]
-position = Vector2(-533, -314)
+position = Vector2(-531, -345)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRidgeTree3"]
@@ -382,7 +404,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -18.026)
 
 [node name="NorthRidgeTree4" type="StaticBody2D" parent="."]
-position = Vector2(-494, -335)
+position = Vector2(-489, -339)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRidgeTree4"]
@@ -396,7 +418,7 @@ texture = ExtResource("birch")
 offset = Vector2(0, -18.548)
 
 [node name="NorthRidgeTree5" type="StaticBody2D" parent="."]
-position = Vector2(-448, -300)
+position = Vector2(-445, -329)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRidgeTree5"]
@@ -998,7 +1020,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -18.625)
 
 [node name="TarnBeltTree1" type="StaticBody2D" parent="."]
-position = Vector2(-613, -260)
+position = Vector2(-622, -276)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree1"]
@@ -1012,7 +1034,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -17.382)
 
 [node name="TarnBeltTree2" type="StaticBody2D" parent="."]
-position = Vector2(-603, -148)
+position = Vector2(-617, -158)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree2"]
@@ -1026,7 +1048,7 @@ texture = ExtResource("birch")
 offset = Vector2(0, -18.625)
 
 [node name="TarnBeltTree3" type="StaticBody2D" parent="."]
-position = Vector2(-580, -106)
+position = Vector2(-600, -123)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree3"]
@@ -1040,7 +1062,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -18.026)
 
 [node name="TarnBeltTree4" type="StaticBody2D" parent="."]
-position = Vector2(-550, -120)
+position = Vector2(-551, -102)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree4"]
@@ -1054,7 +1076,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -18.548)
 
 [node name="TarnBeltTree5" type="StaticBody2D" parent="."]
-position = Vector2(-491, -125)
+position = Vector2(-438, -173)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree5"]
@@ -1068,7 +1090,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -17.929)
 
 [node name="TarnBeltTree6" type="StaticBody2D" parent="."]
-position = Vector2(-450, -156)
+position = Vector2(-421, -213)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree6"]
@@ -1082,7 +1104,7 @@ texture = ExtResource("birch")
 offset = Vector2(0, -17.382)
 
 [node name="TarnBeltTree7" type="StaticBody2D" parent="."]
-position = Vector2(-434, -201)
+position = Vector2(-434, -262)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree7"]
@@ -1096,7 +1118,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -18.625)
 
 [node name="TarnBeltTree8" type="StaticBody2D" parent="."]
-position = Vector2(-446, -239)
+position = Vector2(-397, -281)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree8"]
@@ -1110,7 +1132,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -18.026)
 
 [node name="TarnBeltTree9" type="StaticBody2D" parent="."]
-position = Vector2(-411, -271)
+position = Vector2(-377, -207)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree9"]
@@ -1124,7 +1146,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -18.548)
 
 [node name="TarnBeltTree10" type="StaticBody2D" parent="."]
-position = Vector2(-390, -196)
+position = Vector2(-366, -151)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree10"]
@@ -1138,7 +1160,7 @@ texture = ExtResource("birch")
 offset = Vector2(0, -17.929)
 
 [node name="TarnBeltTree11" type="StaticBody2D" parent="."]
-position = Vector2(-375, -151)
+position = Vector2(-426, -100)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree11"]
@@ -1152,7 +1174,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -17.382)
 
 [node name="TarnBeltTree12" type="StaticBody2D" parent="."]
-position = Vector2(-414, -115)
+position = Vector2(-620, -67)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree12"]
@@ -1166,7 +1188,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -18.625)
 
 [node name="TarnBeltTree13" type="StaticBody2D" parent="."]
-position = Vector2(-616, -74)
+position = Vector2(-557, -49)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree13"]
@@ -1180,7 +1202,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -18.026)
 
 [node name="TarnBeltTree14" type="StaticBody2D" parent="."]
-position = Vector2(-569, -68)
+position = Vector2(-600, 81)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree14"]
@@ -1194,7 +1216,7 @@ texture = ExtResource("birch")
 offset = Vector2(0, -18.548)
 
 [node name="TarnBeltTree15" type="StaticBody2D" parent="."]
-position = Vector2(-527, -86)
+position = Vector2(-551, 67)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree15"]
@@ -1208,7 +1230,7 @@ texture = ExtResource("oak")
 offset = Vector2(0, -17.929)
 
 [node name="TarnBeltTree16" type="StaticBody2D" parent="."]
-position = Vector2(-600, 81)
+position = Vector2(-497, 89)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree16"]
@@ -1222,7 +1244,7 @@ texture = ExtResource("pine")
 offset = Vector2(0, -17.382)
 
 [node name="TarnBeltTree17" type="StaticBody2D" parent="."]
-position = Vector2(-551, 67)
+position = Vector2(-471, 131)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree17"]
@@ -1234,34 +1256,6 @@ position = Vector2(0, 0)
 scale = Vector2(1.641025641025641, 1.641025641025641)
 texture = ExtResource("oak")
 offset = Vector2(0, -18.625)
-
-[node name="TarnBeltTree18" type="StaticBody2D" parent="."]
-position = Vector2(-497, 89)
-collision_layer = 9
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree18"]
-position = Vector2(0, 0)
-shape = SubResource("trunk")
-
-[node name="Art" type="Sprite2D" parent="TarnBeltTree18"]
-position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
-texture = ExtResource("birch")
-offset = Vector2(0, -18.026)
-
-[node name="TarnBeltTree19" type="StaticBody2D" parent="."]
-position = Vector2(-471, 131)
-collision_layer = 9
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="TarnBeltTree19"]
-position = Vector2(0, 0)
-shape = SubResource("trunk")
-
-[node name="Art" type="Sprite2D" parent="TarnBeltTree19"]
-position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
-texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
 
 [node name="EastWoodsTree1" type="StaticBody2D" parent="."]
 position = Vector2(330, -177)
@@ -2696,328 +2690,413 @@ texture = ExtResource("plants")
 offset = Vector2(0, -1.154)
 
 [node name="Decor_bench_18" type="Sprite2D" parent="."]
-position = Vector2(-515, -124)
-scale = Vector2(1.088235294117647, 1.088235294117647)
+position = Vector2(-475, -130)
+scale = Vector2(1.2647058823529411, 1.2647058823529411)
 texture = ExtResource("bench")
-offset = Vector2(0, -3.649)
+offset = Vector2(0, -4.674)
 
-[node name="Decor_bridge_19" type="Sprite2D" parent="."]
-position = Vector2(-520, -152)
-scale = Vector2(1.0, 1.0)
-texture = ExtResource("bridge")
-offset = Vector2(0, -3.0)
+[node name="Decor_pier_19" type="Sprite2D" parent="."]
+position = Vector2(-523, -144)
+scale = Vector2(1.8518518518518519, 1.8518518518518519)
+texture = ExtResource("pier")
+offset = Vector2(0, -14.18)
+z_index = -1
 
-[node name="Decor_plants_20" type="Sprite2D" parent="."]
-position = Vector2(-554, -145)
-scale = Vector2(0.78125, 0.78125)
-texture = ExtResource("plants")
-offset = Vector2(0, -0.76)
+[node name="Decor_lantern_20" type="Sprite2D" parent="."]
+position = Vector2(-478, -66)
+scale = Vector2(0.8636363636363636, 0.8636363636363636)
+texture = ExtResource("lantern")
+offset = Vector2(0, -5.237)
 
-[node name="Decor_plants_21" type="Sprite2D" parent="."]
-position = Vector2(-595, -201)
-scale = Vector2(0.96875, 0.96875)
-texture = ExtResource("plants")
-offset = Vector2(0, -2.742)
+[node name="Decor_reeds_21" type="Sprite2D" parent="."]
+position = Vector2(-549, -158)
+scale = Vector2(0.7741935483870968, 0.7741935483870968)
+texture = ExtResource("reeds")
+offset = Vector2(0, 3.833)
 
-[node name="Decor_plants_22" type="Sprite2D" parent="."]
-position = Vector2(-473, -153)
-scale = Vector2(0.875, 0.875)
-texture = ExtResource("plants")
-offset = Vector2(0, -1.857)
+[node name="Decor_reeds_22" type="Sprite2D" parent="."]
+position = Vector2(-579, -171)
+scale = Vector2(1.064516129032258, 1.064516129032258)
+texture = ExtResource("reeds")
+offset = Vector2(0, 1.015)
 
-[node name="Decor_rocks_23" type="Sprite2D" parent="."]
-position = Vector2(-463, -178)
+[node name="Decor_reeds_23" type="Sprite2D" parent="."]
+position = Vector2(-595, -195)
+scale = Vector2(1.064516129032258, 1.064516129032258)
+texture = ExtResource("reeds")
+offset = Vector2(0, 1.015)
+
+[node name="Decor_reeds_24" type="Sprite2D" parent="."]
+position = Vector2(-585, -253)
+scale = Vector2(1.064516129032258, 1.064516129032258)
+texture = ExtResource("reeds")
+offset = Vector2(0, 1.015)
+
+[node name="Decor_reeds_25" type="Sprite2D" parent="."]
+position = Vector2(-448, -210)
+scale = Vector2(0.8387096774193549, 0.8387096774193549)
+texture = ExtResource("reeds")
+offset = Vector2(0, 3.038)
+
+[node name="Decor_reeds_26" type="Sprite2D" parent="."]
+position = Vector2(-458, -173)
+scale = Vector2(0.9032258064516129, 0.9032258064516129)
+texture = ExtResource("reeds")
+offset = Vector2(0, 2.357)
+
+[node name="Decor_rocks_27" type="Sprite2D" parent="."]
+position = Vector2(-462, -152)
 scale = Vector2(0.7837837837837838, 0.7837837837837838)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.793)
 
-[node name="Decor_bench_24" type="Sprite2D" parent="."]
+[node name="Decor_lavender_28" type="Sprite2D" parent="."]
+position = Vector2(-501, -126)
+scale = Vector2(0.78125, 0.78125)
+texture = ExtResource("lavender")
+offset = Vector2(0, -0.76)
+
+[node name="Decor_crate_29" type="Sprite2D" parent="."]
+position = Vector2(-495, -143)
+scale = Vector2(0.7741935483870968, 0.7741935483870968)
+texture = ExtResource("crate")
+offset = Vector2(0, -0.667)
+
+[node name="Decor_cart_30" type="Sprite2D" parent="."]
+position = Vector2(-179, 72)
+scale = Vector2(1.4285714285714286, 1.4285714285714286)
+texture = ExtResource("cart")
+offset = Vector2(0, -6.4)
+
+[node name="Decor_produce_31" type="Sprite2D" parent="."]
+position = Vector2(-157, 76)
+scale = Vector2(0.9032258064516129, 0.9032258064516129)
+texture = ExtResource("produce")
+offset = Vector2(0, -2.143)
+
+[node name="Decor_flowers_32" type="Sprite2D" parent="."]
+position = Vector2(-77, 110)
+scale = Vector2(1.125, 1.125)
+texture = ExtResource("flowers")
+offset = Vector2(0, -3.889)
+
+[node name="Decor_planter_33" type="Sprite2D" parent="."]
+position = Vector2(-72, -47)
+scale = Vector2(1.3529411764705883, 1.3529411764705883)
+texture = ExtResource("planter")
+offset = Vector2(0, -4.587)
+
+[node name="Decor_planter_34" type="Sprite2D" parent="."]
+position = Vector2(111, 84)
+scale = Vector2(1.2058823529411764, 1.2058823529411764)
+texture = ExtResource("planter")
+offset = Vector2(0, -3.866)
+
+[node name="Decor_planter_35" type="Sprite2D" parent="."]
+position = Vector2(62, -67)
+scale = Vector2(1.0588235294117647, 1.0588235294117647)
+texture = ExtResource("planter")
+offset = Vector2(0, -2.944)
+
+[node name="Decor_books_36" type="Sprite2D" parent="."]
+position = Vector2(61, -82)
+scale = Vector2(0.9354838709677419, 0.9354838709677419)
+texture = ExtResource("books")
+offset = Vector2(0, 0.552)
+
+[node name="Decor_bench_37" type="Sprite2D" parent="."]
+position = Vector2(-338, 97)
+scale = Vector2(0.9117647058823529, 0.9117647058823529)
+texture = ExtResource("bench")
+offset = Vector2(0, -2.226)
+
+[node name="Decor_bench_38" type="Sprite2D" parent="."]
 position = Vector2(-158, 187)
 scale = Vector2(1.0, 1.0)
 texture = ExtResource("bench")
 offset = Vector2(0, -3.0)
 
-[node name="Decor_barrels_25" type="Sprite2D" parent="."]
+[node name="Decor_barrels_39" type="Sprite2D" parent="."]
 position = Vector2(-299, 209)
 scale = Vector2(1.0, 1.0)
 texture = ExtResource("barrels")
 offset = Vector2(0, -3.0)
 
-[node name="Decor_fence_26" type="Sprite2D" parent="."]
+[node name="Decor_fence_40" type="Sprite2D" parent="."]
 position = Vector2(-242, 198)
 scale = Vector2(1.1176470588235294, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_shrubs_27" type="Sprite2D" parent="."]
+[node name="Decor_shrubs_41" type="Sprite2D" parent="."]
 position = Vector2(170, 186)
 scale = Vector2(0.875, 0.875)
 texture = ExtResource("shrubs")
 offset = Vector2(0, -1.357)
 
-[node name="Decor_hay_28" type="Sprite2D" parent="."]
+[node name="Decor_hay_42" type="Sprite2D" parent="."]
 position = Vector2(408, 175)
 scale = Vector2(1.2307692307692308, 1.2307692307692308)
 texture = ExtResource("hay")
 offset = Vector2(0, -4.5)
 
-[node name="Decor_hay_29" type="Sprite2D" parent="."]
+[node name="Decor_hay_43" type="Sprite2D" parent="."]
 position = Vector2(420, 163)
 scale = Vector2(1.1923076923076923, 1.1923076923076923)
 texture = ExtResource("hay")
 offset = Vector2(0, -4.29)
 
-[node name="Decor_cart_30" type="Sprite2D" parent="."]
+[node name="Decor_cart_44" type="Sprite2D" parent="."]
 position = Vector2(332, 190)
 scale = Vector2(1.2285714285714286, 1.2285714285714286)
 texture = ExtResource("cart")
 offset = Vector2(0, -5.488)
 
-[node name="Decor_barrels_31" type="Sprite2D" parent="."]
+[node name="Decor_barrels_45" type="Sprite2D" parent="."]
 position = Vector2(406, 191)
 scale = Vector2(1.0, 1.0)
 texture = ExtResource("barrels")
 offset = Vector2(0, -3.0)
 
-[node name="Decor_produce_32" type="Sprite2D" parent="."]
+[node name="Decor_produce_46" type="Sprite2D" parent="."]
 position = Vector2(236, 195)
 scale = Vector2(0.9032258064516129, 0.9032258064516129)
 texture = ExtResource("produce")
 offset = Vector2(0, -2.143)
 
-[node name="Decor_hay_33" type="Sprite2D" parent="."]
+[node name="Decor_hay_47" type="Sprite2D" parent="."]
 position = Vector2(192, 294)
 scale = Vector2(1.1538461538461537, 1.1538461538461537)
 texture = ExtResource("hay")
 offset = Vector2(0, -4.067)
 
-[node name="Decor_lantern_34" type="Sprite2D" parent="."]
+[node name="Decor_lantern_48" type="Sprite2D" parent="."]
 position = Vector2(280, 199)
 scale = Vector2(0.6818181818181818, 0.6818181818181818)
 texture = ExtResource("lantern")
 offset = Vector2(0, -2.767)
 
-[node name="Decor_fence_35" type="StaticBody2D" parent="."]
+[node name="Decor_fence_49" type="StaticBody2D" parent="."]
 position = Vector2(228, 201)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_35"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_49"]
 position = Vector2(0, -3)
 shape = SubResource("rect_51_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_35"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_49"]
 position = Vector2(0, 0)
 scale = Vector2(1.588235294117647, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_36" type="StaticBody2D" parent="."]
+[node name="Decor_fence_50" type="StaticBody2D" parent="."]
 position = Vector2(268, 201)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_36"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_50"]
 position = Vector2(0, -3)
 shape = SubResource("rect_24_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_36"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_50"]
 position = Vector2(0, 0)
 scale = Vector2(0.7941176470588235, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_37" type="StaticBody2D" parent="."]
+[node name="Decor_fence_51" type="StaticBody2D" parent="."]
 position = Vector2(365, 205)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_37"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_51"]
 position = Vector2(0, -3)
 shape = SubResource("rect_74_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_37"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_51"]
 position = Vector2(0, 0)
 scale = Vector2(2.264705882352941, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_38" type="StaticBody2D" parent="."]
+[node name="Decor_fence_52" type="StaticBody2D" parent="."]
 position = Vector2(222, 305)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_38"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_52"]
 position = Vector2(0, -3)
 shape = SubResource("rect_48_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_38"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_52"]
 position = Vector2(0, 0)
 scale = Vector2(1.5, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_39" type="StaticBody2D" parent="."]
+[node name="Decor_fence_53" type="StaticBody2D" parent="."]
 position = Vector2(266, 305)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_39"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_53"]
 position = Vector2(0, -3)
 shape = SubResource("rect_38_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_39"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_53"]
 position = Vector2(0, 0)
 scale = Vector2(1.2058823529411764, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_40" type="StaticBody2D" parent="."]
+[node name="Decor_fence_54" type="StaticBody2D" parent="."]
 position = Vector2(346, 306)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_40"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_54"]
 position = Vector2(0, -3)
 shape = SubResource("rect_52_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_40"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_54"]
 position = Vector2(0, 0)
 scale = Vector2(1.6176470588235294, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_41" type="StaticBody2D" parent="."]
+[node name="Decor_fence_55" type="StaticBody2D" parent="."]
 position = Vector2(391, 306)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_41"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_55"]
 position = Vector2(0, -3)
 shape = SubResource("rect_36_7")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_41"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_55"]
 position = Vector2(0, 0)
 scale = Vector2(1.1470588235294117, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_side_42" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_56" type="StaticBody2D" parent="."]
 position = Vector2(190, 251)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_42"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_56"]
 position = Vector2(1, -17)
 shape = SubResource("rect_7_44")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_42"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_56"]
 position = Vector2(0, 0)
 scale = Vector2(1.0833333333333333, 1.0833333333333333)
 texture = ExtResource("fence_side")
 offset = Vector2(0, -14.115)
 
-[node name="Decor_fence_side_43" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_57" type="StaticBody2D" parent="."]
 position = Vector2(190, 299)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_43"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_57"]
 position = Vector2(1, -17)
 shape = SubResource("rect_7_44")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_43"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_57"]
 position = Vector2(0, 0)
 scale = Vector2(1.0833333333333333, 1.0833333333333333)
 texture = ExtResource("fence_side")
 offset = Vector2(0, -14.115)
 
-[node name="Decor_fence_side_44" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_58" type="StaticBody2D" parent="."]
 position = Vector2(419, 251)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_44"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_58"]
 position = Vector2(1, -17)
 shape = SubResource("rect_7_44")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_44"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_58"]
 position = Vector2(0, 0)
 scale = Vector2(1.0833333333333333, 1.0833333333333333)
 texture = ExtResource("fence_side")
 offset = Vector2(0, -14.115)
 
-[node name="Decor_fence_side_45" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_59" type="StaticBody2D" parent="."]
 position = Vector2(419, 299)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_45"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_59"]
 position = Vector2(1, -17)
 shape = SubResource("rect_7_44")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_45"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_59"]
 position = Vector2(0, 0)
 scale = Vector2(1.0833333333333333, 1.0833333333333333)
 texture = ExtResource("fence_side")
 offset = Vector2(0, -14.115)
 
-[node name="Decor_milestone_46" type="Sprite2D" parent="."]
+[node name="Decor_milestone_60" type="Sprite2D" parent="."]
 position = Vector2(333, 8)
 scale = Vector2(1.1111111111111112, 1.1111111111111112)
 texture = ExtResource("milestone")
 offset = Vector2(0, -6.8)
 
-[node name="Decor_lantern_47" type="Sprite2D" parent="."]
+[node name="Decor_lantern_61" type="Sprite2D" parent="."]
 position = Vector2(371, -68)
 scale = Vector2(0.7272727272727273, 0.7272727272727273)
 texture = ExtResource("lantern")
 offset = Vector2(0, -3.5)
 
-[node name="Decor_milestone_48" type="Sprite2D" parent="."]
+[node name="Decor_milestone_62" type="Sprite2D" parent="."]
 position = Vector2(430, -148)
 scale = Vector2(1.0, 1.0)
 texture = ExtResource("milestone")
 offset = Vector2(0, -6.0)
 
-[node name="Decor_rocks_49" type="Sprite2D" parent="."]
+[node name="Decor_rocks_63" type="Sprite2D" parent="."]
 position = Vector2(458, -211)
 scale = Vector2(0.9459459459459459, 0.9459459459459459)
 texture = ExtResource("rocks")
 offset = Vector2(0, -7.543)
 
-[node name="Decor_rocks_50" type="Sprite2D" parent="."]
+[node name="Decor_rocks_64" type="Sprite2D" parent="."]
 position = Vector2(587, -215)
 scale = Vector2(0.7837837837837838, 0.7837837837837838)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.793)
 
-[node name="Decor_rocks_51" type="Sprite2D" parent="."]
+[node name="Decor_rocks_65" type="Sprite2D" parent="."]
 position = Vector2(553, -234)
 scale = Vector2(0.7297297297297297, 0.7297297297297297)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.037)
 
-[node name="Decor_shrubs_52" type="Sprite2D" parent="."]
+[node name="Decor_shrubs_66" type="Sprite2D" parent="."]
 position = Vector2(471, -198)
 scale = Vector2(0.9375, 0.9375)
 texture = ExtResource("shrubs")
 offset = Vector2(0, -1.967)
 
-[node name="Decor_lavender_53" type="Sprite2D" parent="."]
+[node name="Decor_lavender_67" type="Sprite2D" parent="."]
 position = Vector2(570, -195)
 scale = Vector2(0.875, 0.875)
 texture = ExtResource("lavender")
 offset = Vector2(0, -1.857)
 
-[node name="Decor_rocks_54" type="Sprite2D" parent="."]
+[node name="Decor_rocks_68" type="Sprite2D" parent="."]
 position = Vector2(450, 95)
 scale = Vector2(0.7567567567567568, 0.7567567567567568)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.429)
 
-[node name="Decor_barrels_55" type="Sprite2D" parent="."]
+[node name="Decor_barrels_69" type="Sprite2D" parent="."]
 position = Vector2(609, 191)
 scale = Vector2(0.9615384615384616, 0.9615384615384616)
 texture = ExtResource("barrels")
 offset = Vector2(0, -2.68)
 
-[node name="Decor_crate_56" type="Sprite2D" parent="."]
+[node name="Decor_crate_70" type="Sprite2D" parent="."]
 position = Vector2(576, 203)
 scale = Vector2(0.8064516129032258, 0.8064516129032258)
 texture = ExtResource("crate")
 offset = Vector2(0, -1.08)
 
-[node name="Decor_fire_57" type="Sprite2D" parent="."]
+[node name="Decor_fire_71" type="Sprite2D" parent="."]
 position = Vector2(568, 166)
 scale = Vector2(0.9444444444444444, 0.9444444444444444)
 texture = ExtResource("fire")
@@ -3035,6 +3114,11 @@ texture_scale = 1.25
 
 [node name="FarmLamp" type="PointLight2D" parent="." groups=["night_light"]]
 position = Vector2(280, 183)
+texture = SubResource("lamp_texture")
+texture_scale = 1.25
+
+[node name="LandingLamp" type="PointLight2D" parent="." groups=["night_light"]]
+position = Vector2(-478, -82)
 texture = SubResource("lamp_texture")
 texture_scale = 1.25
 
