@@ -19,7 +19,7 @@ var story_flags: Dictionary = {}
 @onready var day_night: DayNightVisuals = $DayNightVisuals
 
 var _active_crypt: CryptDungeon = null
-var _overworld_return_pos: Vector2 = Vector2(260, 0)
+var _overworld_return_pos: Vector2 = Vector2(524, -211)
 var _nearby_interaction: Node2D
 const RECRUIT_REPUTATION: int = 3
 
@@ -124,6 +124,9 @@ func _sync_konrad() -> void:
 
 
 func _on_story_point_triggered(point_id: StringName, speaker: String, text: String, sp: StoryPoint) -> void:
+	if point_id == &"east_trail_sign":
+		hud._on_dialogue_requested(speaker, text)
+		return
 	if point_id == &"well":
 		var amount: float = player.stamina.max_stamina - player.stamina.current_stamina
 		player.stamina.restore(amount)
@@ -273,7 +276,7 @@ func get_quest_summary() -> String:
 	if bool(story_flags.get("leaves_quest_started", false)) and not bool(story_flags.get("leaves_quest_complete", false)):
 		return "Objetivo: folhas para Elsbeth (%d/3)." % player.inventory.get_quantity(&"medicinal_leaf")
 	if _vozes_count() >= 3:
-		return "Objetivo: investigue o Marco Partido a leste."
+		return "Objetivo: siga a trilha nordeste até o portal do Marco Partido."
 	return "Objetivo: leia os três relatos espalhados por Grünwald (%d/3)." % _vozes_count()
 
 
@@ -337,11 +340,14 @@ func exit_crypt() -> void:
 	if konrad != null:
 		konrad.global_position = _overworld_return_pos + Vector2(-24, 8)
 		konrad.velocity = Vector2.ZERO
+	check_loaded_overworld_position.call_deferred()
 	if bool(story_flags.get("crypt_cleared_%d" % crypt_seed, false)):
 		crypt_seed += 1
 
 
 func restore_saved_location(saved_in_dungeon: bool, saved_seed: int, return_pos: Vector2) -> void:
+	if saved_in_dungeon and return_pos.distance_to(Vector2(275, 0)) <= 38.0:
+		return_pos = Vector2(524, -211)
 	_overworld_return_pos = return_pos
 	if saved_in_dungeon:
 		if in_dungeon:
@@ -353,6 +359,28 @@ func restore_saved_location(saved_in_dungeon: bool, saved_seed: int, return_pos:
 		if in_dungeon:
 			exit_crypt()
 		crypt_seed = maxi(1, saved_seed)
+
+
+func check_loaded_overworld_position() -> void:
+	await get_tree().physics_frame
+	if in_dungeon:
+		return
+	if _inside_changed_terrain(player):
+		player.global_position = Vector2(0, 48)
+		($Camera2D as FollowCamera).frame_player(2.2)
+	if konrad.visible and _inside_changed_terrain(konrad):
+		konrad.global_position = player.global_position + Vector2(-24, 8)
+
+
+func _inside_changed_terrain(actor: CharacterBody2D) -> bool:
+	if absf(actor.global_position.x) > 620.0 or absf(actor.global_position.y) > 340.0:
+		return true
+	var shape_node: CollisionShape2D = actor.get_node(^"CollisionShape2D") as CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape_node.shape
+	query.transform = shape_node.global_transform
+	query.collision_mask = 8
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _on_crypt_cleared(_seed_used: int) -> void:

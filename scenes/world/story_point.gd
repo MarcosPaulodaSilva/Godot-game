@@ -15,18 +15,8 @@ var _active: bool = true
 func _ready() -> void:
 	add_to_group(&"story_point")
 	if is_dungeon_entrance:
-		$Visual.scale = Vector2(1.8, 2.0)
-		$Visual.color = Color("#676682")
-		$SignAccent.color = Color("#b3a3ff")
-		var stone := Sprite2D.new()
-		stone.texture = load("res://assets/vadronia/world/rocks.png") as Texture2D
-		stone.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		stone.scale = Vector2.ONE * 0.83
-		stone.offset.y = -12.0
-		stone.modulate = Color(0.70, 0.66, 1.0)
-		add_child(stone)
 		$Visual.hide()
-		$SignAccent.z_index = 1
+		$SignAccent.hide()
 	elif String(point_id).begins_with("herb_"):
 		$Visual.polygon = PackedVector2Array([Vector2(-6, 3), Vector2(-5, -6), Vector2(0, -2), Vector2(6, -8), Vector2(4, 4)])
 		$Visual.color = Color("#a5ca68")
@@ -40,7 +30,7 @@ func _ready() -> void:
 		&"merchant", &"vozes_banca": sprite_key = "stall"
 		&"vozes_guilda", &"vozes_mural": sprite_key = "sign"
 		&"harvest_crate": sprite_key = "produce"
-		&"well":
+		&"well", &"east_trail_sign":
 			$Visual.hide()
 			$SignAccent.hide()
 	if String(point_id).begins_with("herb_"):
@@ -72,7 +62,7 @@ func get_interaction_hint() -> String:
 	if point_id == &"harvest_crate":
 		return "Examinar caixa da colheita"
 	if is_dungeon_entrance:
-		return "Investigar o Marco Partido"
+		return "Atravessar o portal do Marco Partido"
 	if point_id == &"merchant":
 		return "Abrir a banca de Otto"
 	if String(point_id).begins_with("herb_"):

@@ -200,5 +200,6 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 
 	if main_node is MainWorld:
 		(main_node as MainWorld).refresh_world_flags()
+		(main_node as MainWorld).check_loaded_overworld_position.call_deferred()
 
 	return true

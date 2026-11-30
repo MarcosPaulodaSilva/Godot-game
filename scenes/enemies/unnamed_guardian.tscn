@@ -38,7 +38,6 @@ polygon = PackedVector2Array(-6, -6, 0, -10, 6, -6, 6, 3, -6, 3)
 [node name="ActorArt" type="Sprite2D" parent="."]
 script = ExtResource("90_art")
 sheet_key = &"guardian"
-height = 57.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 2)

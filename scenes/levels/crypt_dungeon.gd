@@ -120,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			item["used"] = true
 			var kind: String = String(item["kind"])
-			var visual: Polygon2D = item["visual"] as Polygon2D
+			var visual: Sprite2D = item["visual"] as Sprite2D
 			if kind == "chest":
 				var audio: Node = get_node_or_null(^"/root/GameAudio")
 				if audio != null:
@@ -134,12 +134,12 @@ func _unhandled_input(event: InputEvent) -> void:
 						loot = null
 				_claim_reward("chest_%d" % int(item["room_id"]))
 				if visual != null:
-					visual.color = Color(0.45, 0.4, 0.3, 1.0)
+					visual.self_modulate = Color(0.45, 0.4, 0.3, 1.0)
 				message_requested.emit("BAÚ ANTIGO", "Você encontrou: %s (%s)." % [loot.display_name, _rarity_name(loot.rarity)] if loot != null else "O baú está vazio.")
 			elif kind == "rest":
 				var healed: int = player.health.heal(35)
 				if visual != null:
-					visual.color = Color(0.95, 0.6, 0.25, 0.7)
+					visual.self_modulate = Color(0.66, 0.51, 0.46, 0.8)
 				message_requested.emit("BRASEIRO DE DESCANSO", "Você recuperou %d de vida." % healed)
 			return
 	return
@@ -159,16 +159,8 @@ func _build_room_geometry(room: CryptLayout.RoomNode, center: Vector2) -> void:
 	floor_poly.uv = PackedVector2Array([Vector2.ZERO, Vector2(110, 0), Vector2(110, 80), Vector2(0, 80)])
 	floor_poly.position = center
 	add_child(floor_poly)
-	var grout := Node2D.new()
-	grout.position = center
-	grout.z_index = -9
-	add_child(grout)
-	for y in range(-56, 65, 16):
-		var stripe := Line2D.new()
-		stripe.width = 0.8
-		stripe.default_color = Color(0.05, 0.035, 0.060, 0.18)
-		stripe.points = PackedVector2Array([Vector2(-hw, y), Vector2(hw, y)])
-		grout.add_child(stripe)
+	for dx in [-1.0, 1.0]:
+		_room_prop("brazier", center + Vector2(dx * (hw - 21.0), -hh + 23.0), 26.0)
 
 	if room.type != CryptLayout.RoomType.ENTRANCE:
 		var shroud := Polygon2D.new()
@@ -324,12 +316,17 @@ func _spawn_wall_segment(pos: Vector2, size: Vector2) -> void:
 	body.add_child(col)
 
 	var vis := Polygon2D.new()
-	vis.color = Color(0.20, 0.19, 0.23, 1.0)
+	vis.texture = load("res://assets/vadronia/world/crypt_wall.png") as Texture2D
+	vis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vis.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var hx: float = size.x * 0.5
 	var hy: float = size.y * 0.5
 	vis.polygon = PackedVector2Array([
 		Vector2(-hx, -hy), Vector2(hx, -hy), Vector2(hx, hy), Vector2(-hx, hy)
 	])
+	var uv_extent := Vector2(size.x * 0.5, 16.0) if size.x > size.y else Vector2(size.y * 0.5, 16.0)
+	var u: float = uv_extent.x
+	vis.uv = PackedVector2Array([Vector2(0, 0), Vector2(u, 0), Vector2(u, 16), Vector2(0, 16)]) if size.x > size.y else PackedVector2Array([Vector2(0, 16), Vector2(0, 0), Vector2(u, 0), Vector2(u, 16)])
 	body.add_child(vis)
 	var seam := Line2D.new()
 	seam.width = 1.5
@@ -337,6 +334,17 @@ func _spawn_wall_segment(pos: Vector2, size: Vector2) -> void:
 	seam.points = PackedVector2Array([Vector2(-hx, -hy + 2), Vector2(hx, -hy + 2)]) if size.x > size.y else PackedVector2Array([Vector2(-hx + 2, -hy), Vector2(-hx + 2, hy)])
 	body.add_child(seam)
 	add_child(body)
+
+
+func _room_prop(key: String, points: Vector2, width: float) -> Sprite2D:
+	var art := Sprite2D.new()
+	art.texture = load("res://assets/vadronia/world/%s.png" % key) as Texture2D
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.scale = Vector2.ONE * width / art.texture.get_width()
+	art.position = points
+	art.offset.y = -art.texture.get_height() * 0.26
+	add_child(art)
+	return art
 
 
 func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumberGenerator) -> void:
@@ -361,7 +369,7 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 					captain.name = "CryptCaptain"
 					captain.position = center
 					captain.scale = Vector2(1.45, 1.45)
-					(captain.get_node(^"ActorArt") as ActorArt).sheet_key = &"guardian"
+					(captain.get_node(^"ActorArt") as ActorArt).sheet_key = &"captain"
 					captain.add_to_group(&"miniboss")
 					var captain_health: HealthComponent = captain.get_node(^"HealthComponent") as HealthComponent
 					captain_health.max_hp = 190
@@ -382,21 +390,13 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 					add_child(captain)
 					_track_room_enemy(captain, room.id, "captain")
 		CryptLayout.RoomType.TREASURE:
-			var chest_vis := Polygon2D.new()
-			chest_vis.position = center
-			chest_vis.color = Color(0.88, 0.72, 0.24, 1.0)
-			chest_vis.polygon = PackedVector2Array([Vector2(-10, -7), Vector2(10, -7), Vector2(10, 7), Vector2(-10, 7)])
-			add_child(chest_vis)
+			var chest_vis: Sprite2D = _room_prop("chest", center, 35.0)
 			var claimed: bool = _reward_claimed("chest_%d" % room.id)
 			if claimed:
-				chest_vis.color = Color("#73664d")
+				chest_vis.self_modulate = Color("#73664d")
 			_interactables.append({"kind": "chest", "pos": center, "room_id": room.id, "used": claimed, "visual": chest_vis})
 		CryptLayout.RoomType.REST:
-			var brazier := Polygon2D.new()
-			brazier.position = center
-			brazier.color = Color(0.95, 0.45, 0.18, 1.0)
-			brazier.polygon = PackedVector2Array([Vector2(-9, 0), Vector2(0, -9), Vector2(9, 0), Vector2(0, 9)])
-			add_child(brazier)
+			var brazier: Sprite2D = _room_prop("brazier", center, 32.0)
 			_interactables.append({"kind": "rest", "pos": center, "used": false, "visual": brazier})
 		CryptLayout.RoomType.BOSS:
 			_exit_pos = center

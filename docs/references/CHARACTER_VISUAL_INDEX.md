@@ -28,7 +28,7 @@ These are preserved reference images from the earlier Godot prototype. They are 
 
 ### Village NPC reference — npc_vila_personagem_01_img-1-out.-2026,-01_19_37
 
-![Village NPC reference — npc_vila_personagem_01_img-1-out.-2026,-01_19_37](godot-art-reference/sprites/npcs-vila/npc_vila_personagem_01_img-1-out.-2026,-01_19_37.png)
+![Village NPC reference — npc_vila_personagem_01_img-1-out.-2026,-01_19_37](godot-art-reference/sprites/npcs-vila/npc_vila_personagem_01_img-1-out.-2026,-01_19_37.jpg)
 
 ### Village NPC reference — npc_vila_personagem_02_img-3-out.-2026,-16_28_32
 
@@ -114,21 +114,21 @@ These are preserved reference images from the earlier Godot prototype. They are 
 
 ### Morigan castle reference — castelo-morigan_referencia_01_img-1-out.-2026,-01_19_48
 
-![Morigan castle reference — castelo-morigan_referencia_01_img-1-out.-2026,-01_19_48](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_01_img-1-out.-2026,-01_19_48.png)
+![Morigan castle reference — castelo-morigan_referencia_01_img-1-out.-2026,-01_19_48](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_01_img-1-out.-2026,-01_19_48.jpg)
 
 ### Morigan castle reference — castelo-morigan_referencia_02_img-1-out.-2026,-01_19_53
 
-![Morigan castle reference — castelo-morigan_referencia_02_img-1-out.-2026,-01_19_53](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_02_img-1-out.-2026,-01_19_53.png)
+![Morigan castle reference — castelo-morigan_referencia_02_img-1-out.-2026,-01_19_53](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_02_img-1-out.-2026,-01_19_53.jpg)
 
 ### Morigan castle reference — castelo-morigan_referencia_03_img-1-out.-2026,-01_19_59
 
-![Morigan castle reference — castelo-morigan_referencia_03_img-1-out.-2026,-01_19_59](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_03_img-1-out.-2026,-01_19_59.png)
+![Morigan castle reference — castelo-morigan_referencia_03_img-1-out.-2026,-01_19_59](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_03_img-1-out.-2026,-01_19_59.jpg)
 
 ### Morigan castle reference — castelo-morigan_referencia_04_img-1-out.-2026,-01_20_08
 
-![Morigan castle reference — castelo-morigan_referencia_04_img-1-out.-2026,-01_20_08](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_04_img-1-out.-2026,-01_20_08.png)
+![Morigan castle reference — castelo-morigan_referencia_04_img-1-out.-2026,-01_20_08](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_04_img-1-out.-2026,-01_20_08.jpg)
 
 ### Morigan castle reference — castelo-morigan_referencia_05_img-1-out.-2026,-01_20_16
 
-![Morigan castle reference — castelo-morigan_referencia_05_img-1-out.-2026,-01_20_16](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_05_img-1-out.-2026,-01_20_16.png)
+![Morigan castle reference — castelo-morigan_referencia_05_img-1-out.-2026,-01_20_16](godot-art-reference/sprites/castelo-morigan/castelo-morigan_referencia_05_img-1-out.-2026,-01_20_16.jpg)
 

@@ -18,7 +18,7 @@ signal dialogue_requested(speaker: String, line: String)
 @export var extra_lines: PackedStringArray = []
 var _talk_count: int = 0
 
-@export var day_line: String = "As ervas da praça estão secando bem hoje. Cuidado nas ruínas ao leste."
+@export var day_line: String = "As ervas da praça estão secando bem hoje. Cuidado nas ruínas no bosque ao nordeste."
 @export var dusk_line: String = "Já está escurecendo... melhor voltar para dentro antes que as sombras apareçam."
 
 var is_sheltered: bool = false
@@ -59,6 +59,9 @@ func can_interact() -> bool:
 
 func interact() -> void:
 	if can_interact():
+		var player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+		if player != null:
+			($ActorArt as ActorArt).face(player.global_position - global_position)
 		var phase: int = int(_game_clock.get("current_phase")) if _game_clock != null else 1
 		var line: String = dusk_line if phase in [PHASE_DUSK, PHASE_NIGHT] else day_line
 		if phase not in [PHASE_DUSK, PHASE_NIGHT] and not extra_lines.is_empty():

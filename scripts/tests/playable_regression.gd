@@ -301,10 +301,24 @@ func dungeon_checks(saves: Node) -> void:
 					check(absi(offset.x) + absi(offset.y) == 1 and layout.rooms[neighbor].neighbors.has(room.id), "Invalid doorway graph")
 					links += 1
 			check(links == (layout.rooms.size() - 1) * 2, "A shortcut can bypass a gate")
-	for location in [Vector2(-119, -35), Vector2(-40, -45), Vector2(54, -44), Vector2(75, 45), Vector2(268, 6)]:
-		check(await move_to(location), "Cannot reach journey destination on foot: %s" % location)
+	player.global_position = Vector2(0, 48)
+	for location in [Vector2(-20, -75), Vector2(81, -24), Vector2(104, 46)]:
+		check(await move_to(location), "Cannot reach village report: %s" % location)
 		await tap(&"interact")
-	check(world.in_dungeon and world.story_flags.get("road_quest_complete", false), "Reading three reports and pressing E at the Marco must enter crypt")
+	check(world.story_flags.get("road_quest_complete", false), "E should read all three village reports")
+	for location in [Vector2(166, 24), Vector2(240, 28), Vector2(250, 88), Vector2(282, 131),
+			Vector2(294, 178), Vector2(297, 235), Vector2(296, 283)]:
+		check(await move_to(location), "Farm driveway or central aisle is blocked: %s" % location)
+	await screenshot("18-fazenda")
+	for location in [Vector2(297, 185), Vector2(286, 130), Vector2(250, 83), Vector2(244, 23),
+			Vector2(348, 20), Vector2(365, -50), Vector2(401, -113), Vector2(447, -164),
+			Vector2(499, -185), Vector2(524, -205), Vector2(524, -217)]:
+		check(await move_to(location), "Ruin trail cannot be followed on foot: %s" % location)
+	await screenshot("19-ruina-do-marco")
+	await tap(&"interact")
+	check(world.in_dungeon, "E at the opening of the ruined arch must enter the crypt")
+	if not world.in_dungeon:
+		world.enter_crypt(1047)
 	for seed_value in [1047, 1048, 1049, 1050]:
 		if seed_value != 1047:
 			check(world.enter_crypt(seed_value), "Cannot enter crypt")

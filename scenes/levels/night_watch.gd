@@ -46,7 +46,7 @@ func _on_hour(hour: float) -> void:
 		shade.leash_radius = 495.0
 		shade.detection_radius = 183.0
 		shade.xp_reward = 12
-		(shade.get_node(^"ActorArt") as ActorArt).sheet_key = &"guardian"
+		(shade.get_node(^"ActorArt") as ActorArt).sheet_key = &"shade"
 		shade.modulate = Color(0.60, 0.60, 1.0, 0.84)
 		add_child(shade)
 		shade.health.died.connect(shade.queue_free)

@@ -4,7 +4,7 @@ enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, D
 
 const DEV_PANEL: Script = preload("res://scenes/ui/developer_panel.gd")
 
-const PANEL_COLOR := Color(0.055, 0.065, 0.085, 0.96)
+const PANEL_COLOR := Color(0.10, 0.12, 0.17, 0.97)
 const GOLD := Color(0.86, 0.72, 0.43, 1.0)
 const MUTED := Color(0.72, 0.75, 0.79, 1.0)
 
@@ -54,6 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_interface() -> void:
 	var shade := ColorRect.new()
+	shade.theme = preload("res://assets/vadronia/world/field_theme.tres")
 	shade.color = Color(0.015, 0.02, 0.03, 0.72)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
@@ -68,7 +69,7 @@ func _build_interface() -> void:
 	style.bg_color = PANEL_COLOR
 	style.border_color = GOLD
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(3)
 	style.content_margin_left = 24
 	style.content_margin_right = 24
 	style.content_margin_top = 18
@@ -320,7 +321,7 @@ func _get_chapters() -> Array[Dictionary]:
 		if bool(flags.get(flag, false)):
 			heard_count += 1
 	if heard_count > 0:
-		chapters.append({"title": "As vozes da vila", "text": "Os avisos de Grünwald falam de noites perigosas e de uma pedra antiga partida a leste. Na praça, moradores discordam sobre há quanto tempo ela está rachada. A Guilda registra os relatos, mas ninguém afirma saber ler os símbolos."})
+		chapters.append({"title": "As vozes da vila", "text": "Os avisos de Grünwald falam de noites perigosas e de um marco de pedra partido numa ruína ao nordeste. Na praça, moradores discordam sobre há quanto tempo ela está rachada. A Guilda registra os relatos, mas ninguém afirma saber ler os símbolos."})
 	if bool(flags.get("leaves_quest_started", false)):
 		var delivered: bool = bool(flags.get("leaves_quest_complete", false))
 		chapters.append({"title": "Folhas para Elsbeth", "text": "Elsbeth pediu três folhas medicinais da estrada a leste." + (" Você as encontrou e voltou para ajudá-la." if delivered else " A tarefa ainda está em andamento.")})
@@ -329,7 +330,7 @@ func _get_chapters() -> Array[Dictionary]:
 	if recovered_iron > 0 or bool(flags.get("ferro_quest_complete", false)):
 		chapters.append({"title": "Ferro recuperado", "text": "Peças úteis do equipamento dos bandidos podem ser entregues na banca de Otto." + (" A entrega foi registrada." if bool(flags.get("ferro_quest_complete", false)) else "")})
 	if bool(flags.get("crypt_entered", false)):
-		chapters.append({"title": "A Cripta do Marco Partido", "text": "Você entrou na cripta sob o marco antigo. Salas e encontros guardam o caminho até um Guardião Sem Nome. A origem do lugar e da civilização antiga continuam sem resposta."})
+		chapters.append({"title": "A Cripta do Marco Partido", "text": "Você atravessou o portal da ruína do Marco Partido e entrou na cripta. Salas e encontros guardam o caminho até um Guardião Sem Nome. A origem do lugar e da civilização antiga continuam sem resposta."})
 	if bool(flags.get("crypt_cleared", false)):
 		chapters.append({"title": "O selo azul", "text": "O Guardião Sem Nome foi derrotado e o selo abriu o caminho de volta a Grünwald. A vitória registra um feito local; ela não explica quem construiu a cripta nem o que significam seus símbolos."})
 	return chapters
@@ -344,7 +345,7 @@ func _show_map() -> void:
 	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_content.add_child(map)
-	_add_label("Praça e poço · Marco Partido a leste · Acampamento a sudeste")
+	_add_label("Praça e poço · Ruína a nordeste · Fazenda ao sul · Acampamento a sudeste")
 	if world != null:
 		_add_label("Você está na Cripta" if world.in_dungeon else "Você está em Grünwald")
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))

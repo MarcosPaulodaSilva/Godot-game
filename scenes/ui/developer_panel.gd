@@ -61,7 +61,7 @@ func _move_to(world: MainWorld, index: int) -> void:
 	if index == 3:
 		world.enter_crypt(world.crypt_seed)
 	else:
-		_position_player(world, [Vector2(0, 50), Vector2(456, 73), Vector2(250, 6)][index])
+		_position_player(world, [Vector2(0, 50), Vector2(456, 73), (world.test_arena.get_node(^"CryptEntrance") as Node2D).global_position + Vector2(0, 18)][index])
 
 
 func _position_player(world: MainWorld, point: Vector2) -> void:

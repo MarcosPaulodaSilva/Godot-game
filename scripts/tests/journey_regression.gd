@@ -52,7 +52,39 @@ func run() -> void:
 	var clock: Node = root.get_node(^"GameClock")
 	clock.call("set_hour", 12.0)
 	await frames(30)
+	var trees: int = 0
+	for child in world.test_arena.get_children():
+		if String(child.name).contains("Tree"):
+			trees += 1
+	expect(trees >= 140, "The orchard and contiguous woods should remain in the exterior")
+	var guides: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
+	for actor in world.entities.get_children():
+		var art: ActorArt = actor.get_node_or_null(^"ActorArt") as ActorArt
+		if art == null:
+			continue
+		expect(art.texture.get_size() == Vector2(96, 28) and art.hframes == 4 and art.vframes == 1, "Each cast member uses the same directional atlas scale")
+		for i in range(guides.size()):
+			art.face(guides[i])
+			expect(art.frame == i, "Direction should select the matching static pose")
+		art.face(Vector2.DOWN)
+	var player_art: ActorArt = world.player.get_node(^"ActorArt") as ActorArt
+	player_art.face(Vector2.RIGHT)
+	await frames(16)
+	expect(player_art.frame == 1, "Standing still keeps the last pose without cycling frames")
+	player_art.face(Vector2.DOWN)
 	await picture("09-grunwald")
+	var saved_position: Vector2 = world.player.global_position
+	world.player.global_position = Vector2(296, 236)
+	var camera: FollowCamera = world.get_node(^"Camera2D") as FollowCamera
+	camera.frame_player(2.2)
+	await frames()
+	await picture("18-fazenda")
+	world.player.global_position = Vector2(524, -207)
+	camera.frame_player(2.2)
+	await frames()
+	await picture("19-ruina-do-marco")
+	world.player.global_position = saved_position
+	camera.frame_player(2.2)
 	var menu: CanvasLayer = world.get_node(^"PauseMenu") as CanvasLayer
 	menu.call("_open_menu")
 	menu.call("_show_page", 8)
@@ -101,6 +133,12 @@ func run() -> void:
 	await frames(6)
 	world = current_scene as MainWorld
 	expect(world.konrad.visible and world.village_reputation() == 3 and world.player.inventory.coins == coins, "Title restores trust and original currency from Marcos slot")
+	world.player.global_position = Vector2(-180, -52)
+	expect(bool(saves.call("save_game", world.player, world.konrad)), "Test can reproduce a legacy save inside a relocated house")
+	expect(bool(saves.call("load_game", world.player, world.konrad)), "Legacy position loads")
+	for i in range(3):
+		await physics_frame
+	expect(world.player.global_position.distance_to(Vector2(0, 48)) < 4.0, "Old saves overlapping moved terrain recover at the plaza")
 	clock.call("set_hour", 21.45)
 	await frames(3)
 	expect(get_nodes_in_group(&"night_shade").size() == 1, "Dusk starts a bounded first raid")

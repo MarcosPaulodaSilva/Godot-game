@@ -1,20 +1,22 @@
 class_name ActorArt
 extends Sprite2D
 
+# All four views share the same bottom pivot and pixel scale.
 @export var sheet_key: StringName = &"player"
-@export var height: float = 37.0
 
 var _prev: Vector2
-var _distance: float = 0.0
-var _row: int = 0
+var _direction: Vector2 = Vector2.DOWN
+var _actor: Node2D
 var _body: Polygon2D
+var _health: HealthComponent
 
 
 func _ready() -> void:
-	var parent: Node2D = get_parent() as Node2D
-	_prev = parent.global_position
-	_body = parent.get_node_or_null(^"BodyVisual") as Polygon2D
-	var shadow: Polygon2D = parent.get_node_or_null(^"Shadow") as Polygon2D
+	_actor = get_parent() as Node2D
+	_prev = _actor.global_position
+	_body = _actor.get_node_or_null(^"BodyVisual") as Polygon2D
+	_health = _actor.get_node_or_null(^"HealthComponent") as HealthComponent
+	var shadow: Polygon2D = _actor.get_node_or_null(^"Shadow") as Polygon2D
 	if shadow != null:
 		shadow.position.y = 1.0
 	apply_sheet(sheet_key)
@@ -28,32 +30,41 @@ func apply_sheet(key: StringName) -> void:
 		return
 	sheet_key = key
 	texture = load(source) as Texture2D
-	hframes = 7
-	vframes = 8 if key == &"player" else 4
+	hframes = 4
+	vframes = 1
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	scale = Vector2.ONE * (height / 43.0)
-	offset = Vector2(0, -23)
-	frame_coords = Vector2i.ZERO
+	scale = Vector2.ONE * 2.0 / _actor.scale
+	offset = Vector2(0, -12)
+	frame = 0
+
+
+func face(direction: Vector2) -> void:
+	if direction.length_squared() < 0.001:
+		return
+	_direction = direction
+	frame = _frame_for(_direction)
+
+
+func _frame_for(direction: Vector2) -> int:
+	if absf(direction.x) > absf(direction.y):
+		return 1 if direction.x > 0.0 else 3
+	return 0 if direction.y > 0.0 else 2
 
 
 func _process(_delta: float) -> void:
 	if texture == null:
 		return
-	var parent: Node2D = get_parent() as Node2D
-	var travel: Vector2 = parent.global_position - _prev
-	_prev = parent.global_position
-	var walking: bool = travel.length_squared() > 0.02 and travel.length_squared() < 225.0
-	if walking:
-		var angle: float = Vector2.DOWN.angle_to(travel)
-		_row = posmod(roundi(-angle * vframes / TAU), vframes)
-		_distance = fposmod(_distance + travel.length(), 44.0)
-	frame_coords = Vector2i(1 + mini(5, floori(_distance * 6.0 / 44.0)) if walking else 0, _row)
+	var travel: Vector2 = _actor.global_position - _prev
+	_prev = _actor.global_position
+	if _actor is Player and _actor.state in [Player.State.ATTACK, Player.State.BLOCK]:
+		face(_actor.aim_direction)
+	elif travel.length_squared() > 0.025 and travel.length_squared() < 256.0:
+		face(travel)
 	if _body != null:
 		var flash: bool = _body.color.r > 0.94 and _body.color.g > 0.94 and _body.color.b > 0.94
-		self_modulate = Color(1.55, 1.55, 1.55) if flash else Color(1, 1, 1, _body.color.a)
-		var health: HealthComponent = parent.get_node_or_null(^"HealthComponent") as HealthComponent
-		if health != null and health.is_dead():
-			self_modulate = Color(0.68, 0.56, 0.58, 0.58)
-			rotation = -1.2
-		else:
-			rotation = 0.0
+		self_modulate = Color(1.45, 1.45, 1.45) if flash else Color(1, 1, 1, _body.color.a)
+	if _health != null and _health.is_dead():
+		self_modulate = Color(0.68, 0.58, 0.66, 0.68)
+		rotation = -1.2
+	else:
+		rotation = 0.0

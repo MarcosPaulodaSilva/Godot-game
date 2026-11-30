@@ -1,6 +1,6 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.1.0 — Grünwald, jornadas e apresentação
+**Versão:** 0.1.0 — Grünwald, jornadas e Ruína do Marco Partido
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
@@ -9,7 +9,7 @@
 - **Passos 1–3 (Base):** Player 8-dir/360° + corrida + mira independente, `TestArena` (chão, praça, paredes, casa, poço, árvores), `FollowCamera` com antecipação curta e enquadramento distinto para vila e cripta
 - **Passo 4 (Combat Core compartilhado):** `AttackData`, `HealthComponent`, `StaminaComponent`, `Hitbox` (single-hit por janela, times), `Hurtbox` (i-frames), ataque em fases (`STARTUP -> ACTIVE -> RECOVERY`), input buffering, Block/Parry no mesmo comando (`0.18s` parry -> `RIPOSTE!` `1.35s` `+35%` dano), Guard Break e esquiva com i-frames
 - **Passo 5 (IA de inimigos):** `BanditDummy` com percepção por raio + linha de visão (`PhysicsRayQueryParameters2D`), leash, telegraph em `WINDUP`, reação a parry (`on_parried`) e recompensa de `+35 XP` ao morrer
-- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (ciclo contínuo de tempo), `DayNightVisuals` (`CanvasModulate` + 2 `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
+- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (ciclo contínuo de tempo), `DayNightVisuals` (`CanvasModulate` e lanternas `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
 - **Passo 7 (Companion Konrad):** `KonradCompanion` segue sem bloquear passagem (`collision_layer = 4`), combate no mesmo Combat Core, recuperação automática de stuck/distância e estado `INCAPACITATED` com resgate (`E`)
 - **Inventário e equipamento:** 73 Resources no catálogo; pelo menos cinco variantes por tipo de arma (espada, espada grande, adaga, arco), por slot (cabeça, peito, mãos, pernas, pés, colar, anel) e cinco consumíveis distintos; raridades Comum, Incomum, Raro, Épico e Lendário. Itens alteram HP, stamina, dano, defesa, crítico e custo de esquiva. Consumíveis restauram HP e/ou stamina. Inventário em `I`.
 - **Passo 9 (Progressão e Morte Central):** `ProgressionComponent` (pontos obtidos/disponíveis/investidos separados, `level_down` seguro) e `DeathResolver` centralizado (resgate na praça junto a Gerda + perda controlada de XP, sem perda de equipamento)
@@ -18,7 +18,7 @@
 
 ## ATUAL
 
-Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito salas: entrada, dois combates, miniboss, descanso, combate, tesouro e Guardião Sem Nome. Portas de progressão bloqueiam avanço até limpar cada encontro; o descanso e a sala de tesouro são atravessados automaticamente depois que o combate anterior é vencido. O capitão da cripta tem mais vida e dano, recompensa com coroas e item; inimigos comuns podem render ferro. Derrotar o Guardião ativa a saída e permite retornar à vila. Grünwald tem residentes com funções específicas, quatro casas, cinquenta árvores, estradas para o Marco Partido e uma trilha para a clareira do acampamento. Dois bandidos defendem o acampamento, separados do espaço habitado. Menu ESC, caderno por capítulos condicionados aos fatos da sessão, mapa textual, configurações e inventário em I estão integrados. Q alterna a arma corpo a corpo e arco; R dispara Pulso Arcano em área com recarga de 7 s. Baús sorteiam itens por raridade usando seed da dungeon. A regressão simula entradas do jogador no mundo renderizado e verifica a passagem pelas portas com o corpo físico. A eliminação dos encontros da cripta é assistida no teste.
+Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito salas: entrada, dois combates, miniboss, descanso, combate, tesouro e Guardião Sem Nome. Portas de progressão bloqueiam avanço até limpar cada encontro; o descanso e a sala de tesouro são atravessados automaticamente depois que o combate anterior é vencido. O capitão da cripta tem mais vida e dano, recompensa com coroas e item; inimigos comuns podem render ferro. Derrotar o Guardião ativa a saída e permite retornar à vila. Grünwald tem praça de serviços, fazenda, pomar, bosque e ruína acessível por uma trilha ao nordeste. O portal do Marco Partido fica sob o arco e abre após os três relatos. Outra trilha segue para o acampamento dos bandidos. O terreno, as construções e os sprites direcionais são descritos no [relatório de Grünwald](../reports/2026-11-30-grunwald-vila-e-ruina.md). Menu ESC, caderno por capítulos condicionados aos fatos da sessão, mapa da vila, configurações e inventário em I estão integrados. Q alterna a arma corpo a corpo e arco; R dispara Pulso Arcano em área com recarga de 7 s. Baús sorteiam itens por raridade usando seed da dungeon. A regressão simula entradas do jogador no mundo renderizado e verifica a passagem pelas portas com o corpo físico. A eliminação dos encontros da cripta é assistida no teste.
 
 ## PRÓXIMO
 

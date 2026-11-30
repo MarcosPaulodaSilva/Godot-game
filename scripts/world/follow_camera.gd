@@ -8,6 +8,7 @@ extends Camera2D
 
 var _target: Node2D = null
 var _current_look_ahead: Vector2 = Vector2.ZERO
+var _framing_offset: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -23,9 +24,10 @@ func frame_player(zoom_level: float) -> void:
 	limit_top = -350 if in_village else -10000000
 	limit_bottom = 350 if in_village else 10000000
 	zoom = Vector2.ONE * zoom_level
+	_framing_offset = Vector2(0, -36) if in_village else Vector2.ZERO
 	_current_look_ahead = Vector2.ZERO
 	if _target != null:
-		global_position = _target.global_position
+		global_position = _target.global_position + _framing_offset
 		force_update_scroll()
 
 
@@ -41,6 +43,6 @@ func _physics_process(delta: float) -> void:
 	var look_t: float = 1.0 - exp(-look_ahead_speed * delta)
 	_current_look_ahead = _current_look_ahead.lerp(desired_look_ahead, look_t)
 
-	var desired_pos: Vector2 = _target.global_position + _current_look_ahead
+	var desired_pos: Vector2 = _target.global_position + _framing_offset + _current_look_ahead
 	var follow_t: float = 1.0 - exp(-follow_speed * delta)
 	global_position = global_position.lerp(desired_pos, follow_t)

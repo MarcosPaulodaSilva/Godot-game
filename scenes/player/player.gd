@@ -81,7 +81,7 @@ func _ready() -> void:
 		stamina.guard_broken.connect(_on_guard_broken)
 	_held_weapon = Sprite2D.new()
 	_held_weapon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_held_weapon.scale = Vector2.ONE * 0.38
+	_held_weapon.scale = Vector2.ONE * 0.76
 	_held_weapon.z_index = 1
 	add_child(_held_weapon)
 	if inventory != null:

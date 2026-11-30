@@ -10,6 +10,7 @@ var _started: bool = false
 
 
 func _ready() -> void:
+	theme = preload("res://assets/vadronia/world/field_theme.tres")
 	var audio: Node = get_node_or_null(^"/root/GameAudio")
 	if audio != null:
 		audio.call("play_region", &"title")
@@ -36,8 +37,8 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 530.0
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color(0.06, 0.085, 0.08, 0.95)
-	frame.border_color = Color("#a38252")
+	frame.bg_color = Color(0.10, 0.12, 0.17, 0.97)
+	frame.border_color = Color("#ab896a")
 	frame.set_border_width_all(2)
 	frame.set_content_margin_all(32.0)
 	panel.add_theme_stylebox_override("panel", frame)

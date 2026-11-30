@@ -25,66 +25,72 @@ script = ExtResource("6_daynight")
 [node name="TestArena" parent="." instance=ExtResource("1_arena")]
 
 [node name="MuralAvisos" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(75, 45)
+position = Vector2(107, 46)
 point_id = &"vozes_mural"
 speaker = "MURAL DE AVISOS"
-text = "Viajantes: não deixem a estrada após o pôr do sol. Quem vir a pedra antiga partida a leste da vila, avise a ronda."
+text = "Viajantes: evitem a estrada à noite. A trilha da bifurcação leste leva à ruína no bosque ao nordeste. Quem vir luz sob o arco do Marco Partido, avise a ronda."
 
 [node name="BancaPraca" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(55, -45)
+position = Vector2(82, -30)
 point_id = &"vozes_banca"
 speaker = "NA BANCA"
-text = "— A pedra rachou há pouco. — Nada disso, meu avô já falava dela partida. E ninguém sabe ler aquelas marcas."
+text = "— A pedra rachou há pouco. — Nada disso, meu avô já falava dela partida. Dizia que as marcas do arco nunca tinham mudado, até a luz aparecer."
 
 [node name="PlacaGuilda" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(-120, -52)
+position = Vector2(-20, -87)
 point_id = &"vozes_guilda"
 speaker = "GUILDA DE GRÜNWALD"
 text = "A Guilda recolhe relatos sobre as ruínas sem afirmar o que significam: ninguém decifrou a língua antiga."
 
 [node name="CryptEntrance" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(275, 0)
+position = Vector2(524, -229)
 point_id = &"crypt_entrance"
-speaker = "MARCO PARTIDO"
-text = "Entrada da Cripta do Marco Partido"
+speaker = "RUÍNA DO MARCO PARTIDO"
+text = "Portal antigo sob o arco da ruína"
 is_dungeon_entrance = true
 
+[node name="EastTrailSign" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(333, 8)
+point_id = &"east_trail_sign"
+speaker = "BIFURCAÇÃO DO BOSQUE"
+text = "Nordeste: Ruína do Marco Partido. Sudeste: trilha da clareira. Oeste: praça de Grünwald."
+
 [node name="HerbNorth" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(240, -125)
+position = Vector2(334, -69)
 point_id = &"herb_north"
 speaker = "ERVA SILVESTRE"
 text = "Uma folha medicinal cresce junto à estrada."
 
 [node name="HerbEast" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(286, 72)
+position = Vector2(318, 52)
 point_id = &"herb_east"
 speaker = "ERVA SILVESTRE"
 text = "Uma folha medicinal cresce junto à estrada."
 
 [node name="HerbSouth" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(240, 125)
+position = Vector2(249, 104)
 point_id = &"herb_south"
 speaker = "ERVA SILVESTRE"
 text = "Uma folha medicinal cresce junto à estrada."
 
 [node name="BancaOtto" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(-110, 65)
+position = Vector2(-94, 67)
 point_id = &"merchant"
 speaker = "OTTO"
 text = "A banca de Otto vende provisões e equipamento, e compra excedentes."
 
 [node name="WellService" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(0, 23)
+position = Vector2(12, 23)
 point_id = &"well"
 interact_radius = 27.0
 
 [node name="HarvestCrate" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(276, 213)
+position = Vector2(272, 184)
 point_id = &"harvest_crate"
 interact_radius = 27.0
 
 [node name="TrainingDummy" type="Node2D" parent="TestArena"]
-position = Vector2(-235, -30)
+position = Vector2(-253, -14)
 script = ExtResource("12_dummy")
 
 [node name="Post" type="Polygon2D" parent="TestArena/TrainingDummy"]
@@ -112,113 +118,113 @@ position = Vector2(-67, 33)
 profession = "Moradora"
 sprite_key = &"gerda"
 work_position = Vector2(-67, 33)
-home_position = Vector2(-180, -40)
+home_position = Vector2(-276, -45)
 
 [node name="Elsbeth" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(-285, 150)
+position = Vector2(219, -49)
 npc_id = &"elsbeth"
 display_name = "Elsbeth"
 profession = "Curandeira"
 sprite_key = &"elsbeth"
 outfit_color = Color(0.83, 0.48, 0.64, 1)
-work_position = Vector2(-285, 150)
-home_position = Vector2(-350, 190)
+work_position = Vector2(219, -49)
+home_position = Vector2(215, -67)
 day_line = "Procuro folhas medicinais para cuidar dos moradores."
 dusk_line = "As ervas podem esperar até amanhã; vou me abrigar."
 
 [node name="Brunna" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(265, 115)
+position = Vector2(32, -82)
 npc_id = &"brunna"
 display_name = "Brunna"
 profession = "Armeira da Guilda"
 sprite_key = &"brunna"
 outfit_color = Color(0.74, 0.40, 0.31, 1)
-work_position = Vector2(265, 115)
-home_position = Vector2(301, 173)
+work_position = Vector2(32, -82)
+home_position = Vector2(0, -92)
 day_line = "As caravanas deixam rastros diferentes quando alguém leva peso demais."
 dusk_line = "A estrada fica perigosa depois que as lanternas se apagam."
 
 [node name="Henning" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(-248, -109)
+position = Vector2(-196, -10)
 npc_id = &"henning"
 display_name = "Henning"
 profession = "Ferreiro"
 sprite_key = &"henning"
-work_position = Vector2(-248, -109)
-home_position = Vector2(-178, -43)
+work_position = Vector2(-196, -10)
+home_position = Vector2(-188, -19)
 day_line = "O ferro não espera. Se passar pelo bosque, procure metal aproveitável."
 
 [node name="Eliza" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(305, 189)
+position = Vector2(305, 195)
 npc_id = &"eliza"
 display_name = "Eliza"
 profession = "Agricultora"
 sprite_key = &"eliza"
-work_position = Vector2(305, 189)
-home_position = Vector2(309, 215)
+work_position = Vector2(305, 195)
+home_position = Vector2(371, 170)
 day_line = "Estou separando os legumes para a feira."
 
 [node name="Marta" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(225, -115)
+position = Vector2(250, -49)
 npc_id = &"marta"
 display_name = "Marta"
 profession = "Erveira"
 sprite_key = &"marta"
-work_position = Vector2(225, -115)
-home_position = Vector2(270, -171)
+work_position = Vector2(250, -49)
+home_position = Vector2(229, -62)
 day_line = "Elsbeth usa as folhas que crescem junto à estrada leste."
 extra_lines = PackedStringArray("Procure folhas nas duas margens depois da praça. Os tufos com pontas claras são os medicinais.", "Se não pediu licença a Elsbeth, deixe os canteiros em paz.")
 
 [node name="Bran" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(315, 42)
+position = Vector2(319, 42)
 npc_id = &"bran"
 display_name = "Bran"
 profession = "Batedor"
 sprite_key = &"bran"
-work_position = Vector2(315, 42)
-home_position = Vector2(305, 68)
+work_position = Vector2(319, 42)
+home_position = Vector2(241, 49)
 day_line = "As pegadas saem da estrada e entram no bosque ao sudeste."
-extra_lines = PackedStringArray("A fogueira marca a clareira. Dá para voltar pela mesma trilha.", "As noites mexem com a estrada. A praça tem luz, o bosque não.")
+extra_lines = PackedStringArray("A fogueira marca o acampamento. Na bifurcação, siga para o sul se procura os bandidos.", "O caminho que sobe entre os pinheiros leva ao Marco Partido. A entrada fica sob o arco de pedra.")
 
 [node name="Lukas" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(-270, 53)
+position = Vector2(-383, 91)
 npc_id = &"lukas"
 display_name = "Lukas"
 profession = "Carreteiro"
 sprite_key = &"lukas"
-work_position = Vector2(-270, 53)
-home_position = Vector2(-260, 96)
+work_position = Vector2(-383, 91)
+home_position = Vector2(-357, 78)
 day_line = "A carroça leva as encomendas dos mercadores pela estrada oeste."
 extra_lines = PackedStringArray("O poço fica no centro. Se perdeu o fôlego, pare por lá.", "Ao cair da tarde descarrego a carroça e volto pelo pátio oeste.")
 
 [node name="Helga" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(-306, 222)
+position = Vector2(-341, 90)
 npc_id = &"helga"
 display_name = "Helga"
 profession = "Estalajadeira"
-sprite_key = &"gerda"
-work_position = Vector2(-306, 222)
-home_position = Vector2(-301, 225)
+sprite_key = &"helga"
+work_position = Vector2(-341, 90)
+home_position = Vector2(-355, 78)
 day_line = "A estalagem tem lugar para quem precisa descansar."
 
 [node name="KonradGuard" parent="Entities" instance=ExtResource("7_npc")]
-position = Vector2(112, -19)
+position = Vector2(118, -14)
 npc_id = &"konrad"
 display_name = "Konrad"
 profession = "Guarda da vila"
 sprite_key = &"konrad"
-work_position = Vector2(112, -19)
-home_position = Vector2(112, -19)
+work_position = Vector2(118, -14)
+home_position = Vector2(118, -14)
 day_line = "Faço a ronda da praça e da estrada."
 guard_duty = true
 
 [node name="BanditEast" parent="Entities" instance=ExtResource("4_bandit")]
-position = Vector2(513, 118)
+position = Vector2(533, 137)
 detection_radius = 112.0
 leash_radius = 105.0
 
 [node name="BanditNorthWest" parent="Entities" instance=ExtResource("4_bandit")]
-position = Vector2(555, 174)
+position = Vector2(593, 184)
 detection_radius = 112.0
 leash_radius = 100.0
 
