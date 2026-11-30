@@ -12,12 +12,18 @@ const DOOR_WIDTH: float = 54.0
 @export var bandit_scene: PackedScene = preload("res://scenes/enemies/bandit_dummy.tscn")
 @export var boss_scene: PackedScene = preload("res://scenes/enemies/unnamed_guardian.tscn")
 
+var reward_flags: Dictionary = {}
 var layout: CryptLayout = null
 var active_seed: int = 1
 var entrance_position: Vector2 = Vector2.ZERO
 var _exit_active: bool = false
 var _exit_pos: Vector2 = Vector2.ZERO
 var _interactables: Array[Dictionary] = []
+var _loot_rng := RandomNumberGenerator.new()
+var _room_enemies: Dictionary = {}
+var _entry_gates: Dictionary = {}
+var _room_shrouds: Dictionary = {}
+var _highest_unlocked_path_index: int = 0
 
 
 func build_from_seed(seed_value: int) -> bool:
@@ -27,18 +33,61 @@ func build_from_seed(seed_value: int) -> bool:
 		return false
 
 	_interactables.clear()
+	_room_enemies.clear()
+	_entry_gates.clear()
 	_exit_active = false
+	_highest_unlocked_path_index = 0
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	_loot_rng.seed = seed_value ^ 0x5F3759DF
 
 	for room in layout.rooms:
 		var center: Vector2 = Vector2(room.grid_pos.x * ROOM_SIZE.x, room.grid_pos.y * ROOM_SIZE.y)
 		_build_room_geometry(room, center)
 		_populate_room(room, center, rng)
+	for path_index in range(1, layout.main_path.size()):
+		_spawn_entry_gate(path_index)
+	_advance_path_unlocks()
 
 	entrance_position = Vector2(layout.rooms[0].grid_pos.x * ROOM_SIZE.x, layout.rooms[0].grid_pos.y * ROOM_SIZE.y)
 	return true
+
+
+func _ready() -> void:
+	for enemies: Array in _room_enemies.values():
+		for enemy: Node in enemies:
+			enemy.set_physics_process(false)
+
+
+func _process(_delta: float) -> void:
+	var player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+	if player == null or _room_shrouds.is_empty():
+		return
+	var tile := Vector2i((player.global_position / ROOM_SIZE).round())
+	var shroud: Polygon2D = _room_shrouds.get(tile)
+	if shroud != null:
+		_room_shrouds.erase(tile)
+		shroud.queue_free()
+		for enemy: Node in _room_enemies.get(layout.occupied[tile], []):
+			enemy.set_physics_process(true)
+
+
+func get_interaction_hint(player_position: Vector2) -> String:
+	if _exit_active and player_position.distance_to(_exit_pos) <= 32.0:
+		return "Voltar a Grünwald pelo selo azul"
+	for item in _interactables:
+		if not bool(item["used"]) and player_position.distance_to(item["pos"]) <= 30.0:
+			return "Abrir baú" if item["kind"] == "chest" else "Usar braseiro"
+	return ""
+
+
+func _reward_claimed(key: String) -> bool:
+	return bool(reward_flags.get("crypt_%d_%s" % [active_seed, key], false))
+
+
+func _claim_reward(key: String) -> void:
+	reward_flags["crypt_%d_%s" % [active_seed, key]] = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,6 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _exit_active and player.global_position.distance_to(_exit_pos) <= 32.0:
+		get_viewport().set_input_as_handled()
 		exit_requested.emit()
 		return
 
@@ -60,21 +110,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			continue
 		var pos: Vector2 = item["pos"] as Vector2
 		if player.global_position.distance_to(pos) <= 30.0:
+			get_viewport().set_input_as_handled()
+			if item["kind"] == "rest" and player.health.current_hp >= player.health.max_hp:
+				message_requested.emit("BRASEIRO", "Sua vida já está cheia.")
+				return
 			item["used"] = true
 			var kind: String = String(item["kind"])
 			var visual: Polygon2D = item["visual"] as Polygon2D
 			if kind == "chest":
+				var loot: ItemData = null
 				if player.inventory != null:
-					player.inventory.add_item(&"healing_tonic", 1)
+					var chest_rng := RandomNumberGenerator.new()
+					chest_rng.seed = active_seed ^ int(item["room_id"]) ^ 0x5F3759DF
+					loot = player.inventory.roll_crypt_loot(chest_rng)
+					if loot != null and not player.inventory.add_item(loot.id, 1):
+						loot = null
+				_claim_reward("chest_%d" % int(item["room_id"]))
 				if visual != null:
 					visual.color = Color(0.45, 0.4, 0.3, 1.0)
-				message_requested.emit("BAÚ ANTIGO", "Você encontrou +1 Tônico de Cura.")
+				message_requested.emit("BAÚ ANTIGO", "Você encontrou: %s (%s)." % [loot.display_name, _rarity_name(loot.rarity)] if loot != null else "O baú está vazio.")
 			elif kind == "rest":
-				player.health.heal(35)
+				var healed: int = player.health.heal(35)
 				if visual != null:
 					visual.color = Color(0.95, 0.6, 0.25, 0.7)
-				message_requested.emit("BRASEIRO DE DESCANSO", "Você recupera forças (+35 HP) antes de seguir adiante.")
+				message_requested.emit("BRASEIRO DE DESCANSO", "Você recuperou %d de vida." % healed)
 			return
+	return
 
 
 func _build_room_geometry(room: CryptLayout.RoomNode, center: Vector2) -> void:
@@ -88,6 +149,28 @@ func _build_room_geometry(room: CryptLayout.RoomNode, center: Vector2) -> void:
 	])
 	floor_poly.position = center
 	add_child(floor_poly)
+	var grout := Node2D.new()
+	grout.position = center
+	grout.z_index = -9
+	add_child(grout)
+	for y in range(-56, 65, 16):
+		var stripe := Line2D.new()
+		stripe.width = 0.8
+		stripe.default_color = floor_poly.color.darkened(0.13)
+		stripe.points = PackedVector2Array([Vector2(-hw, y), Vector2(hw, y)])
+		grout.add_child(stripe)
+
+	if room.type != CryptLayout.RoomType.ENTRANCE:
+		var shroud := Polygon2D.new()
+		shroud.position = center
+		shroud.z_index = 6
+		shroud.color = Color("#111421")
+		shroud.polygon = PackedVector2Array([
+			Vector2(-hw + 8, -hh + 8), Vector2(hw - 8, -hh + 8),
+			Vector2(hw - 8, hh - 8), Vector2(-hw + 8, hh - 8)
+		])
+		add_child(shroud)
+		_room_shrouds[room.grid_pos] = shroud
 
 	var open_dirs: Dictionary = {}
 	for nb_id in room.neighbors:
@@ -108,6 +191,8 @@ func _room_floor_color(room_type: CryptLayout.RoomType) -> Color:
 			return Color(0.26, 0.25, 0.24, 1.0)
 		CryptLayout.RoomType.TREASURE:
 			return Color(0.25, 0.24, 0.20, 1.0)
+		CryptLayout.RoomType.MINI_BOSS:
+			return Color(0.31, 0.18, 0.17, 1.0)
 		CryptLayout.RoomType.BOSS:
 			return Color(0.24, 0.18, 0.26, 1.0)
 	return Color(0.19, 0.20, 0.24, 1.0)
@@ -123,7 +208,6 @@ func _add_wall_side(center: Vector2, dir: Vector2i, has_door: bool) -> void:
 		var pos := center + Vector2(0.0, dir.y * hh) if is_horiz else center + Vector2(dir.x * hw, 0.0)
 		_spawn_wall_segment(pos, size)
 		return
-
 	if is_horiz:
 		var seg_w: float = (ROOM_SIZE.x - DOOR_WIDTH) * 0.5
 		var y_pos: float = center.y + dir.y * hh
@@ -136,8 +220,92 @@ func _add_wall_side(center: Vector2, dir: Vector2i, has_door: bool) -> void:
 		_spawn_wall_segment(Vector2(x_pos, center.y + hh - seg_h * 0.5), Vector2(WALL_THICKNESS, seg_h))
 
 
+func _rarity_name(rarity: ItemData.Rarity) -> String:
+	return ["Comum", "Incomum", "Raro", "Épico", "Lendário"][clampi(rarity, 0, 4)]
+
+
+func _spawn_entry_gate(path_index: int) -> void:
+	var target: CryptLayout.RoomNode = layout.rooms[layout.main_path[path_index]]
+	var previous: CryptLayout.RoomNode = layout.rooms[layout.main_path[path_index - 1]]
+	var direction: Vector2i = previous.grid_pos - target.grid_pos
+	var target_center := Vector2(target.grid_pos.x * ROOM_SIZE.x, target.grid_pos.y * ROOM_SIZE.y)
+	var gate_position := target_center + Vector2(direction.x * ROOM_SIZE.x * 0.5, direction.y * ROOM_SIZE.y * 0.5)
+	var gate_size := Vector2(DOOR_WIDTH, WALL_THICKNESS) if direction.y != 0 else Vector2(WALL_THICKNESS, DOOR_WIDTH)
+	var gate := StaticBody2D.new()
+	gate.position = gate_position
+	gate.collision_layer = 9
+	gate.collision_mask = 1
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = gate_size
+	collision.shape = shape
+	gate.add_child(collision)
+	var marker := Polygon2D.new()
+	marker.color = Color(0.78, 0.35, 0.25, 1.0)
+	marker.polygon = PackedVector2Array([Vector2(-gate_size.x * 0.5, -gate_size.y * 0.5), Vector2(gate_size.x * 0.5, -gate_size.y * 0.5), Vector2(gate_size.x * 0.5, gate_size.y * 0.5), Vector2(-gate_size.x * 0.5, gate_size.y * 0.5)])
+	gate.add_child(marker)
+	add_child(gate)
+	_entry_gates[path_index] = gate
+
+
+func _track_room_enemy(enemy: Node, room_id: int, reward_key: String) -> void:
+	var enemies: Array = _room_enemies.get(room_id, [])
+	enemies.append(enemy)
+	_room_enemies[room_id] = enemies
+	var health: HealthComponent = enemy.get_node_or_null(^"HealthComponent") as HealthComponent
+	if health != null:
+		health.died.connect(_on_room_enemy_died.bind(room_id, enemy, reward_key))
+
+
+func _on_room_enemy_died(room_id: int, enemy: Node, reward_key: String) -> void:
+	var players: Array[Node] = get_tree().get_nodes_in_group(&"player")
+	if not players.is_empty() and not _reward_claimed(reward_key):
+		_claim_reward(reward_key)
+		var player: Player = players[0] as Player
+		if enemy.is_in_group(&"miniboss"):
+			var captain_reward: ItemData = player.inventory.roll_crypt_loot(_loot_rng, true)
+			if captain_reward != null:
+				player.inventory.add_item(captain_reward.id)
+			player.inventory.coins += 45
+			message_requested.emit("CAPITÃO DERROTADO", "A guarda da cripta caiu. Recompensa: 45 coroas e %s." % (captain_reward.display_name if captain_reward != null else "nenhum equipamento disponível"))
+		elif enemy is BanditDummy:
+			player.inventory.add_item(&"recovered_iron", 1)
+			message_requested.emit("FERRO DA CRIPTA", "O equipamento do bandido ainda pode ser aproveitado.")
+	var enemies: Array = _room_enemies.get(room_id, [])
+	enemies.erase(enemy)
+	_room_enemies[room_id] = enemies
+	if enemies.is_empty():
+		_advance_path_unlocks()
+
+
+func _advance_path_unlocks() -> void:
+	while _highest_unlocked_path_index < layout.main_path.size():
+		var current_room_id: int = layout.main_path[_highest_unlocked_path_index]
+		var living: Array = _room_enemies.get(current_room_id, [])
+		if not living.is_empty():
+			return
+		var next_index: int = _highest_unlocked_path_index + 1
+		if next_index >= layout.main_path.size():
+			return
+		var gate: Node = _entry_gates.get(next_index)
+		if gate != null and is_instance_valid(gate):
+			gate.queue_free()
+		_entry_gates.erase(next_index)
+		_highest_unlocked_path_index = next_index
+		var next_room: CryptLayout.RoomNode = layout.rooms[layout.main_path[next_index]]
+		if next_room.type in [CryptLayout.RoomType.COMBAT, CryptLayout.RoomType.MINI_BOSS, CryptLayout.RoomType.BOSS]:
+			if next_room.type == CryptLayout.RoomType.MINI_BOSS:
+				message_requested.emit("GUARDIÃO DA CRIPTA", "Um capitão corrompido guarda a passagem. Derrote-o para avançar.")
+			elif next_room.type == CryptLayout.RoomType.BOSS:
+				message_requested.emit("CÂMARA FINAL", "A presença do Guardião Sem Nome desperta à frente.")
+			else:
+				message_requested.emit("PASSAGEM ABERTA", "Os inimigos caíram. A próxima sala da cripta está acessível.")
+			return
+
+
 func _spawn_wall_segment(pos: Vector2, size: Vector2) -> void:
 	var body := StaticBody2D.new()
+	body.collision_layer = 9
 	body.position = pos
 	var col := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -162,18 +330,51 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 			var count: int = rng.randi_range(1, 2)
 			for i in range(count):
 				if bandit_scene != null:
-					var enemy: Node2D = bandit_scene.instantiate() as Node2D
+					var enemy: BanditDummy = bandit_scene.instantiate() as BanditDummy
 					if enemy != null:
 						var offset := Vector2((-28.0 if i == 0 else 28.0), rng.randf_range(-20.0, 20.0))
 						enemy.position = center + offset
+						var reward_key: String = "bandit_%d_%d" % [room.id, i]
+						if _reward_claimed(reward_key):
+							enemy.xp_reward = 0
 						add_child(enemy)
+						_track_room_enemy(enemy, room.id, reward_key)
+		CryptLayout.RoomType.MINI_BOSS:
+			if bandit_scene != null:
+				var captain: BanditDummy = bandit_scene.instantiate() as BanditDummy
+				if captain != null:
+					captain.name = "CryptCaptain"
+					captain.position = center
+					captain.scale = Vector2(1.45, 1.45)
+					captain.add_to_group(&"miniboss")
+					var captain_health: HealthComponent = captain.get_node(^"HealthComponent") as HealthComponent
+					captain_health.max_hp = 190
+					captain_health.current_hp = 190
+					var captain_attack := captain.primary_attack.duplicate() as AttackData
+					captain_attack.damage = 24
+					captain_attack.startup_time = 0.53
+					captain_attack.active_time = 0.16
+					captain_attack.recovery_time = 0.58
+					captain_attack.knockback = 280.0
+					captain_attack.block_stamina_cost = 33.0
+					captain_attack.attack_name = &"crypt_captain_slam"
+					captain.primary_attack = captain_attack
+					var captain_visual: Polygon2D = captain.get_node(^"BodyVisual") as Polygon2D
+					captain_visual.color = Color(0.54, 0.18, 0.2, 1.0)
+					if _reward_claimed("captain"):
+						captain.xp_reward = 0
+					add_child(captain)
+					_track_room_enemy(captain, room.id, "captain")
 		CryptLayout.RoomType.TREASURE:
 			var chest_vis := Polygon2D.new()
 			chest_vis.position = center
 			chest_vis.color = Color(0.88, 0.72, 0.24, 1.0)
 			chest_vis.polygon = PackedVector2Array([Vector2(-10, -7), Vector2(10, -7), Vector2(10, 7), Vector2(-10, 7)])
 			add_child(chest_vis)
-			_interactables.append({"kind": "chest", "pos": center, "used": false, "visual": chest_vis})
+			var claimed: bool = _reward_claimed("chest_%d" % room.id)
+			if claimed:
+				chest_vis.color = Color("#73664d")
+			_interactables.append({"kind": "chest", "pos": center, "room_id": room.id, "used": claimed, "visual": chest_vis})
 		CryptLayout.RoomType.REST:
 			var brazier := Polygon2D.new()
 			brazier.position = center
@@ -182,13 +383,16 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 			add_child(brazier)
 			_interactables.append({"kind": "rest", "pos": center, "used": false, "visual": brazier})
 		CryptLayout.RoomType.BOSS:
-			_exit_pos = center + Vector2(0.0, -45.0)
+			_exit_pos = center
 			if boss_scene != null:
 				var boss: UnnamedGuardian = boss_scene.instantiate() as UnnamedGuardian
 				if boss != null:
 					boss.position = center
 					boss.boss_defeated.connect(_on_boss_defeated)
+					if _reward_claimed("guardian"):
+						boss.xp_reward = 0
 					add_child(boss)
+					_track_room_enemy(boss, room.id, "guardian")
 
 
 func _on_boss_defeated() -> void:

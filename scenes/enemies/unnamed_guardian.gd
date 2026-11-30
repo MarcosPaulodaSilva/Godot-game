@@ -41,9 +41,15 @@ func _ready() -> void:
 	if hitbox != null:
 		hitbox.owner_node = self
 		hitbox.team = &"enemy"
+		var attack_shape := RectangleShape2D.new()
+		attack_shape.size = Vector2(30, 28)
+		hitbox.collision_shape.shape = attack_shape
 		hitbox.set_active(false)
 	if hurtbox != null:
 		hurtbox.team = &"enemy"
+		var hurt_shape := CircleShape2D.new()
+		hurt_shape.radius = 12.0
+		(hurtbox.get_node(^"CollisionShape2D") as CollisionShape2D).shape = hurt_shape
 		hurtbox.hit_received.connect(_on_hurtbox_hit_received)
 	if health != null:
 		health.died.connect(_on_died)
@@ -105,7 +111,8 @@ func _find_target() -> void:
 	if ph != null and ph.is_dead():
 		_target = null
 		return
-	if global_position.distance_to(p.global_position) <= detection_radius:
+	_target = null
+	if global_position.distance_to(p.global_position) <= detection_radius and not hitbox.wall_between(global_position, p.global_position):
 		_target = p
 
 

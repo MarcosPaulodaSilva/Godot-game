@@ -1,6 +1,9 @@
 class_name VillagerNPC
 extends CharacterBody2D
 
+const PHASE_DUSK: int = 2
+const PHASE_NIGHT: int = 3
+
 signal dialogue_requested(speaker: String, line: String)
 
 @export var npc_id: StringName = &"gerda"
@@ -15,10 +18,13 @@ signal dialogue_requested(speaker: String, line: String)
 var is_sheltered: bool = false
 var _goal_position: Vector2 = Vector2.ZERO
 var _wants_shelter: bool = false
+var _game_clock: Node
 
 @onready var body_col: CollisionShape2D = $CollisionShape2D
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var health: HealthComponent = $HealthComponent
+@export var outfit_color: Color = Color("#65a880")
+var _village_active: bool = true
 
 
 func _ready() -> void:
@@ -26,19 +32,26 @@ func _ready() -> void:
 	add_to_group(&"npc")
 	if hurtbox != null:
 		hurtbox.team = &"civil"
-	GameClock.phase_changed.connect(_on_phase_changed)
-	_apply_phase(GameClock.current_phase)
+	$BodyVisual.color = outfit_color
+	_game_clock = get_node_or_null(^"/root/GameClock")
+	if _game_clock != null:
+		_game_clock.connect("phase_changed", _on_phase_changed)
+		_apply_phase(int(_game_clock.get("current_phase")))
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if is_sheltered or not event.is_action_pressed("interact"):
-		return
-	var players: Array[Node] = get_tree().get_nodes_in_group(&"player")
-	if players.is_empty():
-		return
-	var player: Node2D = players[0] as Node2D
-	if player != null and global_position.distance_to(player.global_position) <= interact_radius:
-		var line: String = dusk_line if GameClock.current_phase in [GameClock.Phase.DUSK, GameClock.Phase.NIGHT] else day_line
+func set_village_active(active: bool) -> void:
+	_village_active = active
+	visible = active and not is_sheltered
+
+
+func can_interact() -> bool:
+	return _village_active and not is_sheltered
+
+
+func interact() -> void:
+	if can_interact():
+		var phase: int = int(_game_clock.get("current_phase")) if _game_clock != null else 1
+		var line: String = dusk_line if phase in [PHASE_DUSK, PHASE_NIGHT] else day_line
 		dialogue_requested.emit(display_name, line)
 
 
@@ -58,12 +71,12 @@ func _physics_process(_delta: float) -> void:
 	move_and_slide()
 
 
-func _on_phase_changed(new_phase: GameClock.Phase) -> void:
+func _on_phase_changed(new_phase: int) -> void:
 	_apply_phase(new_phase)
 
 
-func _apply_phase(phase: GameClock.Phase) -> void:
-	if phase in [GameClock.Phase.DUSK, GameClock.Phase.NIGHT]:
+func _apply_phase(phase: int) -> void:
+	if phase in [PHASE_DUSK, PHASE_NIGHT]:
 		_wants_shelter = true
 		_goal_position = home_position
 	else:
@@ -83,7 +96,7 @@ func _enter_shelter() -> void:
 
 func _exit_shelter() -> void:
 	is_sheltered = false
-	visible = true
+	visible = _village_active
 	if hurtbox != null:
 		hurtbox.invulnerable = false
 	if body_col != null:

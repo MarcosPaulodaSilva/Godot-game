@@ -11,6 +11,6 @@ startup_time = 0.42
 active_time = 0.12
 recovery_time = 0.45
 stamina_cost = 15.0
-knockback = 130.0
+knockback = 0.0
 stagger_duration = 0.22
 block_stamina_cost = 24.0

@@ -1,7 +1,7 @@
 class_name CryptLayout
 extends RefCounted
 
-enum RoomType { ENTRANCE, COMBAT, TREASURE, REST, BOSS }
+enum RoomType { ENTRANCE, COMBAT, MINI_BOSS, TREASURE, REST, BOSS }
 
 class RoomNode:
 	var id: int
@@ -17,6 +17,7 @@ class RoomNode:
 
 var seed_used: int = 0
 var rooms: Array[RoomNode] = []
+var main_path: Array[int] = []
 var occupied: Dictionary = {} # Vector2i -> int (room id)
 
 
@@ -33,16 +34,20 @@ static func generate(seed_value: int) -> CryptLayout:
 
 func _build(attempt_seed: int) -> bool:
 	rooms.clear()
+	main_path.clear()
 	occupied.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = attempt_seed
 
-	# Caminho principal garantido: ENTRANCE -> COMBAT -> COMBAT -> REST -> BOSS
+	# A run exige dois encontros, miniboss, descanso, mais um encontro e chefe final.
 	var sequence: Array[RoomType] = [
 		RoomType.ENTRANCE,
 		RoomType.COMBAT,
 		RoomType.COMBAT,
+		RoomType.MINI_BOSS,
 		RoomType.REST,
+		RoomType.COMBAT,
+		RoomType.TREASURE,
 		RoomType.BOSS,
 	]
 
@@ -64,13 +69,14 @@ func _build(attempt_seed: int) -> bool:
 
 		var room := RoomNode.new(rooms.size(), current_pos, room_type)
 		rooms.append(room)
+		main_path.append(room.id)
 		occupied[current_pos] = room.id
 		if prev_id >= 0:
 			_connect_rooms(prev_id, room.id)
 		prev_id = room.id
 
 	# Ramificacao opcional de tesouro conectada a uma sala de combate intermediaria
-	for anchor_id in [1, 2, 0]:
+	for anchor_id in [2, 1, 0]:
 		var anchor: RoomNode = rooms[anchor_id]
 		var branch_candidates: Array[Vector2i] = []
 		for d in dirs:
@@ -96,10 +102,14 @@ func _connect_rooms(a_id: int, b_id: int) -> void:
 
 
 func validate() -> bool:
-	if rooms.size() < 5:
+	if rooms.size() < 8 or main_path.size() != 8:
 		return false
 	if rooms[0].type != RoomType.ENTRANCE:
 		return false
+	var expected: Array[RoomType] = [RoomType.ENTRANCE, RoomType.COMBAT, RoomType.COMBAT, RoomType.MINI_BOSS, RoomType.REST, RoomType.COMBAT, RoomType.TREASURE, RoomType.BOSS]
+	for index in range(expected.size()):
+		if rooms[main_path[index]].type != expected[index]:
+			return false
 
 	var boss_id: int = -1
 	var seen_positions: Dictionary = {}

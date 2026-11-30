@@ -21,9 +21,10 @@ func _ready() -> void:
 	if dialogue_panel != null:
 		dialogue_panel.visible = false
 
-	_connect_npcs()
 	_update_clock_label()
-	GameClock.time_updated.connect(_on_time_updated)
+	var clock: Node = _get_clock()
+	if clock != null:
+		clock.connect("time_updated", _on_time_updated)
 
 	if player_path.is_empty():
 		return
@@ -57,13 +58,6 @@ func _ready() -> void:
 		player.connect(&"combat_feedback", _on_combat_feedback)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		var key_ev: InputEventKey = event as InputEventKey
-		if key_ev.pressed and not key_ev.echo and key_ev.physical_keycode == KEY_F6:
-			GameClock.advance_hours(3.0)
-
-
 func _process(delta: float) -> void:
 	if _feedback_timer > 0.0:
 		_feedback_timer = maxf(0.0, _feedback_timer - delta)
@@ -73,6 +67,12 @@ func _process(delta: float) -> void:
 		_dialogue_timer = maxf(0.0, _dialogue_timer - delta)
 		if _dialogue_timer == 0.0 and dialogue_panel != null:
 			dialogue_panel.visible = false
+
+
+func set_interaction_hint(prompt: String) -> void:
+	var label: Label = $InteractionHint
+	label.visible = not prompt.is_empty()
+	label.text = "E  ·  " + prompt
 
 
 func _connect_npcs() -> void:
@@ -86,8 +86,13 @@ func _on_time_updated(_hour: float) -> void:
 
 
 func _update_clock_label() -> void:
-	if clock_label != null:
-		clock_label.text = "%s — %s" % [GameClock.get_formatted_time(), GameClock.get_phase_label()]
+	var clock: Node = _get_clock()
+	if clock_label != null and clock != null:
+		clock_label.text = "%s — %s" % [clock.call("get_formatted_time"), clock.call("get_phase_label")]
+
+
+func _get_clock() -> Node:
+	return get_node_or_null(^"/root/GameClock")
 
 
 func _on_dialogue_requested(speaker: String, line: String) -> void:

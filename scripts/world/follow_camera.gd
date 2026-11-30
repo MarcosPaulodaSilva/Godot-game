@@ -13,8 +13,20 @@ var _current_look_ahead: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	if not target_path.is_empty():
 		_target = get_node_or_null(target_path) as Node2D
+	frame_player(zoom.x)
+
+
+func frame_player(zoom_level: float) -> void:
+	var in_village: bool = zoom_level < 3.0
+	limit_left = -630 if in_village else -10000000
+	limit_right = 630 if in_village else 10000000
+	limit_top = -350 if in_village else -10000000
+	limit_bottom = 350 if in_village else 10000000
+	zoom = Vector2.ONE * zoom_level
+	_current_look_ahead = Vector2.ZERO
 	if _target != null:
 		global_position = _target.global_position
+		force_update_scroll()
 
 
 func _physics_process(delta: float) -> void:

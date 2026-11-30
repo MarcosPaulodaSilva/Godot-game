@@ -104,7 +104,7 @@ func _update_perception() -> void:
 		return
 
 	var dist: float = global_position.distance_to(player.global_position)
-	if dist <= detection_radius and _has_line_of_sight(player):
+	if dist <= detection_radius and _spawn_position.distance_to(player.global_position) <= leash_radius and _has_line_of_sight(player):
 		_target = player
 		_last_known_pos = player.global_position
 		_has_last_known = true
@@ -138,6 +138,9 @@ func _has_line_of_sight(target_node: Node2D) -> bool:
 
 
 func _process_chase(_delta: float) -> void:
+	if _target != null and _spawn_position.distance_to(_target.global_position) > leash_radius:
+		_target = null
+		_has_last_known = false
 	if _target != null:
 		_last_known_pos = _target.global_position
 		var to_target: Vector2 = _target.global_position - global_position
@@ -258,18 +261,21 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 			_state_timer = incoming.stagger_duration
 
 
+func restore_camp_state(defeated: bool) -> void:
+	if defeated == health.is_dead():
+		return
+	health.current_hp = 0 if defeated else health.max_hp
+	health.health_changed.emit(health.current_hp, health.max_hp)
+	_set_defeated_state(defeated)
+	if not defeated:
+		global_position = _spawn_position
+		_target = null
+		_has_last_known = false
+	_update_visuals()
+
+
 func _on_died() -> void:
-	ai_state = AIState.DEAD
-	velocity = Vector2.ZERO
-	hitbox.set_active(false)
-	hurtbox.invulnerable = true
-	if slash_visual != null:
-		slash_visual.visible = false
-	if telegraph_visual != null:
-		telegraph_visual.visible = false
-	var body_col: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
-	if body_col != null:
-		body_col.set_deferred("disabled", true)
+	_set_defeated_state(true)
 	var player: Node2D = _find_player()
 	if player != null:
 		var prog: ProgressionComponent = player.get_node_or_null(^"ProgressionComponent") as ProgressionComponent
@@ -277,6 +283,21 @@ func _on_died() -> void:
 			prog.gain_xp(xp_reward)
 			if player.has_method("apply_progression_stats"):
 				player.call("apply_progression_stats")
+
+
+func _set_defeated_state(defeated: bool) -> void:
+	ai_state = AIState.DEAD if defeated else AIState.IDLE
+	velocity = Vector2.ZERO
+	_knockback_velocity = Vector2.ZERO
+	hitbox.set_active(false)
+	hurtbox.invulnerable = defeated
+	if slash_visual != null:
+		slash_visual.visible = false
+	if telegraph_visual != null:
+		telegraph_visual.visible = false
+	var body_col: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if body_col != null:
+		body_col.set_deferred("disabled", defeated)
 
 
 func _update_visuals() -> void:

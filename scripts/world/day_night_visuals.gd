@@ -3,7 +3,7 @@ extends CanvasModulate
 
 @export var day_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 @export var dusk_color: Color = Color(0.92, 0.68, 0.54, 1.0)
-@export var night_color: Color = Color(0.26, 0.30, 0.48, 1.0)
+@export var night_color: Color = Color(0.42, 0.46, 0.64, 1.0)
 @export var dawn_color: Color = Color(0.86, 0.76, 0.80, 1.0)
 
 
@@ -11,7 +11,10 @@ func _process(delta: float) -> void:
 	var main_node: Node = get_tree().current_scene
 	if main_node != null and main_node.get("in_dungeon") == true:
 		return
-	var h: float = GameClock.current_hour
+	var clock: Node = get_node_or_null(^"/root/GameClock")
+	if clock == null:
+		return
+	var h: float = float(clock.get("current_hour"))
 	var target: Color = _target_color_for_hour(h)
 	color = color.lerp(target, 1.0 - exp(-2.5 * delta))
 

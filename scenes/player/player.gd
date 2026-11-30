@@ -16,6 +16,7 @@ enum AttackPhase { STARTUP, ACTIVE, RECOVERY }
 @export var dodge_duration: float = 0.24
 @export var dodge_iframes: float = 0.18
 @export var dodge_stamina_cost: float = 20.0
+@export var base_defense: int = 0
 @export var parry_window: float = 0.18
 @export var riposte_window: float = 1.35
 @export var parry_stun_duration: float = 1.1
@@ -28,6 +29,9 @@ var facing_direction: Vector2 = Vector2.DOWN
 var state: State = State.MOVE
 var attack_phase: AttackPhase = AttackPhase.STARTUP
 var riposte_timer: float = 0.0
+var ranged_mode: bool = false
+var last_bow_id: StringName = &"shortbow"
+var last_melee_weapon_id: StringName = &"iron_sword"
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var stamina: StaminaComponent = $StaminaComponent
@@ -47,11 +51,14 @@ var _block_elapsed: float = 0.0
 var _dodge_dir: Vector2 = Vector2.DOWN
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _buffered_action: StringName = &""
+var _buffer_time: float = 0.0
 var _flash_timer: float = 0.0
 var _base_body_color: Color = Color(0.24, 0.48, 0.78, 1.0)
 var _bow_cooldown: float = 0.0
 var _pulse_cooldown: float = 0.0
 
+const MAX_KNOCKBACK_SPEED: float = 320.0
+const KNOCKBACK_DECELERATION: float = 900.0
 const ABILITY_HITBOX_SCRIPT: Script = preload("res://scenes/player/player_ability_hitbox.gd")
 
 
@@ -75,6 +82,8 @@ func _ready() -> void:
 		inventory.weapon_equipped.connect(_on_weapon_equipped)
 	if progression != null:
 		apply_progression_stats()
+	if inventory != null and inventory.get_equipped_weapon() != null and inventory.get_equipped_weapon().weapon_type != ItemData.WeaponType.BOW:
+		last_melee_weapon_id = inventory.equipped_weapon_id
 	if slash_visual != null:
 		slash_visual.visible = false
 	if shield_visual != null:
@@ -84,10 +93,6 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_using_mouse_aim = true
-	elif event is InputEventKey:
-		var key_ev: InputEventKey = event as InputEventKey
-		if key_ev.pressed and not key_ev.echo:
-			_handle_quick_keys(key_ev.physical_keycode)
 
 
 func _physics_process(delta: float) -> void:
@@ -99,8 +104,8 @@ func _physics_process(delta: float) -> void:
 	_update_aim()
 	_buffer_combat_inputs()
 	if state == State.MOVE:
-		if Input.is_action_just_pressed("ability_bow"):
-			_cast_bow()
+		if Input.is_action_just_pressed("weapon_mode"):
+			_toggle_weapon_mode()
 		elif Input.is_action_just_pressed("ability_pulse"):
 			_cast_arcane_pulse()
 
@@ -116,15 +121,21 @@ func _physics_process(delta: float) -> void:
 		State.STAGGER:
 			_process_stagger_state(delta)
 
-	if _knockback_velocity.length_squared() > 1.0:
-		velocity += _knockback_velocity
-		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, 900.0 * delta)
-
 	move_and_slide()
+	# Keep the impact separate from movement so it cannot build up every frame.
+	if not _knockback_velocity.is_zero_approx():
+		var collision: KinematicCollision2D = move_and_collide(_knockback_velocity * delta)
+		if collision != null:
+			_knockback_velocity = Vector2.ZERO
+		else:
+			_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, KNOCKBACK_DECELERATION * delta)
 	_update_visuals()
 
 
 func _update_timers(delta: float) -> void:
+	_buffer_time = maxf(0.0, _buffer_time - delta)
+	if _buffer_time == 0.0:
+		_buffered_action = &""
 	_bow_cooldown = maxf(0.0, _bow_cooldown - delta)
 	_pulse_cooldown = maxf(0.0, _pulse_cooldown - delta)
 	if riposte_timer > 0.0:
@@ -159,8 +170,10 @@ func _update_aim() -> void:
 func _buffer_combat_inputs() -> void:
 	if Input.is_action_just_pressed("attack"):
 		_buffered_action = &"attack"
+		_buffer_time = 0.18
 	elif Input.is_action_just_pressed("dodge"):
 		_buffered_action = &"dodge"
+		_buffer_time = 0.18
 
 
 func _process_move_state(delta: float) -> void:
@@ -190,7 +203,9 @@ func _process_move_state(delta: float) -> void:
 
 
 func _try_enter_attack() -> bool:
-	if primary_attack == null:
+	if ranged_mode:
+		return _cast_bow()
+	if primary_attack == null or inventory.get_equipped_weapon() == null:
 		return false
 	if not stamina.consume(primary_attack.stamina_cost):
 		return false
@@ -209,9 +224,13 @@ func _try_enter_attack() -> bool:
 
 	hitbox_pivot.rotation = aim_direction.angle()
 	hitbox.position = Vector2(primary_attack.attack_range, 0.0)
+	slash_visual.scale = Vector2.ONE * (primary_attack.attack_range + 8.0) / 32.0
 	hitbox.configure_from_attack(primary_attack, dmg_mult, stagger_bonus)
 	if progression != null:
-		hitbox.damage += progression.get_damage_bonus()
+		hitbox.damage += progression.get_damage_bonus() + int(inventory.get_equipment_totals().damage)
+	var crit_chance: float = float(inventory.get_equipment_totals().crit)
+	if randf() < clampf(crit_chance, 0.0, 0.75):
+		hitbox.damage = roundi(float(hitbox.damage) * 1.5)
 	hitbox.set_active(false)
 	return true
 
@@ -226,9 +245,13 @@ func _process_attack_state(delta: float) -> void:
 				attack_phase = AttackPhase.ACTIVE
 				_state_timer = primary_attack.active_time
 				hitbox.set_active(true)
-				if slash_visual != null:
-					slash_visual.visible = true
+				slash_visual.rotation = -0.34
+				slash_visual.modulate.a = 1.0
+				slash_visual.show()
 		AttackPhase.ACTIVE:
+			var swing: float = 1.0 - clampf(_state_timer / maxf(primary_attack.active_time, 0.001), 0.0, 1.0)
+			slash_visual.rotation = lerpf(-0.34, 0.34, swing)
+			slash_visual.modulate.a = lerpf(1.0, 0.55, swing)
 			if _state_timer <= 0.0:
 				attack_phase = AttackPhase.RECOVERY
 				_state_timer = primary_attack.recovery_time
@@ -278,7 +301,8 @@ func _exit_block() -> void:
 
 
 func _try_enter_dodge() -> bool:
-	if not stamina.consume(dodge_stamina_cost):
+	var equipment: Dictionary = inventory.get_equipment_totals()
+	if not stamina.consume(maxf(1.0, dodge_stamina_cost - float(equipment.dodge_stamina))):
 		return false
 	state = State.DODGE
 	_state_timer = dodge_duration
@@ -291,12 +315,35 @@ func _try_enter_dodge() -> bool:
 	return true
 
 
-func _cast_bow() -> void:
+func _cast_bow() -> bool:
 	if _bow_cooldown > 0.0 or not stamina.consume(14.0):
-		return
+		return false
 	_bow_cooldown = 0.6
-	_spawn_ability_hitbox(aim_direction, 520.0, 0.9, 5.0, 14, 110.0, 0.08, 12.0)
+	var equipment: Dictionary = inventory.get_equipment_totals()
+	var damage: int = 14 + progression.get_damage_bonus() + int(equipment.damage)
+	var crit: float = float(equipment.crit)
+	if randf() < clampf(crit, 0.0, 0.75):
+		damage = roundi(float(damage) * 1.5)
+	_spawn_ability_hitbox(aim_direction, 520.0, 0.9, 5.0, damage, 110.0, 0.08, 12.0)
 	combat_feedback.emit("Flecha", Color(0.92, 0.84, 0.61))
+	return true
+
+
+func _toggle_weapon_mode() -> bool:
+	var want_bow: bool = not ranged_mode
+	var preferred: StringName = last_bow_id if want_bow else last_melee_weapon_id
+	var preferred_item: ItemData = inventory.find_item(preferred)
+	var equipped: bool = preferred_item != null and (preferred_item.weapon_type == ItemData.WeaponType.BOW) == want_bow and inventory.equip_weapon(preferred)
+	if not equipped:
+		for item in inventory.catalog:
+			if item.category == ItemData.Category.WEAPON and (item.weapon_type == ItemData.WeaponType.BOW) == want_bow and inventory.equip_weapon(item.id):
+				equipped = true
+				break
+	if not equipped:
+		combat_feedback.emit("Você não tem um arco" if want_bow else "Você não tem uma arma corpo a corpo", Color(0.9, 0.6, 0.4))
+		return false
+	combat_feedback.emit("Modo arco" if ranged_mode else "Modo corpo a corpo", Color(0.92, 0.84, 0.61))
+	return true
 
 
 func _cast_arcane_pulse() -> void:
@@ -308,14 +355,16 @@ func _cast_arcane_pulse() -> void:
 
 
 func _spawn_ability_hitbox(direction: Vector2, speed: float, duration: float, radius: float, damage: int, knockback: float, stagger: float, offset: float) -> void:
-	var ability := Area2D.new()
-	ability.set_script(ABILITY_HITBOX_SCRIPT)
-	ability.call("configure_ability", direction, speed, duration, radius, damage, knockback, stagger)
 	var scene: Node = get_tree().current_scene
 	if scene == null:
 		return
+	var ability := Area2D.new()
+	ability.set_script(ABILITY_HITBOX_SCRIPT)
+	ability.call("configure_ability", direction, speed, duration, radius, damage, knockback, stagger)
 	scene.add_child(ability)
-	ability.global_position = global_position + direction.normalized() * offset
+	ability.global_position = global_position
+	if offset > 0 and direction != Vector2.ZERO and not ability.call("wall_between", global_position, global_position + direction.normalized() * offset):
+		ability.global_position += direction.normalized() * offset
 
 
 func _process_dodge_state(delta: float) -> void:
@@ -352,7 +401,8 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 	if state == State.DEAD:
 		return
 
-	var source_pos: Vector2 = incoming.owner_node.global_position if incoming.owner_node != null else incoming.global_position
+	var force: float = clampf(incoming.knockback_force, 0.0, MAX_KNOCKBACK_SPEED)
+	var source_pos: Vector2 = incoming.get_hit_origin()
 	var away_dir: Vector2 = (global_position - source_pos).normalized()
 	if away_dir.length_squared() < 0.01:
 		away_dir = -aim_direction
@@ -368,17 +418,18 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 
 		var held: bool = stamina.absorb_block_hit(incoming.block_stamina_cost)
 		if held:
-			_knockback_velocity = away_dir * (incoming.knockback_force * 0.45)
+			_knockback_velocity = away_dir * (force * 0.35)
 			combat_feedback.emit("BLOCK", Color(0.8, 0.85, 0.95))
 			return
-		_knockback_velocity = away_dir * incoming.knockback_force
-		health.take_damage(maxi(1, incoming.damage / 2), source_pos)
+		_knockback_velocity = away_dir * force
+		health.take_damage(maxi(1, incoming.damage / 2 - base_defense - int(inventory.get_equipment_totals().defense)), source_pos)
 		return
 
-	var dealt: int = health.take_damage(incoming.damage, source_pos)
+	var defense: int = base_defense + int(inventory.get_equipment_totals().defense)
+	var dealt: int = health.take_damage(maxi(1, incoming.damage - defense), source_pos)
 	if dealt > 0:
 		_flash_timer = 0.14
-		_knockback_velocity = away_dir * incoming.knockback_force
+		_knockback_velocity = away_dir * force
 		combat_feedback.emit("-%d" % dealt, Color(1.0, 0.35, 0.35))
 		if incoming.stagger_duration > 0.0 and state != State.DEAD:
 			_enter_stagger(incoming.stagger_duration)
@@ -410,39 +461,43 @@ func _on_died() -> void:
 	)
 
 
+func reset_combat_state() -> void:
+	_enter_stagger(0.0)
+	state = State.MOVE
+	_buffered_action = &""
+	_buffer_time = 0.0
+	riposte_timer = 0.0
+	_knockback_velocity = Vector2.ZERO
+	velocity = Vector2.ZERO
+
+
 func apply_progression_stats() -> void:
-	if progression == null:
-		return
+	var equipment: Dictionary = inventory.get_equipment_totals() if inventory != null else {"hp": 0, "stamina": 0.0}
+	var max_hp_value: int = progression.get_max_hp() if progression != null else health.max_hp
+	var max_stamina_value: float = progression.get_max_stamina() if progression != null else stamina.max_stamina
 	if health != null:
-		health.max_hp = progression.get_max_hp()
+		health.max_hp = max_hp_value + int(equipment.hp)
 		health.current_hp = mini(health.current_hp, health.max_hp)
 		health.health_changed.emit(health.current_hp, health.max_hp)
 	if stamina != null:
-		stamina.max_stamina = progression.get_max_stamina()
+		stamina.max_stamina = max_stamina_value + float(equipment.stamina)
 		stamina.current_stamina = minf(stamina.current_stamina, stamina.max_stamina)
 		stamina.stamina_changed.emit(stamina.current_stamina, stamina.max_stamina)
 
 
 func _on_weapon_equipped(item: ItemData) -> void:
-	if item != null and item.attack_data != null:
-		primary_attack = item.attack_data
+	if item != null:
+		if item.attack_data != null:
+			primary_attack = item.attack_data
+		ranged_mode = item.weapon_type == ItemData.WeaponType.BOW
+		if ranged_mode:
+			last_bow_id = item.id
+		else:
+			last_melee_weapon_id = item.id
 		combat_feedback.emit("Equipado: %s" % item.display_name, Color(0.85, 0.92, 1.0))
-
-
-func _handle_quick_keys(keycode: int) -> void:
-	if state == State.DEAD:
-		return
-	match keycode:
-		KEY_F5:
-			var konrad: KonradCompanion = _find_konrad()
-			var save_mgr: Node = get_node_or_null(^"/root/SaveManager")
-			if save_mgr != null and save_mgr.call("save_game", self, konrad):
-				combat_feedback.emit("Jogo salvo", Color(0.55, 0.95, 0.7))
-		KEY_F9:
-			var konrad: KonradCompanion = _find_konrad()
-			var save_mgr: Node = get_node_or_null(^"/root/SaveManager")
-			if save_mgr != null and save_mgr.call("load_game", self, konrad):
-				combat_feedback.emit("Jogo carregado", Color(0.55, 0.85, 1.0))
+	else:
+		ranged_mode = false
+	apply_progression_stats()
 
 
 func _find_konrad() -> KonradCompanion:

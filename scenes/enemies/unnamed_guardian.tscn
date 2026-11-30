@@ -10,12 +10,6 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 9.0
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
-radius = 12.0
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
-size = Vector2(30, 28)
-
 [node name="UnnamedGuardian" type="CharacterBody2D"]
 motion_mode = 1
 script = ExtResource("1_guardian")
@@ -48,19 +42,12 @@ shape = SubResource("CircleShape2D_feet")
 position = Vector2(0, -6)
 team = &"enemy"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
-shape = SubResource("CircleShape2D_hurtbox")
-
 [node name="HitboxPivot" type="Node2D" parent="."]
 position = Vector2(0, -6)
 
 [node name="Hitbox" parent="HitboxPivot" instance=ExtResource("5_hitbox")]
 position = Vector2(24, 0)
 team = &"enemy"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxPivot/Hitbox"]
-shape = SubResource("RectangleShape2D_hitbox")
-disabled = true
 
 [node name="TelegraphVisual" type="Polygon2D" parent="HitboxPivot"]
 visible = false

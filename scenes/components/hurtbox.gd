@@ -22,6 +22,8 @@ func _on_area_entered(area: Area2D) -> void:
 	var hitbox: Hitbox = area as Hitbox
 	if hitbox.team == team:
 		return
+	if hitbox.wall_between(hitbox.get_hit_origin(), global_position):
+		return
 	if not hitbox.try_register_target(get_instance_id()):
 		return
 	hitbox.hit_landed.emit(self)

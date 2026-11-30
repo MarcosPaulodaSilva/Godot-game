@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"small_healing_draught"
+display_name = "Poção restauradora"
+category = 2
+rarity = 0
+bonus_hp = 25
+bonus_stamina = 0
+bonus_damage = 0
+bonus_defense = 0
+bonus_crit_chance = 0
+bonus_dodge_stamina = 0
+heal_amount = 25
+value = 8

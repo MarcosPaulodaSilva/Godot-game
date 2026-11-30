@@ -43,6 +43,17 @@ func consume(cost: float, allow_partial: bool = false) -> bool:
 	return true
 
 
+func restore(amount: float) -> float:
+	if amount <= 0.0:
+		return 0.0
+	var before: float = current_stamina
+	current_stamina = minf(max_stamina, current_stamina + amount)
+	var restored: float = current_stamina - before
+	if restored > 0.0:
+		stamina_changed.emit(current_stamina, max_stamina)
+	return restored
+
+
 func absorb_block_hit(cost: float) -> bool:
 	var broke: bool = current_stamina < cost
 	consume(cost, true)

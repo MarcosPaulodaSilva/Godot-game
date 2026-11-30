@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_item"]
+
+[ext_resource type="Resource" path="res://resources/attacks/player_sword_slash.tres" id="2_atk"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"iron_shortsword"
+display_name = "Espada curta de ferro"
+category = 0
+rarity = 0
+weapon_type = 1
+equip_slot = 0
+bonus_hp = 0
+bonus_stamina = 0
+bonus_damage = 2
+bonus_defense = 0
+bonus_crit_chance = 0
+bonus_dodge_stamina = 0
+value = 35
+attack_data = ExtResource("2_atk")

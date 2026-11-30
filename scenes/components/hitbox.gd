@@ -13,7 +13,7 @@ var owner_node: Node2D = null
 var is_active: bool = false
 var _hit_targets: Dictionary = {}
 
-@onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var collision_shape: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 
 
 func _ready() -> void:
@@ -39,6 +39,18 @@ func set_active(active: bool) -> void:
 		collision_shape.set_deferred("disabled", not active)
 	if active:
 		_hit_targets.clear()
+
+
+func get_hit_origin() -> Vector2:
+	return owner_node.global_position if is_instance_valid(owner_node) else global_position
+
+
+func wall_between(from: Vector2, to: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(from, to, 8)
+	if owner_node is CollisionObject2D:
+		query.exclude = [(owner_node as CollisionObject2D).get_rid()]
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and hit["collider"] is StaticBody2D
 
 
 func try_register_target(target_id: int) -> bool:

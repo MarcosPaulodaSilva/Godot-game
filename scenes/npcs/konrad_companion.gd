@@ -172,7 +172,7 @@ func _find_nearest_enemy() -> Node2D:
 		if eh != null and eh.is_dead():
 			continue
 		var d: float = _leader.global_position.distance_to(enemy.global_position)
-		if d <= best_dist:
+		if enemy.can_process() and d <= best_dist and not hitbox.wall_between(global_position, enemy.global_position):
 			best_dist = d
 			best = enemy
 	return best

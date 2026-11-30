@@ -2,6 +2,15 @@
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.07, 0.09, 0.08, 0.92)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
+bg_color = Color(0.72, 0.26, 0.22, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina"]
+bg_color = Color(0.57, 0.70, 0.37, 1)
+
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
@@ -16,16 +25,23 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="HpBar" type="ProgressBar" parent="MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(280, 24)
+custom_minimum_size = Vector2(185, 12)
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_health")
 layout_mode = 2
 value = 100.0
+show_percentage = false
 
 [node name="StaminaBar" type="ProgressBar" parent="MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(280, 18)
+custom_minimum_size = Vector2(185, 8)
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_stamina")
 layout_mode = 2
 value = 100.0
+show_percentage = false
 
 [node name="StatusLine" type="Label" parent="MarginContainer/VBoxContainer"]
+visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Nv 1 (0/100 XP) | Arma: Espada de Ferro | Tônicos: 2"
@@ -43,9 +59,21 @@ offset_left = 1580.0
 offset_top = 24.0
 offset_right = 1896.0
 offset_bottom = 58.0
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 2
 text = "08:00 — Dia"
+
+[node name="InteractionHint" type="Label" parent="."]
+visible = false
+offset_left = 590.0
+offset_top = 820.0
+offset_right = 1330.0
+offset_bottom = 864.0
+theme_override_colors/font_outline_color = Color(0.07, 0.09, 0.08, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+mouse_filter = 2
 
 [node name="DialoguePanel" type="PanelContainer" parent="."]
 visible = false

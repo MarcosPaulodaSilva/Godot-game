@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY }
+enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP }
 
 const PANEL_COLOR := Color(0.055, 0.065, 0.085, 0.96)
 const GOLD := Color(0.86, 0.72, 0.43, 1.0)
@@ -9,6 +9,8 @@ const MUTED := Color(0.72, 0.75, 0.79, 1.0)
 var _is_open: bool = false
 var _page: Page = Page.MENU
 var _chapter_index: int = 0
+var _inventory_selection: StringName = &""
+var _inventory_detail: VBoxContainer
 var _content: VBoxContainer
 var _title: Label
 var _footer: Label
@@ -21,7 +23,12 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("inventory_menu"):
+	var inventory_pressed: bool = event.is_action_pressed("inventory_menu")
+	if event is InputEventKey:
+		var key_event: InputEventKey = event as InputEventKey
+		var is_i_key: bool = key_event.physical_keycode == KEY_I or key_event.keycode == KEY_I or key_event.unicode == 105
+		inventory_pressed = inventory_pressed or (key_event.pressed and not key_event.echo and is_i_key)
+	if inventory_pressed:
 		if _is_open and _page == Page.INVENTORY:
 			_close_menu()
 		else:
@@ -79,7 +86,11 @@ func _build_interface() -> void:
 
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 12)
-	column.add_child(_content)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 330)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	scroll.add_child(_content)
 
 	_footer = Label.new()
 	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -104,14 +115,14 @@ func _close_menu() -> void:
 
 func _show_page(page: Page) -> void:
 	_page = page
-	for child in _content.get_children():
-		child.queue_free()
+	_clear_page()
 	match page:
 		Page.MENU:
 			_title.text = "GRÜNWALD"
 			_add_button("Continuar", _close_menu)
 			_add_button("História", func() -> void: _show_page(Page.HISTORY))
 			_add_button("Mapa", func() -> void: _show_page(Page.MAP))
+			_add_button("Salvar / carregar", func() -> void: _show_page(Page.SAVE_LOAD))
 			_add_button("Configurações", func() -> void: _show_page(Page.SETTINGS))
 		Page.HISTORY:
 			_show_history()
@@ -121,10 +132,132 @@ func _show_page(page: Page) -> void:
 			_show_settings()
 		Page.INVENTORY:
 			_show_inventory()
+		Page.SAVE_LOAD:
+			_show_save_load()
+		Page.SHOP:
+			_show_shop()
+
+
+func _clear_page() -> void:
+	for child in _content.get_children():
+		_content.remove_child(child)
+		child.queue_free()
+
+
+func open_shop() -> void:
+	_is_open = true
+	visible = true
+	get_tree().paused = true
+	_show_page(Page.SHOP)
+
+
+func _show_save_load(message: String = "") -> void:
+	_clear_page()
+	_title.text = "JORNADA"
+	if not message.is_empty():
+		_add_label(message)
+	_add_button("Salvar partida", _save_from_menu)
+	var save_manager: Node = get_node_or_null(^"/root/SaveManager")
+	var load_button := _make_button("Carregar partida")
+	load_button.disabled = save_manager == null or not bool(save_manager.call("has_save"))
+	load_button.pressed.connect(_load_from_menu)
+	_content.add_child(load_button)
+	if load_button.disabled:
+		_add_label("Ainda não existe um jogo salvo.")
+	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
+
+
+func _save_from_menu() -> void:
+	var player: Player = _get_player()
+	var save_manager: Node = get_node_or_null(^"/root/SaveManager")
+	var success: bool = player != null and save_manager != null and bool(save_manager.call("save_game", player, _get_konrad()))
+	_show_save_load("Jornada salva." if success else "Não foi possível salvar agora.")
+
+
+func _load_from_menu() -> void:
+	var player: Player = _get_player()
+	var save_manager: Node = get_node_or_null(^"/root/SaveManager")
+	var success: bool = player != null and save_manager != null and bool(save_manager.call("load_game", player, _get_konrad()))
+	_show_save_load("Jornada carregada." if success else "Não foi possível carregar o arquivo salvo.")
+
+
+func _get_konrad() -> KonradCompanion:
+	var scene: Node = get_tree().current_scene
+	return scene.get_node_or_null(^"Entities/Konrad") as KonradCompanion if scene != null else null
+
+
+func _show_shop(message: String = "") -> void:
+	_clear_page()
+	_title.text = "BANCA DA PRAÇA"
+	var player: Player = _get_player()
+	if player == null or player.inventory == null:
+		_add_label("A banca não pode atender nesta área.")
+		_add_button("Voltar", func() -> void: _close_menu())
+		return
+	_add_label("Coroas: %d" % player.inventory.coins)
+	if not message.is_empty():
+		_add_label(message)
+	for id: StringName in InventoryComponent.SHOP_STOCK:
+		var price: int = InventoryComponent.SHOP_STOCK[id]
+		var item: ItemData = player.inventory.find_item(id)
+		if item == null:
+			continue
+		var already_owned: bool = item.unique_item and player.inventory.get_quantity(id) > 0
+		var button := _make_button("%s  ·  %d coroas" % [item.display_name, price])
+		button.disabled = player.inventory.coins < price or already_owned
+		button.pressed.connect(_buy_shop_item.bind(id, price))
+		_content.add_child(button)
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null and not bool(world.story_flags.get("ferro_quest_complete", false)) and player.inventory.get_quantity(&"recovered_iron") >= 2:
+		_add_button("Entregar ferro recuperado  ·  +35 coroas", _turn_in_iron)
+	_add_label("Venda: metade do valor. Itens únicos e equipados ficam protegidos.")
+	for item in player.inventory.catalog:
+		if item == null or item.unique_item or item.value <= 0 or item.category == ItemData.Category.QUEST:
+			continue
+		if item.category == ItemData.Category.WEAPON and player.inventory.equipped_weapon_id == item.id:
+			continue
+		if player.inventory.equipped_items.values().has(item.id) or player.inventory.get_quantity(item.id) <= 0:
+			continue
+		var sell_price: int = maxi(1, int(floor(float(item.value) / 2.0)))
+		var sell_button := _make_button("Vender %s  ·  %d coroas" % [item.display_name, sell_price])
+		sell_button.pressed.connect(_sell_shop_item.bind(item.id, sell_price))
+		_content.add_child(sell_button)
+	_add_button("Fechar banca", _close_menu)
+
+
+func _buy_shop_item(item_id: StringName, price: int) -> void:
+	var player: Player = _get_player()
+	var bought: bool = player != null and player.inventory != null and player.inventory.buy_item(item_id, price)
+	_show_shop("Compra concluída." if bought else "Coroas insuficientes ou item único já obtido.")
+
+
+func _sell_shop_item(item_id: StringName, price: int) -> void:
+	var player: Player = _get_player()
+	var sold: bool = player != null and player.inventory != null and player.inventory.sell_item(item_id, price)
+	_show_shop("Item vendido." if sold else "Este item não pode ser vendido.")
+
+
+func _turn_in_iron() -> void:
+	var player: Player = _get_player()
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	var delivered: bool = world != null and not bool(world.story_flags.get("ferro_quest_complete", false)) and player != null and player.inventory.remove_item(&"recovered_iron", 2)
+	if delivered:
+		player.inventory.coins += 35
+		player.progression.gain_xp(30)
+		player.apply_progression_stats()
+		var scene: Node = get_tree().current_scene
+		if scene != null and scene.get("story_flags") is Dictionary:
+			var flags: Dictionary = scene.get("story_flags")
+			flags["ferro_quest_complete"] = true
+			flags["brunna_trust"] = int(flags.get("brunna_trust", 0)) + 2
+	_show_shop("Entrega registrada." if delivered else "Ainda faltam peças de ferro.")
 
 
 func _show_history() -> void:
 	_title.text = "CADERNO DE VIAGEM"
+	var main_node: Node = get_tree().current_scene
+	if main_node != null and main_node.has_method("get_quest_summary"):
+		_add_label(String(main_node.call("get_quest_summary")))
 	var chapters: Array[Dictionary] = _get_chapters()
 	_chapter_index = clampi(_chapter_index, 0, chapters.size() - 1)
 	var chapter: Dictionary = chapters[_chapter_index]
@@ -169,6 +302,13 @@ func _get_chapters() -> Array[Dictionary]:
 			heard_count += 1
 	if heard_count > 0:
 		chapters.append({"title": "As vozes da vila", "text": "Os avisos de Grünwald falam de noites perigosas e de uma pedra antiga partida a leste. Na praça, moradores discordam sobre há quanto tempo ela está rachada. A Guilda registra os relatos, mas ninguém afirma saber ler os símbolos."})
+	if bool(flags.get("leaves_quest_started", false)):
+		var delivered: bool = bool(flags.get("leaves_quest_complete", false))
+		chapters.append({"title": "Folhas para Elsbeth", "text": "Elsbeth pediu três folhas medicinais da estrada a leste." + (" Você as encontrou e voltou para ajudá-la." if delivered else " A tarefa ainda está em andamento.")})
+	var player: Player = _get_player()
+	var recovered_iron: int = player.inventory.get_quantity(&"recovered_iron") if player != null and player.inventory != null else 0
+	if recovered_iron > 0 or bool(flags.get("ferro_quest_complete", false)):
+		chapters.append({"title": "Ferro recuperado", "text": "Peças úteis do equipamento dos bandidos podem ser entregues na banca de Otto." + (" A entrega foi registrada." if bool(flags.get("ferro_quest_complete", false)) else "")})
 	if bool(flags.get("crypt_entered", false)):
 		chapters.append({"title": "A Cripta do Marco Partido", "text": "Você entrou na cripta sob o marco antigo. Salas e encontros guardam o caminho até um Guardião Sem Nome. A origem do lugar e da civilização antiga continuam sem resposta."})
 	if bool(flags.get("crypt_cleared", false)):
@@ -185,7 +325,7 @@ func _show_map() -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 20)
-	label.text = "VADRONIA\n  └─ Grünwald%s\n       • Praça e casas\n       • Estrada a leste\n       • Marco Partido%s" % ["  ← VOCÊ" if not in_dungeon else "", "  ← VOCÊ" if in_dungeon else " (relatos)" ]
+	label.text = "VADRONIA\n  └─ Grünwald%s\n       • Praça e casas\n       • Estrada a leste\n       • Marco Partido%s\n       • Bosque e acampamento a sudeste" % ["  ← VOCÊ" if not in_dungeon else "", "  ← VOCÊ" if in_dungeon else " (relatos)" ]
 	_content.add_child(label)
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
 
@@ -222,7 +362,7 @@ func _show_settings() -> void:
 func _show_controls() -> void:
 	_title.text = "CONTROLES"
 	var label := Label.new()
-	label.text = "WASD · mover\nShift · correr\nEspaço · esquiva\nBotão direito · atacar\nBotão esquerdo · bloquear / aparar\nQ · arco\nR · Pulso Arcano\nE · interagir\nI · inventário\nESC · pausar"
+	label.text = "WASD · mover\nShift · correr\nEspaço · esquiva\nBotão esquerdo · atacar / disparar\nBotão direito · bloquear / aparar\nQ · alternar espada e arco\nR · Pulso Arcano\nE · interagir\nI · inventário\nESC · pausar"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 19)
 	_content.add_child(label)
@@ -237,33 +377,154 @@ func _show_inventory() -> void:
 		_add_label("Inventário indisponível nesta área.")
 		_add_button("Voltar", _close_menu)
 		return
-	var equipped: ItemData = player.inventory.get_equipped_weapon()
-	_add_label("Arma equipada: %s" % (equipped.display_name if equipped != null else "Nenhuma"))
-	for item in player.inventory.catalog:
-		if item == null:
-			continue
-		var quantity: int = player.inventory.get_quantity(item.id)
-		if item.category == ItemData.Category.WEAPON and quantity > 0:
-			var marker: String = "  · equipada" if equipped != null and equipped.id == item.id else ""
-			var weapon_button := _make_button("%s%s" % [item.display_name, marker])
-			weapon_button.pressed.connect(_equip_inventory_weapon.bind(item.id))
-			_content.add_child(weapon_button)
-		elif item.category == ItemData.Category.CONSUMABLE and quantity > 0:
-			var item_button := _make_button("Usar %s  ·  %d" % [item.display_name, quantity])
-			item_button.pressed.connect(_use_inventory_item.bind(item.id))
-			_content.add_child(item_button)
+	var inv: InventoryComponent = player.inventory
+	var equipped: ItemData = inv.get_equipped_weapon()
+	_add_label("%d coroas   ·   Arma ativa: %s" % [inv.coins, equipped.display_name if equipped != null else "Nenhuma"])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	_content.add_child(row)
+	var list_scroll := ScrollContainer.new()
+	list_scroll.custom_minimum_size = Vector2(278, 290)
+	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(list_scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_scroll.add_child(list)
+	_inventory_detail = VBoxContainer.new()
+	_inventory_detail.custom_minimum_size.x = 275
+	_inventory_detail.add_theme_constant_override("separation", 8)
+	row.add_child(_inventory_detail)
+
+	var owned: Array[ItemData] = []
+	for item in inv.catalog:
+		if item != null and inv.get_quantity(item.id) > 0:
+			owned.append(item)
+	owned.sort_custom(func(a: ItemData, b: ItemData) -> bool:
+		if a.category != b.category:
+			return a.category < b.category
+		if a.category == ItemData.Category.ARMOR and a.equip_slot != b.equip_slot:
+			return a.equip_slot < b.equip_slot
+		return a.display_name.nocasecmp_to(b.display_name) < 0)
+	if inv.get_quantity(_inventory_selection) == 0:
+		_inventory_selection = owned[0].id if not owned.is_empty() else &""
+	var selection_group := ButtonGroup.new()
+	var category: int = -1
+	for item in owned:
+		if item.category != category:
+			category = item.category
+			_inventory_label(list, ["Armas", "Armaduras e joias", "Consumíveis", "Missão"][category], GOLD)
+		var is_equipped: bool = inv.equipped_weapon_id == item.id or inv.equipped_items.values().has(item.id)
+		var button := _make_button("%s%s  ×%d" % ["◆  " if is_equipped else "", item.display_name, inv.get_quantity(item.id)])
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.toggle_mode = true
+		button.button_group = selection_group
+		button.set_pressed_no_signal(item.id == _inventory_selection)
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.pressed.connect(_inspect_inventory_item.bind(item.id))
+		list.add_child(button)
+	_inspect_inventory_item(_inventory_selection)
+	var progression: ProgressionComponent = player.progression
+	if progression != null and progression.points_available > 0:
+		_add_label("Pontos de atributo: %d" % progression.points_available)
+		_add_button("Vigor +1  ·  mais stamina", _invest_stat.bind(&"vig"))
+		_add_button("Vitalidade +1  ·  mais vida", _invest_stat.bind(&"vit"))
+		_add_button("Força +1  ·  mais dano", _invest_stat.bind(&"str"))
 	_add_button("Fechar inventário", _close_menu)
 
 
-func _equip_inventory_weapon(item_id: StringName) -> void:
+func _inventory_label(parent: VBoxContainer, value: String, color: Color = Color.WHITE) -> void:
+	var label := Label.new()
+	label.text = value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+
+
+func _inspect_inventory_item(id: StringName) -> void:
+	_inventory_selection = id
+	for child in _inventory_detail.get_children():
+		_inventory_detail.remove_child(child)
+		child.queue_free()
 	var player: Player = _get_player()
-	if player != null and player.inventory.equip_weapon(item_id):
+	var inv: InventoryComponent = player.inventory
+	var item: ItemData = inv.find_item(id)
+	if item == null:
+		_inventory_label(_inventory_detail, "Inventário vazio", MUTED)
+		return
+	_inventory_label(_inventory_detail, _item_details(item))
+	var worn: ItemData = null
+	if item.category == ItemData.Category.WEAPON:
+		worn = inv.get_equipped_weapon()
+	elif item.category == ItemData.Category.ARMOR:
+		worn = inv.get_equipped_item(item.equip_slot)
+	if item.category in [ItemData.Category.WEAPON, ItemData.Category.ARMOR]:
+		if worn != null and worn != item:
+			_inventory_label(_inventory_detail, "Em uso\n" + _item_details(worn), MUTED)
+		elif worn == null:
+			_inventory_label(_inventory_detail, "Espaço vazio", MUTED)
+		if worn != item:
+			var equip := _make_button("Equipar")
+			equip.pressed.connect(_equip_inventory_item.bind(id))
+			_inventory_detail.add_child(equip)
+		elif item.category == ItemData.Category.ARMOR:
+			var remove_button := _make_button("Retirar")
+			remove_button.pressed.connect(_remove_inventory_item.bind(item.equip_slot))
+			_inventory_detail.add_child(remove_button)
+	elif item.category == ItemData.Category.CONSUMABLE:
+		var use := _make_button("Usar")
+		use.disabled = player.health.is_dead() or not ((item.heal_amount > 0 and player.health.current_hp < player.health.max_hp) or (item.restore_stamina > 0 and player.stamina.current_stamina < player.stamina.max_stamina))
+		use.pressed.connect(_use_inventory_item.bind(id))
+		_inventory_detail.add_child(use)
+
+
+func _remove_inventory_item(slot: ItemData.EquipSlot) -> void:
+	var player: Player = _get_player()
+	if player != null and player.inventory.unequip_item(slot):
 		_show_page(Page.INVENTORY)
+
+
+func _equip_inventory_item(item_id: StringName) -> void:
+	var player: Player = _get_player()
+	if player != null and player.inventory.equip_item(item_id):
+		player.apply_progression_stats()
+		_show_page(Page.INVENTORY)
+
+
+func _rarity_text(rarity: ItemData.Rarity) -> String:
+	return ["Comum", "Incomum", "Raro", "Épico", "Lendário"][clampi(rarity, 0, 4)]
+
+
+func _item_details(item: ItemData) -> String:
+	var lines: PackedStringArray = ["%s · %s" % [item.display_name, _rarity_text(item.rarity)]]
+	if item.category == ItemData.Category.WEAPON:
+		lines.append("Tipo: %s" % ["nenhum", "espada", "espada grande", "adagas", "arco"][clampi(item.weapon_type, 0, 4)])
+	if item.category == ItemData.Category.ARMOR:
+		lines.append("Slot: %s" % ["nenhum", "cabeça", "peito", "mãos", "pernas", "pés", "colar", "anel"][clampi(item.equip_slot, 0, 7)])
+	if item.attack_data != null:
+		lines.append("Golpe: %d dano base · %.0f stamina" % [item.attack_data.damage, item.attack_data.stamina_cost])
+	elif item.weapon_type == ItemData.WeaponType.BOW:
+		lines.append("Disparo: 14 dano base · 14 stamina")
+	if item.bonus_hp != 0: lines.append("Vida: %+d" % item.bonus_hp)
+	if item.bonus_stamina != 0.0: lines.append("Stamina: %+.0f" % item.bonus_stamina)
+	if item.bonus_damage != 0: lines.append("Dano: %+d" % item.bonus_damage)
+	if item.bonus_defense != 0: lines.append("Defesa: %+d" % item.bonus_defense)
+	if item.bonus_crit_chance != 0.0: lines.append("Crítico: %+.0f%%" % (item.bonus_crit_chance * 100.0))
+	if item.bonus_dodge_stamina != 0.0: lines.append("Redução de custo da esquiva: %+.0f" % item.bonus_dodge_stamina)
+	if item.heal_amount > 0: lines.append("Cura: %d" % item.heal_amount)
+	if item.restore_stamina > 0.0: lines.append("Recupera stamina: %.0f" % item.restore_stamina)
+	return "\n".join(lines)
 
 
 func _use_inventory_item(item_id: StringName) -> void:
 	var player: Player = _get_player()
-	if player != null and player.inventory.use_consumable(item_id, player.health):
+	if player != null and player.inventory.use_consumable(item_id, player.health, player.stamina):
+		_show_page(Page.INVENTORY)
+
+
+func _invest_stat(stat_name: StringName) -> void:
+	var player: Player = _get_player()
+	if player != null and player.progression.invest_point(stat_name):
+		player.apply_progression_stats()
 		_show_page(Page.INVENTORY)
 
 

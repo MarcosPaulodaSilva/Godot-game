@@ -12,6 +12,8 @@
 [ext_resource type="Resource" path="res://resources/items/scout_dagger.tres" id="10_dagger"]
 [ext_resource type="Resource" path="res://resources/items/steel_greatsword.tres" id="11_greatsword"]
 [ext_resource type="Resource" path="res://resources/items/healing_tonic.tres" id="12_tonic"]
+[ext_resource type="Resource" path="res://resources/items/medicinal_leaf.tres" id="13_leaf"]
+[ext_resource type="Resource" path="res://resources/items/recovered_iron.tres" id="14_iron_scrap"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 6.0
@@ -31,7 +33,7 @@ max_stamina = 100.0
 
 [node name="InventoryComponent" type="Node" parent="."]
 script = ExtResource("7_inventory")
-catalog = Array[Resource]([ExtResource("9_iron"), ExtResource("10_dagger"), ExtResource("11_greatsword"), ExtResource("12_tonic")])
+catalog = Array[Resource]([ExtResource("9_iron"), ExtResource("10_dagger"), ExtResource("11_greatsword"), ExtResource("12_tonic"), ExtResource("13_leaf"), ExtResource("14_iron_scrap")])
 starter_weapon_id = &"iron_sword"
 
 [node name="ProgressionComponent" type="Node" parent="."]
@@ -66,9 +68,13 @@ position = Vector2(20, 0)
 
 [node name="SlashVisual" type="Polygon2D" parent="HitboxPivot"]
 visible = false
-position = Vector2(18, 0)
-color = Color(0.95, 0.96, 1, 0.85)
-polygon = PackedVector2Array(-6, -12, 10, -7, 13, 0, 10, 7, -6, 12, 2, 0)
+z_index = 3
+color = Color(1, 0.65, 0.24, 0.93)
+polygon = PackedVector2Array(15, -18, 23, -17, 29, -11, 32, -3, 32, 5, 28, 13, 20, 19, 13, 20, 20, 12, 23, 5, 23, -3, 20, -10)
+
+[node name="Edge" type="Polygon2D" parent="HitboxPivot/SlashVisual"]
+color = Color(1, 0.99, 0.86, 1)
+polygon = PackedVector2Array(16, -18, 23, -17, 29, -11, 32, -3, 32, 5, 28, 13, 20, 19, 24, 13, 28, 5, 28, -3, 25, -10, 21, -14)
 
 [node name="ShieldVisual" type="Polygon2D" parent="."]
 visible = false

@@ -1,37 +1,64 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.0.6 — Passo 11 em integração (Cripta do Marco Partido)
+**Versão:** 0.0.9 — Revisão da vila, equipamento e cripta
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
 ## FEITO
 
-- **Passos 1–3 (Base):** Player 8-dir/360° + corrida + mira independente, `TestArena` (chão, praça, paredes, casa, poço, árvores), `FollowCamera` com look-ahead e zoom `3x`
+- **Passos 1–3 (Base):** Player 8-dir/360° + corrida + mira independente, `TestArena` (chão, praça, paredes, casa, poço, árvores), `FollowCamera` com antecipação curta e enquadramento distinto para vila e cripta
 - **Passo 4 (Combat Core compartilhado):** `AttackData`, `HealthComponent`, `StaminaComponent`, `Hitbox` (single-hit por janela, times), `Hurtbox` (i-frames), ataque em fases (`STARTUP -> ACTIVE -> RECOVERY`), input buffering, Block/Parry no mesmo comando (`0.18s` parry -> `RIPOSTE!` `1.35s` `+35%` dano), Guard Break e esquiva com i-frames
-- **Passo 5 (IA de inimigo mínima):** `BanditDummy` com percepção por raio + linha de visão (`PhysicsRayQueryParameters2D`), leash, telegraph em `WINDUP`, reação a parry (`on_parried`) e recompensa de `+35 XP` ao morrer
-- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (`F6` avança `+3h`), `DayNightVisuals` (`CanvasModulate` + 2 `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
+- **Passo 5 (IA de inimigos):** `BanditDummy` com percepção por raio + linha de visão (`PhysicsRayQueryParameters2D`), leash, telegraph em `WINDUP`, reação a parry (`on_parried`) e recompensa de `+35 XP` ao morrer
+- **Passo 6 (Ciclo Dia/Noite + Luz + Rotina de NPC):** `GameClock` (ciclo contínuo de tempo), `DayNightVisuals` (`CanvasModulate` + 2 `PointLight2D`), `VillagerNPC` (`Gerda` com rotina praça ↔ abrigo seguro invulnerável à noite + diálogo `E`)
 - **Passo 7 (Companion Konrad):** `KonradCompanion` segue sem bloquear passagem (`collision_layer = 4`), combate no mesmo Combat Core, recuperação automática de stuck/distância e estado `INCAPACITATED` com resgate (`E`)
-- **Passo 8 (Inventário e Equipamento):** `ItemData`, `InventoryComponent` (único não duplica, quantidades `>= 0`), 3 armas com comportamento distinto (`iron_sword` `1`, `scout_dagger` `2`, `steel_greatsword` `3`) + consumível `healing_tonic`; abrir inventário em `I`.
+- **Inventário e equipamento:** 71 Resources no catálogo; pelo menos cinco variantes por tipo de arma (espada, espada grande, adaga, arco), por slot (cabeça, peito, mãos, pernas, pés, colar, anel) e cinco consumíveis distintos; raridades Comum, Incomum, Raro, Épico e Lendário. Itens alteram HP, stamina, dano, defesa, crítico e custo de esquiva. Consumíveis restauram HP e/ou stamina. Inventário em `I`.
 - **Passo 9 (Progressão e Morte Central):** `ProgressionComponent` (pontos obtidos/disponíveis/investidos separados, `level_down` seguro) e `DeathResolver` centralizado (resgate na praça junto a Gerda + perda controlada de XP, sem perda de equipamento)
-- **Passo 10 (Save/Load JSON versionado):** `SaveManager` (`user://grunwald-save-v1.json`, `schema_version = 1`, escrita atômica `.tmp` + rename, invariantes sem NaN/negativos, `F5` salva / `F9` carrega)
-- **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (`--quit-after 5` e `--script`, exit code 0)
+- **Passo 10 (Save/Load JSON versionado):** `SaveManager` (`user://grunwald-save-v1.json`, `schema_version = 1`, escrita atômica `.tmp` + rename, invariantes sem NaN/negativos, salvar/carregar pelo menu ESC)
+- **Testes automatizados:** `scripts/tests/combat_smoke_test.gd` passando em headless (boot e `--script`, exit code 0)
 
 ## ATUAL
 
-Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. Nesta revisão, o menu ESC, o caderno por capítulos condicionados aos fatos da sessão, o mapa textual, configurações e inventário em I foram iniciados. Q dispara uma flecha que consome stamina; R dispara um Pulso Arcano em área com recarga de 7 s. As duas habilidades usam o Hitbox/Hurtbox atual. Tudo aguarda validação visual/interativa no editor. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
+Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito salas: entrada, dois combates, miniboss, descanso, combate, tesouro e Guardião Sem Nome. Portas de progressão bloqueiam avanço até limpar cada encontro; o descanso e a sala de tesouro são atravessados automaticamente depois que o combate anterior é vencido. O capitão da cripta tem mais vida e dano, recompensa com coroas e item; inimigos comuns podem render ferro. Derrotar o Guardião ativa a saída e permite retornar à vila. Grünwald tem seis moradores, quatro casas, cinquenta árvores, estradas para o Marco Partido e uma trilha para a clareira do acampamento. Dois bandidos defendem o acampamento, separados do espaço habitado. Menu ESC, caderno por capítulos condicionados aos fatos da sessão, mapa textual, configurações e inventário em I estão integrados. Q alterna a arma corpo a corpo e arco; R dispara Pulso Arcano em área com recarga de 7 s. Baús sorteiam itens por raridade usando seed da dungeon. A regressão simula entradas do jogador no mundo renderizado e verifica a passagem pelas portas com o corpo físico. A eliminação dos encontros da cripta é assistida no teste.
 
 ## PRÓXIMO
 
-1. **Validação visual/interativa** no editor Godot: menu ESC, capítulos, mapa, inventário, ataque/defesa, flecha e pulso; depois percorrer a cripta e checar portas, combate, chefe, saída e morte.
-2. Corrigir problemas observados na validação e confirmar o inventário e as habilidades dentro/fora da cripta.
-3. Depois da validação das mecânicas, iniciar importação seletiva de arte/animações e música integrada ao jogo.
+1. Sessão humana completa para ajustar o ritmo da cripta, a pressão dos dois bandidos e o equilíbrio entre armas.
+2. Revisar balanceamento de itens e distribuição de raridades após playtest.
+3. Iniciar arte e áudio depois que Marcos aprovar a experiência mecânica.
 
 ## BUGS CONHECIDOS
 
-- A autenticação do Git pela CLI não está disponível nesta sessão; a branch de trabalho foi publicada pela conexão GitHub e sincronizada localmente. Se essa conexão não estiver disponível em uma sessão futura, verificar a autenticação antes de prometer publicação.
-- O Passo 11 não foi validado visualmente nesta retomada; a cena do Guardião tinha uma declaração de recurso malformada, corrigida nesta sessão.
+- O combate por toda a cripta ainda pede um playtest humano de balanceamento. O percurso automatizado elimina inimigos por script para isolar a progressão física das portas.
 
 ## DECISÕES IMPORTANTES
 
-- Engine: Godot 4.7.2, 2D top-down (`MOTION_MODE_FLOATING`), `gl_compatibility`, `1920x1080` com `Camera2D` zoom `3x`
+- Engine: Godot 4.7.2, 2D top-down (`MOTION_MODE_FLOATING`), `gl_compatibility`, `1920x1080` de referência. Câmera com zoom 2,2× e limites na vila, 3× na cripta
 - Autoloads acessados com `get_node_or_null(^"/root/...")` nos scripts acoplados para manter compatibilidade tanto no jogo quanto em testes `--script` headless
+
+## INVENTÁRIO E LOOT — 30/11/2026
+
+- Q equipa alternadamente o arco disponível e a última arma corpo a corpo; ataque dispara flecha no modo arco. R permanece habilidade de área.
+- O catálogo conta 71 arquivos `.tres`, com pelo menos cinco itens por tipo de arma e por slot de armadura/joia, além de cinco consumíveis; todos mantêm os cinco níveis de raridade suportados.
+- Cada peça pode alterar vida máxima, stamina máxima, dano, defesa, chance crítica e custo de esquiva; o equipamento persistido em JSON mantém slots e IDs, com saves antigos compatíveis.
+- Baús da cripta sorteiam item do catálogo com pesos por raridade e seed da dungeon; mensagem informa nome e raridade.
+- Referências de implementação consultadas: [RunTheLi/Inventory_system](https://github.com/RunTheLi/Inventory_system), [CodingQuests/godot-inventory-system](https://github.com/CodingQuests/godot-inventory-system) e [OctoD/godot-gameplay-systems equipment](https://github.com/OctoD/godot-gameplay-systems/blob/main/docs/inventory/equipment.md). Foram usados como precedentes para Resources de itens, slots e integração de equipamento; sem importar plugins ou dependências.
+- A revisão dos 71 itens encontrou nove armas corpo a corpo sem `AttackData`. Todos os nove recursos agora apontam para o golpe da família correspondente.
+
+## CRIPTA E GRÜNWALD EXPANDIDAS — 30/11/2026
+
+- A rota principal garantida contém oito salas com dois encontros iniciais, capitão miniboss, descanso, combate, tesouro e chefe final. Portas físicas controlam avanço; a saída só funciona após a morte do Guardião.
+- A expansão mecânica usa módulos fixos conectados por portas e limpeza de sala antes de avançar. Precedentes consultados: [MikaSwissRoll/GodotGameDemo](https://github.com/MikaSwissRoll/GodotGameDemo), que usa salas de combate e batalha elite, e [xlljc/GunfireDungeon](https://github.com/xlljc/GunfireDungeon), que condiciona avanço ao clear de cada sala. Isso atende a progressão desejada com comportamento simples e verificável.
+- Vila: posição dos pontos e moradores se mantém coerente com a leitura dos caminhos. O nome do interlocutor aparece somente ao se aproximar e usa fonte da HUD, em resolução de tela. O acampamento tem tendas, fogueira e cobertura com colisão.
+- O inventário ordena por categoria e compara a seleção com a peça em uso. Permite retirar armaduras e acessórios, limita pilhas a 999 e recupera o arco escolhido na última troca com Q. Baús excluem itens iniciais e da banca. O capitão entrega equipamento raro ou melhor quando há candidato.
+- Paredes e portões interceptam flechas e bloqueiam contato dos golpes. Flechas param no primeiro alvo. O capitão tem ataque mais lento e pesado. O Guardião só mira com linha de visão. Os encontros iniciam quando sua sala é visitada.
+- Salvar na cripta preserva a seed, inventário e recompensas. Carregar reabre a cripta pela entrada, restaura as portas e evita repetir loot/XP dos mesmos inimigos na mesma seed. A recompensa da primeira vitória é única entre seeds.
+- Precedentes adicionais: [Grim Delver](https://github.com/blackopsrepl/grim-delver) documenta a seleção de itens no inventário e testa a colisão/progressão separadamente. O [GodotGameDemo](https://github.com/MikaSwissRoll/GodotGameDemo) organiza a jornada em vila, combates sucessivos e encontro de elite. Serviram de referência para a leitura da jornada e o foco dos testes.
+- Verificação: importação e smoke no Godot 4.7.2, regressão com 128 seeds de geração e quatro percursos de portas físicas, além da execução renderizada com capturas. Os vazamentos de colisão eram filhos duplicados de cenas instanciadas de Hitbox/Hurtbox no Guardião e deixaram de aparecer após a correção.
+
+## CONTROLES E IMPACTO — 30/11/2026
+
+- Botão esquerdo ataca com a arma ativa ou dispara o arco. Botão direito usa o escudo e abre a janela de aparo. O arco visível do golpe acompanha a fase ativa da arma corpo a corpo.
+- Bandidos comuns ainda causam dano e interrupção, mas não arremessam. O capitão e o Guardião movem o jogador por cerca de 45 a 60 pixels do mundo em espaço livre. O impacto para imediatamente ao atingir uma parede.
+- A suíte exercitou os botões reais do Input Map, a visibilidade do arco na janela de dano, o bloqueio e o limite de deslocamento. A validação passou em headless e no renderizador OpenGL.
+- Referência para separar leitura do golpe e reação ao impacto: [Godot Enemy AI](https://github.com/CodingQuests/godot-enemy-ai). A colisão usa o percurso de `move_and_collide()` descrito na [documentação do Godot](https://github.com/godotengine/godot-docs/blob/master/tutorials/physics/using_character_body_2d.rst).
+- [Relatório da revisão e dos ajustes](../reports/2026-11-30-revisao-e-combate.md).

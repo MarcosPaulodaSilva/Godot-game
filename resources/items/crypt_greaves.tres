@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"crypt_greaves"
+display_name = "Grevas da cripta"
+category = 1
+rarity = 2
+equip_slot = 4
+bonus_hp = 16
+bonus_stamina = 0
+bonus_damage = 0
+bonus_defense = 5
+bonus_crit_chance = 0
+bonus_dodge_stamina = -2
+heal_amount = 0
+value = 140
