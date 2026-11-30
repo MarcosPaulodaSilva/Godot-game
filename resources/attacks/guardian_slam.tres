@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_attack_data"]
+
+[resource]
+script = ExtResource("1_attack_data")
+attack_name = &"guardian_slam"
+damage = 28
+attack_range = 24.0
+startup_time = 0.55
+active_time = 0.14
+recovery_time = 0.55
+stamina_cost = 20.0
+knockback = 210.0
+stagger_duration = 0.35
+block_stamina_cost = 30.0

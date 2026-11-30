@@ -109,7 +109,7 @@ que não alterem comportamento observável.
 
 ## 4. Escopo e vertical slice
 
-**Estado atual: projeto vazio. Próximo objetivo: vertical slice em Grünwald.**
+**Estado atual: Passos 1–10 implementados; completar e validar o Passo 11 do vertical slice em Grünwald.**
 
 O vertical slice deve integrar, nesta ordem de prioridade:
 

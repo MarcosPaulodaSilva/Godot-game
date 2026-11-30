@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://story_point_scene"]
+
+[ext_resource type="Script" path="res://scenes/world/story_point.gd" id="1_sp"]
+
+[node name="StoryPoint" type="Node2D"]
+script = ExtResource("1_sp")
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.68, 0.58, 0.42, 1)
+polygon = PackedVector2Array(-7, -10, 7, -10, 7, 4, -7, 4)
+
+[node name="SignAccent" type="Polygon2D" parent="."]
+position = Vector2(0, -6)
+color = Color(0.95, 0.88, 0.72, 1)
+polygon = PackedVector2Array(-4, -2, 4, -2, 4, 3, -4, 3)

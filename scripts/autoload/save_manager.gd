@@ -36,6 +36,10 @@ func save_game(player: Player, konrad: KonradCompanion = null, path: String = SA
 			"hp": konrad.health.current_hp,
 		}
 
+	var main_node: Node = get_tree().current_scene if is_inside_tree() else null
+	if main_node != null and main_node.get("story_flags") is Dictionary:
+		payload["story_flags"] = (main_node.get("story_flags") as Dictionary).duplicate()
+
 	var json_text: String = JSON.stringify(payload, "\t")
 	var tmp_path: String = path + ".tmp"
 	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
@@ -105,5 +109,9 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = SA
 		konrad.health.current_hp = clampi(int(k_data.get("hp", konrad.health.max_hp)), 1, konrad.health.max_hp)
 		konrad.companion_state = KonradCompanion.CompanionState.FOLLOW
 		konrad.hurtbox.invulnerable = false
+
+	var main_node: Node = get_tree().current_scene if is_inside_tree() else null
+	if main_node != null and data.get("story_flags") is Dictionary:
+		main_node.set("story_flags", (data["story_flags"] as Dictionary).duplicate())
 
 	return true

@@ -184,4 +184,30 @@ func _test_player_parry_block_and_death() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save_path))
 	sm.free()
 
+	# 10) Test CryptLayout & CryptDungeon + UnnamedGuardian (Passo 11)
+	var layout_a: CryptLayout = CryptLayout.generate(1047)
+	var layout_b: CryptLayout = CryptLayout.generate(1047)
+	_assert(layout_a != null and layout_a.validate(), "CryptLayout generates valid reachable layout for seed 1047")
+	_assert(layout_b != null and layout_a.rooms.size() == layout_b.rooms.size(), "CryptLayout is deterministic for same seed")
+	for idx in range(layout_a.rooms.size()):
+		_assert(layout_a.rooms[idx].grid_pos == layout_b.rooms[idx].grid_pos, "Deterministic room position matches")
+
+	if main_inst is MainWorld:
+		var world: MainWorld = main_inst as MainWorld
+		_assert(world.enter_crypt(1047) and world.in_dungeon, "MainWorld enters CryptDungeon")
+		var boss_nodes: Array[Node] = get_nodes_in_group(&"boss")
+		_assert(not boss_nodes.is_empty(), "UnnamedGuardian spawned in BOSS room")
+		if not boss_nodes.is_empty():
+			var boss: UnnamedGuardian = boss_nodes[0] as UnnamedGuardian
+			boss.health.take_damage(120)
+			_assert(boss.phase_two, "UnnamedGuardian enters phase 2 below 50% HP")
+			boss.health.take_damage(999)
+			_assert(boss.ai_state == UnnamedGuardian.AIState.DEAD, "UnnamedGuardian dies at 0 HP")
+			_assert(bool(world.story_flags.get("crypt_cleared", false)), "Crypt marked cleared on boss defeat")
+			var tonics_after_clear: int = player.inventory.get_quantity(&"healing_tonic")
+			world._on_crypt_cleared(1047)
+			_assert(player.inventory.get_quantity(&"healing_tonic") == tonics_after_clear, "Unique crypt reward does not duplicate")
+		world.exit_crypt()
+		_assert(not world.in_dungeon, "MainWorld exits CryptDungeon back to overworld")
+
 	main_inst.free()

@@ -1,6 +1,6 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.0.5 — Passos 1–10 (Inventário, Progressão, Morte Central e Save/Load JSON)
+**Versão:** 0.0.6 — Passo 11 em integração (Cripta do Marco Partido)
 **Data:** 2026-11-30
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
@@ -18,17 +18,18 @@
 
 ## ATUAL
 
-Passos 1–10 do vertical slice implementados e validados em headless. Falta apenas o Passo 11 (Dungeon curta: Cripta do Marco Partido) e a validação visual/interativa no editor por Marcos.
+Passos 1–10 do vertical slice estão implementados. O Passo 11 já tem geração determinística de salas, geometria com portas, encontros, baú, área de descanso, Guardião Sem Nome com segunda fase e retorno para Grünwald. A integração de entrada/saída, morte dentro da cripta e relatos locais está no repositório, mas ainda precisa de validação no editor Godot. O material informativo dos projetos anteriores está reunido em `docs/references/` e resumido em `docs/world/WORLD_AND_CAST_REFERENCE.md`; esses arquivos não indicam conteúdo já jogável.
 
 ## PRÓXIMO
 
-1. **Passo 11 — Dungeon curta (Cripta do Marco Partido):** geração por seed (layout lógico -> módulos -> validação -> boss **Guardião Sem Nome** com fases e telegraph)
-2. **História local de Grünwald:** Mural de Avisos, Banca da Praça e Placa da Guilda ("Vozes da vila") integrados ao diálogo de Konrad
-3. **Playtest visual/interativo** no editor Godot e polimento de game feel
+1. **Validação visual/interativa** no editor Godot: percorrer a cripta, checar portas/colisões, combate e segunda fase do chefe, saída e retorno após morte.
+2. Verificar no jogo os três relatos de Grünwald e a persistência das flags após salvar/carregar.
+3. Corrigir problemas observados no playtest e então consolidar o Passo 11 em um commit próprio.
 
 ## BUGS CONHECIDOS
 
 - `git push origin main` precisa ser executado em terminal interativo por Marcos para autenticar no GitHub.
+- O Passo 11 não foi validado visualmente nesta retomada; a cena do Guardião tinha uma declaração de recurso malformada, corrigida nesta sessão.
 
 ## DECISÕES IMPORTANTES
 

@@ -365,6 +365,9 @@ func _on_died() -> void:
 	combat_feedback.emit("DERROTADO...", Color(0.9, 0.2, 0.2))
 	get_tree().create_timer(0.8).timeout.connect(func() -> void:
 		if is_instance_valid(self) and state == State.DEAD:
+			var main_node: Node = get_tree().current_scene
+			if main_node != null and main_node.has_method("exit_crypt") and bool(main_node.get("in_dungeon")):
+				main_node.call("exit_crypt")
 			DeathResolver.resolve_overworld_death(self, rescue_position)
 	)
 
