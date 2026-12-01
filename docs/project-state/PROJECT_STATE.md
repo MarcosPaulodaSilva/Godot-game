@@ -1,8 +1,9 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.2.0 — Capítulo 1 · Um nome em Grünwald
+**Versão:** 0.2.1 — Capítulo 1 · Um nome em Grünwald
 
 O [Capítulo 1](../reports/2026-12-01-capitulo-1-grunwald.md) liga três favores entre quatro moradores, os relatos da praça e a vitória na cripta ao convite dos Morigan. Brunna chancela o relato, e o convite chega pelo posto da Estrada Real. O diário acompanha a campanha.
+
 **Data:** 2026-12-01
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
@@ -77,7 +78,7 @@ A [revisão final de Grünwald](../reports/2026-12-01-revisao-final-grunwald.md)
 - ESC abre o catálogo dos 73 itens e as coleções de referências. O Laboratório inclui hora e pausa do relógio, pontos de teleporte, coordenadas com validação de colisão, restauração, moeda, recrutamento e entrega de itens.
 - Konrad começa na ronda da praça. Qualquer combinação de três feitos distintos entre relatos, ervas, ferro, colheita, defesa do acampamento e vitória na cripta autoriza o convite pela conversa. O save registra o recrutamento por jornada.
 - A colheita de Eliza, o ferro de Henning, o descanso com Helga, a água do poço e o boneco de treino agora têm efeito jogável. Brunna entrega uma Lâmina do Marco após a cripta e o Guardião dá um fragmento narrativo único.
-- A noite tem seis horários de incursão, com até quatro sombras simultâneas e dissipação ao amanhecer. O vínculo profundo entre guardas, ferimentos civis e reputação continua uma expansão futura.
+- A noite tem quatro janelas de incursão, com até quatro sombras simultâneas. Elas seguem pelas estradas até a praça e atacam alvos próximos. Konrad defende Grünwald quando está na ronda. Os moradores se reúnem às 18h, buscam abrigo às 20h e saem de casa ao amanhecer. [Ronda de Grünwald](../reports/2026-12-01-ronda-grunwald.md)
 - O terreno contínuo da vila foi composto a partir dos recursos aprovados, com transições graduais entre estrada, praça, jardim e floresta. Foram integradas animações e retratos do elenco da vila, arte de construções, ícones dos itens e pisos da cripta. A galeria no catálogo preserva as 31 referências, incluindo os Morigan e o castelo.
 - Quatro faixas do material original tocam em laço no título, na vila, na cripta e no Guardião. As opções independentes de música e efeitos persistem. As outras duas faixas ficam no arquivo de referências.
 - [Relatório desta etapa](../reports/2026-11-30-grunwald-jornadas.md).

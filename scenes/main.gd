@@ -5,6 +5,7 @@ extends Node2D
 
 var in_dungeon: bool = false
 var story_flags: Dictionary = {}
+var village_routes := VillageRoutes.new()
 
 @onready var test_arena: Node2D = $TestArena
 @onready var entities: Node2D = $Entities
@@ -39,10 +40,12 @@ func _ready() -> void:
 		if clock != null and not bool(clock.get("paused")):
 			clock.call("set_hour", 8.0)
 	for npc in get_tree().get_nodes_in_group(&"npc"):
-		if npc.has_signal(&"dialogue_requested"):
-			npc.connect(&"dialogue_requested", _on_villager_dialogue)
+		if npc is VillagerNPC:
+			npc.routes = village_routes
+			npc.dialogue_requested.connect(_on_villager_dialogue)
 	for bandit in [bandit_east, bandit_nw]:
 		if bandit != null and bandit.health != null:
+			bandit.routes = village_routes
 			bandit.health.died.connect(_on_bandit_defeated.bind(bandit))
 	konrad.commands_requested.connect(_open_konrad_menu)
 	var clock: Node = get_node_or_null(^"/root/GameClock")
@@ -154,7 +157,7 @@ func konrad_status() -> String:
 	if not bool(story_flags.get("konrad_recruited", false)):
 		return "na ronda"
 	if bool(story_flags.get("konrad_at_post", false)):
-		return "na praça"
+		return "rondando a praça"
 	if bool(story_flags.get("konrad_waiting", false)):
 		return "esperando do lado de fora" if in_dungeon and bool(story_flags.get("konrad_left_outside", false)) else "esperando"
 	return "acompanhando"

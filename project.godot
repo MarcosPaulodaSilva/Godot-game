@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Projeto R"
-config/version="0.2.0"
+config/version="0.2.1"
 config/description="Action RPG 2D — Projeto R / Vadronia"
 run/main_scene="res://scenes/ui/title_screen.tscn"
 config/features=PackedStringArray("4.7")

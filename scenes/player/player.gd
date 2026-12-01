@@ -57,8 +57,8 @@ var _flash_timer: float = 0.0
 var _bow_cooldown: float = 0.0
 var _pulse_cooldown: float = 0.0
 
-const MAX_KNOCKBACK_SPEED: float = 320.0
-const KNOCKBACK_DECELERATION: float = 900.0
+const MAX_KNOCKBACK_SPEED: float = 265.0
+const KNOCKBACK_DECELERATION: float = 1100.0
 const ABILITY_HITBOX_SCRIPT: Script = preload("res://scenes/player/player_ability_hitbox.gd")
 
 

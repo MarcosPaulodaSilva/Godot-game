@@ -388,7 +388,7 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 					captain_attack.startup_time = 0.53
 					captain_attack.active_time = 0.16
 					captain_attack.recovery_time = 0.58
-					captain_attack.knockback = 280.0
+					captain_attack.knockback = 240.0
 					captain_attack.block_stamina_cost = 33.0
 					captain_attack.attack_name = &"crypt_captain_slam"
 					captain.primary_attack = captain_attack

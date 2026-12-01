@@ -2,7 +2,7 @@ extends Node2D
 
 const SHADE: PackedScene = preload("res://scenes/enemies/bandit_dummy.tscn")
 const WAVE_HOURS: Array[float] = [20.6, 23.1, 25.6, 28.1]
-const ENTRANCES: Array[Vector2] = [Vector2(-505, 19), Vector2(391, 13), Vector2(-48, 266)]
+const ENTRANCES: Array[Vector2] = [Vector2(-448, 16), Vector2(384, 15), Vector2(-36, 244)]
 var _hour: float = -1.0
 var _wave: int = -1
 
@@ -41,17 +41,19 @@ func _on_hour(hour: float) -> void:
 	var entry: Vector2 = ENTRANCES[_wave % ENTRANCES.size()]
 	for i in range(quantity):
 		var shade: BanditDummy = SHADE.instantiate() as BanditDummy
-		shade.position = entry + Vector2(i * 20.0, i % 2 * 19.0)
+		shade.position = entry + Vector2(i * 13.0, 0.0)
 		shade.add_to_group(&"night_shade")
-		shade.leash_radius = 495.0
-		shade.detection_radius = 183.0
+		shade.raid_leg = (_wave + i) % BanditDummy.RAID_ROUTE.size()
+		shade.routes = world.village_routes
+		shade.move_speed = 106.0
+		shade.detection_radius = 115.0
 		shade.xp_reward = 12
 		(shade.get_node(^"ActorArt") as ActorArt).sheet_key = &"shade"
 		shade.modulate = Color(0.60, 0.60, 1.0, 0.84)
 		add_child(shade)
 		shade.health.died.connect(shade.queue_free)
 	if _wave == 0:
-		world.hud._on_dialogue_requested("RONDA DE GRÜNWALD", "Depois da última lanterna, há movimento nas estradas. Os moradores procuram abrigo.")
+		world.hud._on_dialogue_requested("RONDA DE GRÜNWALD", "Sombras na estrada! A ronda vai interceptá-las enquanto os moradores entram em casa.")
 
 
 func clear_shades() -> void:

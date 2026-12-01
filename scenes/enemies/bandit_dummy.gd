@@ -3,6 +3,9 @@ extends CharacterBody2D
 
 enum AIState { IDLE, CHASE, WINDUP, ATTACK, RECOVER, STAGGER, RETURN, DEAD }
 
+const RAID_ROUTE: Array[Vector2] = [Vector2(-90, 41), Vector2(25, 62), Vector2(104, 7)]
+const HIT_RECOIL_SPEED: float = 70.0
+
 @export var move_speed: float = 78.0
 @export var detection_radius: float = 155.0
 @export var leash_radius: float = 250.0
@@ -12,6 +15,9 @@ enum AIState { IDLE, CHASE, WINDUP, ATTACK, RECOVER, STAGGER, RETURN, DEAD }
 @export var primary_attack: AttackData
 
 var ai_state: AIState = AIState.IDLE
+var routes: VillageRoutes
+var raid_leg: int = -1
+var _player_helped: bool = false
 var _spawn_position: Vector2 = Vector2.ZERO
 var _target: Node2D = null
 var _last_known_pos: Vector2 = Vector2.ZERO
@@ -35,6 +41,8 @@ var _base_color: Color = Color(0.76, 0.25, 0.25, 1.0)
 func _ready() -> void:
 	add_to_group(&"enemy")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	if raid_leg >= 0:
+		collision_mask = VillageRoutes.WALLS
 	_spawn_position = global_position
 	if body_visual != null:
 		_base_color = body_visual.color
@@ -67,7 +75,10 @@ func _physics_process(delta: float) -> void:
 
 	match ai_state:
 		AIState.IDLE:
-			velocity = velocity.move_toward(Vector2.ZERO, 800.0 * delta)
+			if raid_leg >= 0:
+				_march_through_village()
+			else:
+				velocity = velocity.move_toward(Vector2.ZERO, 800.0 * delta)
 		AIState.CHASE:
 			_process_chase(delta)
 		AIState.WINDUP:
@@ -81,11 +92,10 @@ func _physics_process(delta: float) -> void:
 		AIState.RETURN:
 			_process_return(delta)
 
-	if _knockback_velocity.length_squared() > 1.0:
-		velocity += _knockback_velocity
-		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, 850.0 * delta)
-
 	move_and_slide()
+	if not _knockback_velocity.is_zero_approx():
+		var bumped: bool = move_and_collide(_knockback_velocity * delta) != null
+		_knockback_velocity = Vector2.ZERO if bumped else _knockback_velocity.move_toward(Vector2.ZERO, 1100.0 * delta)
 	_update_visuals()
 
 
@@ -93,25 +103,38 @@ func _update_perception() -> void:
 	if ai_state in [AIState.WINDUP, AIState.ATTACK, AIState.STAGGER]:
 		return
 
-	if global_position.distance_to(_spawn_position) > leash_radius:
+	if raid_leg < 0 and global_position.distance_to(_spawn_position) > leash_radius:
 		_target = null
 		_has_last_known = false
 		ai_state = AIState.RETURN
 		return
 
-	var player: Node2D = _find_player()
-	if player == null:
-		return
-
-	var dist: float = global_position.distance_to(player.global_position)
-	if dist <= detection_radius and _spawn_position.distance_to(player.global_position) <= leash_radius and _has_line_of_sight(player):
-		_target = player
-		_last_known_pos = player.global_position
+	_target = _nearest_visible_target()
+	if _target != null:
+		_last_known_pos = _target.global_position
 		_has_last_known = true
 		if ai_state == AIState.IDLE or ai_state == AIState.RETURN:
 			ai_state = AIState.CHASE
-	else:
-		_target = null
+
+
+func _nearest_visible_target() -> Node2D:
+	var groups: Array[StringName] = [&"player", &"companion"]
+	if raid_leg >= 0:
+		groups.append(&"npc")
+	var closest: float = detection_radius
+	var target: Node2D
+	for group: StringName in groups:
+		for actor: Node2D in get_tree().get_nodes_in_group(group):
+			if not actor.is_visible_in_tree() or actor.is_queued_for_deletion():
+				continue
+			var actor_health: HealthComponent = actor.get_node_or_null(^"HealthComponent") as HealthComponent
+			var actor_hurtbox: Hurtbox = actor.get_node_or_null(^"Hurtbox") as Hurtbox
+			var distance: float = global_position.distance_to(actor.global_position)
+			var allowed: bool = actor.global_position.length() <= 270.0 if raid_leg >= 0 else _spawn_position.distance_to(actor.global_position) <= leash_radius
+			if allowed and distance < closest and actor_health != null and not actor_health.is_dead() and actor_hurtbox != null and not actor_hurtbox.invulnerable and _has_line_of_sight(actor):
+				closest = distance
+				target = actor
+	return target
 
 
 func _find_player() -> Node2D:
@@ -131,32 +154,31 @@ func _has_line_of_sight(target_node: Node2D) -> bool:
 	var space_state: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	if space_state == null:
 		return true
-	var query := PhysicsRayQueryParameters2D.create(global_position, target_node.global_position, 1)
-	query.exclude = [get_rid(), target_node.get_rid()]
+	var query := PhysicsRayQueryParameters2D.create(global_position, target_node.global_position, VillageRoutes.WALLS)
 	var hit: Dictionary = space_state.intersect_ray(query)
 	return hit.is_empty()
 
 
 func _process_chase(_delta: float) -> void:
-	if _target != null and _spawn_position.distance_to(_target.global_position) > leash_radius:
+	if not is_instance_valid(_target) or (raid_leg < 0 and _spawn_position.distance_to(_target.global_position) > leash_radius):
 		_target = null
-		_has_last_known = false
 	if _target != null:
 		_last_known_pos = _target.global_position
 		var to_target: Vector2 = _target.global_position - global_position
-		if to_target.length() <= attack_trigger_range:
+		if to_target.length() <= attack_trigger_range and _has_line_of_sight(_target):
 			_start_windup(to_target.normalized())
 			return
-		_aim_dir = to_target.normalized()
-		velocity = _aim_dir * move_speed
+		_walk_toward(_target.global_position, move_speed)
 	elif _has_last_known:
 		var to_last: Vector2 = _last_known_pos - global_position
 		if to_last.length() <= 10.0:
 			_has_last_known = false
 			ai_state = AIState.RETURN
 			return
-		_aim_dir = to_last.normalized()
-		velocity = _aim_dir * (move_speed * 0.85)
+		_walk_toward(_last_known_pos, move_speed * 0.85)
+		if velocity.is_zero_approx():
+			_has_last_known = false
+			ai_state = AIState.RETURN
 	else:
 		ai_state = AIState.RETURN
 
@@ -215,14 +237,29 @@ func _process_stagger(delta: float) -> void:
 
 
 func _process_return(_delta: float) -> void:
+	if raid_leg >= 0:
+		_march_through_village()
+		return
 	var to_spawn: Vector2 = _spawn_position - global_position
 	if to_spawn.length() <= 6.0:
 		global_position = _spawn_position
 		velocity = Vector2.ZERO
 		ai_state = AIState.IDLE
 		return
-	_aim_dir = to_spawn.normalized()
-	velocity = _aim_dir * (move_speed * 0.85)
+	_walk_toward(_spawn_position, move_speed * 0.85)
+
+
+func _march_through_village() -> void:
+	if global_position.distance_squared_to(RAID_ROUTE[raid_leg]) <= 64.0:
+		raid_leg = (raid_leg + 1) % RAID_ROUTE.size()
+	_walk_toward(RAID_ROUTE[raid_leg], move_speed)
+
+
+func _walk_toward(destination: Vector2, speed: float) -> void:
+	var direction: Vector2 = routes.direction(self, destination) if routes != null else global_position.direction_to(destination)
+	velocity = direction * speed
+	if not direction.is_zero_approx():
+		_aim_dir = direction
 
 
 func on_parried(stun_duration: float) -> void:
@@ -242,11 +279,13 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 	if ai_state == AIState.DEAD:
 		return
 	var source_pos: Vector2 = incoming.owner_node.global_position if incoming.owner_node != null else incoming.global_position
+	if incoming.owner_node is Player or incoming.owner_node is KonradCompanion:
+		_player_helped = true
 	var dealt: int = health.take_damage(incoming.damage, source_pos)
 	if dealt > 0:
 		_flash_timer = 0.14
 		var away: Vector2 = (global_position - source_pos).normalized()
-		_knockback_velocity = away * incoming.knockback_force
+		_knockback_velocity = away * clampf(incoming.knockback_force, 0.0, HIT_RECOIL_SPEED)
 		if incoming.owner_node != null:
 			_target = incoming.owner_node
 			_last_known_pos = _target.global_position
@@ -282,6 +321,8 @@ func restore_camp_state(defeated: bool) -> void:
 
 func _on_died() -> void:
 	_set_defeated_state(true)
+	if raid_leg >= 0 and not _player_helped:
+		return
 	var player: Node2D = _find_player()
 	if player != null:
 		var prog: ProgressionComponent = player.get_node_or_null(^"ProgressionComponent") as ProgressionComponent

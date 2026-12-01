@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" uid="uid://konrad_companion_scene" path="res://scenes/npcs/konrad_companion.tscn" id="8_konrad"]
 [ext_resource type="PackedScene" uid="uid://story_point_scene" path="res://scenes/world/story_point.tscn" id="9_story"]
 [ext_resource type="Script" path="res://scenes/ui/pause_menu.gd" id="10_pause_menu"]
+[ext_resource type="PackedScene" path="res://scenes/components/hitbox.tscn" id="14_guard_hitbox"]
 
 [node name="Main" type="Node2D"]
 y_sort_enabled = true
@@ -135,6 +136,8 @@ position = Vector2(-67, 33)
 profession = "Moradora"
 sprite_key = &"gerda"
 work_position = Vector2(-67, 33)
+work_stop = Vector2(-35, 31)
+meeting_position = Vector2(-44, 18)
 home_position = Vector2(-276, -45)
 
 [node name="Elsbeth" parent="Entities" instance=ExtResource("7_npc")]
@@ -145,9 +148,11 @@ profession = "Curandeira"
 sprite_key = &"elsbeth"
 outfit_color = Color(0.83, 0.48, 0.64, 1)
 work_position = Vector2(219, -49)
+work_stop = Vector2(208, -25)
+meeting_position = Vector2(35, 43)
 home_position = Vector2(215, -67)
 day_line = "Procuro folhas medicinais para cuidar dos moradores."
-dusk_line = "As ervas podem esperar até amanhã; vou me abrigar."
+dusk_line = "Vou ver na praça se alguém ainda precisa de remédio antes do anoitecer."
 
 [node name="Brunna" parent="Entities" instance=ExtResource("7_npc")]
 position = Vector2(32, -82)
@@ -157,6 +162,8 @@ profession = "Armeira da Guilda"
 sprite_key = &"brunna"
 outfit_color = Color(0.74, 0.40, 0.31, 1)
 work_position = Vector2(32, -82)
+work_stop = Vector2(-21, -80)
+meeting_position = Vector2(57, -3)
 afternoon_position = Vector2(122, 3)
 home_position = Vector2(0, -92)
 day_line = "As caravanas deixam rastros diferentes quando alguém leva peso demais."
@@ -169,6 +176,8 @@ display_name = "Henning"
 profession = "Ferreiro"
 sprite_key = &"henning"
 work_position = Vector2(-196, -10)
+work_stop = Vector2(-234, -17)
+meeting_position = Vector2(-55, 44)
 home_position = Vector2(-188, -19)
 day_line = "O ferro não espera. Se passar pelo bosque, procure metal aproveitável."
 
@@ -179,6 +188,8 @@ display_name = "Eliza"
 profession = "Agricultora"
 sprite_key = &"eliza"
 work_position = Vector2(305, 195)
+work_stop = Vector2(327, 173)
+meeting_position = Vector2(47, 60)
 home_position = Vector2(371, 170)
 day_line = "Estou separando os legumes para a feira."
 
@@ -189,6 +200,8 @@ display_name = "Marta"
 profession = "Erveira"
 sprite_key = &"marta"
 work_position = Vector2(250, -49)
+work_stop = Vector2(261, -30)
+meeting_position = Vector2(33, 19)
 home_position = Vector2(229, -62)
 day_line = "Elsbeth usa as folhas que crescem junto à estrada leste."
 extra_lines = PackedStringArray("Procure folhas nas duas margens depois da praça. Os tufos com pontas claras são os medicinais.", "Se não pediu licença a Elsbeth, deixe os canteiros em paz.")
@@ -200,6 +213,8 @@ display_name = "Bran"
 profession = "Batedor"
 sprite_key = &"bran"
 work_position = Vector2(319, 42)
+work_stop = Vector2(346, 19)
+meeting_position = Vector2(67, 23)
 home_position = Vector2(241, 49)
 day_line = "As pegadas saem da estrada e entram no bosque ao sudeste."
 extra_lines = PackedStringArray("A fogueira marca o acampamento. Na bifurcação, siga para o sul se procura os bandidos.", "O caminho que sobe entre os pinheiros leva ao Marco Partido. A entrada fica sob o arco de pedra.")
@@ -211,6 +226,8 @@ display_name = "Lukas"
 profession = "Carreteiro"
 sprite_key = &"lukas"
 work_position = Vector2(-383, 91)
+work_stop = Vector2(-395, 116)
+meeting_position = Vector2(-48, 68)
 afternoon_position = Vector2(-151, 52)
 home_position = Vector2(-357, 78)
 day_line = "A carroça leva as encomendas dos mercadores pela estrada oeste."
@@ -223,6 +240,8 @@ display_name = "Helga"
 profession = "Estalajadeira"
 sprite_key = &"helga"
 work_position = Vector2(-341, 90)
+work_stop = Vector2(-319, 98)
+meeting_position = Vector2(-28, 53)
 home_position = Vector2(-355, 78)
 day_line = "A estalagem tem lugar para quem precisa descansar."
 
@@ -237,6 +256,18 @@ home_position = Vector2(118, -14)
 day_line = "Faço a ronda da praça e da estrada."
 guard_duty = true
 
+[node name="GuardSwing" type="Node2D" parent="Entities/KonradGuard"]
+position = Vector2(0, -4)
+
+[node name="Hitbox" parent="Entities/KonradGuard/GuardSwing" instance=ExtResource("14_guard_hitbox")]
+position = Vector2(19, 0)
+
+[node name="Slash" type="Polygon2D" parent="Entities/KonradGuard/GuardSwing"]
+visible = false
+position = Vector2(16, 0)
+color = Color(0.75, 0.91, 1, 0.9)
+polygon = PackedVector2Array(-5, -10, 10, -6, 12, 0, 10, 6, -5, 10, 2, 0)
+
 [node name="Otto" parent="Entities" instance=ExtResource("7_npc")]
 position = Vector2(-93, 39)
 npc_id = &"otto"
@@ -244,6 +275,8 @@ display_name = "Otto"
 profession = "Mercador"
 sprite_key = &"otto"
 work_position = Vector2(-93, 39)
+work_stop = Vector2(-114, 46)
+meeting_position = Vector2(-33, -2)
 home_position = Vector2(-116, -15)
 day_line = "A banca está aberta. Provisões de um lado e ferramentas do outro."
 

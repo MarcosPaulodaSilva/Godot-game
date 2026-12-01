@@ -90,11 +90,10 @@ func _physics_process(delta: float) -> void:
 		AIState.STAGGER:
 			_process_stagger(delta)
 
-	if _knockback_velocity.length_squared() > 1.0:
-		velocity += _knockback_velocity
-		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, 800.0 * delta)
-
 	move_and_slide()
+	if not _knockback_velocity.is_zero_approx():
+		var bumped: bool = move_and_collide(_knockback_velocity * delta) != null
+		_knockback_velocity = Vector2.ZERO if bumped else _knockback_velocity.move_toward(Vector2.ZERO, 1100.0 * delta)
 	_update_visuals()
 
 
@@ -220,7 +219,7 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 	if dealt > 0:
 		_flash_timer = 0.14
 		var away: Vector2 = (global_position - source_pos).normalized()
-		_knockback_velocity = away * (incoming.knockback_force * 0.55)
+		_knockback_velocity = away * clampf(incoming.knockback_force * 0.55, 0.0, 48.0)
 		if incoming.owner_node != null:
 			_target = incoming.owner_node
 

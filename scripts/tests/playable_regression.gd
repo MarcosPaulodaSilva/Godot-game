@@ -349,7 +349,7 @@ func knockback_checks(crypt: CryptDungeon) -> void:
 		if attack == world.bandit_east.primary_attack:
 			check(distance < 1.0, "A regular bandit hit must not throw the player")
 		else:
-			check(distance >= 38.0 and distance <= 62.0, "Heavy impact must be visible and bounded, got %.1f px" % distance)
+			check(distance >= 24.0 and distance <= 35.0, "Heavy impact must be visible and bounded, got %.1f px" % distance)
 			player.reset_combat_state()
 			player.health.heal(999)
 			player.global_position = boundary - blocked_direction * 32.0
@@ -358,6 +358,21 @@ func knockback_checks(crypt: CryptDungeon) -> void:
 			await ticks(22)
 			var clearance: float = (boundary - player.global_position).dot(blocked_direction)
 			check(clearance > 8.0 and clearance < 19.0 and player.get("_knockback_velocity").is_zero_approx(), "Heavy impact must stop at the wall with no residual force")
+	var ordinary: BanditDummy = preload("res://scenes/enemies/bandit_dummy.tscn").instantiate() as BanditDummy
+	ordinary.position = crypt.entrance_position
+	ordinary.detection_radius = 0.0
+	crypt.add_child(ordinary)
+	player.global_position = crypt.entrance_position - blocked_direction * 54.0
+	var ordinary_origin: Vector2 = ordinary.global_position
+	hit.global_position = ordinary_origin - blocked_direction * 18.0
+	hit.damage = 1
+	hit.knockback_force = 230.0
+	hit.stagger_duration = 0.4
+	ordinary._on_hurtbox_hit_received(hit)
+	await ticks(20)
+	check(ordinary.health.current_hp < ordinary.health.max_hp and ordinary.global_position.distance_to(ordinary_origin) < 5.0,
+		"A greatsword staggers common enemies without sending them across the room")
+	ordinary.queue_free()
 	hit.queue_free()
 	player.reset_combat_state()
 	player.health.heal(999)
