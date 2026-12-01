@@ -221,6 +221,8 @@ def cast():
 if __name__ == "__main__":
     capital()
     castle()
+    from draw_buildings import castle as new_castle
+    new_castle().save(OUT / "castelo.png", optimize=True)
     furniture()
     interiors()
     cast()

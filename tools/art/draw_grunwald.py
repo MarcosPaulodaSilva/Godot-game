@@ -621,8 +621,9 @@ def crypt_assets():
 
 
 def world_assets():
+    from draw_buildings import house as new_house
     for key in ROOFS:
-        save(house(key),f"world/{key}.png")
+        save(new_house(key),f"world/{key}.png")
     for key in ("oak","birch","pine"):
         save(tree(key),f"world/{key}.png")
     for key in ("barrels","bench","cart","hay","fence","flowers","plants","rocks","tent","lantern","produce","well","stall","sign",

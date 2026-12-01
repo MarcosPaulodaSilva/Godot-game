@@ -37,11 +37,11 @@ func build(place: StringName) -> void:
 
 func _build_city() -> void:
 	_bounds(Vector2(596, 312), Vector2(0, 14))
-	_prop("capital/castelo", Vector2(0, -188), 332, Vector2(255, 32))
+	_prop("capital/castelo", Vector2(0, -190), 480, Vector2(430, 34))
 	# Use the same façade kit as Grünwald, with taller frontage and room for alleys.
 	for row: Array in [
-		["hall",-487,-196,120], ["store",-319,-201,112], ["hall",258,-181,117],
-		["guild",397,-196,120], ["store",526,-181,108],
+		["hall",-487,-196,120], ["store",-319,-201,112], ["hall",305,-181,117],
+		["guild",420,-196,120], ["store",538,-181,108],
 		["inn",-471,-14,138], ["guild",-369,-61,126],
 		["store",-225,-42,115], ["cottage",-111,-45,105],
 		["store",207,-63,109], ["forge",371,-34,130], ["store",506,-32,113],
@@ -63,8 +63,8 @@ func _build_city() -> void:
 		["hay",-419,217,26], ["produce",-224,140,25], ["barrels",-317,210,25],
 		["crate",426,106,24], ["chest",207,112,24], ["crate",281,238,27],
 		["barrels",332,113,25], ["bench",-115,15,32], ["bench",104,14,32],
-		["planter",-83,-101,33], ["planter",83,-101,33], ["flowers",-180,-211,27],
-		["flowers",173,-214,28], ["brazier",404,-2,26], ["books",-371,-35,26],
+		["planter",-83,-101,33], ["planter",83,-101,33], ["flowers",-205,-150,27],
+		["flowers",205,-150,28], ["brazier",404,-2,26], ["books",-371,-35,26],
 		["fence",-194,13,35], ["fence",-213,13,35], ["fence",193,-5,30],
 		["shrubs",115,29,36], ["planter",-98,32,34], ["barrels",-468,118,28],
 		["crate",462,223,27], ["barrels",487,210,27], ["hay",460,249,23],
@@ -72,7 +72,7 @@ func _build_city() -> void:
 		["pine",550,222,54], ["pine",-568,-239,53], ["rocks",545,-224,41],
 	]:
 		_prop("world/" + row[0], Vector2(row[1],row[2]), row[3])
-	for position: Vector2 in [Vector2(-60,275), Vector2(60,275), Vector2(-115,100), Vector2(109,100), Vector2(-451,113), Vector2(447,114), Vector2(-389,-17), Vector2(403,-16), Vector2(-73,-178), Vector2(75,-178)]:
+	for position: Vector2 in [Vector2(-60,275), Vector2(60,275), Vector2(-115,100), Vector2(109,100), Vector2(-451,113), Vector2(447,114), Vector2(-389,-17), Vector2(403,-16), Vector2(-80,-150), Vector2(80,-150)]:
 		_lantern(position)
 	_point(&"city_exit", "Estrada Real · Grünwald", GATE + Vector2(0, 6), "Voltar a Grünwald pela Estrada Real.")
 	_point(&"castle_gate", "Portão dos Morigan", CASTLE_GATE, "Apresentar o convite à guarda.")
