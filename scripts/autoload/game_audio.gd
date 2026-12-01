@@ -4,15 +4,20 @@ const CONFIG_PATH: String = "user://grunwald-audio.cfg"
 const THEMES: Dictionary = {
 	&"title": "res://assets/audio/title.ogg",
 	&"village": "res://assets/audio/village.ogg",
+	&"city": "res://assets/audio/city.ogg",
+	&"castle": "res://assets/audio/castle.ogg",
 	&"crypt": "res://assets/audio/crypt.ogg",
 	&"guardian": "res://assets/audio/guardian.ogg"
 }
+const THEME_GAIN: Dictionary = {&"title": 0.40, &"village": 0.40, &"crypt": 0.40, &"guardian": 0.40}
 
 var _music: AudioStreamPlayer
 var _effect: AudioStreamPlayer
 var _region: StringName
 var _config := ConfigFile.new()
 var _closing: bool = false
+var _transition: Tween
+var _requested_region: StringName
 
 
 func _ready() -> void:
@@ -37,6 +42,8 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_CLOSE_REQUEST or _closing:
 		return
 	_closing = true
+	if _transition != null:
+		_transition.kill()
 	_music.stop()
 	_effect.stop()
 	_music.stream = null
@@ -47,15 +54,26 @@ func _notification(what: int) -> void:
 
 
 func play_region(region: StringName) -> void:
-	if _closing or DisplayServer.get_name() == "headless" or region == _region or not THEMES.has(region):
+	if _closing or DisplayServer.get_name() == "headless" or region == _requested_region or not THEMES.has(region):
 		return
 	var track: AudioStreamOggVorbis = load(THEMES[region]) as AudioStreamOggVorbis
 	if track == null:
 		return
-	_region = region
+	_requested_region = region
 	track.loop = true
-	_music.stream = track
-	_music.play()
+	if _transition != null:
+		_transition.kill()
+	_transition = create_tween()
+	_transition.set_ignore_time_scale(true)
+	if _music.playing:
+		_transition.tween_property(_music, "volume_linear", 0.0, 0.25)
+	_transition.tween_callback(func() -> void:
+		_music.stop()
+		_music.stream = track
+		_music.volume_linear = 0.0
+		_region = region
+		_music.play())
+	_transition.tween_property(_music, "volume_linear", float(THEME_GAIN.get(region, 1.0)), 0.45)
 
 
 func effect(id: StringName) -> void:
@@ -68,10 +86,15 @@ func effect(id: StringName) -> void:
 
 
 func get_volume(bus: StringName) -> float:
-	return float(_config.get_value("sound", String(bus), 0.62))
+	var saved: Variant = _config.get_value("sound", String(bus), 0.62)
+	if not (saved is int or saved is float) or not is_finite(float(saved)):
+		return 0.62
+	return clampf(float(saved), 0.0, 1.0)
 
 
 func set_volume(bus: StringName, value: float) -> void:
+	if not is_finite(value) or bus not in [&"Music", &"Effects"]:
+		return
 	var volume: float = clampf(value, 0.0, 1.0)
 	_apply_volume(bus, volume)
 	_config.set_value("sound", String(bus), volume)

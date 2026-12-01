@@ -62,17 +62,18 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
-	if player == null or _room_shrouds.is_empty():
+	if player == null:
 		return
 	var tile := Vector2i((player.global_position / ROOM_SIZE).round())
+	if layout.occupied.has(tile):
+		var audio: Node = get_node_or_null(^"/root/GameAudio")
+		if audio != null:
+			var boss_room: bool = layout.rooms[int(layout.occupied[tile])].type == CryptLayout.RoomType.BOSS
+			audio.call("play_region", &"guardian" if boss_room and not _exit_active else &"crypt")
 	var shroud: Polygon2D = _room_shrouds.get(tile)
 	if shroud != null:
 		_room_shrouds.erase(tile)
 		shroud.queue_free()
-		if layout.rooms[int(layout.occupied[tile])].type == CryptLayout.RoomType.BOSS:
-			var audio: Node = get_node_or_null(^"/root/GameAudio")
-			if audio != null:
-				audio.call("play_region", &"guardian")
 		for enemy: Node in _room_enemies.get(layout.occupied[tile], []):
 			enemy.set_physics_process(true)
 

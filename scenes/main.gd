@@ -799,7 +799,12 @@ func set_capital_zone(zone: StringName, arrival: Vector2, restoring: bool = fals
 	hud.dismiss_dialogue()
 	hud.set_interaction_hint("")
 	($Camera2D as FollowCamera).frame_player(_location_zoom())
-	play_music(&"title" if zone in [&"hall", &"archives"] else &"village")
+	var theme: StringName = &"village"
+	if zone == &"city":
+		theme = &"city"
+	elif zone in [&"hall", &"archives"]:
+		theme = &"castle"
+	play_music(theme)
 
 
 func _set_collisions_enabled(root_node: Node, enabled: bool) -> void:

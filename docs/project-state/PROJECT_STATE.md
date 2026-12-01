@@ -1,6 +1,8 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.3.1 — Capítulo 2 · A estrada entre dois mundos
+**Versão:** 0.3.2 — Capítulo 2 · A estrada entre dois mundos
+
+As seis trilhas do manifesto estão associadas a menu, vila, cidade, castelo, cripta e Guardião. As transições reduzem o volume antes de trocar a faixa. Após a vitória sobre o Guardião, a cripta retoma a música de exploração. [Revisão do áudio](../reports/2026-12-01-audio-por-area.md)
 
 As sete casas usam novamente os desenhos aprovados de Grünwald, recuperados da revisão e8c7839. As duas casas menores e a casa de Elsbeth passaram a 124 pixels de largura, com ampliação uniforme. As casas pequenas da capital usam o mesmo mínimo. [Correção das casas](../reports/2026-12-01-restauracao-casas.md)
 
