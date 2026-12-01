@@ -134,27 +134,7 @@ def house(kind):
     if kind=="forge":
         r((51,48,57,56),fill=INK);r((53,50,56,55),fill="#b3514a")
         r((54,51,55,54),fill=GOLD);l([(51,57),(58,57)],fill="#b38c71")
-    # Preserve the roof and footprint; raise the façade between roof and sill.
-    # The smallest house is rendered at 102/64, so a 38 px opening clears a 58 px character.
-    taller = Image.new("RGBA", (64, 91))
-    taller.paste(im.crop((0,0,64,38)), (0,0))
-    taller.paste(im.crop((0,38,64,69)), (0,60))
-    d = ImageDraw.Draw(taller)
-    d.rectangle((8,38,48,59), fill=INK)
-    d.rectangle((10,38,46,59), fill="#c3a27f")
-    d.polygon([(48,38),(57,39),(57,60),(48,59)], fill="#8f746b", outline=INK)
-    d.line((11,38,11,60), fill=WOOD, width=2)
-    d.line((46,38,46,61), fill=WOOD, width=2)
-    d.rectangle((13,45,21,54), fill=INK)
-    d.rectangle((14,46,20,52), fill=GOLD if kind in ("inn","guild","forge") else "#57737b")
-    d.line((17,46,17,52), fill=WOOD)
-    d.rounded_rectangle((22,42,44,83), radius=6, fill="#a28974", outline=INK, width=2)
-    d.rounded_rectangle((24,44,42,82), radius=5, fill="#745444", outline="#493a39")
-    d.line((27,48,27,80), fill="#a57558")
-    d.line((34,48,34,80), fill="#594139")
-    d.point((39,64), fill=GOLD)
-    d.rectangle((20,83,46,84), fill="#a59481")
-    return taller
+    return im
 
 
 def prop(key):
@@ -621,9 +601,8 @@ def crypt_assets():
 
 
 def world_assets():
-    from draw_buildings import house as new_house
     for key in ROOFS:
-        save(new_house(key),f"world/{key}.png")
+        save(house(key),f"world/{key}.png")
     for key in ("oak","birch","pine"):
         save(tree(key),f"world/{key}.png")
     for key in ("barrels","bench","cart","hay","fence","flowers","plants","rocks","tent","lantern","produce","well","stall","sign",

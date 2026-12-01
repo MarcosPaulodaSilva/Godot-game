@@ -19,10 +19,6 @@ EDITS = {
         ('["flowers",173,-214,28]', '["flowers",205,-150,28]'),
         ('Vector2(-73,-178), Vector2(75,-178)', 'Vector2(-80,-150), Vector2(80,-150)'),
     ],
-    "tools/art/draw_grunwald.py": [
-        ('    for key in ROOFS:\n        save(house(key),f"world/{key}.png")',
-         '    from draw_buildings import house as new_house\n    for key in ROOFS:\n        save(new_house(key),f"world/{key}.png")'),
-    ],
     "tools/art/draw_vadronia.py": [
         ('    castle()\n    furniture()',
          '    castle()\n    from draw_buildings import castle as new_castle\n    new_castle().save(OUT / "castelo.png", optimize=True)\n    furniture()'),

@@ -40,14 +40,14 @@ func _build_city() -> void:
 	_prop("capital/castelo", Vector2(0, -190), 480, Vector2(430, 34))
 	# Use the same façade kit as Grünwald, with taller frontage and room for alleys.
 	for row: Array in [
-		["hall",-487,-196,120], ["store",-319,-201,112], ["hall",305,-181,117],
-		["guild",420,-196,120], ["store",538,-181,108],
+		["hall",-487,-196,124], ["store",-319,-201,124], ["hall",305,-181,124],
+		["guild",420,-196,120], ["store",538,-181,124],
 		["inn",-471,-14,138], ["guild",-369,-61,126],
-		["store",-225,-42,115], ["cottage",-111,-45,105],
-		["store",207,-63,109], ["forge",371,-34,130], ["store",506,-32,113],
-		["cottage",-534,129,104], ["cottage",-529,266,104],
-		["store",-399,281,115], ["store",532,117,109],
-		["inn",502,279,125], ["cottage",360,279,107],
+		["store",-225,-42,124], ["cottage",-111,-45,124],
+		["store",207,-63,124], ["forge",371,-34,130], ["store",506,-32,124],
+		["cottage",-534,129,124], ["cottage",-529,266,124],
+		["store",-399,281,124], ["store",532,117,124],
+		["inn",502,279,125], ["cottage",360,279,124],
 	]:
 		_prop("world/" + row[0], Vector2(row[1], row[2]), row[3], Vector2(row[3] * 0.69, 30.0))
 	for row: Array in [

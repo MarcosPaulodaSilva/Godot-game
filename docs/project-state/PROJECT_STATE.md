@@ -1,6 +1,8 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.3.0 — Capítulo 2 · A estrada entre dois mundos
+**Versão:** 0.3.1 — Capítulo 2 · A estrada entre dois mundos
+
+As sete casas usam novamente os desenhos aprovados de Grünwald, recuperados da revisão e8c7839. As duas casas menores e a casa de Elsbeth passaram a 124 pixels de largura, com ampliação uniforme. As casas pequenas da capital usam o mesmo mínimo. [Correção das casas](../reports/2026-12-01-restauracao-casas.md)
 
 O [Capítulo 1](../reports/2026-12-01-capitulo-1-grunwald.md) liga três favores entre quatro moradores, os relatos da praça e a vitória na cripta ao convite dos Morigan. Brunna chancela o relato, e o convite chega pelo posto da Estrada Real. O diário acompanha a campanha.
 
