@@ -11,6 +11,7 @@ Abra o `project.godot` na raiz do repositório Godot-game com Godot 4.7.2. A tel
 | Combate e equipamento | Trocar armadura atualiza atributos durante o golpe. Trocar a arma encerra o golpe antigo. A direção e a colisão continuam alinhadas à lâmina. A defesa, o aparo e a esquiva continuam usando stamina. |
 | Derrota e transições | Durante a espera pelo resgate, o jogo protege o slot e bloqueia interações. O resgate reinicializa o estado de combate. Flechas e pulsos ativos são encerrados ao carregar uma partida ou entrar na cripta. |
 | Saves | O arquivo passa por validação antes de alterar o mundo, a jornada ou o inventário. Falhas de escrita preservam o último save. A revisão mantém o formato de save existente. |
+| Áudio | O botão Sair e o fechamento da janela interrompem a música e os efeitos antes de encerrar o jogo. |
 | Recompensas | A revisão confirmou a recompensa única dos três relatos e corrigiu o texto de releitura. Os baús, o capitão e as recompensas de missão usam as regras atuais de elegibilidade. |
 | Personagens | As quatro vistas estáticas dos NPCs e as poses animadas do protagonista mantêm o ponto de apoio dos pés e os retratos da revisão visual. A caminhada mantém a passada em telas com frequência maior que a simulação. Inimigos viram para a direção indicada pelo ataque. A lâmina se encaixa pelo cabo e o rastro nasce na ponta. |
 | Vila e companhia | Os moradores chegam aos postos de trabalho e de abrigo. O ciclo mantém cinco minutos de luz e dois de noite. Konrad conserva a ordem de seguir, esperar ou voltar à praça. |
@@ -41,6 +42,7 @@ Em **ESC → Catálogo de itens**, os **73 itens** exibem **Onde encontrar**. Eq
 - A inspeção de navegação amostrou mais de dez mil posições conectadas à praça com o corpo físico do protagonista. Conferiu a ação E nos treze pontos interativos, nos onze moradores e guarda, e as rotinas diurnas e noturnas dos dez civis.
 - Em um teste isolado na arena da seed 1047, a espada do jogador derrotou o Guardião de 220 HP com comandos do jogo. O Guardião entrou na segunda fase. O teste confirmou aparo, Fragmento do Guardião e saída pelo selo. O percurso que compara quatro seeds usa derrotas assistidas para verificar todos os portões.
 - Na inspeção a 120 quadros por segundo, a marcha manteve as quatro poses de caminhada durante o deslocamento. A correção evita a pose parada entre ticks físicos.
+- Em cinco execuções pelo botão Sair e uma pelo fechamento da janela, o jogo encerrou sem os avisos de áudio reproduzidos antes da correção. [Encerramento de jogos na documentação da Godot](https://docs.godotengine.org/en/4.7/tutorials/inputs/handling_quit_requests.html)
 
 ## Referências
 

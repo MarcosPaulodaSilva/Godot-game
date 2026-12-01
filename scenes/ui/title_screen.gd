@@ -104,7 +104,11 @@ func _show_home() -> void:
 	_heading.text = "Grünwald"
 	_button("Jogar", _show_slots)
 	_button("Opções", _show_settings)
-	_button("Sair", get_tree().quit)
+	_button("Sair", _request_quit)
+
+
+func _request_quit() -> void:
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 
 
 func _show_slots() -> void:

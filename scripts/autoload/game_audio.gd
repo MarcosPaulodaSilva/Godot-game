@@ -12,10 +12,12 @@ var _music: AudioStreamPlayer
 var _effect: AudioStreamPlayer
 var _region: StringName
 var _config := ConfigFile.new()
+var _closing: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false
 	_config.load(CONFIG_PATH)
 	for bus in [&"Music", &"Effects"]:
 		if AudioServer.get_bus_index(bus) < 0:
@@ -31,8 +33,21 @@ func _ready() -> void:
 	add_child(_effect)
 
 
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_CLOSE_REQUEST or _closing:
+		return
+	_closing = true
+	_music.stop()
+	_effect.stop()
+	_music.stream = null
+	_effect.stream = null
+	# Give the audio thread time to release the active playback before quitting.
+	await get_tree().create_timer(0.12, true, false, true).timeout
+	get_tree().quit()
+
+
 func play_region(region: StringName) -> void:
-	if DisplayServer.get_name() == "headless" or region == _region or not THEMES.has(region):
+	if _closing or DisplayServer.get_name() == "headless" or region == _region or not THEMES.has(region):
 		return
 	var track: AudioStreamOggVorbis = load(THEMES[region]) as AudioStreamOggVorbis
 	if track == null:
@@ -44,7 +59,7 @@ func play_region(region: StringName) -> void:
 
 
 func effect(id: StringName) -> void:
-	if DisplayServer.get_name() == "headless":
+	if _closing or DisplayServer.get_name() == "headless":
 		return
 	var clip: AudioStream = load("res://assets/audio/%s.wav" % id) as AudioStream
 	if clip != null:
