@@ -13,6 +13,7 @@ const RECOVER: int = 13
 const BOW: int = 14
 const RELEASE: int = 15
 const HURT: int = 16
+const BLADE_GRIP: Vector2 = Vector2(-4, -6)
 const REST_ANGLES: Array[float] = [-0.64, -0.49, -2.43, -2.65]
 
 @onready var weapon: Sprite2D = $Weapon
@@ -20,9 +21,9 @@ const REST_ANGLES: Array[float] = [-0.64, -0.49, -2.43, -2.65]
 @onready var trail: Node2D = $SwingTrail
 
 var _player: Player
-var _distance: float = 0.0
+var _stride_phase: float = 0.0
 var _weapon_kind: ItemData.WeaponType = ItemData.WeaponType.NONE
-var _blade_length: float = 14.0
+var _blade_length: float = 16.0
 var _swing_progress: float = 0.0
 var _impact_at: Vector2
 var _impact_left: float = 0.0
@@ -46,17 +47,17 @@ func _ready() -> void:
 func _equip_visual(item: ItemData) -> void:
 	_weapon_kind = item.weapon_type if item != null else ItemData.WeaponType.NONE
 	var sprite: String = ""
-	weapon.offset = Vector2(-6, -6)
+	weapon.offset = BLADE_GRIP
 	match _weapon_kind:
 		ItemData.WeaponType.SWORD:
 			sprite = "sword"
-			_blade_length = 14.0
+			_blade_length = 16.0
 		ItemData.WeaponType.GREATSWORD:
 			sprite = "greatsword"
-			_blade_length = 19.0
+			_blade_length = 21.0
 		ItemData.WeaponType.DAGGER:
 			sprite = "dagger"
-			_blade_length = 8.0
+			_blade_length = 10.0
 		ItemData.WeaponType.BOW:
 			sprite = "bow"
 			weapon.offset = Vector2(-12, -11)
@@ -87,14 +88,14 @@ func _update_pose(travel: Vector2, delta: float) -> void:
 			if _weapon_kind == ItemData.WeaponType.DAGGER:
 				weapon_angle *= 0.3
 			weapon_angle += _player.attack_direction.angle()
-			_distance = 0.0
+			_stride_phase = 0.0
 		Player.State.BLOCK:
 			pose = GUARD
 			face(_player.aim_direction)
 		Player.State.DODGE:
 			pose = DASH
 			face(_player.dodge_pose_direction())
-			_distance = 0.0
+			_stride_phase = 0.0
 		Player.State.STAGGER, Player.State.DEAD:
 			pose = HURT
 		Player.State.MOVE:
@@ -105,13 +106,13 @@ func _update_pose(travel: Vector2, delta: float) -> void:
 				super._update_pose(travel, delta)
 				# Advance frames by distance so pressing into a wall cannot run in place.
 				var step: float = 9.0 if _player.is_running else 7.0
-				_distance = fposmod(_distance + travel.length(), step * 4.0)
-				pose = (RUN if _player.is_running else WALK) + floori(_distance / step)
+				_stride_phase = fposmod(_stride_phase + travel.length() / step, 4.0)
+				pose = (RUN if _player.is_running else WALK) + floori(_stride_phase)
 			elif holding_bow:
 				pose = BOW
 				face(_player.aim_direction)
 			else:
-				_distance = 0.0
+				_stride_phase = 0.0
 	frame_coords.y = pose
 	var view: int = frame_coords.x
 	var anchors: Vector4i = GRIPS.POINTS[pose][view]
@@ -157,7 +158,8 @@ func _draw_slash() -> void:
 				var direction: Vector2 = Vector2.from_angle(angle)
 				var thickness: float = sin(t * PI) * 2.6
 				outer.append(weapon.position + direction * (reach + thickness))
-				inner.append(weapon.position + direction * reach)
+				if i > 0 and i < 9:
+					inner.append(weapon.position + direction * reach)
 				if i > 3:
 					edge.append(outer[i])
 			inner.reverse()

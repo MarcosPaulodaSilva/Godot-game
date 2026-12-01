@@ -9,6 +9,9 @@ var _direction: Vector2 = Vector2.DOWN
 var _actor: Node2D
 var _body: Polygon2D
 var _health: HealthComponent
+var _attack_pivot: Node2D
+var _telegraph: CanvasItem
+var _swing: CanvasItem
 
 
 func _ready() -> void:
@@ -16,6 +19,9 @@ func _ready() -> void:
 	_prev = _actor.global_position
 	_body = _actor.get_node_or_null(^"BodyVisual") as Polygon2D
 	_health = _actor.get_node_or_null(^"HealthComponent") as HealthComponent
+	_attack_pivot = _actor.get_node_or_null(^"HitboxPivot") as Node2D
+	_telegraph = _actor.get_node_or_null(^"HitboxPivot/TelegraphVisual") as CanvasItem
+	_swing = _actor.get_node_or_null(^"HitboxPivot/SlashVisual") as CanvasItem
 	var shadow: Polygon2D = _actor.get_node_or_null(^"Shadow") as Polygon2D
 	if shadow != null:
 		shadow.position.y = 1.0
@@ -51,7 +57,7 @@ func _frame_for(direction: Vector2) -> int:
 	return 0 if direction.y > 0.0 else 2
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if texture == null:
 		return
 	var travel: Vector2 = _actor.global_position - _prev
@@ -61,7 +67,11 @@ func _process(delta: float) -> void:
 
 
 func _update_pose(travel: Vector2, _delta: float) -> void:
-	if travel.length_squared() > 0.025 and travel.length_squared() < 256.0:
+	var telegraphing: bool = _telegraph != null and _telegraph.visible
+	var swinging: bool = _swing != null and _swing.visible
+	if telegraphing or swinging:
+		face(_attack_pivot.global_transform.x)
+	elif travel.length_squared() > 0.025 and travel.length_squared() < 256.0:
 		face(travel)
 
 

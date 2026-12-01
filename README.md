@@ -7,7 +7,7 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 
 ## Abrir
 
-1. Abra `project.godot` no Godot 4.7.2.
+1. Abra `project.godot` na raiz deste repositório no Godot 4.7.2. A tela inicial mostra **Versão 0.1.1**.
 2. Execute com **F5**. Em **Jogar**, escolha **Jornada de Marcos**, **Jornada II**, **Jornada III** ou **Laboratório**. A Jornada de Marcos usa o mesmo arquivo do save antigo. Cada outro slot tem seu próprio arquivo.
 3. Na praça, converse com os moradores. Leia os três relatos e siga a trilha nordeste do bosque até o portal sob a ruína do Marco Partido. Ajude três vezes a vila e fale com Konrad para convidá-lo. Depois, use **E** perto dele para pedir que espere, volte à praça ou acompanhe você.
 
@@ -24,6 +24,7 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 
 Leia [`docs/project-state/PROJECT_STATE.md`](docs/project-state/PROJECT_STATE.md)
 para o estado detalhado do vertical slice e os próximos critérios de validação.
+A [revisão final de Grünwald](docs/reports/2026-12-01-revisao-final-grunwald.md) reúne a verificação das mecânicas, dos sprites e dos pontos interativos. Em **ESC → Catálogo de itens**, procure por nome, raridade ou local.
 O [relatório do elenco e do combate visual](docs/reports/2026-11-30-elenco-e-combate-visual.md) descreve as quatro vistas, as animações do protagonista e a empunhadura.
 O [relatório de polimento](docs/reports/2026-11-30-grunwald-polimento.md) descreve o lago, as missões, o relógio e as ordens de Konrad.
 O [relatório de Grünwald, fazenda e ruína](docs/reports/2026-11-30-grunwald-vila-e-ruina.md) descreve o mapa, a arte jogável e a validação.

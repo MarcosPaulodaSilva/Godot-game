@@ -78,10 +78,10 @@ func _ready() -> void:
 		stamina.guard_broken.connect(_on_guard_broken)
 	if inventory != null:
 		inventory.weapon_equipped.connect(_on_weapon_equipped)
-	if progression != null:
+		inventory.armor_changed.connect(apply_progression_stats)
+		_on_weapon_equipped(inventory.get_equipped_weapon())
+	else:
 		apply_progression_stats()
-	if inventory != null and inventory.get_equipped_weapon() != null and inventory.get_equipped_weapon().weapon_type != ItemData.WeaponType.BOW:
-		last_melee_weapon_id = inventory.equipped_weapon_id
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -450,6 +450,14 @@ func _play_effect(id: StringName) -> void:
 	var audio: Node = get_node_or_null(^"/root/GameAudio")
 	if audio != null:
 		audio.call("effect", id)
+
+
+func clear_in_flight_attacks() -> void:
+	for hazard: Node in get_tree().get_nodes_in_group(&"transient_hazard"):
+		var ability: PlayerAbilityHitbox = hazard as PlayerAbilityHitbox
+		if ability != null and ability.owner_node == self:
+			ability.set_active(false)
+			ability.queue_free()
 
 
 func reset_combat_state() -> void:

@@ -3,6 +3,7 @@ extends Node
 
 signal inventory_changed
 signal weapon_equipped(item: ItemData)
+signal armor_changed
 
 @export var catalog: Array[ItemData] = []
 @export var starter_weapon_id: StringName = &"iron_sword"
@@ -143,8 +144,8 @@ func get_equipped_item(slot: ItemData.EquipSlot) -> ItemData:
 
 
 func _inventory_equipment_changed() -> void:
+	armor_changed.emit()
 	inventory_changed.emit()
-	weapon_equipped.emit(get_equipped_weapon())
 
 
 func get_equipment_totals() -> Dictionary:
@@ -165,16 +166,20 @@ func get_equipment_totals() -> Dictionary:
 	return totals
 
 
+func is_crypt_loot_candidate(item: ItemData, elite: bool = false) -> bool:
+	if item == null or item.category == ItemData.Category.QUEST:
+		return false
+	if item.id == &"marco_blade" or starting_items.has(String(item.id)) or SHOP_STOCK.has(item.id):
+		return false
+	return not elite or (item.rarity >= ItemData.Rarity.RARE and item.category != ItemData.Category.CONSUMABLE)
+
+
 func roll_crypt_loot(rng: RandomNumberGenerator, elite: bool = false) -> ItemData:
 	var candidates_by_rarity: Array[Array] = [[], [], [], [], []]
 	for item in catalog:
-		if item == null or item.category == ItemData.Category.QUEST:
-			continue
-		if item.id == &"marco_blade" or starting_items.has(String(item.id)) or SHOP_STOCK.has(item.id):
+		if not is_crypt_loot_candidate(item, elite):
 			continue
 		if get_quantity(item.id) >= (1 if item.unique_item else STACK_LIMIT):
-			continue
-		if elite and (item.rarity < ItemData.Rarity.RARE or item.category == ItemData.Category.CONSUMABLE):
 			continue
 		candidates_by_rarity[clampi(item.rarity, 0, 4)].append(item)
 	var rarity_weights: Array[float] = [50.0, 28.0, 15.0, 6.0, 1.0]
@@ -299,4 +304,6 @@ func from_dict(data: Dictionary) -> void:
 			var item: ItemData = find_item(item_id)
 			if item != null and item.category == ItemData.Category.ARMOR and int(item.equip_slot) == int(slot_key) and get_quantity(item_id) > 0:
 				equipped_items[item.equip_slot] = item_id
+	if equipped_weapon_id.is_empty():
+		weapon_equipped.emit(null)
 	_inventory_equipment_changed()

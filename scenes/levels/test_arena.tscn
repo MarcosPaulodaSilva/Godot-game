@@ -3030,73 +3030,67 @@ scale = Vector2(1.0833333333333333, 1.0833333333333333)
 texture = ExtResource("fence_side")
 offset = Vector2(0, -14.115)
 
-[node name="Decor_milestone_60" type="Sprite2D" parent="."]
-position = Vector2(333, 8)
-scale = Vector2(1.1111111111111112, 1.1111111111111112)
-texture = ExtResource("milestone")
-offset = Vector2(0, -6.8)
-
-[node name="Decor_lantern_61" type="Sprite2D" parent="."]
+[node name="Decor_lantern_60" type="Sprite2D" parent="."]
 position = Vector2(371, -68)
 scale = Vector2(0.7272727272727273, 0.7272727272727273)
 texture = ExtResource("lantern")
 offset = Vector2(0, -3.5)
 
-[node name="Decor_milestone_62" type="Sprite2D" parent="."]
+[node name="Decor_milestone_61" type="Sprite2D" parent="."]
 position = Vector2(430, -148)
 scale = Vector2(1.0, 1.0)
 texture = ExtResource("milestone")
 offset = Vector2(0, -6.0)
 
-[node name="Decor_rocks_63" type="Sprite2D" parent="."]
+[node name="Decor_rocks_62" type="Sprite2D" parent="."]
 position = Vector2(458, -211)
 scale = Vector2(0.9459459459459459, 0.9459459459459459)
 texture = ExtResource("rocks")
 offset = Vector2(0, -7.543)
 
-[node name="Decor_rocks_64" type="Sprite2D" parent="."]
+[node name="Decor_rocks_63" type="Sprite2D" parent="."]
 position = Vector2(587, -215)
 scale = Vector2(0.7837837837837838, 0.7837837837837838)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.793)
 
-[node name="Decor_rocks_65" type="Sprite2D" parent="."]
+[node name="Decor_rocks_64" type="Sprite2D" parent="."]
 position = Vector2(553, -234)
 scale = Vector2(0.7297297297297297, 0.7297297297297297)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.037)
 
-[node name="Decor_shrubs_66" type="Sprite2D" parent="."]
+[node name="Decor_shrubs_65" type="Sprite2D" parent="."]
 position = Vector2(471, -198)
 scale = Vector2(0.9375, 0.9375)
 texture = ExtResource("shrubs")
 offset = Vector2(0, -1.967)
 
-[node name="Decor_lavender_67" type="Sprite2D" parent="."]
+[node name="Decor_lavender_66" type="Sprite2D" parent="."]
 position = Vector2(570, -195)
 scale = Vector2(0.875, 0.875)
 texture = ExtResource("lavender")
 offset = Vector2(0, -1.857)
 
-[node name="Decor_rocks_68" type="Sprite2D" parent="."]
+[node name="Decor_rocks_67" type="Sprite2D" parent="."]
 position = Vector2(450, 95)
 scale = Vector2(0.7567567567567568, 0.7567567567567568)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.429)
 
-[node name="Decor_barrels_69" type="Sprite2D" parent="."]
+[node name="Decor_barrels_68" type="Sprite2D" parent="."]
 position = Vector2(609, 191)
 scale = Vector2(0.9615384615384616, 0.9615384615384616)
 texture = ExtResource("barrels")
 offset = Vector2(0, -2.68)
 
-[node name="Decor_crate_70" type="Sprite2D" parent="."]
+[node name="Decor_crate_69" type="Sprite2D" parent="."]
 position = Vector2(576, 203)
 scale = Vector2(0.8064516129032258, 0.8064516129032258)
 texture = ExtResource("crate")
 offset = Vector2(0, -1.08)
 
-[node name="Decor_fire_71" type="Sprite2D" parent="."]
+[node name="Decor_fire_70" type="Sprite2D" parent="."]
 position = Vector2(568, 166)
 scale = Vector2(0.9444444444444444, 0.9444444444444444)
 texture = ExtResource("fire")

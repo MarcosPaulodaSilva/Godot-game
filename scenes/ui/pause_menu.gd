@@ -106,6 +106,9 @@ func _build_interface() -> void:
 
 
 func _open_menu() -> void:
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null:
+		world.hud.set_interaction_hint("")
 	_is_open = true
 	_page = Page.MENU
 	visible = true
@@ -223,6 +226,9 @@ func _show_save_load(message: String = "") -> void:
 func _save_from_menu() -> void:
 	var player: Player = _get_player()
 	var save_manager: Node = get_node_or_null(^"/root/SaveManager")
+	if player != null and player.health.is_dead():
+		_show_save_load("Aguarde o resgate na praça para salvar.")
+		return
 	var success: bool = player != null and save_manager != null and bool(save_manager.call("save_game", player, _get_konrad()))
 	_show_save_load("Jornada salva." if success else "Não foi possível salvar agora.")
 
@@ -384,18 +390,64 @@ func _get_chapters() -> Array[Dictionary]:
 
 
 func _show_map() -> void:
-	_title.text = "MAPA CONHECIDO"
+	_title.text = "MAPA DE GRÜNWALD"
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	var map := TextureRect.new()
+	map.name = "GrunwaldMap"
 	map.texture = load("res://assets/vadronia/world/grunwald_map.png") as Texture2D
 	map.custom_minimum_size = Vector2(550, 250)
 	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(map)
-	_add_label("Lago a noroeste · Praça e poço · Ruína a nordeste\nFazenda ao sul · Acampamento a sudeste")
+	_map_legend([["Lago", Color("#86b9b8")], ["Praça", Color("#9ad0c2")], ["Ruína", Color("#ddbbff")],
+		["Fazenda", Color("#dcb76f")], ["Acampamento", Color("#ffb983")]])
 	if world != null:
-		_add_label("Você está na Cripta" if world.in_dungeon else "Você está em Grünwald")
+		var player_location: Vector2 = world.player.global_position
+		var objectives: Array[Vector2] = world.map_objectives()
+		var player_key: String = "Você"
+		if world.in_dungeon:
+			player_location = (world.test_arena.get_node(^"CryptEntrance") as Node2D).global_position
+			player_key = "Portal usado"
+		map.draw.connect(_draw_map_marks.bind(map, player_location, objectives, world.in_dungeon))
+		_map_legend([[player_key, Color("#f4fbff")], ["Objetivo de missão", Color("#ffe68a")]])
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
+
+
+func _map_legend(entries: Array) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	for entry in entries:
+		var label := Label.new()
+		label.text = "%s %s" % ["◆" if entry[0] == "Objetivo de missão" else "●", entry[0]]
+		label.add_theme_color_override("font_color", entry[1])
+		label.add_theme_font_size_override("font_size", 16)
+		row.add_child(label)
+	_content.add_child(row)
+
+
+func _draw_map_marks(map: TextureRect, player_location: Vector2, objectives: Array[Vector2], underground: bool) -> void:
+	var map_size: Vector2 = map.texture.get_size()
+	var fit: float = minf(map.size.x / map_size.x, map.size.y / map_size.y)
+	var painted := Rect2((map.size - map_size * fit) * 0.5, map_size * fit)
+	for goal in objectives:
+		var point: Vector2 = _map_position(goal, painted)
+		var diamond := PackedVector2Array([point + Vector2(0, -5), point + Vector2(5, 0),
+			point + Vector2(0, 5), point + Vector2(-5, 0)])
+		map.draw_colored_polygon(diamond, Color("#ffe68a"))
+		diamond.append(diamond[0])
+		map.draw_polyline(diamond, Color("#2d2934"), 1.25)
+	var marker: Vector2 = _map_position(player_location, painted)
+	map.draw_arc(marker, 8.0, 0.0, TAU, 24, Color("#212735"), 3.5, true)
+	map.draw_arc(marker, 8.0, 0.0, TAU, 24, Color("#f4fbff"), 1.8, true)
+	if not underground:
+		map.draw_circle(marker, 3.2, Color("#f4fbff"), true, -1.0, true)
+
+
+func _map_position(world_position: Vector2, painted: Rect2) -> Vector2:
+	var fraction: Vector2 = (world_position + Vector2(640, 360)) / Vector2(1280, 720)
+	return painted.position + fraction.clamp(Vector2.ZERO, Vector2.ONE) * painted.size
 
 
 func _show_settings() -> void:
@@ -443,31 +495,57 @@ func _show_catalog() -> void:
 	if player == null:
 		return
 	var search := LineEdit.new()
-	search.placeholder_text = "Buscar por nome, tipo ou raridade"
+	search.name = "CatalogSearch"
+	search.placeholder_text = "Buscar por nome, tipo, raridade ou local"
 	_content.add_child(search)
 	var matches := ItemList.new()
 	matches.custom_minimum_size = Vector2(530, 215)
 	matches.fixed_icon_size = Vector2i(32, 32)
+	matches.name = "CatalogMatches"
 	_content.add_child(matches)
 	var info := Label.new()
+	info.name = "CatalogDetails"
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(info)
 	var refill := func(query: String) -> void:
 		matches.clear()
 		info.text = ""
+		var needle: String = query.strip_edges().to_lower()
 		for item in player.inventory.catalog:
-			if not query.strip_edges().is_empty() and not _item_details(item).to_lower().contains(query.strip_edges().to_lower()):
+			var details: String = _catalog_details(item, player.inventory)
+			if not needle.is_empty() and not details.to_lower().contains(needle):
 				continue
 			var row: int = matches.add_item(item.display_name, ItemArt.icon(item))
-			matches.set_item_metadata(row, item)
+			matches.set_item_metadata(row, details)
 		if matches.item_count > 0:
 			matches.select(0)
-			info.text = _item_details(matches.get_item_metadata(0) as ItemData)
+			info.text = String(matches.get_item_metadata(0))
+		else:
+			info.text = "Nenhum item encontrado."
 	search.text_changed.connect(refill)
-	matches.item_selected.connect(func(index: int) -> void: info.text = _item_details(matches.get_item_metadata(index) as ItemData))
+	matches.item_selected.connect(func(index: int) -> void: info.text = String(matches.get_item_metadata(index)))
 	refill.call("")
 	_add_button("Referências de arte", func() -> void: _show_page(Page.REFERENCES))
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
+
+
+func _catalog_details(item: ItemData, inv: InventoryComponent) -> String:
+	var places: PackedStringArray = []
+	if inv.starting_items.has(String(item.id)):
+		places.append("equipamento inicial")
+	if InventoryComponent.SHOP_STOCK.has(item.id):
+		places.append("banca de Otto, na praça")
+	match item.id:
+		&"medicinal_leaf": places.append("três tufos na estrada leste, durante a missão de Elsbeth")
+		&"recovered_iron": places.append("bandidos do acampamento sudeste e da cripta")
+		&"guardian_fragment": places.append("primeira vitória sobre o Guardião Sem Nome")
+		&"marco_blade": places.append("Brunna, após a vitória sobre o Guardião")
+		&"healing_tonic": places.append("recompensa da primeira vitória na cripta")
+	if inv.is_crypt_loot_candidate(item):
+		places.append("baú da cripta, por sorteio")
+	if inv.is_crypt_loot_candidate(item, true):
+		places.append("capitão da cripta, por sorteio")
+	return _item_details(item) + "\nOnde encontrar: " + (" · ".join(places) if not places.is_empty() else "origem a definir")
 
 
 func _show_references() -> void:

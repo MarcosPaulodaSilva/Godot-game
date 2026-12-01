@@ -83,6 +83,9 @@ func _process(delta: float) -> void:
 		_update_quest_markers()
 		if not in_dungeon:
 			_update_tree_canopies()
+	if player.health.is_dead():
+		hud.set_interaction_hint("")
+		return
 	var prompt: String = ""
 	_update_nearby_interaction()
 	if _nearby_interaction is KonradCompanion:
@@ -120,7 +123,7 @@ func _update_nearby_interaction() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact"):
+	if player.health.is_dead() or not event.is_action_pressed("interact"):
 		return
 	_update_nearby_interaction()
 	if _nearby_interaction != null:
@@ -227,7 +230,8 @@ func _on_story_point_triggered(point_id: StringName, speaker: String, text: Stri
 		return
 
 	story_flags[String(point_id)] = true
-	if _vozes_count() == 3 and not bool(story_flags.get("road_quest_complete", false)):
+	var first_completion: bool = _vozes_count() == 3 and not bool(story_flags.get("road_quest_complete", false))
+	if first_completion:
 		story_flags["road_quest_complete"] = true
 		player.progression.gain_xp(35)
 		player.apply_progression_stats()
@@ -235,7 +239,7 @@ func _on_story_point_triggered(point_id: StringName, speaker: String, text: Stri
 	if hud != null:
 		var count: int = _vozes_count()
 		var suffix: String = " (%d/3 relatos de Grünwald)" % count
-		var finish: String = " A Guilda reconhece seu trabalho: +35 XP e 20 coroas." if bool(story_flags.get("road_quest_complete", false)) and count == 3 else ""
+		var finish: String = " A Guilda reconhece seu trabalho: +35 XP e 20 coroas." if first_completion else ""
 		hud._on_dialogue_requested(speaker, text + suffix + finish)
 
 
@@ -464,6 +468,18 @@ func _quest_mark_for(target: Node2D) -> String:
 	return ""
 
 
+func map_objectives() -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	for target: Node2D in _quest_markers:
+		if not target.is_visible_in_tree():
+			continue
+		var mark: String = _quest_mark_for(target)
+		# Show the three reports and active pickups. Quest givers are identified in the journal.
+		if mark == "◆" or mark == "✓" or (mark == "!" and target is StoryPoint):
+			positions.append(target.global_position)
+	return positions
+
+
 func _job_mark(completed: String, started: String, ready: bool) -> String:
 	if story_flags.get(completed, false):
 		return ""
@@ -493,6 +509,7 @@ func enter_crypt(seed_value: int, restoring: bool = false) -> bool:
 
 	if not restoring and konrad.waiting:
 		story_flags["konrad_left_outside"] = true
+	player.clear_in_flight_attacks()
 	in_dungeon = true
 	_set_overworld_active(false)
 	$NightWatch.clear_shades()

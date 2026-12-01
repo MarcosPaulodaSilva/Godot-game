@@ -50,7 +50,7 @@ text = "Portal antigo sob o arco da ruína"
 is_dungeon_entrance = true
 
 [node name="EastTrailSign" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(333, 8)
+position = Vector2(352, -6)
 point_id = &"east_trail_sign"
 speaker = "BIFURCAÇÃO DO BOSQUE"
 text = "Nordeste: Ruína do Marco Partido. Sudeste: trilha da clareira. Oeste: praça de Grünwald."
@@ -73,7 +73,7 @@ speaker = "ERVA SILVESTRE"
 text = "Uma folha medicinal cresce junto à estrada."
 
 [node name="HerbEast" parent="TestArena" instance=ExtResource("9_story")]
-position = Vector2(318, 52)
+position = Vector2(301, 72)
 point_id = &"herb_east"
 speaker = "ERVA SILVESTRE"
 text = "Uma folha medicinal cresce junto à estrada."

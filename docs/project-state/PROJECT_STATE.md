@@ -1,7 +1,7 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.1.0 — Elenco e combate visual de Grünwald
-**Data:** 2026-11-30
+**Versão:** 0.1.1 — Revisão final de Grünwald
+**Data:** 2026-12-01
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 
 ## FEITO
@@ -23,6 +23,8 @@ Passos 1–10 estão implementados. O Passo 11 agora garante uma rota de oito sa
 O [relatório de polimento](../reports/2026-11-30-grunwald-polimento.md) cobre o ancoradouro, o diário de missões, os horários de luz e noite, o reaparecimento ao amanhecer e as ordens persistentes de Konrad.
 
 O [relatório de elenco e combate visual](../reports/2026-11-30-elenco-e-combate-visual.md) cobre os perfis renovados, as poses do protagonista, a empunhadura, o corte e a retirada da seta de mira.
+
+A [revisão final de Grünwald](../reports/2026-12-01-revisao-final-grunwald.md) registra os treze pontos interativos, as origens dos itens e as validações de combate, saves e animação.
 
 ## PRÓXIMO
 

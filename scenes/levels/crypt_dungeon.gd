@@ -101,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if players.is_empty():
 		return
 	var player: Player = players[0] as Player
-	if player == null:
+	if player == null or player.health.is_dead():
 		return
 
 	if _exit_active and player.global_position.distance_to(_exit_pos) <= 32.0:
@@ -280,8 +280,8 @@ func _on_room_enemy_died(room_id: int, enemy: Node, reward_key: String) -> void:
 			player.inventory.coins += 45
 			message_requested.emit("CAPITÃO DERROTADO", "A guarda da cripta caiu. Recompensa: 45 coroas e %s." % (captain_reward.display_name if captain_reward != null else "nenhum equipamento disponível"))
 		elif enemy is BanditDummy:
-			player.inventory.add_item(&"recovered_iron", 1)
-			message_requested.emit("FERRO DA CRIPTA", "O equipamento do bandido ainda pode ser aproveitado.")
+			var collected: bool = player.inventory.add_item(&"recovered_iron", 1)
+			message_requested.emit("FERRO DA CRIPTA", "Você recolheu ferro do equipamento do bandido." if collected else "Você já carrega o máximo de ferro recuperado.")
 	var enemies: Array = _room_enemies.get(room_id, [])
 	enemies.erase(enemy)
 	_room_enemies[room_id] = enemies

@@ -39,13 +39,13 @@ func slot_summary(slot: int) -> String:
 	var path: String = slot_path(slot)
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return "Novo jogo"
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not data is Dictionary or data.get("schema_version") != SCHEMA_VERSION or not data.get("player") is Dictionary:
+	var data: Dictionary = _read_valid_save(path)
+	if data.is_empty():
 		return "Arquivo inválido"
-	var world: Variant = data.get("world", {})
-	var progression: Variant = data.get("progression", {})
-	var level: int = int(progression.get("level", 1)) if progression is Dictionary and progression.get("level", 1) is float else 1
-	var region: String = "Cripta" if world is Dictionary and world.get("in_dungeon", false) == true else "Grünwald"
+	var world: Dictionary = data.get("world", {})
+	var progression: Dictionary = data.get("progression", {})
+	var level: int = maxi(1, int(progression.get("level", 1)))
+	var region: String = "Cripta" if world.get("in_dungeon", false) else "Grünwald"
 	return "Nível %d · %s" % [level, region]
 
 
@@ -54,7 +54,7 @@ func has_save(path: String = "") -> bool:
 
 
 func save_game(player: Player, konrad: KonradCompanion = null, path: String = "") -> bool:
-	if player == null:
+	if player == null or player.health.is_dead():
 		return false
 	var destination: String = path if not path.is_empty() else save_path
 
@@ -104,44 +104,71 @@ func save_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(json_text)
+	var written: bool = file.store_string(json_text)
 	file.flush()
+	var write_error: Error = file.get_error()
 	file.close()
 
 	var abs_tmp: String = ProjectSettings.globalize_path(tmp_path)
 	var abs_dst: String = ProjectSettings.globalize_path(destination)
-	var err: Error = DirAccess.rename_absolute(abs_tmp, abs_dst)
-	return err == OK
+	if not written or write_error != OK or DirAccess.rename_absolute(abs_tmp, abs_dst) != OK:
+		DirAccess.remove_absolute(abs_tmp)
+		return false
+	return true
+
+
+func _read_valid_save(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		return {}
+	var data: Dictionary = parsed
+	if data.get("schema_version") != SCHEMA_VERSION or not data.get("player") is Dictionary:
+		return {}
+	for section: String in ["player", "konrad", "world", "progression", "inventory", "story_flags"]:
+		if data.has(section) and not data[section] is Dictionary:
+			return {}
+	if not _is_finite_number(data.get("hour", 8.0)):
+		return {}
+
+	var player_data: Dictionary = data["player"]
+	for key: String in ["last_melee_weapon", "last_bow"]:
+		if player_data.has(key) and not player_data[key] is String:
+			return {}
+	var world: Dictionary = data.get("world", {})
+	if not world.get("in_dungeon", false) is bool:
+		return {}
+	var inventory: Dictionary = data.get("inventory", {})
+	if not inventory.get("equipped_weapon", "") is String or not inventory.get("items", {}) is Dictionary or not inventory.get("equipped_items", {}) is Dictionary:
+		return {}
+	for item_id: Variant in (inventory.get("equipped_items", {}) as Dictionary).values():
+		if not item_id is String:
+			return {}
+
+	for section: String in ["player", "konrad", "world", "progression"]:
+		var values: Dictionary = data.get(section, {})
+		for key: String in values:
+			if key in ["last_melee_weapon", "last_bow", "in_dungeon"]:
+				continue
+			if not _is_finite_number(values[key]):
+				return {}
+	return data
+
+
+func _is_finite_number(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value))
 
 
 func load_game(player: Player, konrad: KonradCompanion = null, path: String = "") -> bool:
-	var source: String = path if not path.is_empty() else save_path
-	if player == null or not FileAccess.file_exists(source):
+	if player == null:
 		return false
-
-	var file: FileAccess = FileAccess.open(source, FileAccess.READ)
-	if file == null:
+	var data: Dictionary = _read_valid_save(path if not path.is_empty() else save_path)
+	if data.is_empty():
 		return false
-	var text: String = file.get_as_text()
-	file.close()
-
-	var parsed: Variant = JSON.parse_string(text)
-	if not (parsed is Dictionary):
-		return false
-	var data: Dictionary = parsed as Dictionary
-	if data.get("schema_version") != SCHEMA_VERSION or not data.get("player") is Dictionary:
-		return false
-	for section in ["player", "konrad", "world", "progression", "inventory", "story_flags"]:
-		if data.has(section) and not data[section] is Dictionary:
-			return false
-	for section in ["player", "konrad", "world", "progression"]:
-		var values: Dictionary = data.get(section, {})
-		for key in values:
-			if key in ["last_melee_weapon", "last_bow", "in_dungeon"]:
-				continue
-			var value: Variant = values[key]
-			if not (value is int or value is float) or not is_finite(float(value)):
-				return false
+	player.clear_in_flight_attacks()
 
 	var main_node: Node = get_tree().current_scene if is_inside_tree() else null
 	if main_node != null and data.get("story_flags") is Dictionary:

@@ -276,6 +276,9 @@ func combat_contacts() -> void:
 	var art: ActorArt = player.get_node(^"ActorArt") as ActorArt
 	var blade: Sprite2D = art.get_node(^"Weapon") as Sprite2D
 	check(art.frame_coords.y == 11 and blade.visible and not player.hitbox.is_active, "Sword windup poses the hand before the damage window")
+	player.inventory.add_item(&"warden_chest")
+	check(player.inventory.equip_item(&"warden_chest") and player.state == Player.State.ATTACK,
+		"Changing armor can update stats without interrupting a swing")
 	player.aim_direction = Vector2.LEFT
 	for i in range(20):
 		if player.slash_visual.visible:
@@ -287,6 +290,7 @@ func combat_contacts() -> void:
 	await screenshot("30-golpe-em-jogo")
 	await ticks(24)
 	check(enemy.health.current_hp < enemy_hp, "Left mouse sword attack must reach enemy through physical hitbox")
+	player.inventory.unequip_item(ItemData.EquipSlot.CHEST)
 	await ticks(20)
 	player.global_position = Vector2(86, 185)
 	enemy.global_position = Vector2(111, 185)

@@ -31,8 +31,8 @@ func _ready() -> void:
 		&"vozes_guilda", &"vozes_mural": sprite_key = "sign"
 		&"harvest_crate": sprite_key = "produce"
 		&"landing_rope": sprite_key = "rope"
-		&"lake_sign": sprite_key = "sign"
-		&"well", &"east_trail_sign":
+		&"lake_sign", &"east_trail_sign": sprite_key = "sign"
+		&"well":
 			$Visual.hide()
 			$SignAccent.hide()
 	if String(point_id).begins_with("herb_"):

@@ -61,6 +61,9 @@ func _ready() -> void:
 	body.add_child(_options)
 	_status = _label("", 19)
 	body.add_child(_status)
+	var version := _label("Versão %s" % ProjectSettings.get_setting("application/config/version"), 16, Color("#b9c5c1"))
+	version.name = "GameVersion"
+	body.add_child(version)
 	_show_home()
 	var saves: Node = get_node(^"/root/SaveManager")
 	if bool(saves.get("title_load_error")):

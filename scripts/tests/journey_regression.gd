@@ -38,7 +38,9 @@ func run() -> void:
 	change_scene_to_file(TITLE)
 	await frames()
 	expect(current_scene.name == &"TitleScreen", "Boot must open title")
-	await picture("07-menu-inicial")
+	var version: Label = current_scene.find_child("GameVersion", true, false) as Label
+	expect(version != null and String(ProjectSettings.get_setting("application/config/version")) in version.text, "The title identifies the current game version")
+	await picture("34-tela-inicial-versao")
 	current_scene.call("_show_slots")
 	await frames()
 	await picture("08-slots")
@@ -72,7 +74,7 @@ func run() -> void:
 	await frames(16)
 	expect(player_art.frame == 1, "Standing still keeps the last pose without cycling frames")
 	player_art.face(Vector2.DOWN)
-	await picture("27-elenco-em-grunwald")
+	await picture("35-elenco-versao-final")
 	var saved_position: Vector2 = world.player.global_position
 	world.player.global_position = Vector2(-523, -146)
 	var camera: FollowCamera = world.get_node(^"Camera2D") as FollowCamera
@@ -102,9 +104,27 @@ func run() -> void:
 	menu.call("_open_menu")
 	menu.call("_show_page", 8)
 	expect(int(menu.get("_page")) == 0, "Developer tools denied outside lab")
+	menu.call("_show_page", 2)
+	await frames()
+	expect(menu.find_child("GrunwaldMap", true, false) != null, "ESC opens the current map")
+	expect(world.map_objectives().size() == 3, "A fresh journey pinpoints the three unread reports")
+	await picture("36-mapa-sem-spoilers")
 	menu.call("_show_page", 7)
 	await frames()
-	await picture("10-catalogo")
+	var catalog: ItemList = menu.find_child("CatalogMatches", true, false) as ItemList
+	var search: LineEdit = menu.find_child("CatalogSearch", true, false) as LineEdit
+	expect(catalog != null and catalog.item_count == world.player.inventory.catalog.size(), "All catalog entries are visible in ESC")
+	if catalog != null and search != null:
+		for row: int in range(catalog.item_count):
+			var details: String = String(catalog.get_item_metadata(row))
+			expect("Onde encontrar:" in details and "origem a definir" not in details, "Every catalog item shows a playable source")
+			var icon: AtlasTexture = catalog.get_item_icon(row) as AtlasTexture
+			expect(icon != null and icon.atlas != null and icon.region.size == Vector2(32, 32), "Every catalog row shows an item icon")
+		search.text = "estrada leste"
+		search.text_changed.emit(search.text)
+		await frames()
+		expect(catalog.item_count == 1 and "Folha medicinal" in catalog.get_item_text(0), "Catalog search can locate an item by its place")
+		await picture("37-catalogo-onde-encontrar")
 	menu.call("_close_menu")
 	world.konrad_guard.interact()
 	expect(not world.konrad.visible and "0/3" in world.hud.dialogue_label.text, "Zero reputation cannot recruit and explains threshold")
@@ -120,6 +140,9 @@ func run() -> void:
 	for name in [&"MuralAvisos", &"BancaPraca", &"PlacaGuilda"]:
 		(world.test_arena.get_node(NodePath(String(name))) as StoryPoint).interact()
 	expect(world.village_reputation() == 3 and not world.konrad.visible, "Three distinct deeds earn trust, guard waits for conversation")
+	var rewards: int = world.player.inventory.coins
+	(world.test_arena.get_node(^"MuralAvisos") as StoryPoint).interact()
+	expect(world.player.inventory.coins == rewards and "+35 XP" not in world.hud.dialogue_label.text, "Rereading reports does not claim or announce the reward again")
 	world.konrad_guard.interact()
 	expect(world.konrad.visible and not world.konrad_guard.visible, "Konrad joins only after trusted conversation")
 	world.konrad.global_position = world.player.global_position + Vector2(12, 0)
@@ -150,6 +173,16 @@ func run() -> void:
 	await frames()
 	await picture("23-diario-grunwald")
 	menu.call("_close_menu")
+	var rejected_save: String = directory.path_join("invalid-fields.json")
+	var invalid_file: FileAccess = FileAccess.open(rejected_save, FileAccess.WRITE)
+	expect(invalid_file != null, "Can create corrupt save fixture")
+	if invalid_file != null:
+		invalid_file.store_string(JSON.stringify({"schema_version": 1, "player": {"last_bow": []},
+			"hour": [], "story_flags": {"must_not_apply": true}}))
+		invalid_file.close()
+		expect(not bool(saves.call("load_game", world.player, world.konrad, rejected_save))
+			and not world.story_flags.has("must_not_apply"), "Invalid save never mutates the current journey")
+		DirAccess.remove_absolute(rejected_save)
 	var coins: int = world.player.inventory.coins
 	expect(bool(saves.call("save_game", world.player, world.konrad)), "Marcos slot writes")
 	expect(FileAccess.file_exists(saves.call("slot_path", 1)) and not FileAccess.file_exists(saves.call("slot_path", 0)), "Normal save must not create lab file")
@@ -213,6 +246,8 @@ func run() -> void:
 	for i in range(28):
 		await physics_frame
 	expect(not world.bandit_east.health.is_dead() and world.bandit_east.global_position.distance_to(world.bandit_east.spawn_position()) < 3.0, "Bandit returns to camp at dawn out of player range")
+	world.player.health.take_damage(world.player.health.max_hp)
+	expect(not bool(saves.call("save_game", world.player, world.konrad)), "Saving during defeat cannot overwrite a journey")
 	for id in [0, 1]:
 		DirAccess.remove_absolute(saves.call("slot_path", id))
 	DirAccess.remove_absolute(directory)
