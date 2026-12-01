@@ -62,6 +62,24 @@ point_id = &"royal_road_post"
 speaker = "POSTO DA ESTRADA REAL"
 text = "O correio da Coroa recolhe os despachos da Guilda aqui. A Estrada Real segue em direção a Vadronia."
 
+[node name="RoyalRoadTravel" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(212, 16)
+point_id = &"royal_road_travel"
+speaker = "ESTRADA REAL · VADRONIA"
+text = "Viajar para Vadronia."
+
+[node name="VillageDelivery" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(87, 59)
+point_id = &"grunwald_delivery"
+speaker = "REMESSA DE VADRONIA"
+text = "Conferir a remessa."
+
+[node name="VillageCapitalStall" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(-63, 111)
+point_id = &"grunwald_capital_stall"
+speaker = "BANCA DAS CARROÇAS"
+text = "Negociar as provisões trazidas da capital."
+
 [node name="LakeSign" parent="TestArena" instance=ExtResource("9_story")]
 position = Vector2(-441, 22)
 point_id = &"lake_sign"

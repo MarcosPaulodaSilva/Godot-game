@@ -94,6 +94,7 @@ func save_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 	if main_node != null:
 		payload["world"] = {
 			"in_dungeon": bool(main_node.get("in_dungeon")),
+			"capital_zone": String(main_node.get("capital_zone")) if main_node is MainWorld else "",
 			"crypt_seed": int(main_node.get("crypt_seed")),
 			"return_x": float(main_node.get("_overworld_return_pos").x) if main_node.get("_overworld_return_pos") is Vector2 else 260.0,
 			"return_y": float(main_node.get("_overworld_return_pos").y) if main_node.get("_overworld_return_pos") is Vector2 else 0.0,
@@ -141,6 +142,10 @@ func _read_valid_save(path: String) -> Dictionary:
 	var world: Dictionary = data.get("world", {})
 	if not world.get("in_dungeon", false) is bool:
 		return {}
+	if not world.get("capital_zone", "") is String or world.get("capital_zone", "") not in ["", "city", "hall", "archives"]:
+		return {}
+	if world.get("in_dungeon", false) == true and not String(world.get("capital_zone", "")).is_empty():
+		return {}
 	var inventory: Dictionary = data.get("inventory", {})
 	if not inventory.get("equipped_weapon", "") is String or not inventory.get("items", {}) is Dictionary or not inventory.get("equipped_items", {}) is Dictionary:
 		return {}
@@ -151,7 +156,7 @@ func _read_valid_save(path: String) -> Dictionary:
 	for section: String in ["player", "konrad", "world", "progression"]:
 		var values: Dictionary = data.get(section, {})
 		for key: String in values:
-			if key in ["last_melee_weapon", "last_bow", "in_dungeon"]:
+			if key in ["last_melee_weapon", "last_bow", "in_dungeon", "capital_zone"]:
 				continue
 			if not _is_finite_number(values[key]):
 				return {}
@@ -181,7 +186,7 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 		var saved_seed: int = int(world.get("crypt_seed", 1047))
 		if main_node.has_method("restore_saved_location"):
 			main_node.call("restore_saved_location", saved_in_dungeon, saved_seed,
-				Vector2(float(world.get("return_x", 260.0)), float(world.get("return_y", 0.0))))
+				Vector2(float(world.get("return_x", 260.0)), float(world.get("return_y", 0.0))), StringName(world.get("capital_zone", "")))
 
 	var hour_val: float = float(data.get("hour", 8.0))
 	var clock: Node = get_node_or_null(^"/root/GameClock") if is_inside_tree() else null

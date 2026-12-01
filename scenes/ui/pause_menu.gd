@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION }
+enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION, AUDIENCE }
 
 const DEV_PANEL: Script = preload("res://scenes/ui/developer_panel.gd")
 const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
@@ -19,6 +19,10 @@ var _frame: PanelContainer
 var _scroll: ScrollContainer
 var _title: Label
 var _footer: Label
+var _shop_title: String = "BANCA DA PRAÇA"
+var _shop_stock: Dictionary = InventoryComponent.SHOP_STOCK
+var _audience_options: Array[String] = []
+var _audience_decision: Callable
 
 
 func _ready() -> void:
@@ -46,7 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	if _is_open:
-		if _page in [Page.MENU, Page.COMPANION]:
+		if _page in [Page.MENU, Page.COMPANION, Page.AUDIENCE]:
 			_close_menu()
 		else:
 			_show_page(Page.MENU)
@@ -127,12 +131,14 @@ func _show_page(page: Page) -> void:
 	_page = page
 	_frame.custom_minimum_size.y = 0.0 if page == Page.COMPANION else 470.0
 	_scroll.custom_minimum_size.y = 195.0 if page == Page.COMPANION else 420.0
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if page == Page.AUDIENCE else ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.scroll_vertical = 0
-	_footer.text = "ESC · fechar" if page == Page.COMPANION else "ESC · voltar"
+	_footer.text = "ESC · fechar" if page in [Page.COMPANION, Page.AUDIENCE] else "ESC · voltar"
 	_clear_page()
 	match page:
 		Page.MENU:
-			_title.text = "GRÜNWALD"
+			var world: MainWorld = get_tree().current_scene as MainWorld
+			_title.text = world.location_name().to_upper() if world != null else "GRÜNWALD"
 			_add_button("Continuar", _close_menu)
 			_add_button("Diário e história", func() -> void: _show_page(Page.HISTORY))
 			_add_button("Mapa", func() -> void: _show_page(Page.MAP))
@@ -163,6 +169,8 @@ func _show_page(page: Page) -> void:
 			_show_references()
 		Page.COMPANION:
 			_show_companion()
+		Page.AUDIENCE:
+			_show_audience()
 
 
 func _clear_page() -> void:
@@ -191,18 +199,43 @@ func _show_companion() -> void:
 		_add_button("Espere aqui", func() -> void:
 			world.choose_konrad_duty(&"wait")
 			_close_menu())
-	if duty != "na praça":
+	if duty != "rondando a praça":
 		_add_button("Volte para a praça", func() -> void:
 			world.choose_konrad_duty(&"post")
 			_close_menu())
 	_add_button("Fechar conversa", _close_menu)
 
 
-func open_shop() -> void:
+func open_shop(shop_title: String = "BANCA DA PRAÇA", stock: Dictionary = InventoryComponent.SHOP_STOCK) -> void:
+	_shop_title = shop_title
+	_shop_stock = stock
 	_is_open = true
 	visible = true
 	get_tree().paused = true
 	_show_page(Page.SHOP)
+
+
+func open_audience(options: Array[String], decision: Callable) -> void:
+	_audience_options = options
+	_audience_decision = decision
+	_open_menu()
+	_show_page(Page.AUDIENCE)
+
+
+func _show_audience() -> void:
+	_title.text = "AUDIÊNCIA COM OS MORIGAN"
+	var transcript := RichTextLabel.new()
+	transcript.fit_content = true
+	transcript.scroll_active = false
+	transcript.bbcode_enabled = true
+	transcript.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	transcript.text = "[b]Beatrice[/b]  A feira precisa de farinha. O que a vila deve testar primeiro?\n[b]Henry[/b]  Reunir as cargas e abrir os registros.\n[b]Julian[/b]  Escoltar os condutores na próxima viagem.\n[b]Nicasia[/b]  Temos os dois relatos da estrada. A ruína fica para outra conversa."
+	_content.add_child(transcript)
+	for index: int in range(_audience_options.size()):
+		_add_button(_audience_options[index], func() -> void:
+			_close_menu()
+			_audience_decision.call(index))
+	_add_button("Responder depois", _close_menu)
 
 
 func _show_save_load(message: String = "") -> void:
@@ -248,7 +281,7 @@ func _get_konrad() -> KonradCompanion:
 
 func _show_shop(message: String = "") -> void:
 	_clear_page()
-	_title.text = "BANCA DA PRAÇA"
+	_title.text = _shop_title
 	var player: Player = _get_player()
 	if player == null or player.inventory == null:
 		_add_label("A banca não pode atender nesta área.")
@@ -257,8 +290,8 @@ func _show_shop(message: String = "") -> void:
 	_add_label("Coroas: %d" % player.inventory.coins)
 	if not message.is_empty():
 		_add_label(message)
-	for id: StringName in InventoryComponent.SHOP_STOCK:
-		var price: int = InventoryComponent.SHOP_STOCK[id]
+	for id: StringName in _shop_stock:
+		var price: int = _shop_stock[id]
 		var item: ItemData = player.inventory.find_item(id)
 		if item == null:
 			continue
@@ -268,7 +301,7 @@ func _show_shop(message: String = "") -> void:
 		button.pressed.connect(_buy_shop_item.bind(id, price))
 		_content.add_child(button)
 	var world: MainWorld = get_tree().current_scene as MainWorld
-	if world != null and not bool(world.story_flags.get("ferro_quest_complete", false)) and player.inventory.get_quantity(&"recovered_iron") >= 2:
+	if world != null and world.capital_zone.is_empty() and not bool(world.story_flags.get("ferro_quest_complete", false)) and player.inventory.get_quantity(&"recovered_iron") >= 2:
 		_add_button("Entregar ferro recuperado  ·  +35 coroas", _turn_in_iron)
 	_add_label("Venda: metade do valor. Itens únicos e equipados ficam protegidos.")
 	for item in player.inventory.catalog:
@@ -324,7 +357,10 @@ func _show_history() -> void:
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	if world != null:
 		var objective := Label.new()
-		objective.text = CHAPTER.TITLE + "\n" + CHAPTER.objective(world.story_flags, world.in_dungeon)
+		if world.story_flags.get("morigan_invitation_received", false):
+			objective.text = MoriganChapter.TITLE + "\n" + MoriganChapter.objective(world.story_flags, world.capital_zone)
+		else:
+			objective.text = CHAPTER.TITLE + "\n" + CHAPTER.objective(world.story_flags, world.in_dungeon)
 		objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		objective.add_theme_color_override("font_color", GOLD)
 		_content.add_child(objective)
@@ -408,22 +444,32 @@ func _get_chapters() -> Array[Dictionary]:
 		chapters.append({"title": "O relato da Guilda", "text": "Brunna reuniu seu relato e os depoimentos de moradores que você ajudou. Em Vadronia, Nicasia Morigan leu os primeiros relatos da vila e quer ouvir quem esteve na ruína. Brunna indicou onde retirar a carta da regente."})
 	if bool(flags.get("morigan_invitation_received", false)):
 		chapters.append({"title": "O convite dos Morigan", "text": CHAPTER.LETTER})
+		chapters.append_array(MoriganChapter.chronicle(flags))
 	return chapters
 
 
 func _show_map() -> void:
-	_title.text = "MAPA DE GRÜNWALD"
 	var world: MainWorld = get_tree().current_scene as MainWorld
+	_title.text = "MAPA · " + (world.location_name().to_upper() if world != null else "GRÜNWALD")
+	var zone: StringName = world.capital_zone if world != null else &""
+	var texture_path: String = "res://assets/vadronia/world/grunwald_map.png"
+	match zone:
+		&"city": texture_path = "res://assets/vadronia/capital/mapa.png"
+		&"hall": texture_path = "res://assets/vadronia/capital/salao.png"
+		&"archives": texture_path = "res://assets/vadronia/capital/arquivo.png"
 	var map := TextureRect.new()
 	map.name = "GrunwaldMap"
-	map.texture = load("res://assets/vadronia/world/grunwald_map.png") as Texture2D
+	map.texture = load(texture_path) as Texture2D
 	map.custom_minimum_size = Vector2(550, 250)
 	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(map)
-	_map_legend([["Lago", Color("#86b9b8")], ["Praça", Color("#9ad0c2")], ["Ruína", Color("#ddbbff")],
-		["Fazenda", Color("#dcb76f")], ["Acampamento", Color("#ffb983")]])
+	if zone.is_empty():
+		_map_legend([["Lago", Color("#86b9b8")], ["Praça", Color("#9ad0c2")], ["Ruína", Color("#ddbbff")],
+			["Fazenda", Color("#dcb76f")], ["Acampamento", Color("#ffb983")]])
+	elif zone == &"city":
+		_add_label("Norte · Castelo Morigan     Sul · Estrada Real\nOeste · Guilda, estalagem e alimentos     Leste · Oficina e cargas")
 	if world != null:
 		var player_location: Vector2 = world.player.global_position
 		var objectives: Array[Vector2] = world.map_objectives()
@@ -557,6 +603,12 @@ func _catalog_details(item: ItemData, inv: InventoryComponent) -> String:
 		places.append("equipamento inicial")
 	if InventoryComponent.SHOP_STOCK.has(item.id):
 		places.append("banca de Otto, na praça")
+	if MoriganChapter.PROVISION_STOCK.has(item.id):
+		places.append("Mathilde, mercado oeste de Vadronia")
+	if MoriganChapter.ARMORER_STOCK.has(item.id):
+		places.append("Wolfram, Rua dos Ofícios em Vadronia")
+	if MoriganChapter.CLOTH_STOCK.has(item.id):
+		places.append("Oskar, pátio de cargas de Vadronia")
 	match item.id:
 		&"medicinal_leaf": places.append("três tufos na estrada leste, durante a missão de Elsbeth")
 		&"recovered_iron": places.append("bandidos do acampamento sudeste e da cripta")

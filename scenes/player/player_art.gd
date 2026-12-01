@@ -67,7 +67,7 @@ func _equip_visual(item: ItemData) -> void:
 func _update_pose(travel: Vector2, delta: float) -> void:
 	var pose: int = IDLE
 	var moving: bool = travel.length_squared() > 0.025 and travel.length_squared() < 256.0
-	var holding_bow: bool = _weapon_kind == ItemData.WeaponType.BOW
+	var holding_bow: bool = _player.combat_permitted and _weapon_kind == ItemData.WeaponType.BOW
 	var weapon_angle: float
 	_swing_progress = 0.0
 	_impact_left = maxf(0.0, _impact_left - delta)
@@ -125,14 +125,14 @@ func _update_pose(travel: Vector2, delta: float) -> void:
 	elif _player.state != Player.State.ATTACK:
 		weapon_angle = REST_ANGLES[view]
 	weapon.rotation = weapon_angle
-	weapon.visible = weapon.texture != null and pose not in [HURT, DASH] and not (holding_bow and pose == GUARD)
+	weapon.visible = _player.combat_permitted and weapon.texture != null and pose not in [HURT, DASH] and not (holding_bow and pose == GUARD)
 	shield.position = right
 	shield.visible = pose == GUARD
 	shield.show_behind_parent = view == 3
 	shield.rotation = -0.17 if view == 1 else (0.17 if view == 3 else 0.0)
 	shield.self_modulate = Color(1.18, 1.25, 1.3) if shield.visible and _player.is_parry_pose() else Color.WHITE
 	var active_swing: bool = pose == STRIKE and _player.hitbox.is_active
-	trail.visible = active_swing or _impact_left > 0.0
+	trail.visible = _player.combat_permitted and (active_swing or _impact_left > 0.0)
 	if trail.visible:
 		trail.queue_redraw()
 

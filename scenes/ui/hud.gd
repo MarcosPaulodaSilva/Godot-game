@@ -96,11 +96,12 @@ func _get_clock() -> Node:
 	return get_node_or_null(^"/root/GameClock") if is_inside_tree() else null
 
 
-func _on_dialogue_requested(speaker: String, line: String) -> void:
+func _on_dialogue_requested(speaker: String, line: String, portrait_key: StringName = &"") -> void:
 	if dialogue_panel == null or dialogue_label == null:
 		return
 	dialogue_label.text = "%s\n%s" % [speaker, line]
-	var path: String = "res://assets/vadronia/portraits/%s.png" % speaker.to_lower()
+	var key: String = speaker.to_lower().trim_suffix(" morigan") if portrait_key.is_empty() else String(portrait_key)
+	var path: String = "res://assets/vadronia/portraits/%s.png" % key
 	portrait.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	portrait.visible = portrait.texture != null
 	dialogue_panel.visible = true

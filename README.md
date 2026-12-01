@@ -7,7 +7,7 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 
 ## Abrir
 
-1. Abra `project.godot` na raiz deste repositório no Godot 4.7.2. A tela inicial mostra **Versão 0.2.1**.
+1. Abra `project.godot` na raiz deste repositório no Godot 4.7.2. A tela inicial mostra **Versão 0.3.0**.
 2. Execute com **F5**. Em **Jogar**, escolha **Jornada de Marcos**, **Jornada II**, **Jornada III** ou **Laboratório**. A Jornada de Marcos usa o mesmo arquivo do save antigo. Cada outro slot tem seu próprio arquivo.
 3. Na praça, converse com os moradores. Leia os três relatos e siga a trilha nordeste do bosque até o portal sob a ruína do Marco Partido. Ajude três vezes a vila e fale com Konrad para convidá-lo. Depois, use **E** perto dele para pedir que espere, volte à praça ou acompanhe você.
 
@@ -28,6 +28,7 @@ A [revisão final de Grünwald](docs/reports/2026-12-01-revisao-final-grunwald.m
 O [relatório do elenco e do combate visual](docs/reports/2026-11-30-elenco-e-combate-visual.md) descreve as quatro vistas, as animações do protagonista e a empunhadura.
 O [relatório de polimento](docs/reports/2026-11-30-grunwald-polimento.md) descreve o lago, as missões, o relógio e as ordens de Konrad.
 O [relatório da ronda de Grünwald](docs/reports/2026-12-01-ronda-grunwald.md) descreve os novos trajetos, os ataques à vila e o ajuste dos empurrões.
+No [Capítulo 2](docs/reports/2026-12-01-capitulo-2-vadronia.md), use o convite dos Morigan para viajar pela Estrada Real, visitar Vadronia e devolver a primeira remessa a Grünwald.
 O [relatório de Grünwald, fazenda e ruína](docs/reports/2026-11-30-grunwald-vila-e-ruina.md) descreve o mapa, a arte jogável e a validação.
 A regressão cobre a travessia do bosque, combate, equipamento e retorno da
 cripta. A edição de equipamento fica em **I**, com atributos à vista. Carregar

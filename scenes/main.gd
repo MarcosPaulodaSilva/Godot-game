@@ -6,6 +6,9 @@ extends Node2D
 var in_dungeon: bool = false
 var story_flags: Dictionary = {}
 var village_routes := VillageRoutes.new()
+var capital_zone: StringName = &""
+var district: CapitalDistrict
+var chapter_two: MoriganChapter
 
 @onready var test_arena: Node2D = $TestArena
 @onready var entities: Node2D = $Entities
@@ -31,6 +34,9 @@ const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
 
 
 func _ready() -> void:
+	chapter_two = MoriganChapter.new()
+	chapter_two.world = self
+	add_child(chapter_two)
 	play_music(&"village")
 	var saves: Node = get_node_or_null(^"/root/SaveManager")
 	if saves != null and bool(saves.get("pending_load")):
@@ -61,8 +67,9 @@ func _ready() -> void:
 			_tree_canopies.append(tree.get_node(^"Art") as Sprite2D)
 	for name in [&"Elsbeth", &"Eliza", &"Henning", &"Gerda", &"KonradGuard", &"Brunna"]:
 		_add_quest_marker(entities.get_node(NodePath(name)) as Node2D, -72.0)
-	for name in [&"MuralAvisos", &"BancaPraca", &"PlacaGuilda", &"HarvestCrate", &"LandingRope", &"HerbNorth", &"HerbEast", &"HerbSouth", &"RoyalRoadPost", &"CryptEntrance"]:
+	for name in [&"MuralAvisos", &"BancaPraca", &"PlacaGuilda", &"HarvestCrate", &"LandingRope", &"HerbNorth", &"HerbEast", &"HerbSouth", &"RoyalRoadPost", &"CryptEntrance", &"RoyalRoadTravel", &"VillageDelivery"]:
 		_add_quest_marker(test_arena.get_node(NodePath(name)) as Node2D, -47.0)
+	refresh_world_flags()
 
 
 func play_music(region: StringName) -> void:
@@ -85,8 +92,11 @@ func _process(delta: float) -> void:
 		_village_refresh_timer = 0.14
 		_try_reset_camp()
 		_update_quest_markers()
-		if not in_dungeon:
+		if not in_dungeon and capital_zone.is_empty():
 			_update_tree_canopies()
+		if district != null:
+			district.show_objectives(capital_objectives(), player.global_position)
+		_update_delivery()
 	if player.health.is_dead():
 		hud.set_interaction_hint("")
 		return
@@ -182,16 +192,19 @@ func _open_konrad_menu() -> void:
 func _sync_konrad() -> void:
 	var recruited: bool = bool(story_flags.get("konrad_recruited", false))
 	var companion_out: bool = recruited and not bool(story_flags.get("konrad_at_post", false))
-	var companion_here: bool = companion_out and not (in_dungeon and bool(story_flags.get("konrad_left_outside", false)))
+	var companion_here: bool = capital_zone.is_empty() and companion_out and not (in_dungeon and bool(story_flags.get("konrad_left_outside", false)))
 	konrad.set_waiting(bool(story_flags.get("konrad_waiting", false)))
 	konrad.visible = companion_here
 	konrad.process_mode = Node.PROCESS_MODE_INHERIT if companion_here else Node.PROCESS_MODE_DISABLED
-	var patrol_here: bool = not in_dungeon and not companion_out
+	var patrol_here: bool = not in_dungeon and capital_zone.is_empty() and not companion_out
 	konrad_guard.process_mode = Node.PROCESS_MODE_INHERIT if patrol_here else Node.PROCESS_MODE_DISABLED
 	konrad_guard.set_village_active(patrol_here)
 
 
 func _on_story_point_triggered(point_id: StringName, speaker: String, text: String, sp: StoryPoint) -> void:
+	if point_id in [&"royal_road_travel", &"grunwald_delivery", &"grunwald_capital_stall"]:
+		chapter_two.interact(point_id, speaker, text)
+		return
 	if point_id == &"royal_road_post":
 		if CHAPTER.stage(story_flags) == CHAPTER.Stage.INVITATION:
 			story_flags["morigan_invitation_received"] = true
@@ -330,6 +343,14 @@ func _on_villager_dialogue(speaker: String, line: String) -> void:
 			else:
 				line = "Traga duas peças de ferro recuperado dos bandidos ou da cripta. Preciso delas para a forja." if not bool(story_flags.get("ferro_quest_complete", false)) else "O ferro que trouxe já virou ferramentas para os moradores."
 		"Brunna":
+			if story_flags.get("morigan_cargo_dispatched", false) and not story_flags.get("morigan_order_delivered", false):
+				story_flags["morigan_order_delivered"] = true
+				_update_delivery()
+				line = "Vou anotar no livro: " + MoriganChapter.policy(story_flags) + ". A primeira remessa acaba de chegar. Confira os caixotes junto à banca da praça."
+				if story_flags.get("kian_bridge", false):
+					line += " Guardei o desenho de Kian com o registro."
+				hud._on_dialogue_requested(speaker, line)
+				return
 			var blade_awarded: bool = false
 			if bool(story_flags.get("crypt_cleared", false)) and not bool(story_flags.get("marco_blade_claimed", false)):
 				if player.inventory.add_item(&"marco_blade"):
@@ -482,6 +503,10 @@ func _quest_mark_for(target: Node2D) -> String:
 		var key: String = String(target.point_id)
 		if key == "royal_road_post":
 			return "◆" if CHAPTER.stage(story_flags) == CHAPTER.Stage.INVITATION else ""
+		if key == "royal_road_travel":
+			return "◆" if story_flags.get("morigan_invitation_received", false) and not story_flags.get("morigan_order", false) else ""
+		if key == "grunwald_delivery":
+			return "◆" if story_flags.get("morigan_order_delivered", false) and not story_flags.get("chapter_two_complete", false) else ""
 		if target.is_dungeon_entrance:
 			return "◆" if CHAPTER.stage(story_flags) == CHAPTER.Stage.CRYPT else ""
 		if key.begins_with("vozes_"):
@@ -492,7 +517,7 @@ func _quest_mark_for(target: Node2D) -> String:
 			return "◆" if story_flags.get("harvest_started", false) else ""
 		return "◆" if story_flags.get("landing_started", false) else ""
 	match String(target.name):
-		"Brunna": return "✓" if CHAPTER.stage(story_flags) == CHAPTER.Stage.GUILD else ""
+		"Brunna": return "✓" if CHAPTER.stage(story_flags) == CHAPTER.Stage.GUILD or (story_flags.get("morigan_cargo_dispatched", false) and not story_flags.get("morigan_order_delivered", false)) else ""
 		"Elsbeth": return _job_mark("leaves_quest_complete", "leaves_quest_started", player.inventory.get_quantity(&"medicinal_leaf") >= 3)
 		"Henning": return _job_mark("ferro_quest_complete", "ferro_quest_started", player.inventory.get_quantity(&"recovered_iron") >= 2)
 		"Eliza": return _job_mark("harvest_done", "harvest_started", bool(story_flags.get("harvest_crate", false)))
@@ -502,6 +527,8 @@ func _quest_mark_for(target: Node2D) -> String:
 
 
 func map_objectives() -> Array[Vector2]:
+	if district != null:
+		return capital_objectives()
 	var positions: Array[Vector2] = []
 	var seeking_favors: bool = CHAPTER.stage(story_flags) == CHAPTER.Stage.HELP_VILLAGE
 	for target: Node2D in _quest_markers:
@@ -523,7 +550,7 @@ func _job_mark(completed: String, started: String, ready: bool) -> String:
 
 
 func enter_crypt(seed_value: int, restoring: bool = false) -> bool:
-	if in_dungeon:
+	if in_dungeon or not capital_zone.is_empty():
 		return false
 	_overworld_return_pos = player.global_position
 
@@ -596,11 +623,13 @@ func exit_crypt(restoring: bool = false) -> void:
 		crypt_seed += 1
 
 
-func restore_saved_location(saved_in_dungeon: bool, saved_seed: int, return_pos: Vector2) -> void:
+func restore_saved_location(saved_in_dungeon: bool, saved_seed: int, return_pos: Vector2, saved_zone: StringName = &"") -> void:
 	if saved_in_dungeon and return_pos.distance_to(Vector2(275, 0)) <= 38.0:
 		return_pos = Vector2(524, -211)
 	if in_dungeon:
 		exit_crypt(true)
+	if not capital_zone.is_empty() or not saved_zone.is_empty():
+		set_capital_zone(saved_zone, _capital_spawn(saved_zone), true)
 	if saved_in_dungeon:
 		enter_crypt(saved_seed, true)
 	else:
@@ -613,14 +642,19 @@ func check_loaded_overworld_position() -> void:
 	if in_dungeon:
 		return
 	if _inside_changed_terrain(player):
-		player.global_position = Vector2(0, 48)
-		($Camera2D as FollowCamera).frame_player(2.2)
+		player.global_position = _capital_spawn(capital_zone)
+		($Camera2D as FollowCamera).frame_player(_location_zoom())
 	if konrad.visible and _inside_changed_terrain(konrad):
 		konrad.global_position = player.global_position + Vector2(-24, 8)
 
 
 func _inside_changed_terrain(actor: CharacterBody2D) -> bool:
-	if absf(actor.global_position.x) > 620.0 or absf(actor.global_position.y) > 340.0:
+	var bounds: Rect2 = Rect2(-620,-340,1240,680)
+	if capital_zone == &"city":
+		bounds = Rect2(-588,-290,1176,609)
+	elif not capital_zone.is_empty():
+		bounds = Rect2(-306,-175,612,327)
+	if not bounds.has_point(actor.global_position):
 		return true
 	var shape_node: CollisionShape2D = actor.get_node(^"CollisionShape2D") as CollisionShape2D
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -671,11 +705,101 @@ func refresh_world_flags() -> void:
 	_sync_konrad()
 	for bandit: BanditDummy in [bandit_east, bandit_nw]:
 		bandit.restore_camp_state(bool(story_flags.get("camp_iron_" + String(bandit.name), false)))
-	for node in get_tree().get_nodes_in_group(&"story_point"):
+	for node in test_arena.get_children():
 		var point: StoryPoint = node as StoryPoint
+		if point == null:
+			continue
 		var id: String = String(point.point_id)
 		var used: bool = (id.begins_with("herb_") or id in ["harvest_crate", "landing_rope"]) and bool(story_flags.get(id, false))
-		point.set_enabled(not in_dungeon and not used)
+		point.set_enabled(not in_dungeon and capital_zone.is_empty() and not used)
+	_update_delivery()
+
+
+func _update_delivery() -> void:
+	var crate: StoryPoint = test_arena.get_node(^"VillageDelivery") as StoryPoint
+	var stall: StoryPoint = test_arena.get_node(^"VillageCapitalStall") as StoryPoint
+	var in_village: bool = capital_zone.is_empty() and not in_dungeon
+	crate.set_enabled(in_village and bool(story_flags.get("morigan_order_delivered", false)))
+	stall.set_enabled(in_village and bool(story_flags.get("chapter_two_complete", false)))
+
+
+func location_name() -> String:
+	match capital_zone:
+		&"city": return "Vadronia"
+		&"hall": return "Salão dos Morigan"
+		&"archives": return "Sala dos Relatórios"
+		_: return "Grünwald"
+
+
+func capital_objectives() -> Array[Vector2]:
+	var markers: Array[Vector2] = []
+	var ids: Array[StringName] = []
+	if story_flags.get("morigan_order", false):
+		if capital_zone != &"city":
+			ids.append(&"palace_exit")
+		else:
+			ids.append(&"city_exit" if story_flags.get("morigan_cargo_dispatched", false) else &"rikard")
+	elif capital_zone == &"archives":
+		ids.append(&"nicasia")
+	elif capital_zone == &"hall":
+		ids.append(&"archives_door" if story_flags.get("morigan_audience", false) else &"beatrice")
+	elif not story_flags.get("capital_registered", false):
+		ids.append(&"signe")
+	else:
+		if not story_flags.get("capital_flour", false):
+			ids.append(&"mathilde")
+		if not story_flags.get("capital_caravan", false):
+			ids.append(&"rikard")
+		if ids.is_empty():
+			ids.append(&"castle_gate")
+	for id: StringName in ids:
+		var target: Node2D = district.stops.get(id)
+		if target != null and target.is_visible_in_tree():
+			markers.append(target.global_position)
+	return markers
+
+
+func _capital_spawn(zone: StringName) -> Vector2:
+	match zone:
+		&"city": return CapitalDistrict.GATE
+		&"hall": return CapitalDistrict.HALL_ENTRY
+		&"archives": return CapitalDistrict.ARCHIVE_ENTRY
+		_: return Vector2(0,48)
+
+
+func _location_zoom() -> float:
+	match capital_zone:
+		&"city": return 2.0
+		&"hall", &"archives": return 2.55
+		_: return 2.2
+
+
+func set_capital_zone(zone: StringName, arrival: Vector2, restoring: bool = false) -> void:
+	var returning_to_village: bool = not capital_zone.is_empty() and zone.is_empty()
+	if district != null:
+		remove_child(district)
+		district.queue_free()
+		district = null
+	capital_zone = zone
+	_set_overworld_active(zone.is_empty())
+	if not zone.is_empty():
+		$NightWatch.clear_shades()
+		district = CapitalDistrict.new()
+		district.name = "CapitalDistrict"
+		district.build(zone)
+		district.interacted.connect(chapter_two.interact)
+		add_child(district)
+	player.clear_in_flight_attacks()
+	player.reset_combat_state()
+	player.combat_permitted = zone.is_empty()
+	player.rescue_position = Vector2(-20,40) if zone.is_empty() else _capital_spawn(zone)
+	player.global_position = arrival
+	if returning_to_village and not restoring and konrad.visible and not konrad.waiting:
+		konrad.global_position = arrival + Vector2(-25,9)
+	hud.dismiss_dialogue()
+	hud.set_interaction_hint("")
+	($Camera2D as FollowCamera).frame_player(_location_zoom())
+	play_music(&"title" if zone in [&"hall", &"archives"] else &"village")
 
 
 func _set_collisions_enabled(root_node: Node, enabled: bool) -> void:

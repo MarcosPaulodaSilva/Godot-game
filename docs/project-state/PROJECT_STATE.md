@@ -1,8 +1,10 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.2.1 — Capítulo 1 · Um nome em Grünwald
+**Versão:** 0.3.0 — Capítulo 2 · A estrada entre dois mundos
 
 O [Capítulo 1](../reports/2026-12-01-capitulo-1-grunwald.md) liga três favores entre quatro moradores, os relatos da praça e a vitória na cripta ao convite dos Morigan. Brunna chancela o relato, e o convite chega pelo posto da Estrada Real. O diário acompanha a campanha.
+
+O [Capítulo 2](../reports/2026-12-01-capitulo-2-vadronia.md) abre a capital de Vadronia, a feira de alimentos, a Rua dos Ofícios, o pátio de cargas, o salão e a Sala dos Relatórios. A audiência decide o formato da primeira remessa para Grünwald e o estoque da banca que surge no desfecho. O save guarda a área atual e o progresso da audiência.
 
 **Data:** 2026-12-01
 **Engine:** Godot 4.7.2, 2D, GL Compatibility

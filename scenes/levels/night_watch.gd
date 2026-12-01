@@ -18,7 +18,7 @@ func _on_hour(hour: float) -> void:
 		return
 	var world: MainWorld = get_parent() as MainWorld
 	var night_hour: float = hour + 24.0 if hour < 6.0 else hour
-	if (hour >= 6.0 and hour < 20.0) or world.in_dungeon:
+	if (hour >= 6.0 and hour < 20.0) or world.in_dungeon or not world.capital_zone.is_empty():
 		if _wave >= 0:
 			clear_shades()
 		_hour = -1.0

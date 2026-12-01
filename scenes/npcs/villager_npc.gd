@@ -20,6 +20,7 @@ signal dialogue_requested(speaker: String, line: String)
 @export var sprite_key: StringName = &"gerda"
 @export var profession: String = ""
 @export var guard_duty: bool = false
+@export var patrol_points: Array[Vector2] = []
 @export var extra_lines: PackedStringArray = []
 var _talk_count: int = 0
 
@@ -128,8 +129,9 @@ func _next_routine_stop(delta: float) -> void:
 		return
 	if guard_duty:
 		_pause_left = 0.75
-		_route_leg = (_route_leg + 1) % GUARD_PATROL.size()
-		_goal_position = GUARD_PATROL[_route_leg]
+		var patrol: Array[Vector2] = patrol_points if not patrol_points.is_empty() else GUARD_PATROL
+		_route_leg = (_route_leg + 1) % patrol.size()
+		_goal_position = patrol[_route_leg]
 	elif not _uses_afternoon_post and work_stop != Vector2.ZERO:
 		_route_leg = 1 - _route_leg
 		_pause_left = 2.5 if _route_leg == 1 else 4.0

@@ -183,7 +183,7 @@ shape = SubResource("rect_83_43")
 position = Vector2(0, 0)
 scale = Vector2(1.96875, 1.96875)
 texture = ExtResource("forge")
-offset = Vector2(0, -28.405)
+offset = Vector2(0, -39.405)
 
 [node name="FarmhousePlaceholder" type="StaticBody2D" parent="."]
 position = Vector2(372, 154)
@@ -197,7 +197,7 @@ shape = SubResource("rect_87_47")
 position = Vector2(0, 0)
 scale = Vector2(2.03125, 2.03125)
 texture = ExtResource("farm")
-offset = Vector2(0, -28.592)
+offset = Vector2(0, -39.592)
 
 [node name="WatchHousePlaceholder" type="StaticBody2D" parent="."]
 position = Vector2(-355, 68)
@@ -211,7 +211,7 @@ shape = SubResource("rect_92_47")
 position = Vector2(0, 0)
 scale = Vector2(2.15625, 2.15625)
 texture = ExtResource("inn")
-offset = Vector2(0, -28.935)
+offset = Vector2(0, -39.935)
 
 [node name="NorthHousePlaceholder" type="StaticBody2D" parent="."]
 position = Vector2(2, -106)
@@ -225,7 +225,7 @@ shape = SubResource("rect_88_46")
 position = Vector2(0, 0)
 scale = Vector2(2.09375, 2.09375)
 texture = ExtResource("guild")
-offset = Vector2(0, -28.769)
+offset = Vector2(0, -39.769)
 
 [node name="WestCottage" type="StaticBody2D" parent="."]
 position = Vector2(-291, -70)
@@ -239,7 +239,7 @@ shape = SubResource("rect_71_36")
 position = Vector2(0, 0)
 scale = Vector2(1.59375, 1.59375)
 texture = ExtResource("cottage")
-offset = Vector2(0, -26.971)
+offset = Vector2(0, -37.971)
 
 [node name="HerbalistHut" type="StaticBody2D" parent="."]
 position = Vector2(218, -76)
@@ -253,7 +253,7 @@ shape = SubResource("rect_72_37")
 position = Vector2(0, 0)
 scale = Vector2(1.625, 1.625)
 texture = ExtResource("store")
-offset = Vector2(0, -27.115)
+offset = Vector2(0, -38.115)
 
 [node name="OrchardCottage" type="StaticBody2D" parent="."]
 position = Vector2(-219, 155)
@@ -267,7 +267,7 @@ shape = SubResource("rect_69_36")
 position = Vector2(0, 0)
 scale = Vector2(1.59375, 1.59375)
 texture = ExtResource("cottage")
-offset = Vector2(0, -26.971)
+offset = Vector2(0, -37.971)
 
 [node name="WellPlaceholder" type="StaticBody2D" parent="."]
 position = Vector2(12, 14)

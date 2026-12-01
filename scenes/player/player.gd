@@ -21,6 +21,7 @@ enum AttackPhase { STARTUP, ACTIVE, RECOVERY }
 @export var riposte_window: float = 1.35
 @export var parry_stun_duration: float = 1.1
 @export var rescue_position: Vector2 = Vector2(-20, 40)
+var combat_permitted: bool = true
 
 var move_direction: Vector2 = Vector2.ZERO
 var aim_direction: Vector2 = Vector2.DOWN
@@ -97,7 +98,7 @@ func _physics_process(delta: float) -> void:
 	_update_move_input()
 	_update_aim()
 	_buffer_combat_inputs()
-	if state == State.MOVE:
+	if state == State.MOVE and combat_permitted:
 		if Input.is_action_just_pressed("weapon_mode"):
 			_toggle_weapon_mode()
 		elif Input.is_action_just_pressed("ability_pulse"):
@@ -162,6 +163,8 @@ func _update_aim() -> void:
 
 
 func _buffer_combat_inputs() -> void:
+	if not combat_permitted:
+		return
 	if Input.is_action_just_pressed("attack"):
 		_buffered_action = &"attack"
 		_buffer_time = 0.18
@@ -174,14 +177,14 @@ func _process_move_state(delta: float) -> void:
 	hurtbox.invulnerable = false
 	stamina.regen_paused = false
 
-	if Input.is_action_pressed("block"):
+	if combat_permitted and Input.is_action_pressed("block"):
 		_enter_block()
 		return
-	if _buffered_action == &"dodge" or Input.is_action_just_pressed("dodge"):
+	if combat_permitted and (_buffered_action == &"dodge" or Input.is_action_just_pressed("dodge")):
 		_buffered_action = &""
 		if _try_enter_dodge():
 			return
-	if _buffered_action == &"attack" or Input.is_action_just_pressed("attack"):
+	if combat_permitted and (_buffered_action == &"attack" or Input.is_action_just_pressed("attack")):
 		_buffered_action = &""
 		if _try_enter_attack():
 			return

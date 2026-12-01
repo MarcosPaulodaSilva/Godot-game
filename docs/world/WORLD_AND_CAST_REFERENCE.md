@@ -2,8 +2,9 @@
 
 This document consolidates canon and story context from the earlier Project R
 repositories for use by the Godot project. It is a reference, not a claim that
-all of this content is already playable. The current Godot slice is Grünwald
-and the Cripta do Marco Partido.
+all of this content is already playable. The current Godot campaign reaches
+Grünwald, the Cripta do Marco Partido, the capital Vadronia, and the Morigan
+audience. The Chapter 2 account records which places and characters are in play.
 
 ## Player experience
 
@@ -65,10 +66,11 @@ about when it broke, and nobody in the village can read its marks. The Guild
 records the ruins without claiming to understand them. The Cripta do Marco
 Partido and the Guardião Sem Nome are the current playable dungeon content.
 
-The earlier Vadronia prototype contains later events: work on the road, more
-villager quests, the Ruins, reports sent to the capital, and an audience with
-the Morigan family. These are reference material for future chapters, not
-events that the current Godot save or player has necessarily reached.
+The earlier Vadronia prototype informed the Royal Road, the great hall and
+the report room. In the Godot campaign, the audience concerns the caravans
+between Grünwald and the capital. Nicasia keeps those accounts apart from the
+unresolved reports about the ruins. The final event is the first shipment
+reaching Grünwald. [Chapter 2](../reports/2026-12-01-capitulo-2-vadronia.md)
 
 ## Open questions that must stay open
 

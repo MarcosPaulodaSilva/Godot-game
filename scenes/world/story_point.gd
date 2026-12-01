@@ -17,6 +17,9 @@ func _ready() -> void:
 	if is_dungeon_entrance:
 		$Visual.hide()
 		$SignAccent.hide()
+	elif point_id in [&"city_exit", &"castle_gate", &"palace_exit", &"archives_door", &"report_table", &"heinrich_memorial"]:
+		$Visual.hide()
+		$SignAccent.hide()
 	elif String(point_id).begins_with("herb_"):
 		$Visual.polygon = PackedVector2Array([Vector2(-6, 3), Vector2(-5, -6), Vector2(0, -2), Vector2(6, -8), Vector2(4, 4)])
 		$Visual.color = Color("#a5ca68")
@@ -27,11 +30,11 @@ func _ready() -> void:
 		$SignAccent.color = Color("#ffd38b")
 	var sprite_key: String = ""
 	match point_id:
-		&"merchant", &"vozes_banca": sprite_key = "stall"
+		&"merchant", &"vozes_banca", &"grunwald_capital_stall": sprite_key = "stall"
 		&"vozes_guilda", &"vozes_mural": sprite_key = "sign"
-		&"harvest_crate": sprite_key = "produce"
+		&"harvest_crate", &"grunwald_delivery": sprite_key = "produce"
 		&"landing_rope": sprite_key = "rope"
-		&"lake_sign", &"east_trail_sign", &"royal_road_post": sprite_key = "sign"
+		&"lake_sign", &"east_trail_sign", &"royal_road_post", &"royal_road_travel", &"capital_wait", &"city_directions", &"food_market", &"makers_market", &"nobles_street": sprite_key = "sign"
 		&"well":
 			$Visual.hide()
 			$SignAccent.hide()
@@ -59,6 +62,15 @@ func can_interact() -> bool:
 
 
 func get_interaction_hint() -> String:
+	match point_id:
+		&"royal_road_travel": return "Viajar para Vadronia"
+		&"city_exit": return "Viajar para Grünwald"
+		&"castle_gate": return "Apresentar seu registro"
+		&"palace_exit": return speaker
+		&"archives_door": return "Entrar na Sala dos Relatórios"
+		&"capital_wait": return "Esperar até as 7h"
+		&"grunwald_delivery": return "Conferir a primeira remessa"
+		&"grunwald_capital_stall": return "Negociar na banca das carroças"
 	if point_id == &"royal_road_post":
 		return "Examinar posto da Estrada Real"
 	if point_id == &"landing_rope":
