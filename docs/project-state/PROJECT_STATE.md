@@ -1,6 +1,6 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.1.1 — Revisão final de Grünwald
+**Versão:** 0.1.2 — Polimento visual do elenco de Grünwald
 **Data:** 2026-12-01
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 

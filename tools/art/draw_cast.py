@@ -134,10 +134,10 @@ def figure(key, view, pose="idle"):
         left_shoulder=(cx+1,shoulder_y)
         right_shoulder=(cx-1,shoulder_y+1)
         # The apparent torso is only seven pixels deep in profile.
-        tail = 3 if garment in ("coat","dress") else 0
-        body=[(cx-3,shoulder_y-1),(cx+2,shoulder_y-1),(cx+4,shoulder_y+3),
-              (cx+2,19+drop),(thigh+3,22+tail),(thigh-3,22+tail),
-              (thigh-2,20),(cx-4,shoulder_y+3)]
+        tail = 2 if garment in ("coat","dress") else 0
+        body=[(cx-3,shoulder_y-1),(cx+2,shoulder_y-1),(cx+3,shoulder_y+3),
+              (cx+2,19+drop),(thigh+2,22+tail),(thigh-2,22+tail),
+              (thigh-2,20),(cx-3,shoulder_y+3)]
     else:
         cx=11
         shoulder_y=12+drop
@@ -180,16 +180,34 @@ def figure(key, view, pose="idle"):
         dot(x+1,y,shade_skin)
         dot(x,y-1,lit_skin)
 
+
+    def back_gear():
+        """Profession gear that reads from behind and in profile."""
+        if prop=="scout":
+            bx=(cx-2) if profile else 14
+            ex=(cx-5) if profile else 9
+            line([(bx,11+drop),(ex,19+drop)],INK,3)
+            line([(bx,11+drop),(ex,19+drop)],BOOT,1)
+            dot(bx,10+drop,trim); dot(bx+1,11+drop,light(trim,"#fff0d1",0.5))
+        elif prop=="porter":
+            x0=(cx-6) if profile else 7
+            x1=(cx-2) if profile else 15
+            block(x0,13+drop,x1,19+drop,INK)
+            block(x0+1,14+drop,x1-1,18+drop,BOOT)
+            line([(x0+1,14+drop),(x1-1,14+drop)],trim)
+            dot(x0+1,17+drop,seam)
+
     if profile:
+        back_gear()
         sleeve(left_shoulder if view=="right" else right_shoulder,
                primary if view=="right" else off,False)
     poly(body,INK)
     if profile:
         cut=24 if garment in ("dress","coat") else 21
-        poly([(cx-2,shoulder_y),(cx+1,shoulder_y),(cx+3,shoulder_y+3),
-              (cx+1,19+drop),(13,cut),(8,cut),(9,20),(cx-3,shoulder_y+3)],cloth)
-        poly([(cx-3,shoulder_y+3),(cx-1,shoulder_y+3),
-              (cx,17+drop),(11,cut),(8,cut),(9,20)],shadow_cloth)
+        poly([(cx-2,shoulder_y),(cx+1,shoulder_y),(cx+2,shoulder_y+3),
+              (cx+1,19+drop),(12,cut),(9,cut),(9,20),(cx-2,shoulder_y+3)],cloth)
+        poly([(cx-2,shoulder_y+3),(cx-1,shoulder_y+3),
+              (cx,17+drop),(11,cut),(9,cut),(9,20)],shadow_cloth)
         line([(cx+1,shoulder_y+1),(cx+2,shoulder_y+3),(cx+2,17+drop)],light_cloth)
         dot(cx+1,16+drop,seam)
         if garment in ("coat","dress"):
@@ -231,6 +249,8 @@ def figure(key, view, pose="idle"):
         if view=="back" and prop in ("traveler","sash","merchant"):
             block(8,15+drop,13,19+drop,BOOT)
             line([(9,15+drop),(12,15+drop)],trim)
+        if view=="back":
+            back_gear()
     if garment=="plate":
         x=cx-2 if profile else 8
         line([(x,15+drop),(x+(4 if profile else 6),15+drop)],trim)
@@ -241,6 +261,11 @@ def figure(key, view, pose="idle"):
     else:
         sleeve(left_shoulder,primary,True)
         sleeve(right_shoulder,off,False)
+
+    if prop=="guard" and garment=="plate" and not profile:
+        for sx in (5,16):
+            block(sx,shoulder_y+1,sx+2,shoulder_y+2,INK)
+            block(sx,shoulder_y+1,sx+1,shoulder_y+1,trim)
 
     # Hair, eyewear, headwear, and the face are drawn on top of clothing.
     dx=(cx-11) if profile else 0
