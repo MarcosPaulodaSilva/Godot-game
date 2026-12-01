@@ -35,55 +35,8 @@ def banner(d, x, y, scale=1):
 
 
 def capital():
-    image = Image.new("RGB", (640,360), "#414b42")
-    d = ImageDraw.Draw(image)
-    for _ in range(12500):
-        p = (RNG.randrange(640), RNG.randrange(360))
-        d.point(p, fill=RNG.choice(["#465246","#4d5749","#38463e","#515746","#36413b"]))
-    for i, shape in enumerate([
-        [(0,60),(36,12),(73,40),(112,3),(148,33),(174,0),(0,0)],
-        [(475,0),(505,46),(542,12),(578,53),(625,8),(640,17),(640,0)],
-        [(0,106),(23,73),(53,109),(10,184),(0,177)],
-        [(640,106),(623,78),(587,100),(640,171)],
-    ]):
-        d.polygon(shape, fill=["#34454b","#364650","#465354","#485659"][i])
-    d.rounded_rectangle((21,43,618,343), radius=13, fill="#665e53", outline="#9c8b71", width=3)
-    d.rounded_rectangle((31,53,608,330), radius=10, fill="#5e554b", outline="#3e403b", width=2)
-    warm = ["#81786d","#897d6e","#8c8073","#786f66","#918574"]
-    cool = ["#798086","#85878a","#8a8d89","#737b7d","#949890"]
-    for bounds in [(55,154,589,174),(302,119,339,344),(103,196,270,308),(389,185,566,250),
-                   (401,252,574,310),(95,100,272,139),(364,101,552,135),(201,65,438,118),
-                   (61,167,78,298),(568,163,586,318),(111,309,568,324),(274,166,304,185),
-                   (338,179,399,198),(342,251,403,270),(74,232,107,252),(186,176,202,202)]:
-        d.rectangle(bounds, fill="#57514d")
-        tiles(d, bounds, cool if bounds[1] <= 88 or bounds[0] == 302 else warm, (9,5))
-    # Stone gutters give the inner streets edges without closing their passages.
-    for x,y,x2,y2 in [(300,179,300,330),(341,203,341,320),(102,197,102,288),
-                       (110,195,183,195),(208,195,270,195),(399,253,399,305),
-                       (405,313,563,313),(90,150,254,150),(379,149,550,149)]:
-        d.line((x,y,x2,y2),fill="#494943")
-        for t in range(0,max(abs(x2-x),abs(y2-y))+1,4):
-            d.point((x+t if x!=x2 else x,y+t if y!=y2 else y),fill="#777160")
-    for bounds in [(38,111,62,141),(119,175,154,197),(207,176,247,193),(398,134,443,143),
-                   (532,61,570,80),(363,108,390,132),(265,296,289,307),(567,257,589,276)]:
-        d.rectangle(bounds, fill="#4e644b", outline="#373e3d", width=2)
-        for _ in range(24):
-            x = RNG.randrange(bounds[0]+2, bounds[2]-1)
-            y = RNG.randrange(bounds[1]+2, bounds[3]-1)
-            d.point((x,y), fill=RNG.choice(["#78875b","#65784f","#a3926d"]))
-    for y in range(111,133,4):
-        d.rectangle((276,y,364,y+2), fill="#78787c")
-        d.line((277,y,363,y),fill="#a19f93")
-    for x in (267,372):
-        d.rectangle((x,103,x+6,137),fill="#64616a",outline="#474653")
-        for y in range(105,137,5):
-            d.line((x+1,y,x+5,y),fill="#928d85")
-    for x in range(24,619,13):
-        if x < 285 or x > 358:
-            d.rectangle((x,331,x+7,338), fill="#8b847e", outline="#49484e")
-    for x in (39,600):
-        for y in (56,139,223,306):
-            d.rectangle((x-7,y-9,x+7,y+8), fill="#7e7b78", outline="#383944", width=2)
+    from draw_capital_ground import draw_ground
+    image = draw_ground()
     image.save(OUT / "cidade.png")
     image.resize((320,180), Image.Resampling.NEAREST).save(OUT / "mapa.png")
 
@@ -161,7 +114,9 @@ def interiors():
         im = Image.new("RGB",(640,360),"#1b2130")
         d = ImageDraw.Draw(im)
         d.rectangle((156,79,483,260), fill="#555160", outline="#a2a2a4", width=3)
-        tiles(d,(160,89,480,257),["#77717a","#837c7c","#918885","#716b77"],(10,7))
+        tiles(d,(160,89,480,257),["#83818a","#8b8790","#89858c","#807e87"],(8,6))
+        d.rectangle((163,107,476,251),outline="#b5a99a")
+        d.rectangle((165,109,474,249),outline="#676775")
         d.rectangle((158,80,481,103), fill="#3c4354", outline="#a5a1a0", width=2)
         tiles(d,(162,83,478,100),["#565667","#626274","#707080"],(11,5))
         for x in range(173,476,43):
@@ -174,6 +129,10 @@ def interiors():
             d.rectangle((297,101,343,248), fill="#253d68", outline="#c0b18c", width=2)
             for y in range(119,245,17):
                 d.polygon([(320,y-6),(326,y),(320,y+6),(314,y)], outline="#9c9baf")
+            for x in (301,339):
+                d.line((x,105,x,245),fill="#716f84")
+            for x in range(299,343,3):
+                d.line((x,248,x,250),fill="#c0b18c")
             for x in (253,318,385):
                 d.rounded_rectangle((x-8,87,x+8,118), radius=3, fill="#4f3239", outline="#b6956a", width=2)
                 d.rectangle((x-6,103,x+6,113), fill="#384e6d", outline="#a8a4a1")
@@ -181,6 +140,10 @@ def interiors():
             d.rectangle((207,154,433,221), fill="#263a54", outline="#b3a688", width=2)
             for x in range(224,432,28):
                 d.rectangle((x,168,x+12,209), outline="#786f7c")
+        # Discreet pale corner motifs frame the room, leaving the walkways clear.
+        for x,y,sx,sy in ((168,112,1,1),(472,112,-1,1),(168,246,1,-1),(472,246,-1,-1)):
+            d.line((x,y,x+11*sx,y,x+11*sx,y+7*sy),fill="#b2a692")
+            d.line((x,y,x,y+11*sy,x+7*sx,y+11*sy),fill="#b2a692")
         im.save(OUT / f"{room}.png")
 
 

@@ -82,7 +82,7 @@ DECOR = [
     ("flowers",-376,108,26), ("lantern",-426,34,16),
     ("bench",-49,-52,37), ("bench",102,71,36), ("flowers",-48,-66,36),
     ("flowers",49,-81,38), ("lantern",126,52,16), ("lantern",-128,42,16),
-    ("lavender",83,-78,33), ("fence",244,-64,37), ("plants",253,-49,26),
+    ("lavender",200,-48,33), ("planter",251,-51,37), ("plants",253,-49,26),
     ("bench",-475,-130,43), ("pier",-523,-144,50), ("lantern",-478,-66,19),
     ("reeds",-549,-158,24), ("reeds",-579,-171,33), ("reeds",-595,-195,33),
     ("reeds",-585,-253,33), ("reeds",-448,-210,26), ("reeds",-458,-173,28),
@@ -90,14 +90,20 @@ DECOR = [
     ("cart",-179,72,50), ("produce",-157,76,28), ("flowers",-77,110,36),
     ("planter",-72,-47,46), ("planter",111,84,41), ("planter",62,-67,36),
     ("books",61,-82,29), ("bench",-338,97,31),
-    ("bench",-158,187,34), ("barrels",-299,209,26), ("fence",-242,198,38),
+    ("bench",-158,187,34), ("barrels",-299,209,26), ("produce",-242,206,26),
     ("shrubs",170,186,28), ("hay",408,175,32), ("hay",420,163,31),
     ("cart",332,190,43), ("barrels",406,191,26), ("produce",236,195,28),
-    ("hay",192,294,30), ("lantern",280,199,15), ("fence",228,201,54),
-    ("fence",268,201,27), ("fence",365,205,77), ("fence",222,305,51),
-    ("fence",266,305,41), ("fence",346,306,55), ("fence",391,306,39),
+    ("hay",211,296,26), ("lantern",280,193,15),
+    ("fence",235,201,90), ("fence",367,201,104),
+    ("fence",235,305,90), ("fence",367,305,104),
     ("fence_side",190,251,13), ("fence_side",190,299,13),
     ("fence_side",419,251,13), ("fence_side",419,299,13),
+    ("lavender",186,-37,26), ("lavender",244,-36,26),
+    ("planter",-42,-109,30), ("planter",43,-109,30),
+    ("books",-22,-86,20), ("barrels",-389,56,24),
+    ("plants",-245,166,25), ("flowers",-199,166,25),
+    ("anvil",-163,-11,34), ("woodpile",-231,-37,33),
+    ("woodpile",-395,60,27), ("crate",-311,82,22),
     ("lantern",371,-68,16), ("milestone",430,-148,18),
     ("rocks",458,-211,35), ("rocks",587,-215,29), ("rocks",553,-234,27),
     ("shrubs",471,-198,30), ("lavender",570,-195,28),
@@ -124,7 +130,9 @@ def trees():
         for i, (x, y) in enumerate(points):
             keys = ("pine","oak","pine","birch") if name in ("EastWoods", "NorthRidge") else ("oak","birch","oak","pine")
             key = "oak" if name == "Orchard" else keys[i % len(keys)]
-            width = 51 if name == "Orchard" else (51, 64, 57, 63, 56)[i % 5]
+            width = 64 if name == "Orchard" else (70, 82, 73, 80, 74)[i % 5]
+            if name == "SouthBelt" and 180 <= x <= 430:
+                width = 45  # the crop beds and south gate remain visible
             yield f"{name}Tree{i+1}", key, x, y, width
     for i, (x, y) in enumerate(ORNAMENTAL_TREES):
-        yield f"GardenTree{i+1}", "birch" if i % 2 else "oak", x, y, 52
+        yield f"GardenTree{i+1}", "birch" if i % 2 else "oak", x, y, 62

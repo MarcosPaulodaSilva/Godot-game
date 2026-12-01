@@ -99,9 +99,10 @@ def house(kind):
         l([(x,42),(x+6,42)],fill=WOOD)
         r((x-1,46,x+7,47),fill="#a47d5d")
     gate=26
-    p([(gate-3,62),(gate-3,47),(gate,43),(gate+6,43),(gate+9,47),(gate+9,62)],fill=INK)
-    p([(gate-1,61),(gate-1,47),(gate+1,45),(gate+6,45),(gate+7,48),(gate+7,61)],fill="#845944")
-    l([(gate+1,47),(gate+1,61)],fill="#a97555")
+    p([(gate-3,62),(gate-3,42),(gate,37),(gate+6,37),(gate+9,42),(gate+9,62)],fill=INK)
+    p([(gate-1,61),(gate-1,42),(gate+1,39),(gate+6,39),(gate+7,61)],fill="#845944")
+    l([(gate+1,42),(gate+1,61)],fill="#a97555")
+    l([(gate+4,42),(gate+4,61)],fill="#6e4c40")
     d.point((gate+5,54),fill=GOLD)
     r((gate-4,61,gate+10,62),fill="#a59481")
     if kind in ("guild","hall"):
@@ -299,7 +300,7 @@ def prop(key):
             p([(11,29),(13,14),(18,9),(24,15),(25,31),(20,35)],fill=INK)
             p([(13,29),(15,15),(18,12),(22,15),(22,29),(19,33)],fill=STONE)
             l((15,18,20,18,18,21),fill="#c4bdac")
-    elif key=="stall":
+    elif key in ("stall", "stall_tools", "stall_cloth"):
         e((1,27,37,36),fill=(27,38,42,85))
         r((6,10,9,34),fill=WOOD);r((28,10,31,34),fill=WOOD)
         p([(3,12),(8,6),(29,6),(35,12),(34,17),(4,17)],fill=INK)
@@ -307,8 +308,28 @@ def prop(key):
         for x in (9,19,29):
             p([(x,8),(x+3,8),(x+5,15),(x+1,15)],fill="#9c595f")
         r((5,25,33,31),fill=INK);r((6,25,32,29),fill=WOOD)
-        for x,c in [(9,"#d07765"),(15,"#e4b774"),(22,"#84a670"),(27,"#d07765")]:
-            r((x,22,x+3,25),fill=c)
+        if key == "stall_cloth":
+            for x,c in ((10,"#768ba4"),(17,"#b58991"),(24,"#c9aa79")):
+                l((x+1,17,x+1,20),fill=GOLD)
+                p([(x-2,20),(x,18),(x+3,18),(x+5,20),(x+4,23),(x+3,22),(x+3,29),(x,29),(x,22),(x-1,23)],fill=c,outline=INK)
+        elif key == "stall_tools":
+            for x in (10,21):
+                l((x,19,x,27),fill="#c6a87d",width=2)
+                p([(x-3,19),(x+3,17),(x+4,21),(x-3,22)],fill="#a3adb2",outline=INK)
+            e((25,21,31,27),fill="#597783",outline=INK)
+        else:
+            for x,c in [(9,"#d07765"),(15,"#e4b774"),(22,"#84a670"),(27,"#d07765")]:
+                r((x,22,x+3,25),fill=c)
+    elif key == "anvil":
+        e((2,29,36,35),fill=(27,38,42,85))
+        r((13,24,27,32),fill="#785744",outline=INK)
+        p([(4,14),(32,14),(35,17),(28,20),(23,20),(23,24),(28,27),(9,27),(15,22),(15,19),(7,19)],fill="#666f7a",outline=INK)
+        l((5,15,31,15),fill="#abb1b4",width=2)
+    elif key == "woodpile":
+        for x,y in ((6,29),(15,29),(24,29),(10,23),(20,23),(15,17)):
+            r((x,y,x+7,y+6),fill="#62483d",outline=INK)
+            e((x,y,x+6,y+6),fill="#b9946b",outline=INK)
+            d.point((x+3,y+3),fill="#806041")
     return im
 
 
@@ -383,6 +404,14 @@ def terrain():
             d.line([(x,y+1),(x+1,y),(x+2,y+1)],fill=c)
         else:
             d.point((x,y),fill=c)
+    # Understory belongs to the groves; bake it once instead of adding idle nodes.
+    for _,kind,x,y,w in trees():
+        if -330 < x < -140 and y > 215:  # keep the orchard's rows readable
+            continue
+        cx,cy=to_canvas((x,y))
+        d.ellipse((cx-w//4,cy-6,cx+w//4,cy+5),fill="#3d6556")
+        for dx,dy in ((-11,1),(8,2),(-7,-4),(12,-3)):
+            d.line((cx+dx,cy+dy+1,cx+dx+1,cy+dy-1,cx+dx+3,cy+dy),fill="#688467")
     # Open bank, layered shallow water and leaf-sized reeds painted onto the shoreline.
     d.polygon([to_canvas(p) for p in TARN_BANK],fill="#7b9575")
     d.polygon([to_canvas(p) for p in TARN_WATER],fill="#69958c")
@@ -607,20 +636,23 @@ def world_assets():
         save(tree(key),f"world/{key}.png")
     for key in ("barrels","bench","cart","hay","fence","flowers","plants","rocks","tent","lantern","produce","well","stall","sign",
                 "fire","dummy","chest","brazier","milestone","crate","shrubs","lavender","bridge",
-                "pier","reeds","rope","planter","books"):
+                "pier","reeds","rope","planter","books","stall_tools","stall_cloth","anvil","woodpile"):
         im=prop(key)
         box=im.getbbox()
         if box:
             save(im.crop(box),f"world/{key}.png")
-    fence,d=surface(12,43)
-    d.line(((4,40),(8,2)),fill=INK,width=6)
-    d.line(((4,39),(8,3)),fill="#906d56",width=3)
-    d.line(((3,38),(7,4)),fill="#bf9967")
-    for x,y in ((3,39),(5,27),(6,15),(8,3)):
-        d.rectangle((x-2,y-2,x+2,y+2),fill="#765245",outline=INK)
-        d.line(((x-1,y-1),(x+1,y-1)),fill="#c19a67")
+    # Two adjacent 48-world-unit sections join at shared end posts.
+    fence,d=surface(13,48)
+    d.line(((4,47),(8,0)),fill=INK,width=6)
+    d.line(((4,47),(8,0)),fill="#906d56",width=3)
+    d.line(((3,47),(7,0)),fill="#bf9967")
+    for x,y in ((4,45),(5,30),(7,15),(8,1)):
+        d.rectangle((x-2,max(0,y-2),x+2,min(47,y+2)),fill="#765245",outline=INK)
+        d.line(((x-1,max(0,y-1)),(x+1,max(0,y-1))),fill="#c19a67")
     save(fence,"world/fence_side.png")
     save(sanctuary(),"world/ruin.png")
+    from import_world_atlas import import_nature
+    import_nature()
     ground=terrain()
     save(ground,"world/grunwald_ground.png")
     save(ground.crop((180,108,212,140)),"world/grass.png")
@@ -635,6 +667,10 @@ def world_assets():
         if key not in kit:
             kit[key]=Image.open(ASSETS/f"world/{key}.png").convert("RGBA")
         art=kit[key]
+        if key in ("oak","birch","pine","shrubs","ruin"):
+            # Match the runtime cutout material in the static title illustration.
+            art=art.copy()
+            art.putalpha(art.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
         scale=w/2/art.width
         art=art.resize((round(w/2),(9 if key=="fence" else round(art.height*scale))),Image.Resampling.NEAREST)
         cx,cy=to_canvas((x,y))

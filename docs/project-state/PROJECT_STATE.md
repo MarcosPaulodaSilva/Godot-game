@@ -1,6 +1,8 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.3.2 — Capítulo 2 · A estrada entre dois mundos
+**Versão:** 0.3.3 — Polimento de Grünwald e Vadronia
+
+O [polimento do mundo](../reports/2026-12-01-polimento-mundo.md) atualiza a vegetação, a ruína, as portas, os terrenos da fazenda, o pavimento da capital, os mercados e a luz dos interiores. A navegação inicial dos NPCs passa a ser preparada com orçamento por quadro. As [referências de composição](../design/world-polish/README.md) distinguem as imagens conceituais das capturas do jogo.
 
 As seis trilhas do manifesto estão associadas a menu, vila, cidade, castelo, cripta e Guardião. As transições reduzem o volume antes de trocar a faixa. Após a vitória sobre o Guardião, a cripta retoma a música de exploração. [Revisão do áudio](../reports/2026-12-01-audio-por-area.md)
 

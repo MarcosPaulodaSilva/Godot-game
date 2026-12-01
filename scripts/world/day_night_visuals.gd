@@ -16,6 +16,8 @@ func _process(delta: float) -> void:
 		return
 	var h: float = float(clock.get("current_hour"))
 	var target: Color = _target_color_for_hour(h)
+	if main_node != null and main_node.get("capital_zone") in [&"hall", &"archives"]:
+		target = day_color
 	color = color.lerp(target, 1.0 - exp(-2.5 * delta))
 
 	var light_strength: float = _light_strength_for_hour(h)
@@ -23,6 +25,7 @@ func _process(delta: float) -> void:
 		if node is PointLight2D:
 			var light: PointLight2D = node as PointLight2D
 			light.energy = lerpf(light.energy, light_strength, 1.0 - exp(-3.0 * delta))
+			light.enabled = light.energy > 0.01
 
 
 func _target_color_for_hour(h: float) -> Color:

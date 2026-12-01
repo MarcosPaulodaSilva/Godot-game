@@ -17,6 +17,7 @@ def write_scene():
             {key for _, key, *_ in grove} | {key for key, *_ in DECOR})
     parts = ['[gd_scene format=3 uid="uid://test_arena_scene"]']
     parts.append('[ext_resource type="Script" path="res://scenes/levels/lake_ripples.gd" id="lake_ripples"]')
+    parts.append('[ext_resource type="Material" path="res://assets/vadronia/world/cutout.tres" id="cutout"]')
     for key in sorted(keys):
         parts.append(f'[ext_resource type="Texture2D" path="res://{WORLD.as_posix()}/{key}.png" id="{key}"]')
     resources = []
@@ -54,6 +55,8 @@ def write_scene():
         foot = 31 if key == "ruin" else 12 if key in HOUSES else 8
         height_scale = 18 / height if key == "fence" else scale
         rendering = {"z_index": -1} if key == "pier" else {}
+        if key in ("oak","birch","pine","shrubs","ruin"):
+            rendering["material"] = 'ExtResource("cutout")'
         node(name, "Sprite2D", parent, position=vector(x,y), scale=vector(scale,height_scale),
              texture=f'ExtResource("{key}")', offset=vector(0,round(foot/height_scale-height/2,3)), **rendering)
 
@@ -91,7 +94,7 @@ def write_scene():
             if key=="fence":
                 rectangle(name,w-3,7,0,-3)
             else:
-                rectangle(name,7,44,1,-17)
+                rectangle(name,7,48,1,-16)
             sprite("Art",name,key,0,0,w)
         else:
             sprite(name,".",key,x,y,w)

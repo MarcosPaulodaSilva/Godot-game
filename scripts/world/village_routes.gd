@@ -3,6 +3,7 @@ extends RefCounted
 
 const CELL: float = 8.0
 const WALLS: int = 8
+const BAKE_CELLS_PER_FRAME: int = 512
 
 class Route:
 	var goal: Vector2i
@@ -12,21 +13,30 @@ class Route:
 var _grid := AStarGrid2D.new()
 var _routes: Dictionary[int, Route] = {}
 var _shape := CircleShape2D.new()
+var _query := PhysicsShapeQueryParameters2D.new()
+var _bake_cursor: int = 0
+var _bake_frame: int = -1
+var _grid_ready: bool = false
+
+
+func _init() -> void:
+	_shape.radius = 7.0
+	_query.shape = _shape
+	_query.collision_mask = WALLS
 
 
 func direction(actor: CharacterBody2D, goal: Vector2) -> Vector2:
 	var space: PhysicsDirectSpaceState2D = actor.get_world_2d().direct_space_state
-	var query := PhysicsShapeQueryParameters2D.new()
-	_shape.radius = 7.0
-	query.shape = _shape
-	query.collision_mask = WALLS
+	var query: PhysicsShapeQueryParameters2D = _query
 	query.transform.origin = actor.global_position + Vector2(0, 2)
 	query.motion = goal - actor.global_position
 	var cast: PackedFloat32Array = space.cast_motion(query)
 	if cast.size() == 2 and cast[0] >= 0.99:
 		return query.motion.normalized()
-	if _grid.region.size == Vector2i.ZERO:
+	if not _grid_ready:
 		_build_grid(space, query)
+		if not _grid_ready:
+			return Vector2.ZERO
 	var destination: Vector2i = _open_cell(goal)
 	var id: int = actor.get_instance_id()
 	var route: Route = _routes.get(id)
@@ -48,17 +58,25 @@ func direction(actor: CharacterBody2D, goal: Vector2) -> Vector2:
 
 
 func _build_grid(space: PhysicsDirectSpaceState2D, query: PhysicsShapeQueryParameters2D) -> void:
-	_grid.region = Rect2i(-89, -49, 179, 99)
-	_grid.cell_size = Vector2.ONE * CELL
-	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_grid.update()
+	# A shared per-frame budget prevents every blocked NPC baking a grid at once.
+	var frame: int = Engine.get_physics_frames()
+	if _bake_frame == frame:
+		return
+	_bake_frame = frame
+	if _grid.region.size == Vector2i.ZERO:
+		_grid.region = Rect2i(-89, -49, 179, 99)
+		_grid.cell_size = Vector2.ONE * CELL
+		_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		_grid.update()
 	query.motion = Vector2.ZERO
-	for y: int in range(_grid.region.position.y, _grid.region.end.y):
-		for x: int in range(_grid.region.position.x, _grid.region.end.x):
-			var cell := Vector2i(x, y)
-			query.transform.origin = Vector2(cell) * CELL + Vector2(0, 2)
-			if not space.intersect_shape(query, 1).is_empty():
-				_grid.set_point_solid(cell)
+	var end: int = mini(_bake_cursor + BAKE_CELLS_PER_FRAME, _grid.region.size.x * _grid.region.size.y)
+	while _bake_cursor < end:
+		var cell := _grid.region.position + Vector2i(_bake_cursor % _grid.region.size.x, _bake_cursor / _grid.region.size.x)
+		query.transform.origin = Vector2(cell) * CELL + Vector2(0, 2)
+		if not space.intersect_shape(query, 1).is_empty():
+			_grid.set_point_solid(cell)
+		_bake_cursor += 1
+	_grid_ready = _bake_cursor == _grid.region.size.x * _grid.region.size.y
 
 
 func _open_cell(point: Vector2) -> Vector2i:

@@ -34,6 +34,7 @@ func run() -> void:
 	clock.set("paused", true)
 	clock.call("set_hour", 8.0)
 	change_scene_to_file("res://scenes/main.tscn")
+	await scene_changed
 	await ticks(3)
 	var world: MainWorld = current_scene as MainWorld
 	if world == null:

@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://test_arena_scene"]
 
 [ext_resource type="Script" path="res://scenes/levels/lake_ripples.gd" id="lake_ripples"]
+[ext_resource type="Material" path="res://assets/vadronia/world/cutout.tres" id="cutout"]
+[ext_resource type="Texture2D" path="res://assets/vadronia/world/anvil.png" id="anvil"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/barrels.png" id="barrels"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/bench.png" id="bench"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/birch.png" id="birch"]
@@ -34,6 +36,7 @@
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/store.png" id="store"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/tent.png" id="tent"]
 [ext_resource type="Texture2D" path="res://assets/vadronia/world/well.png" id="well"]
+[ext_resource type="Texture2D" path="res://assets/vadronia/world/woodpile.png" id="woodpile"]
 
 [sub_resource type="RectangleShape2D" id="rect_1280_24"]
 size = Vector2(1280, 24)
@@ -95,29 +98,14 @@ points = PackedVector2Array(-510, -190, -459, -190, -467, -183, -510, -165)
 [sub_resource type="CircleShape2D" id="trunk"]
 radius = 8.0
 
-[sub_resource type="RectangleShape2D" id="rect_51_7"]
-size = Vector2(51, 7)
+[sub_resource type="RectangleShape2D" id="rect_87_7"]
+size = Vector2(87, 7)
 
-[sub_resource type="RectangleShape2D" id="rect_24_7"]
-size = Vector2(24, 7)
+[sub_resource type="RectangleShape2D" id="rect_101_7"]
+size = Vector2(101, 7)
 
-[sub_resource type="RectangleShape2D" id="rect_74_7"]
-size = Vector2(74, 7)
-
-[sub_resource type="RectangleShape2D" id="rect_48_7"]
-size = Vector2(48, 7)
-
-[sub_resource type="RectangleShape2D" id="rect_38_7"]
-size = Vector2(38, 7)
-
-[sub_resource type="RectangleShape2D" id="rect_52_7"]
-size = Vector2(52, 7)
-
-[sub_resource type="RectangleShape2D" id="rect_36_7"]
-size = Vector2(36, 7)
-
-[sub_resource type="RectangleShape2D" id="rect_7_44"]
-size = Vector2(7, 44)
+[sub_resource type="RectangleShape2D" id="rect_7_48"]
+size = Vector2(7, 48)
 
 [sub_resource type="Gradient" id="lamp_glow"]
 colors = PackedColorArray(1, 0.88, 0.62, 1, 0, 0, 0, 0)
@@ -319,7 +307,8 @@ collision_layer = 9
 position = Vector2(0, 0)
 scale = Vector2(1.673913043478261, 1.673913043478261)
 texture = ExtResource("ruin")
-offset = Vector2(0, -18.981)
+offset = Vector2(0, -17.481)
+material = ExtResource("cutout")
 
 [node name="WestPillar" type="CollisionShape2D" parent="RuinedSanctuary"]
 position = Vector2(-20, -9)
@@ -371,9 +360,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree1"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree2" type="StaticBody2D" parent="."]
 position = Vector2(-572, -339)
@@ -385,9 +375,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree2"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree3" type="StaticBody2D" parent="."]
 position = Vector2(-531, -345)
@@ -399,9 +390,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree3"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree4" type="StaticBody2D" parent="."]
 position = Vector2(-489, -339)
@@ -413,9 +405,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree4"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree5" type="StaticBody2D" parent="."]
 position = Vector2(-445, -329)
@@ -427,9 +420,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree5"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree6" type="StaticBody2D" parent="."]
 position = Vector2(-411, -325)
@@ -441,9 +435,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree6"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree7" type="StaticBody2D" parent="."]
 position = Vector2(-368, -304)
@@ -455,9 +450,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree7"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree8" type="StaticBody2D" parent="."]
 position = Vector2(-327, -334)
@@ -469,9 +465,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree8"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -30.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree9" type="StaticBody2D" parent="."]
 position = Vector2(-276, -314)
@@ -483,9 +480,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree9"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree10" type="StaticBody2D" parent="."]
 position = Vector2(-233, -331)
@@ -497,9 +495,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree10"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree11" type="StaticBody2D" parent="."]
 position = Vector2(-184, -304)
@@ -511,9 +510,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree11"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree12" type="StaticBody2D" parent="."]
 position = Vector2(-139, -334)
@@ -525,9 +525,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree12"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree13" type="StaticBody2D" parent="."]
 position = Vector2(-95, -307)
@@ -539,9 +540,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree13"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree14" type="StaticBody2D" parent="."]
 position = Vector2(-55, -328)
@@ -553,9 +555,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree14"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree15" type="StaticBody2D" parent="."]
 position = Vector2(-12, -291)
@@ -567,9 +570,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree15"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree16" type="StaticBody2D" parent="."]
 position = Vector2(27, -316)
@@ -581,9 +585,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree16"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree17" type="StaticBody2D" parent="."]
 position = Vector2(68, -303)
@@ -595,9 +600,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree17"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree18" type="StaticBody2D" parent="."]
 position = Vector2(116, -333)
@@ -609,9 +615,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree18"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree19" type="StaticBody2D" parent="."]
 position = Vector2(156, -305)
@@ -623,9 +630,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree19"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree20" type="StaticBody2D" parent="."]
 position = Vector2(190, -328)
@@ -637,9 +645,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree20"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -30.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree21" type="StaticBody2D" parent="."]
 position = Vector2(234, -292)
@@ -651,9 +660,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree21"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree22" type="StaticBody2D" parent="."]
 position = Vector2(273, -322)
@@ -665,9 +675,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree22"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree23" type="StaticBody2D" parent="."]
 position = Vector2(309, -290)
@@ -679,9 +690,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree23"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree24" type="StaticBody2D" parent="."]
 position = Vector2(347, -324)
@@ -693,9 +705,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree24"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree25" type="StaticBody2D" parent="."]
 position = Vector2(390, -303)
@@ -707,9 +720,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree25"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree26" type="StaticBody2D" parent="."]
 position = Vector2(428, -325)
@@ -721,9 +735,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree26"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree27" type="StaticBody2D" parent="."]
 position = Vector2(475, -313)
@@ -735,9 +750,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree27"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree28" type="StaticBody2D" parent="."]
 position = Vector2(503, -339)
@@ -749,9 +765,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree28"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -30.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree29" type="StaticBody2D" parent="."]
 position = Vector2(548, -320)
@@ -763,9 +780,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree29"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree30" type="StaticBody2D" parent="."]
 position = Vector2(590, -335)
@@ -777,9 +795,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree30"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree31" type="StaticBody2D" parent="."]
 position = Vector2(620, -305)
@@ -791,9 +810,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree31"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree32" type="StaticBody2D" parent="."]
 position = Vector2(-367, -244)
@@ -805,9 +825,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree32"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree33" type="StaticBody2D" parent="."]
 position = Vector2(-319, -253)
@@ -819,9 +840,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree33"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree34" type="StaticBody2D" parent="."]
 position = Vector2(-270, -234)
@@ -833,9 +855,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree34"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree35" type="StaticBody2D" parent="."]
 position = Vector2(-217, -259)
@@ -847,9 +870,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree35"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree36" type="StaticBody2D" parent="."]
 position = Vector2(-162, -226)
@@ -861,9 +885,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree36"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree37" type="StaticBody2D" parent="."]
 position = Vector2(-108, -246)
@@ -875,9 +900,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree37"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree38" type="StaticBody2D" parent="."]
 position = Vector2(-55, -221)
@@ -889,9 +915,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree38"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree39" type="StaticBody2D" parent="."]
 position = Vector2(3, -249)
@@ -903,9 +930,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree39"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree40" type="StaticBody2D" parent="."]
 position = Vector2(59, -228)
@@ -917,9 +945,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree40"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -30.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree41" type="StaticBody2D" parent="."]
 position = Vector2(111, -256)
@@ -931,9 +960,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree41"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree42" type="StaticBody2D" parent="."]
 position = Vector2(164, -222)
@@ -945,9 +975,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree42"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree43" type="StaticBody2D" parent="."]
 position = Vector2(218, -248)
@@ -959,9 +990,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree43"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree44" type="StaticBody2D" parent="."]
 position = Vector2(258, -214)
@@ -973,9 +1005,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree44"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree45" type="StaticBody2D" parent="."]
 position = Vector2(302, -228)
@@ -987,9 +1020,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree45"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree46" type="StaticBody2D" parent="."]
 position = Vector2(352, -244)
@@ -1001,9 +1035,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree46"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="NorthRidgeTree47" type="StaticBody2D" parent="."]
 position = Vector2(397, -225)
@@ -1015,9 +1050,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="NorthRidgeTree47"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree1" type="StaticBody2D" parent="."]
 position = Vector2(-622, -276)
@@ -1029,9 +1065,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree1"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree2" type="StaticBody2D" parent="."]
 position = Vector2(-617, -158)
@@ -1043,9 +1080,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree2"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree3" type="StaticBody2D" parent="."]
 position = Vector2(-600, -123)
@@ -1057,9 +1095,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree3"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree4" type="StaticBody2D" parent="."]
 position = Vector2(-551, -102)
@@ -1071,9 +1110,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree4"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree5" type="StaticBody2D" parent="."]
 position = Vector2(-438, -173)
@@ -1085,9 +1125,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree5"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree6" type="StaticBody2D" parent="."]
 position = Vector2(-421, -213)
@@ -1099,9 +1140,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree6"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree7" type="StaticBody2D" parent="."]
 position = Vector2(-434, -262)
@@ -1113,9 +1155,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree7"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree8" type="StaticBody2D" parent="."]
 position = Vector2(-397, -281)
@@ -1127,9 +1170,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree8"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree9" type="StaticBody2D" parent="."]
 position = Vector2(-377, -207)
@@ -1141,9 +1185,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree9"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree10" type="StaticBody2D" parent="."]
 position = Vector2(-366, -151)
@@ -1155,9 +1200,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree10"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -30.162)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree11" type="StaticBody2D" parent="."]
 position = Vector2(-426, -100)
@@ -1169,9 +1215,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree11"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree12" type="StaticBody2D" parent="."]
 position = Vector2(-620, -67)
@@ -1183,9 +1230,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree12"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree13" type="StaticBody2D" parent="."]
 position = Vector2(-557, -49)
@@ -1197,9 +1245,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree13"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree14" type="StaticBody2D" parent="."]
 position = Vector2(-600, 81)
@@ -1211,9 +1260,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree14"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree15" type="StaticBody2D" parent="."]
 position = Vector2(-551, 67)
@@ -1225,9 +1275,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree15"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree16" type="StaticBody2D" parent="."]
 position = Vector2(-497, 89)
@@ -1239,9 +1290,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree16"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="TarnBeltTree17" type="StaticBody2D" parent="."]
 position = Vector2(-471, 131)
@@ -1253,9 +1305,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="TarnBeltTree17"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree1" type="StaticBody2D" parent="."]
 position = Vector2(330, -177)
@@ -1267,9 +1320,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree1"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree2" type="StaticBody2D" parent="."]
 position = Vector2(367, -189)
@@ -1281,9 +1335,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree2"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree3" type="StaticBody2D" parent="."]
 position = Vector2(317, -122)
@@ -1295,9 +1350,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree3"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree4" type="StaticBody2D" parent="."]
 position = Vector2(313, -74)
@@ -1309,9 +1365,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree4"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree5" type="StaticBody2D" parent="."]
 position = Vector2(334, -95)
@@ -1323,9 +1380,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree5"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree6" type="StaticBody2D" parent="."]
 position = Vector2(410, -193)
@@ -1337,9 +1395,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree6"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree7" type="StaticBody2D" parent="."]
 position = Vector2(447, -257)
@@ -1351,9 +1410,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree7"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree8" type="StaticBody2D" parent="."]
 position = Vector2(477, -275)
@@ -1365,9 +1425,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree8"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -30.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree9" type="StaticBody2D" parent="."]
 position = Vector2(550, -286)
@@ -1379,9 +1440,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree9"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree10" type="StaticBody2D" parent="."]
 position = Vector2(582, -257)
@@ -1393,9 +1455,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree10"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree11" type="StaticBody2D" parent="."]
 position = Vector2(618, -269)
@@ -1407,9 +1470,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree11"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree12" type="StaticBody2D" parent="."]
 position = Vector2(617, -215)
@@ -1421,9 +1485,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree12"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree13" type="StaticBody2D" parent="."]
 position = Vector2(579, -207)
@@ -1435,9 +1500,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree13"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree14" type="StaticBody2D" parent="."]
 position = Vector2(601, -172)
@@ -1449,9 +1515,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree14"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree15" type="StaticBody2D" parent="."]
 position = Vector2(562, -155)
@@ -1463,9 +1530,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree15"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree16" type="StaticBody2D" parent="."]
 position = Vector2(609, -122)
@@ -1477,9 +1545,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree16"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree17" type="StaticBody2D" parent="."]
 position = Vector2(573, -118)
@@ -1491,9 +1560,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree17"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree18" type="StaticBody2D" parent="."]
 position = Vector2(533, -126)
@@ -1505,9 +1575,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree18"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree19" type="StaticBody2D" parent="."]
 position = Vector2(486, -113)
@@ -1519,9 +1590,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree19"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree20" type="StaticBody2D" parent="."]
 position = Vector2(455, -93)
@@ -1533,9 +1605,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree20"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -30.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree21" type="StaticBody2D" parent="."]
 position = Vector2(423, -71)
@@ -1547,9 +1620,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree21"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree22" type="StaticBody2D" parent="."]
 position = Vector2(502, -60)
@@ -1561,9 +1635,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree22"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree23" type="StaticBody2D" parent="."]
 position = Vector2(546, -54)
@@ -1575,9 +1650,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree23"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree24" type="StaticBody2D" parent="."]
 position = Vector2(583, -73)
@@ -1589,9 +1665,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree24"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree25" type="StaticBody2D" parent="."]
 position = Vector2(620, -62)
@@ -1603,9 +1680,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree25"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree26" type="StaticBody2D" parent="."]
 position = Vector2(475, -14)
@@ -1617,9 +1695,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree26"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree27" type="StaticBody2D" parent="."]
 position = Vector2(518, -4)
@@ -1631,9 +1710,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree27"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree28" type="StaticBody2D" parent="."]
 position = Vector2(557, 28)
@@ -1645,9 +1725,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree28"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -30.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree29" type="StaticBody2D" parent="."]
 position = Vector2(610, 15)
@@ -1659,9 +1740,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree29"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree30" type="StaticBody2D" parent="."]
 position = Vector2(602, 70)
@@ -1673,9 +1755,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree30"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree31" type="StaticBody2D" parent="."]
 position = Vector2(550, 57)
@@ -1687,9 +1770,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree31"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree32" type="StaticBody2D" parent="."]
 position = Vector2(625, 107)
@@ -1701,9 +1785,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree32"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree33" type="StaticBody2D" parent="."]
 position = Vector2(464, 152)
@@ -1715,9 +1800,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree33"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree34" type="StaticBody2D" parent="."]
 position = Vector2(480, 172)
@@ -1729,9 +1815,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree34"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree35" type="StaticBody2D" parent="."]
 position = Vector2(454, 197)
@@ -1743,9 +1830,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree35"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree36" type="StaticBody2D" parent="."]
 position = Vector2(476, 216)
@@ -1757,9 +1845,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree36"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree37" type="StaticBody2D" parent="."]
 position = Vector2(452, 239)
@@ -1771,9 +1860,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree37"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree38" type="StaticBody2D" parent="."]
 position = Vector2(493, 246)
@@ -1785,9 +1875,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree38"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree39" type="StaticBody2D" parent="."]
 position = Vector2(529, 259)
@@ -1799,9 +1890,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree39"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree40" type="StaticBody2D" parent="."]
 position = Vector2(571, 242)
@@ -1813,9 +1905,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree40"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -30.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree41" type="StaticBody2D" parent="."]
 position = Vector2(616, 233)
@@ -1827,9 +1920,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree41"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree42" type="StaticBody2D" parent="."]
 position = Vector2(626, 201)
@@ -1841,9 +1935,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree42"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree43" type="StaticBody2D" parent="."]
 position = Vector2(453, 261)
@@ -1855,9 +1950,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree43"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree44" type="StaticBody2D" parent="."]
 position = Vector2(486, 287)
@@ -1869,9 +1965,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree44"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree45" type="StaticBody2D" parent="."]
 position = Vector2(535, 272)
@@ -1883,9 +1980,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree45"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree46" type="StaticBody2D" parent="."]
 position = Vector2(579, 291)
@@ -1897,9 +1995,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree46"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="EastWoodsTree47" type="StaticBody2D" parent="."]
 position = Vector2(622, 265)
@@ -1911,9 +2010,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="EastWoodsTree47"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree1" type="StaticBody2D" parent="."]
 position = Vector2(-621, 164)
@@ -1925,9 +2025,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree1"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree2" type="StaticBody2D" parent="."]
 position = Vector2(-581, 142)
@@ -1939,9 +2040,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree2"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree3" type="StaticBody2D" parent="."]
 position = Vector2(-550, 186)
@@ -1953,9 +2055,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree3"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree4" type="StaticBody2D" parent="."]
 position = Vector2(-507, 162)
@@ -1967,9 +2070,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree4"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree5" type="StaticBody2D" parent="."]
 position = Vector2(-491, 213)
@@ -1981,9 +2085,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree5"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree6" type="StaticBody2D" parent="."]
 position = Vector2(-455, 180)
@@ -1995,9 +2100,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree6"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree7" type="StaticBody2D" parent="."]
 position = Vector2(-622, 246)
@@ -2009,9 +2115,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree7"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree8" type="StaticBody2D" parent="."]
 position = Vector2(-583, 253)
@@ -2023,9 +2130,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree8"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree9" type="StaticBody2D" parent="."]
 position = Vector2(-544, 231)
@@ -2037,9 +2145,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree9"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree10" type="StaticBody2D" parent="."]
 position = Vector2(-508, 268)
@@ -2051,9 +2160,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree10"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -30.162)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree11" type="StaticBody2D" parent="."]
 position = Vector2(-470, 260)
@@ -2065,9 +2175,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree11"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree12" type="StaticBody2D" parent="."]
 position = Vector2(-434, 238)
@@ -2079,9 +2190,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree12"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -32.732)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree13" type="StaticBody2D" parent="."]
 position = Vector2(-619, 320)
@@ -2093,9 +2205,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree13"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree14" type="StaticBody2D" parent="."]
 position = Vector2(-570, 303)
@@ -2107,9 +2220,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree14"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree15" type="StaticBody2D" parent="."]
 position = Vector2(-532, 340)
@@ -2121,9 +2235,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree15"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree16" type="StaticBody2D" parent="."]
 position = Vector2(-485, 309)
@@ -2135,9 +2250,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree16"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree17" type="StaticBody2D" parent="."]
 position = Vector2(-442, 328)
@@ -2149,9 +2265,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree17"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree18" type="StaticBody2D" parent="."]
 position = Vector2(-396, 303)
@@ -2163,9 +2280,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree18"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -30.082)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree19" type="StaticBody2D" parent="."]
 position = Vector2(-351, 331)
@@ -2177,9 +2295,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree19"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.25, 1.25)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -24.1)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree20" type="StaticBody2D" parent="."]
 position = Vector2(-305, 306)
@@ -2191,9 +2310,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree20"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.3703703703703705, 1.3703703703703705)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -32.162)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree21" type="StaticBody2D" parent="."]
 position = Vector2(-259, 332)
@@ -2205,9 +2325,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree21"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.09375, 1.09375)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -23.186)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree22" type="StaticBody2D" parent="."]
 position = Vector2(-208, 308)
@@ -2219,9 +2340,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree22"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.5185185185185186, 1.5185185185185186)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -30.732)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree23" type="StaticBody2D" parent="."]
 position = Vector2(-160, 338)
@@ -2233,9 +2355,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree23"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree24" type="StaticBody2D" parent="."]
 position = Vector2(-110, 317)
@@ -2247,9 +2370,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree24"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -32.6)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree25" type="StaticBody2D" parent="."]
 position = Vector2(20, 328)
@@ -2261,9 +2385,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree25"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree26" type="StaticBody2D" parent="."]
 position = Vector2(65, 306)
@@ -2275,9 +2400,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree26"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -29.829)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree27" type="StaticBody2D" parent="."]
 position = Vector2(112, 332)
@@ -2289,9 +2415,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree27"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree28" type="StaticBody2D" parent="."]
 position = Vector2(153, 313)
@@ -2303,9 +2430,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree28"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.3518518518518519, 1.3518518518518519)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -32.082)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree29" type="StaticBody2D" parent="."]
 position = Vector2(180, 348)
@@ -2317,9 +2445,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree29"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(0.703125, 0.703125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -19.122)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree30" type="StaticBody2D" parent="."]
 position = Vector2(242, 348)
@@ -2331,9 +2460,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree30"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(0.8333333333333334, 0.8333333333333334)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -26.4)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree31" type="StaticBody2D" parent="."]
 position = Vector2(341, 350)
@@ -2345,9 +2475,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree31"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(0.703125, 0.703125)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -19.122)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree32" type="StaticBody2D" parent="."]
 position = Vector2(421, 349)
@@ -2359,9 +2490,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree32"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(0.8333333333333334, 0.8333333333333334)
 texture = ExtResource("pine")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -28.4)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree33" type="StaticBody2D" parent="."]
 position = Vector2(461, 350)
@@ -2373,9 +2505,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree33"]
 position = Vector2(0, 0)
-scale = Vector2(1.4615384615384615, 1.4615384615384615)
+scale = Vector2(1.140625, 1.140625)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.026)
+offset = Vector2(0, -23.486)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree34" type="StaticBody2D" parent="."]
 position = Vector2(491, 328)
@@ -2387,9 +2520,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree34"]
 position = Vector2(0, 0)
-scale = Vector2(1.6153846153846154, 1.6153846153846154)
+scale = Vector2(1.4814814814814814, 1.4814814814814814)
 texture = ExtResource("birch")
-offset = Vector2(0, -18.548)
+offset = Vector2(0, -30.6)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree35" type="StaticBody2D" parent="."]
 position = Vector2(535, 339)
@@ -2401,9 +2535,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree35"]
 position = Vector2(0, 0)
-scale = Vector2(1.435897435897436, 1.435897435897436)
+scale = Vector2(1.15625, 1.15625)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.929)
+offset = Vector2(0, -23.581)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree36" type="StaticBody2D" parent="."]
 position = Vector2(580, 326)
@@ -2415,9 +2550,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree36"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.2962962962962963, 1.2962962962962963)
 texture = ExtResource("pine")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -31.829)
+material = ExtResource("cutout")
 
 [node name="SouthBeltTree37" type="StaticBody2D" parent="."]
 position = Vector2(623, 338)
@@ -2429,9 +2565,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="SouthBeltTree37"]
 position = Vector2(0, 0)
-scale = Vector2(1.641025641025641, 1.641025641025641)
+scale = Vector2(1.28125, 1.28125)
 texture = ExtResource("oak")
-offset = Vector2(0, -18.625)
+offset = Vector2(0, -24.256)
+material = ExtResource("cutout")
 
 [node name="OrchardTree1" type="StaticBody2D" parent="."]
 position = Vector2(-280, 232)
@@ -2443,9 +2580,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="OrchardTree1"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -22.5)
+material = ExtResource("cutout")
 
 [node name="OrchardTree2" type="StaticBody2D" parent="."]
 position = Vector2(-230, 232)
@@ -2457,9 +2595,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="OrchardTree2"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -22.5)
+material = ExtResource("cutout")
 
 [node name="OrchardTree3" type="StaticBody2D" parent="."]
 position = Vector2(-180, 232)
@@ -2471,9 +2610,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="OrchardTree3"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -22.5)
+material = ExtResource("cutout")
 
 [node name="OrchardTree4" type="StaticBody2D" parent="."]
 position = Vector2(-280, 278)
@@ -2485,9 +2625,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="OrchardTree4"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -22.5)
+material = ExtResource("cutout")
 
 [node name="OrchardTree5" type="StaticBody2D" parent="."]
 position = Vector2(-230, 278)
@@ -2499,9 +2640,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="OrchardTree5"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -22.5)
+material = ExtResource("cutout")
 
 [node name="OrchardTree6" type="StaticBody2D" parent="."]
 position = Vector2(-180, 278)
@@ -2513,9 +2655,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="OrchardTree6"]
 position = Vector2(0, 0)
-scale = Vector2(1.3076923076923077, 1.3076923076923077)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.382)
+offset = Vector2(0, -22.5)
+material = ExtResource("cutout")
 
 [node name="GardenTree1" type="StaticBody2D" parent="."]
 position = Vector2(-156, -117)
@@ -2527,9 +2670,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="GardenTree1"]
 position = Vector2(0, 0)
-scale = Vector2(1.3333333333333333, 1.3333333333333333)
+scale = Vector2(0.96875, 0.96875)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.5)
+offset = Vector2(0, -22.242)
+material = ExtResource("cutout")
 
 [node name="GardenTree2" type="StaticBody2D" parent="."]
 position = Vector2(85, -126)
@@ -2541,9 +2685,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="GardenTree2"]
 position = Vector2(0, 0)
-scale = Vector2(1.3333333333333333, 1.3333333333333333)
+scale = Vector2(1.1481481481481481, 1.1481481481481481)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.5)
+offset = Vector2(0, -29.032)
+material = ExtResource("cutout")
 
 [node name="GardenTree3" type="StaticBody2D" parent="."]
 position = Vector2(157, -95)
@@ -2555,9 +2700,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="GardenTree3"]
 position = Vector2(0, 0)
-scale = Vector2(1.3333333333333333, 1.3333333333333333)
+scale = Vector2(0.96875, 0.96875)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.5)
+offset = Vector2(0, -22.242)
+material = ExtResource("cutout")
 
 [node name="GardenTree4" type="StaticBody2D" parent="."]
 position = Vector2(-106, 137)
@@ -2569,9 +2715,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="GardenTree4"]
 position = Vector2(0, 0)
-scale = Vector2(1.3333333333333333, 1.3333333333333333)
+scale = Vector2(1.1481481481481481, 1.1481481481481481)
 texture = ExtResource("birch")
-offset = Vector2(0, -17.5)
+offset = Vector2(0, -29.032)
+material = ExtResource("cutout")
 
 [node name="GardenTree5" type="StaticBody2D" parent="."]
 position = Vector2(-407, 112)
@@ -2583,9 +2730,10 @@ shape = SubResource("trunk")
 
 [node name="Art" type="Sprite2D" parent="GardenTree5"]
 position = Vector2(0, 0)
-scale = Vector2(1.3333333333333333, 1.3333333333333333)
+scale = Vector2(0.96875, 0.96875)
 texture = ExtResource("oak")
-offset = Vector2(0, -17.5)
+offset = Vector2(0, -22.242)
+material = ExtResource("cutout")
 
 [node name="Decor_barrels_1" type="Sprite2D" parent="."]
 position = Vector2(-222, -17)
@@ -2672,16 +2820,16 @@ texture = ExtResource("lantern")
 offset = Vector2(0, -3.5)
 
 [node name="Decor_lavender_15" type="Sprite2D" parent="."]
-position = Vector2(83, -78)
+position = Vector2(200, -48)
 scale = Vector2(1.03125, 1.03125)
 texture = ExtResource("lavender")
 offset = Vector2(0, -3.242)
 
-[node name="Decor_fence_16" type="Sprite2D" parent="."]
-position = Vector2(244, -64)
-scale = Vector2(1.088235294117647, 1.5)
-texture = ExtResource("fence")
-offset = Vector2(0, -0.667)
+[node name="Decor_planter_16" type="Sprite2D" parent="."]
+position = Vector2(251, -51)
+scale = Vector2(1.088235294117647, 1.088235294117647)
+texture = ExtResource("planter")
+offset = Vector2(0, -3.149)
 
 [node name="Decor_plants_17" type="Sprite2D" parent="."]
 position = Vector2(253, -49)
@@ -2822,17 +2970,18 @@ scale = Vector2(1.0, 1.0)
 texture = ExtResource("barrels")
 offset = Vector2(0, -3.0)
 
-[node name="Decor_fence_40" type="Sprite2D" parent="."]
-position = Vector2(-242, 198)
-scale = Vector2(1.1176470588235294, 1.5)
-texture = ExtResource("fence")
-offset = Vector2(0, -0.667)
+[node name="Decor_produce_40" type="Sprite2D" parent="."]
+position = Vector2(-242, 206)
+scale = Vector2(0.8387096774193549, 0.8387096774193549)
+texture = ExtResource("produce")
+offset = Vector2(0, -1.462)
 
 [node name="Decor_shrubs_41" type="Sprite2D" parent="."]
 position = Vector2(170, 186)
-scale = Vector2(0.875, 0.875)
+scale = Vector2(0.7368421052631579, 0.7368421052631579)
 texture = ExtResource("shrubs")
-offset = Vector2(0, -1.357)
+offset = Vector2(0, 1.357)
+material = ExtResource("cutout")
 
 [node name="Decor_hay_42" type="Sprite2D" parent="."]
 position = Vector2(408, 175)
@@ -2865,232 +3014,263 @@ texture = ExtResource("produce")
 offset = Vector2(0, -2.143)
 
 [node name="Decor_hay_47" type="Sprite2D" parent="."]
-position = Vector2(192, 294)
-scale = Vector2(1.1538461538461537, 1.1538461538461537)
+position = Vector2(211, 296)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("hay")
-offset = Vector2(0, -4.067)
+offset = Vector2(0, -3.0)
 
 [node name="Decor_lantern_48" type="Sprite2D" parent="."]
-position = Vector2(280, 199)
+position = Vector2(280, 193)
 scale = Vector2(0.6818181818181818, 0.6818181818181818)
 texture = ExtResource("lantern")
 offset = Vector2(0, -2.767)
 
 [node name="Decor_fence_49" type="StaticBody2D" parent="."]
-position = Vector2(228, 201)
+position = Vector2(235, 201)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_49"]
 position = Vector2(0, -3)
-shape = SubResource("rect_51_7")
+shape = SubResource("rect_87_7")
 
 [node name="Art" type="Sprite2D" parent="Decor_fence_49"]
 position = Vector2(0, 0)
-scale = Vector2(1.588235294117647, 1.5)
+scale = Vector2(2.6470588235294117, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
 [node name="Decor_fence_50" type="StaticBody2D" parent="."]
-position = Vector2(268, 201)
+position = Vector2(367, 201)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_50"]
 position = Vector2(0, -3)
-shape = SubResource("rect_24_7")
+shape = SubResource("rect_101_7")
 
 [node name="Art" type="Sprite2D" parent="Decor_fence_50"]
 position = Vector2(0, 0)
-scale = Vector2(0.7941176470588235, 1.5)
+scale = Vector2(3.0588235294117645, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
 [node name="Decor_fence_51" type="StaticBody2D" parent="."]
-position = Vector2(365, 205)
+position = Vector2(235, 305)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_51"]
 position = Vector2(0, -3)
-shape = SubResource("rect_74_7")
+shape = SubResource("rect_87_7")
 
 [node name="Art" type="Sprite2D" parent="Decor_fence_51"]
 position = Vector2(0, 0)
-scale = Vector2(2.264705882352941, 1.5)
+scale = Vector2(2.6470588235294117, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
 [node name="Decor_fence_52" type="StaticBody2D" parent="."]
-position = Vector2(222, 305)
+position = Vector2(367, 305)
 collision_layer = 9
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_52"]
 position = Vector2(0, -3)
-shape = SubResource("rect_48_7")
+shape = SubResource("rect_101_7")
 
 [node name="Art" type="Sprite2D" parent="Decor_fence_52"]
 position = Vector2(0, 0)
-scale = Vector2(1.5, 1.5)
+scale = Vector2(3.0588235294117645, 1.5)
 texture = ExtResource("fence")
 offset = Vector2(0, -0.667)
 
-[node name="Decor_fence_53" type="StaticBody2D" parent="."]
-position = Vector2(266, 305)
-collision_layer = 9
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_53"]
-position = Vector2(0, -3)
-shape = SubResource("rect_38_7")
-
-[node name="Art" type="Sprite2D" parent="Decor_fence_53"]
-position = Vector2(0, 0)
-scale = Vector2(1.2058823529411764, 1.5)
-texture = ExtResource("fence")
-offset = Vector2(0, -0.667)
-
-[node name="Decor_fence_54" type="StaticBody2D" parent="."]
-position = Vector2(346, 306)
-collision_layer = 9
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_54"]
-position = Vector2(0, -3)
-shape = SubResource("rect_52_7")
-
-[node name="Art" type="Sprite2D" parent="Decor_fence_54"]
-position = Vector2(0, 0)
-scale = Vector2(1.6176470588235294, 1.5)
-texture = ExtResource("fence")
-offset = Vector2(0, -0.667)
-
-[node name="Decor_fence_55" type="StaticBody2D" parent="."]
-position = Vector2(391, 306)
-collision_layer = 9
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_55"]
-position = Vector2(0, -3)
-shape = SubResource("rect_36_7")
-
-[node name="Art" type="Sprite2D" parent="Decor_fence_55"]
-position = Vector2(0, 0)
-scale = Vector2(1.1470588235294117, 1.5)
-texture = ExtResource("fence")
-offset = Vector2(0, -0.667)
-
-[node name="Decor_fence_side_56" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_53" type="StaticBody2D" parent="."]
 position = Vector2(190, 251)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_56"]
-position = Vector2(1, -17)
-shape = SubResource("rect_7_44")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_53"]
+position = Vector2(1, -16)
+shape = SubResource("rect_7_48")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_56"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_53"]
 position = Vector2(0, 0)
-scale = Vector2(1.0833333333333333, 1.0833333333333333)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("fence_side")
-offset = Vector2(0, -14.115)
+offset = Vector2(0, -16.0)
 
-[node name="Decor_fence_side_57" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_54" type="StaticBody2D" parent="."]
 position = Vector2(190, 299)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_57"]
-position = Vector2(1, -17)
-shape = SubResource("rect_7_44")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_54"]
+position = Vector2(1, -16)
+shape = SubResource("rect_7_48")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_57"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_54"]
 position = Vector2(0, 0)
-scale = Vector2(1.0833333333333333, 1.0833333333333333)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("fence_side")
-offset = Vector2(0, -14.115)
+offset = Vector2(0, -16.0)
 
-[node name="Decor_fence_side_58" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_55" type="StaticBody2D" parent="."]
 position = Vector2(419, 251)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_58"]
-position = Vector2(1, -17)
-shape = SubResource("rect_7_44")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_55"]
+position = Vector2(1, -16)
+shape = SubResource("rect_7_48")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_58"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_55"]
 position = Vector2(0, 0)
-scale = Vector2(1.0833333333333333, 1.0833333333333333)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("fence_side")
-offset = Vector2(0, -14.115)
+offset = Vector2(0, -16.0)
 
-[node name="Decor_fence_side_59" type="StaticBody2D" parent="."]
+[node name="Decor_fence_side_56" type="StaticBody2D" parent="."]
 position = Vector2(419, 299)
 collision_layer = 9
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_59"]
-position = Vector2(1, -17)
-shape = SubResource("rect_7_44")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Decor_fence_side_56"]
+position = Vector2(1, -16)
+shape = SubResource("rect_7_48")
 
-[node name="Art" type="Sprite2D" parent="Decor_fence_side_59"]
+[node name="Art" type="Sprite2D" parent="Decor_fence_side_56"]
 position = Vector2(0, 0)
-scale = Vector2(1.0833333333333333, 1.0833333333333333)
+scale = Vector2(1.0, 1.0)
 texture = ExtResource("fence_side")
-offset = Vector2(0, -14.115)
+offset = Vector2(0, -16.0)
 
-[node name="Decor_lantern_60" type="Sprite2D" parent="."]
+[node name="Decor_lavender_57" type="Sprite2D" parent="."]
+position = Vector2(186, -37)
+scale = Vector2(0.8125, 0.8125)
+texture = ExtResource("lavender")
+offset = Vector2(0, -1.154)
+
+[node name="Decor_lavender_58" type="Sprite2D" parent="."]
+position = Vector2(244, -36)
+scale = Vector2(0.8125, 0.8125)
+texture = ExtResource("lavender")
+offset = Vector2(0, -1.154)
+
+[node name="Decor_planter_59" type="Sprite2D" parent="."]
+position = Vector2(-42, -109)
+scale = Vector2(0.8823529411764706, 0.8823529411764706)
+texture = ExtResource("planter")
+offset = Vector2(0, -1.433)
+
+[node name="Decor_planter_60" type="Sprite2D" parent="."]
+position = Vector2(43, -109)
+scale = Vector2(0.8823529411764706, 0.8823529411764706)
+texture = ExtResource("planter")
+offset = Vector2(0, -1.433)
+
+[node name="Decor_books_61" type="Sprite2D" parent="."]
+position = Vector2(-22, -86)
+scale = Vector2(0.6451612903225806, 0.6451612903225806)
+texture = ExtResource("books")
+offset = Vector2(0, 4.4)
+
+[node name="Decor_barrels_62" type="Sprite2D" parent="."]
+position = Vector2(-389, 56)
+scale = Vector2(0.9230769230769231, 0.9230769230769231)
+texture = ExtResource("barrels")
+offset = Vector2(0, -2.333)
+
+[node name="Decor_plants_63" type="Sprite2D" parent="."]
+position = Vector2(-245, 166)
+scale = Vector2(0.78125, 0.78125)
+texture = ExtResource("plants")
+offset = Vector2(0, -0.76)
+
+[node name="Decor_flowers_64" type="Sprite2D" parent="."]
+position = Vector2(-199, 166)
+scale = Vector2(0.78125, 0.78125)
+texture = ExtResource("flowers")
+offset = Vector2(0, -0.76)
+
+[node name="Decor_anvil_65" type="Sprite2D" parent="."]
+position = Vector2(-163, -11)
+scale = Vector2(0.9714285714285714, 0.9714285714285714)
+texture = ExtResource("anvil")
+offset = Vector2(0, -2.765)
+
+[node name="Decor_woodpile_66" type="Sprite2D" parent="."]
+position = Vector2(-231, -37)
+scale = Vector2(1.2692307692307692, 1.2692307692307692)
+texture = ExtResource("woodpile")
+offset = Vector2(0, -3.197)
+
+[node name="Decor_woodpile_67" type="Sprite2D" parent="."]
+position = Vector2(-395, 60)
+scale = Vector2(1.0384615384615385, 1.0384615384615385)
+texture = ExtResource("woodpile")
+offset = Vector2(0, -1.796)
+
+[node name="Decor_crate_68" type="Sprite2D" parent="."]
+position = Vector2(-311, 82)
+scale = Vector2(0.7096774193548387, 0.7096774193548387)
+texture = ExtResource("crate")
+offset = Vector2(0, 0.273)
+
+[node name="Decor_lantern_69" type="Sprite2D" parent="."]
 position = Vector2(371, -68)
 scale = Vector2(0.7272727272727273, 0.7272727272727273)
 texture = ExtResource("lantern")
 offset = Vector2(0, -3.5)
 
-[node name="Decor_milestone_61" type="Sprite2D" parent="."]
+[node name="Decor_milestone_70" type="Sprite2D" parent="."]
 position = Vector2(430, -148)
 scale = Vector2(1.0, 1.0)
 texture = ExtResource("milestone")
 offset = Vector2(0, -6.0)
 
-[node name="Decor_rocks_62" type="Sprite2D" parent="."]
+[node name="Decor_rocks_71" type="Sprite2D" parent="."]
 position = Vector2(458, -211)
 scale = Vector2(0.9459459459459459, 0.9459459459459459)
 texture = ExtResource("rocks")
 offset = Vector2(0, -7.543)
 
-[node name="Decor_rocks_63" type="Sprite2D" parent="."]
+[node name="Decor_rocks_72" type="Sprite2D" parent="."]
 position = Vector2(587, -215)
 scale = Vector2(0.7837837837837838, 0.7837837837837838)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.793)
 
-[node name="Decor_rocks_64" type="Sprite2D" parent="."]
+[node name="Decor_rocks_73" type="Sprite2D" parent="."]
 position = Vector2(553, -234)
 scale = Vector2(0.7297297297297297, 0.7297297297297297)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.037)
 
-[node name="Decor_shrubs_65" type="Sprite2D" parent="."]
+[node name="Decor_shrubs_74" type="Sprite2D" parent="."]
 position = Vector2(471, -198)
-scale = Vector2(0.9375, 0.9375)
+scale = Vector2(0.7894736842105263, 0.7894736842105263)
 texture = ExtResource("shrubs")
-offset = Vector2(0, -1.967)
+offset = Vector2(0, 0.633)
+material = ExtResource("cutout")
 
-[node name="Decor_lavender_66" type="Sprite2D" parent="."]
+[node name="Decor_lavender_75" type="Sprite2D" parent="."]
 position = Vector2(570, -195)
 scale = Vector2(0.875, 0.875)
 texture = ExtResource("lavender")
 offset = Vector2(0, -1.857)
 
-[node name="Decor_rocks_67" type="Sprite2D" parent="."]
+[node name="Decor_rocks_76" type="Sprite2D" parent="."]
 position = Vector2(450, 95)
 scale = Vector2(0.7567567567567568, 0.7567567567567568)
 texture = ExtResource("rocks")
 offset = Vector2(0, -5.429)
 
-[node name="Decor_barrels_68" type="Sprite2D" parent="."]
+[node name="Decor_barrels_77" type="Sprite2D" parent="."]
 position = Vector2(609, 191)
 scale = Vector2(0.9615384615384616, 0.9615384615384616)
 texture = ExtResource("barrels")
 offset = Vector2(0, -2.68)
 
-[node name="Decor_crate_69" type="Sprite2D" parent="."]
+[node name="Decor_crate_78" type="Sprite2D" parent="."]
 position = Vector2(576, 203)
 scale = Vector2(0.8064516129032258, 0.8064516129032258)
 texture = ExtResource("crate")
 offset = Vector2(0, -1.08)
 
-[node name="Decor_fire_70" type="Sprite2D" parent="."]
+[node name="Decor_fire_79" type="Sprite2D" parent="."]
 position = Vector2(568, 166)
 scale = Vector2(0.9444444444444444, 0.9444444444444444)
 texture = ExtResource("fire")

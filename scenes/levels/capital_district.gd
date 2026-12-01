@@ -6,6 +6,7 @@ signal interacted(id: StringName, speaker: String, line: String)
 const NPC: PackedScene = preload("res://scenes/npcs/villager_npc.tscn")
 const POINT: PackedScene = preload("res://scenes/world/story_point.tscn")
 const ART: String = "res://assets/vadronia/"
+const CUTOUT: Material = preload("res://assets/vadronia/world/cutout.tres")
 const GATE: Vector2 = Vector2(0, 298)
 const CASTLE_GATE: Vector2 = Vector2(0, -163)
 const HALL_ENTRY: Vector2 = Vector2(0, 137)
@@ -16,6 +17,7 @@ var stops: Dictionary[StringName, Node2D] = {}
 var _markers: Dictionary[Node2D, Label] = {}
 var _routes := VillageRoutes.new()
 var _street: Node2D
+var _lamp_texture: GradientTexture2D
 
 
 func build(place: StringName) -> void:
@@ -38,7 +40,7 @@ func build(place: StringName) -> void:
 func _build_city() -> void:
 	_bounds(Vector2(596, 312), Vector2(0, 14))
 	_prop("capital/castelo", Vector2(0, -190), 480, Vector2(430, 34))
-	# Use the same façade kit as Grünwald, with taller frontage and room for alleys.
+	# The same human-scale façade kit as Grünwald leaves alleys between plots.
 	for row: Array in [
 		["hall",-487,-196,124], ["store",-319,-201,124], ["hall",305,-181,124],
 		["guild",420,-196,120], ["store",538,-181,124],
@@ -49,24 +51,30 @@ func _build_city() -> void:
 		["store",-399,281,124], ["store",532,117,124],
 		["inn",502,279,125], ["cottage",360,279,124],
 	]:
-		_prop("world/" + row[0], Vector2(row[1], row[2]), row[3], Vector2(row[3] * 0.69, 30.0))
+		var facade: String = "guild" if row[0] == "hall" else row[0]
+		_prop("world/" + facade, Vector2(row[1], row[2]), row[3], Vector2(row[3] * 0.69, 30.0))
 	for row: Array in [
-		[-360, 124, "#e3af8d"], [-257, 120, "#f2d3a7"], [-170, 143, "#cdb6cb"],
-		[-365, 197, "#b7c5ab"], [-267, 195, "#e7c581"], [-162, 217, "#c5b1a0"],
-		[220, 81, "#a8bccc"], [321, 91, "#b8b6ca"], [413, 123, "#b6c9ae"],
-		[189, 213, "#c8b1a9"], [282, 215, "#d9bfa2"], [358, 165, "#a9bcc3"],
+		[-360, 120, "stall"], [-260, 120, "stall"], [-160, 120, "stall"],
+		[-360, 200, "stall"], [-260, 200, "stall"], [-160, 200, "stall"],
+		[220, 81, "stall"], [330, 81, "stall_tools"],
+		[220, 164, "stall_tools"], [330, 164, "stall_tools"],
+		[220, 226, "stall_cloth"], [330, 226, "stall_cloth"],
 	]:
-		_prop("world/stall", Vector2(row[0], row[1]), 66, Vector2(49, 16), Color(row[2]))
-	_prop("world/well", Vector2(-64, -81), 48, Vector2(31, 22))
+		_prop("world/" + row[2], Vector2(row[0], row[1]), 66, Vector2(49, 16))
+	_prop("world/fountain", Vector2(105, -112), 64, Vector2(31, 22))
 	for row: Array in [
 		["cart",-427,179,61], ["cart",451,185,57], ["produce",-311,147,26],
 		["hay",-419,217,26], ["produce",-224,140,25], ["barrels",-317,210,25],
 		["crate",426,106,24], ["chest",207,112,24], ["crate",281,238,27],
 		["barrels",332,113,25], ["bench",-115,15,32], ["bench",104,14,32],
-		["planter",-83,-101,33], ["planter",83,-101,33], ["flowers",-205,-150,27],
+		["planter",-300,-150,33], ["planter",310,-132,33], ["flowers",-205,-150,27],
 		["flowers",205,-150,28], ["brazier",404,-2,26], ["books",-371,-35,26],
-		["fence",-194,13,35], ["fence",-213,13,35], ["fence",193,-5,30],
-		["shrubs",115,29,36], ["planter",-98,32,34], ["barrels",-468,118,28],
+		["planter",-242,25,35], ["planter",-185,25,35], ["planter",225,17,35],
+		["shrubs",-210,14,35], ["shrubs",199,4,35], ["barrels",-468,118,28],
+		["anvil",405,-9,34], ["woodpile",340,-17,32],
+		["flowers",-506,-151,28], ["flowers",-460,-151,28],
+		["flowers",310,-134,30], ["flowers",430,-143,28],
+		["planter",-102,278,32], ["planter",101,278,32],
 		["crate",462,223,27], ["barrels",487,210,27], ["hay",460,249,23],
 		["oak",-520,-114,57], ["oak",536,-129,59], ["birch",-544,191,42],
 		["pine",550,222,54], ["pine",-568,-239,53], ["rocks",545,-224,41],
@@ -197,6 +205,8 @@ func _sprite(parent: Node2D, asset: String, at: Vector2, width: float, backgroun
 	if background:
 		sprite.name = "Floor"
 	sprite.texture = load(ART + asset + ".png") as Texture2D
+	if asset in ["world/oak", "world/birch", "world/pine", "world/shrubs", "world/fountain"]:
+		sprite.material = CUTOUT
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.scale = Vector2.ONE * (width / sprite.texture.get_width())
 	sprite.position = at if background else at - Vector2(0, sprite.texture.get_height() * sprite.scale.y * 0.36)
@@ -209,16 +219,19 @@ func _lantern(at: Vector2, show_post: bool = true) -> void:
 		_prop("world/lantern", at, 20)
 	var light := PointLight2D.new()
 	light.position = at + Vector2(0,-15)
-	var glow := Gradient.new()
-	glow.colors = PackedColorArray([Color(1.0,0.78,0.44,0.8), Color(1.0,0.78,0.44,0.0)])
-	var texture := GradientTexture2D.new()
-	texture.gradient = glow
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5,0.5)
-	texture.fill_to = Vector2(0.5,0)
-	light.texture = texture
+	if _lamp_texture == null:
+		var glow := Gradient.new()
+		glow.colors = PackedColorArray([Color(1.0,0.78,0.44,0.8), Color(1.0,0.78,0.44,0.0)])
+		_lamp_texture = GradientTexture2D.new()
+		_lamp_texture.gradient = glow
+		_lamp_texture.fill = GradientTexture2D.FILL_RADIAL
+		_lamp_texture.fill_from = Vector2(0.5,0.5)
+		_lamp_texture.fill_to = Vector2(0.5,0)
+	light.texture = _lamp_texture
 	light.texture_scale = 1.9
-	light.energy = 0.7
+	light.energy = 0.0 if zone == &"city" else 0.7
+	if zone == &"city":
+		light.add_to_group(&"night_light")
 	add_child(light)
 
 
