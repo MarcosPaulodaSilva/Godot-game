@@ -39,6 +39,8 @@ A [revisão final de Grünwald](../reports/2026-12-01-revisao-final-grunwald.md)
 
 ## PRÓXIMO
 
+A [run completa dos dois capítulos](../reports/2026-12-01-run-completa.md) foi concluída com entradas e combate normais, zero mortes, save/load pelo ESC e quatro comparações de arma no mesmo checkpoint. A análise recomenda revisar o Guardião com Konrad, a variedade dos favores e as fontes de equipamento. A conclusão automatizada não substitui o playtest humano de ritmo.
+
 1. Sessão humana completa para ajustar o ritmo da cripta, a pressão dos dois bandidos e o equilíbrio entre armas.
 2. Revisar balanceamento de itens e distribuição de raridades após playtest.
 3. Cutscenes e capítulos fora de Grünwald ficam para uma etapa posterior, conforme pedido de Marcos.

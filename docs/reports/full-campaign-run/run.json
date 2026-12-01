@@ -1,0 +1,1883 @@
+{
+	"complete": true,
+	"damage_taken": 24,
+	"deaths": 0,
+	"events": [
+		{
+			"coins": 40,
+			"equipment": {},
+			"event": "Fresh journey; save at C:/Users/Marcos/AppData/Roaming/Godot/app_userdata/Projeto R/full-campaign-1796132332-452/grunwald-dev-lab-v1.json",
+			"hour": 8.00077777777778,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(0.0, 48.0)",
+			"seconds": 0.524,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 40,
+			"equipment": {},
+			"event": "Interact Elsbeth",
+			"hour": 8.09099999999997,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(197.0204, -37.31262)",
+			"seconds": 1.784,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 40,
+			"equipment": {},
+			"event": "Interact HerbNorth",
+			"hour": 8.15866666666662,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"medicinal_leaf": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(333.38, -50.89486)",
+			"seconds": 2.654,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 40,
+			"equipment": {},
+			"event": "Interact HerbEast",
+			"hour": 8.2286666666666,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"medicinal_leaf": 2,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(301.264, 88.85115)",
+			"seconds": 3.554,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 40,
+			"equipment": {},
+			"event": "Interact HerbSouth",
+			"hour": 8.2667777777777,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"medicinal_leaf": 3,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(249.4231, 121.7316)",
+			"seconds": 4.044,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 65,
+			"equipment": {},
+			"event": "Interact Elsbeth",
+			"hour": 8.32588888888879,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(221.242, -18.79645)",
+			"seconds": 4.805,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 65,
+			"equipment": {},
+			"event": "Interact Eliza",
+			"hour": 8.40833333333321,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(299.3599, 167.8158)",
+			"seconds": 5.865,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 65,
+			"equipment": {},
+			"event": "Interact HarvestCrate",
+			"hour": 8.43322222222209,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(272.6742, 166.1088)",
+			"seconds": 6.185,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 80,
+			"equipment": {},
+			"event": "Interact Eliza",
+			"hour": 8.4433333333332,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(287.0879, 175.8359)",
+			"seconds": 6.315,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 80,
+			"equipment": {},
+			"event": "Interact Gerda",
+			"hour": 8.57633333333316,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(-17.0446, 42.09694)",
+			"seconds": 8.025,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 80,
+			"equipment": {},
+			"event": "Interact LandingRope",
+			"hour": 8.85244444444419,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(-507.9917, -130.0404)",
+			"seconds": 11.575,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 92,
+			"equipment": {},
+			"event": "Interact Gerda",
+			"hour": 9.094333333333,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(-72.81126, 28.61879)",
+			"seconds": 14.685,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 92,
+			"equipment": {},
+			"event": "Interact MuralAvisos",
+			"hour": 9.24288888888852,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(105.8301, 63.69584)",
+			"seconds": 16.596,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 92,
+			"equipment": {},
+			"event": "Interact BancaPraca",
+			"hour": 9.28799999999961,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 1,
+			"position": "(81.99081, -12.02922)",
+			"seconds": 17.176,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Interact PlacaGuilda",
+			"hour": 9.39299999999958,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-38.39392, -75.13264)",
+			"seconds": 18.526,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Interact Henning",
+			"hour": 9.48477777777733,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-176.5541, -14.98442)",
+			"seconds": 19.706,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Allocated earned attribute points",
+			"hour": 9.48555555555511,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-176.5541, -14.98442)",
+			"seconds": 19.786,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Saved and loaded using ESC",
+			"hour": 9.49099999999956,
+			"hp": 100,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-176.5541, -14.98442)",
+			"seconds": 20.066,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Interact Helga",
+			"hour": 9.55633333333287,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-304.0297, 80.60574)",
+			"seconds": 20.906,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Equip Espada de Ferro",
+			"hour": 9.93199999999942,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(466.7989, 79.14133)",
+			"seconds": 25.787,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Fight BanditEast with iron_sword",
+			"hour": 9.93355555555498,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(469.3525, 82.1476)",
+			"seconds": 25.806,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Defeated BanditEast",
+			"hour": 9.99811111111051,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(473.4095, 86.92375)",
+			"seconds": 27.208,
+			"weapon": "iron_sword"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Equip Arco curto",
+			"hour": 10.0401111111105,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(507.9734, 127.6142)",
+			"seconds": 27.927,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Fight BanditNorthWest with shortbow",
+			"hour": 10.0416666666661,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(507.9734, 127.6142)",
+			"seconds": 27.947,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 112,
+			"equipment": {},
+			"event": "Defeated BanditNorthWest",
+			"hour": 10.2773333333327,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(457.0433, 93.84013)",
+			"seconds": 32.938,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 147,
+			"equipment": {},
+			"event": "Interact Henning",
+			"hour": 10.5355555555548,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-177.2159, -6.890155)",
+			"seconds": 36.367,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 147,
+			"equipment": {},
+			"event": "Interact KonradGuard",
+			"hour": 10.6732222222214,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(61.51735, 26.97825)",
+			"seconds": 38.138,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 147,
+			"equipment": {},
+			"event": "Interact Helga",
+			"hour": 10.8209999999992,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-299.9826, 91.36499)",
+			"seconds": 40.038,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 147,
+			"equipment": {},
+			"event": "Interact BancaOtto",
+			"hour": 10.9135555555547,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 2,
+				"iron_sword": 1,
+				"shortbow": 1
+			},
+			"level": 2,
+			"position": "(-94.65767, 85.10183)",
+			"seconds": 41.258,
+			"weapon": "shortbow"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Equip Lâmina de Grünwald",
+			"hour": 10.9174444444436,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 2,
+			"position": "(-94.65767, 85.10183)",
+			"seconds": 41.418,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Interact CryptEntrance",
+			"hour": 11.2565555555546,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 2,
+			"position": "(0.0, -7.89975)",
+			"seconds": 45.808,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Equip Lâmina de Grünwald",
+			"hour": 11.3125555555546,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 2,
+			"position": "(0.0, 95.93359)",
+			"seconds": 46.659,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Fight BanditDummy with village_blade",
+			"hour": 11.3141111111101,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 2,
+			"position": "(0.0, 99.93359)",
+			"seconds": 46.678,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Defeated BanditDummy",
+			"hour": 11.3981111111101,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-12.9746, 132.5699)",
+			"seconds": 48.199,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Allocated earned attribute points",
+			"hour": 11.4292222222212,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-5.539357, 148.289)",
+			"seconds": 48.749,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Equip Lâmina de Grünwald",
+			"hour": 11.4914444444434,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-154.5411, 149.825)",
+			"seconds": 49.68,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Fight @CharacterBody2D@369 with village_blade",
+			"hour": 11.492999999999,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-158.4937, 150.4394)",
+			"seconds": 49.699,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Defeated @CharacterBody2D@369",
+			"hour": 11.5381111111101,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-164.686, 151.4019)",
+			"seconds": 50.543,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Equip Lâmina de Grünwald",
+			"hour": 11.6166666666656,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-209.0842, 249.2152)",
+			"seconds": 51.79,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 70,
+			"equipment": {},
+			"event": "Fight CryptCaptain with village_blade",
+			"hour": 11.6182222222211,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-209.6939, 253.1685)",
+			"seconds": 51.809,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {},
+			"event": "Defeated CryptCaptain",
+			"hour": 11.8873333333322,
+			"hp": 105,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-214.0104, 281.1598)",
+			"seconds": 56.664,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {},
+			"event": "Crypt rest",
+			"hour": 12.0094444444432,
+			"hp": 110,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-436.6535, 319.4833)",
+			"seconds": 58.39,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {},
+			"event": "Equip Lâmina de Grünwald",
+			"hour": 12.052222222221,
+			"hp": 110,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-436.6535, 423.2418)",
+			"seconds": 59.09,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {},
+			"event": "Fight @CharacterBody2D@455 with village_blade",
+			"hour": 12.0537777777766,
+			"hp": 110,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 2,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-436.6535, 427.2352)",
+			"seconds": 59.11,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {},
+			"event": "Defeated @CharacterBody2D@455",
+			"hour": 12.1377777777765,
+			"hp": 110,
+			"items": {
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-449.2142, 460.1643)",
+			"seconds": 60.631,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {},
+			"event": "Crypt chest",
+			"hour": 12.2629999999987,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-655.4853, 479.3052)",
+			"seconds": 62.41,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Equip Grevas da guarda",
+			"hour": 12.2653333333321,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-655.4853, 479.3052)",
+			"seconds": 62.51,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Equip Lâmina de Grünwald",
+			"hour": 12.3042222222209,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-655.4853, 569.0444)",
+			"seconds": 63.141,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 115,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Fight UnnamedGuardian with village_blade",
+			"hour": 12.3057777777765,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"healing_tonic": 3,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 3,
+			"position": "(-655.4853, 573.0362)",
+			"seconds": 63.16,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Defeated UnnamedGuardian",
+			"hour": 12.468333333332,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-655.4853, 599.4481)",
+			"seconds": 66.132,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Equip Grevas da guarda",
+			"hour": 12.5041111111098,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-657.8952, 626.5784)",
+			"seconds": 66.721,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Allocated earned attribute points",
+			"hour": 12.5064444444431,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-657.8952, 626.5784)",
+			"seconds": 66.82,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact Brunna",
+			"hour": 12.7211111111097,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(142.4678, -8.482552)",
+			"seconds": 69.661,
+			"weapon": "village_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Equip Lâmina do Marco",
+			"hour": 12.723444444443,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(142.4678, -8.482552)",
+			"seconds": 69.761,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact RoyalRoadPost",
+			"hour": 12.7568888888875,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(164.0678, 38.14641)",
+			"seconds": 70.221,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Saved and loaded using ESC",
+			"hour": 12.7615555555542,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(164.0678, 38.14641)",
+			"seconds": 70.621,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact RoyalRoadTravel",
+			"hour": 15.7942222222208,
+			"hp": 110,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(0.0, 298.0)",
+			"seconds": 71.081,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact capital_wait",
+			"hour": 7.00233333333333,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-465.476, 53.17942)",
+			"seconds": 76.011,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact signe",
+			"hour": 7.07699999999998,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-406.4696, -12.82955)",
+			"seconds": 76.971,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact mathilde",
+			"hour": 7.17266666666661,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-249.6077, 144.2317)",
+			"seconds": 78.202,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact rikard",
+			"hour": 7.65955555555536,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(345.1124, 180.598)",
+			"seconds": 84.462,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 175,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Interact otto_urbano",
+			"hour": 7.69222222222201,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"marco_blade": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(288.2304, 221.2162)",
+			"seconds": 84.912,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"4": "guard_legs"
+			},
+			"event": "Equip Grevas da guarda",
+			"hour": 7.6961111111109,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(287.3766, 223.0248)",
+			"seconds": 85.033,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Equip Botas de couro",
+			"hour": 7.69999999999979,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(287.3766, 223.0248)",
+			"seconds": 85.152,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Equip Luvas de linho",
+			"hour": 7.70388888888868,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(287.3766, 223.0248)",
+			"seconds": 85.272,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Equip Túnica acolchoada",
+			"hour": 7.70777777777757,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(287.3766, 223.0248)",
+			"seconds": 85.392,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact castle_gate",
+			"hour": 7.98622222222193,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(0.0, 137.0)",
+			"seconds": 88.992,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact beatrice",
+			"hour": 8.07177777777746,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(0.0, -78.38889)",
+			"seconds": 90.123,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact henry",
+			"hour": 8.11377777777744,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-90.94569, -78.95485)",
+			"seconds": 90.663,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact julian",
+			"hour": 8.19544444444409,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(107.7794, -66.01997)",
+			"seconds": 91.713,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact archives_door",
+			"hour": 8.27322222222184,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(0.0, 137.0)",
+			"seconds": 92.723,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact kian",
+			"hour": 8.38055555555514,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(131.1824, -3.352595)",
+			"seconds": 94.103,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact nicasia",
+			"hour": 8.47777777777733,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-102.3908, -47.40002)",
+			"seconds": 95.353,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Saved and loaded using ESC",
+			"hour": 8.48166666666623,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-102.3908, -47.40002)",
+			"seconds": 95.593,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact palace_exit",
+			"hour": 8.60999999999952,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(247.0, -72.0)",
+			"seconds": 97.253,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact palace_exit",
+			"hour": 8.78188888888836,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(-8.0, -140.0)",
+			"seconds": 99.514,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact rikard",
+			"hour": 9.11244444444381,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(335.0349, 184.2213)",
+			"seconds": 103.764,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact city_exit",
+			"hour": 12.2672222222215,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(212.0, 29.0)",
+			"seconds": 105.764,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 105,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact Brunna",
+			"hour": 12.300666666666,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 4,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(138.2162, 5.655586)",
+			"seconds": 106.194,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 140,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Interact VillageDelivery",
+			"hour": 12.3465555555549,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 5,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(87.07455, 76.89505)",
+			"seconds": 106.814,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 140,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "Saved and loaded using ESC",
+			"hour": 12.3512222222216,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 5,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(87.07455, 76.89505)",
+			"seconds": 107.194,
+			"weapon": "marco_blade"
+		},
+		{
+			"coins": 140,
+			"equipment": {
+				"2": "padded_tunic",
+				"3": "linen_gloves",
+				"4": "guard_legs",
+				"5": "leather_boots"
+			},
+			"event": "FINISHED both chapters",
+			"hour": 12.3512222222216,
+			"hp": 127,
+			"items": {
+				"guard_legs": 1,
+				"guardian_fragment": 1,
+				"healing_tonic": 5,
+				"iron_sword": 1,
+				"leather_boots": 1,
+				"linen_gloves": 1,
+				"marco_blade": 1,
+				"padded_tunic": 1,
+				"recovered_iron": 3,
+				"relic_greatsword": 1,
+				"shortbow": 1,
+				"traveler_legs": 1,
+				"village_blade": 1
+			},
+			"level": 4,
+			"position": "(87.07455, 76.89505)",
+			"seconds": 107.197,
+			"weapon": "marco_blade"
+		}
+	],
+	"fights": [
+		{
+			"companion": false,
+			"enemy": "BanditEast",
+			"hp_end": 105,
+			"hp_start": 105,
+			"seconds": 1.38333333333333,
+			"weapon": "iron_sword"
+		},
+		{
+			"companion": false,
+			"enemy": "BanditNorthWest",
+			"hp_end": 105,
+			"hp_start": 105,
+			"seconds": 5.05,
+			"weapon": "shortbow"
+		},
+		{
+			"companion": true,
+			"enemy": "BanditDummy",
+			"hp_end": 105,
+			"hp_start": 105,
+			"seconds": 1.8,
+			"weapon": "village_blade"
+		},
+		{
+			"companion": true,
+			"enemy": "@CharacterBody2D@369",
+			"hp_end": 105,
+			"hp_start": 105,
+			"seconds": 0.966666666666667,
+			"weapon": "village_blade"
+		},
+		{
+			"companion": true,
+			"enemy": "CryptCaptain",
+			"hp_end": 105,
+			"hp_start": 105,
+			"seconds": 5.76666666666667,
+			"weapon": "village_blade"
+		},
+		{
+			"companion": true,
+			"enemy": "@CharacterBody2D@455",
+			"hp_end": 110,
+			"hp_start": 110,
+			"seconds": 1.8,
+			"weapon": "village_blade"
+		},
+		{
+			"companion": true,
+			"enemy": "UnnamedGuardian",
+			"hp_end": 110,
+			"hp_start": 110,
+			"seconds": 3.46666666666667,
+			"weapon": "village_blade"
+		}
+	],
+	"flags": {
+		"camp_defended": true,
+		"camp_iron_BanditEast": true,
+		"camp_iron_BanditNorthWest": true,
+		"capital_arrived": true,
+		"capital_caravan": true,
+		"capital_flour": true,
+		"capital_registered": true,
+		"chapter_two_complete": true,
+		"crypt_1047_bandit_1_0": true,
+		"crypt_1047_bandit_2_0": true,
+		"crypt_1047_bandit_5_0": true,
+		"crypt_1047_captain": true,
+		"crypt_1047_chest_6": true,
+		"crypt_1047_guardian": true,
+		"crypt_cleared": true,
+		"crypt_cleared_1047": true,
+		"crypt_entered": true,
+		"crypt_reward_claimed": true,
+		"elsbeth_trust": 2.0,
+		"ferro_quest_complete": true,
+		"ferro_quest_started": true,
+		"grunwald_report_endorsed": true,
+		"guardian_fragment_claimed": true,
+		"harvest_crate": true,
+		"harvest_done": true,
+		"harvest_started": true,
+		"herb_east": true,
+		"herb_north": true,
+		"herb_south": true,
+		"kian_bridge": true,
+		"konrad_recruited": true,
+		"landing_done": true,
+		"landing_rope": true,
+		"landing_started": true,
+		"leaves_quest_complete": true,
+		"leaves_quest_started": true,
+		"marco_blade_claimed": true,
+		"morigan_audience": true,
+		"morigan_cargo_dispatched": true,
+		"morigan_invitation_received": true,
+		"morigan_order": true,
+		"morigan_order_delivered": true,
+		"morigan_stance": "ensaio",
+		"road_quest_complete": true,
+		"vozes_banca": true,
+		"vozes_guilda": true,
+		"vozes_mural": true
+	}
+}
