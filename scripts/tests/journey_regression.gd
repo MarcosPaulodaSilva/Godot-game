@@ -107,7 +107,9 @@ func run() -> void:
 	menu.call("_show_page", 2)
 	await frames()
 	expect(menu.find_child("GrunwaldMap", true, false) != null, "ESC opens the current map")
-	expect(world.map_objectives().size() == 3, "A fresh journey pinpoints the three unread reports")
+	expect(world.gerda.global_position in world.map_objectives()
+		and (world.test_arena.get_node(^"MuralAvisos") as StoryPoint).global_position in world.map_objectives(),
+		"A fresh journey locates favors alongside unread reports")
 	await picture("36-mapa-sem-spoilers")
 	menu.call("_show_page", 7)
 	await frames()
@@ -246,6 +248,7 @@ func run() -> void:
 	for i in range(28):
 		await physics_frame
 	expect(not world.bandit_east.health.is_dead() and world.bandit_east.global_position.distance_to(world.bandit_east.spawn_position()) < 3.0, "Bandit returns to camp at dawn out of player range")
+	await finish_first_chapter(world, saves, directory)
 	world.player.health.take_damage(world.player.health.max_hp)
 	expect(not bool(saves.call("save_game", world.player, world.konrad)), "Saving during defeat cannot overwrite a journey")
 	for id in [0, 1]:
@@ -255,3 +258,65 @@ func run() -> void:
 	await frames()
 	print("JOURNEY REGRESSION: %d failure(s)." % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func finish_first_chapter(world: MainWorld, saves: Node, directory: String) -> void:
+	var post: StoryPoint = world.test_arena.get_node(^"RoyalRoadPost") as StoryPoint
+	var brunna: VillagerNPC = world.entities.get_node(^"Brunna") as VillagerNPC
+	var menu: CanvasLayer = world.get_node(^"PauseMenu") as CanvasLayer
+	var clock: Node = root.get_node(^"GameClock")
+	clock.call("set_hour", 12.0)
+	await frames(8)
+	post.interact()
+	brunna.interact()
+	expect(not world.story_flags.has("grunwald_report_endorsed") and not menu.visible, "Two jobs and old reports give no royal invitation")
+	world.gerda.interact()
+	(world.test_arena.get_node(^"LandingRope") as StoryPoint).interact()
+	world.gerda.interact()
+	var portal: StoryPoint = world.test_arena.get_node(^"CryptEntrance") as StoryPoint
+	expect(portal.global_position in world.map_objectives(), "Three villagers helped and three reports read point toward the crypt")
+	brunna.interact()
+	expect(not world.story_flags.has("grunwald_report_endorsed"), "Village fame alone does not confirm a crypt report")
+	portal.interact()
+	await frames()
+	var crypt: CryptDungeon = world.get_node_or_null(^"CryptDungeon") as CryptDungeon
+	expect(crypt != null, "Campaign reaches the crypt through the normal portal")
+	if crypt == null:
+		return
+	for room_id: int in crypt.layout.main_path:
+		var foes: Array = crypt._room_enemies.get(room_id, []).duplicate()
+		for foe: Node in foes:
+			(foe.get_node(^"HealthComponent") as HealthComponent).take_damage(9999)
+		await physics_frame
+	expect(crypt._exit_active, "Chapter expedition opens the seal when the Guardian falls")
+	var action := InputEventAction.new()
+	action.action = &"interact"
+	action.pressed = true
+	world.player.global_position = crypt._exit_pos
+	crypt._unhandled_input(action)
+	await frames()
+	expect(not world.in_dungeon and brunna.global_position in world.map_objectives(), "The seal returns the player and the map marks Brunna")
+	post.interact()
+	expect(not world.story_flags.has("morigan_invitation_received"), "Returning from the crypt does not skip the Guild")
+	brunna.interact()
+	expect(post.global_position in world.map_objectives(), "Brunna's endorsement marks the Royal Road post")
+	var checkpoint: String = directory.path_join("chapter.json")
+	expect(bool(saves.call("save_game", world.player, world.konrad, checkpoint)), "Save the chapter after endorsement")
+	world.story_flags.erase("grunwald_report_endorsed")
+	expect(bool(saves.call("load_game", world.player, world.konrad, checkpoint)), "Reload the Guild endorsement")
+	await frames()
+	world.player.global_position = post.global_position + Vector2(0, 12)
+	await physics_frame
+	expect(not world.player.test_move(world.player.global_transform, Vector2.ZERO), "Royal Road post approach is walkable")
+	world._unhandled_input(action)
+	await frames()
+	expect(world.story_flags.get("morigan_invitation_received", false) == true and menu.visible, "E at the post receives the letter and opens the chronicle")
+	var pages: Array = menu.call("_get_chapters")
+	expect(pages.back().title == "O convite dos Morigan" and "Beatrice Morigan" in String(pages.back().text), "The visible final page is the invitation from Beatrice")
+	await picture("42-convite-morigan")
+	menu.call("_close_menu")
+	expect(bool(saves.call("save_game", world.player, world.konrad, checkpoint)), "Save the completed chapter")
+	world.story_flags.erase("morigan_invitation_received")
+	expect(bool(saves.call("load_game", world.player, world.konrad, checkpoint)), "Load the completed chapter")
+	expect(world.story_flags.get("morigan_invitation_received", false) == true, "The completed chapter and the letter persist")
+	DirAccess.remove_absolute(checkpoint)

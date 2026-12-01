@@ -1,6 +1,8 @@
 # PROJECT_STATE — Projeto R / Godot
 
-**Versão:** 0.1.2 — Polimento visual do elenco de Grünwald
+**Versão:** 0.2.0 — Capítulo 1 · Um nome em Grünwald
+
+O [Capítulo 1](../reports/2026-12-01-capitulo-1-grunwald.md) liga três favores entre quatro moradores, os relatos da praça e a vitória na cripta ao convite dos Morigan. Brunna chancela o relato, e o convite chega pelo posto da Estrada Real. O diário acompanha a campanha.
 **Data:** 2026-12-01
 **Engine:** Godot 4.7.2, 2D, GL Compatibility
 

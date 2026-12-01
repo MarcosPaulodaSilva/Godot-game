@@ -7,7 +7,7 @@ Cripta do Marco Partido com encontros progressivos e chefe final.
 
 ## Abrir
 
-1. Abra `project.godot` na raiz deste repositório no Godot 4.7.2. A tela inicial mostra **Versão 0.1.2**.
+1. Abra `project.godot` na raiz deste repositório no Godot 4.7.2. A tela inicial mostra **Versão 0.2.0**.
 2. Execute com **F5**. Em **Jogar**, escolha **Jornada de Marcos**, **Jornada II**, **Jornada III** ou **Laboratório**. A Jornada de Marcos usa o mesmo arquivo do save antigo. Cada outro slot tem seu próprio arquivo.
 3. Na praça, converse com os moradores. Leia os três relatos e siga a trilha nordeste do bosque até o portal sob a ruína do Marco Partido. Ajude três vezes a vila e fale com Konrad para convidá-lo. Depois, use **E** perto dele para pedir que espere, volte à praça ou acompanhe você.
 

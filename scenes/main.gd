@@ -26,6 +26,7 @@ var _tree_canopies: Array[Sprite2D] = []
 var _quest_markers: Dictionary[Node2D, Label] = {}
 const RECRUIT_REPUTATION: int = 3
 const QUEST_MARKER_RANGE: float = 195.0
+const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
 
 
 func _ready() -> void:
@@ -55,9 +56,9 @@ func _ready() -> void:
 	for tree in test_arena.get_children():
 		if String(tree.name).contains("Tree"):
 			_tree_canopies.append(tree.get_node(^"Art") as Sprite2D)
-	for name in [&"Elsbeth", &"Eliza", &"Henning", &"Gerda", &"KonradGuard"]:
+	for name in [&"Elsbeth", &"Eliza", &"Henning", &"Gerda", &"KonradGuard", &"Brunna"]:
 		_add_quest_marker(entities.get_node(NodePath(name)) as Node2D, -72.0)
-	for name in [&"MuralAvisos", &"BancaPraca", &"PlacaGuilda", &"HarvestCrate", &"LandingRope", &"HerbNorth", &"HerbEast", &"HerbSouth"]:
+	for name in [&"MuralAvisos", &"BancaPraca", &"PlacaGuilda", &"HarvestCrate", &"LandingRope", &"HerbNorth", &"HerbEast", &"HerbSouth", &"RoyalRoadPost", &"CryptEntrance"]:
 		_add_quest_marker(test_arena.get_node(NodePath(name)) as Node2D, -47.0)
 
 
@@ -188,6 +189,15 @@ func _sync_konrad() -> void:
 
 
 func _on_story_point_triggered(point_id: StringName, speaker: String, text: String, sp: StoryPoint) -> void:
+	if point_id == &"royal_road_post":
+		if CHAPTER.stage(story_flags) == CHAPTER.Stage.INVITATION:
+			story_flags["morigan_invitation_received"] = true
+		if CHAPTER.stage(story_flags) == CHAPTER.Stage.COMPLETE:
+			hud.dismiss_dialogue()
+			$PauseMenu.open_latest_history()
+		else:
+			hud._on_dialogue_requested(speaker, text)
+		return
 	if point_id in [&"east_trail_sign", &"lake_sign"]:
 		hud._on_dialogue_requested(speaker, text)
 		return
@@ -317,10 +327,25 @@ func _on_villager_dialogue(speaker: String, line: String) -> void:
 			else:
 				line = "Traga duas peças de ferro recuperado dos bandidos ou da cripta. Preciso delas para a forja." if not bool(story_flags.get("ferro_quest_complete", false)) else "O ferro que trouxe já virou ferramentas para os moradores."
 		"Brunna":
+			var blade_awarded: bool = false
 			if bool(story_flags.get("crypt_cleared", false)) and not bool(story_flags.get("marco_blade_claimed", false)):
 				if player.inventory.add_item(&"marco_blade"):
 					story_flags["marco_blade_claimed"] = true
-					line = "A Guilda reservou a Lâmina do Marco para quem voltasse do Guardião. Agora é sua."
+					blade_awarded = true
+			match CHAPTER.stage(story_flags):
+				CHAPTER.Stage.HELP_VILLAGE:
+					line = "A Guilda ouve primeiro quem mora aqui. Procure Gerda, Elsbeth, Henning ou Eliza. Três pedidos atendidos já me dão bons depoimentos para juntar aos relatos da estrada."
+				CHAPTER.Stage.REPORTS, CHAPTER.Stage.CRYPT:
+					line = "Os moradores já me contaram como você ajudou. Agora preciso de alguém que confira os relatos e veja de perto o que aconteceu no Marco Partido."
+				CHAPTER.Stage.GUILD:
+					story_flags["grunwald_report_endorsed"] = true
+					line = "Seu relato confere com os depoimentos que já mandei à capital. Nicasia pediu para ouvir quem voltou da ruína. A regente deixou uma carta com o correio. Pode retirá-la no posto da Estrada Real, a leste da praça."
+				CHAPTER.Stage.INVITATION:
+					line = "A carta selada está no posto da Estrada Real, a leste da praça."
+				CHAPTER.Stage.COMPLETE:
+					line = "Quando for ao castelo, conte a eles o que viu e o que a vila precisa."
+			if blade_awarded:
+				line += "\nA Guilda também lhe entrega a Lâmina do Marco."
 		"Helga":
 			if player.health.current_hp < player.health.max_hp or player.stamina.current_stamina < player.stamina.max_stamina:
 				player.health.heal(player.health.max_hp)
@@ -452,6 +477,10 @@ func _update_quest_markers() -> void:
 func _quest_mark_for(target: Node2D) -> String:
 	if target is StoryPoint:
 		var key: String = String(target.point_id)
+		if key == "royal_road_post":
+			return "◆" if CHAPTER.stage(story_flags) == CHAPTER.Stage.INVITATION else ""
+		if target.is_dungeon_entrance:
+			return "◆" if CHAPTER.stage(story_flags) == CHAPTER.Stage.CRYPT else ""
 		if key.begins_with("vozes_"):
 			return "" if story_flags.get(key, false) else "!"
 		if key.begins_with("herb_"):
@@ -460,6 +489,7 @@ func _quest_mark_for(target: Node2D) -> String:
 			return "◆" if story_flags.get("harvest_started", false) else ""
 		return "◆" if story_flags.get("landing_started", false) else ""
 	match String(target.name):
+		"Brunna": return "✓" if CHAPTER.stage(story_flags) == CHAPTER.Stage.GUILD else ""
 		"Elsbeth": return _job_mark("leaves_quest_complete", "leaves_quest_started", player.inventory.get_quantity(&"medicinal_leaf") >= 3)
 		"Henning": return _job_mark("ferro_quest_complete", "ferro_quest_started", player.inventory.get_quantity(&"recovered_iron") >= 2)
 		"Eliza": return _job_mark("harvest_done", "harvest_started", bool(story_flags.get("harvest_crate", false)))
@@ -470,12 +500,13 @@ func _quest_mark_for(target: Node2D) -> String:
 
 func map_objectives() -> Array[Vector2]:
 	var positions: Array[Vector2] = []
+	var seeking_favors: bool = CHAPTER.stage(story_flags) == CHAPTER.Stage.HELP_VILLAGE
 	for target: Node2D in _quest_markers:
 		if not target.is_visible_in_tree():
 			continue
 		var mark: String = _quest_mark_for(target)
-		# Show the three reports and active pickups. Quest givers are identified in the journal.
-		if mark == "◆" or mark == "✓" or (mark == "!" and target is StoryPoint):
+		var favor_offer: bool = seeking_favors and target.name in [&"Elsbeth", &"Henning", &"Eliza", &"Gerda"]
+		if mark == "◆" or mark == "✓" or (mark == "!" and (target is StoryPoint or favor_offer)):
 			positions.append(target.global_position)
 	return positions
 

@@ -55,6 +55,12 @@ point_id = &"east_trail_sign"
 speaker = "BIFURCAÇÃO DO BOSQUE"
 text = "Nordeste: Ruína do Marco Partido. Sudeste: trilha da clareira. Oeste: praça de Grünwald."
 
+[node name="RoyalRoadPost" parent="TestArena" instance=ExtResource("9_story")]
+position = Vector2(164, 20)
+point_id = &"royal_road_post"
+speaker = "POSTO DA ESTRADA REAL"
+text = "O correio da Coroa recolhe os despachos da Guilda aqui. A Estrada Real segue em direção a Vadronia."
+
 [node name="LakeSign" parent="TestArena" instance=ExtResource("9_story")]
 position = Vector2(-441, 22)
 point_id = &"lake_sign"

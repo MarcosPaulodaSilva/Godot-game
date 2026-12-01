@@ -3,6 +3,7 @@ extends CanvasLayer
 enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION }
 
 const DEV_PANEL: Script = preload("res://scenes/ui/developer_panel.gd")
+const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
 
 const PANEL_COLOR := Color(0.075, 0.117, 0.132, 0.98)
 const GOLD := Color(0.86, 0.72, 0.43, 1.0)
@@ -312,24 +313,25 @@ func _turn_in_iron() -> void:
 	_show_shop("Entrega registrada." if delivered else "Ainda faltam peças de ferro.")
 
 
+func open_latest_history() -> void:
+	_open_menu()
+	_chapter_index = _get_chapters().size() - 1
+	_show_page(Page.HISTORY)
+
+
 func _show_history() -> void:
 	_title.text = "CADERNO DE VIAGEM"
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	if world != null:
+		var objective := Label.new()
+		objective.text = CHAPTER.TITLE + "\n" + CHAPTER.objective(world.story_flags, world.in_dungeon)
+		objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		objective.add_theme_color_override("font_color", GOLD)
+		_content.add_child(objective)
 		var trust := Label.new()
-		trust.text = "Confiança %d/3   ·   Konrad %s" % [world.village_reputation(), world.konrad_status()]
+		trust.text = "Confiança %d/%d   ·   Konrad %s" % [mini(world.village_reputation(), world.RECRUIT_REPUTATION), world.RECRUIT_REPUTATION, world.konrad_status()]
 		trust.add_theme_color_override("font_color", MUTED)
 		_content.add_child(trust)
-		for entry in world.village_journal():
-			var heading := Label.new()
-			heading.text = entry.title
-			heading.add_theme_color_override("font_color", Color("#9cdbba") if entry.done else GOLD)
-			_content.add_child(heading)
-			var step := Label.new()
-			step.text = entry.step
-			step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			step.add_theme_color_override("font_color", MUTED)
-			_content.add_child(step)
 		_content.add_child(HSeparator.new())
 	var chapters: Array[Dictionary] = _get_chapters()
 	_chapter_index = clampi(_chapter_index, 0, chapters.size() - 1)
@@ -359,6 +361,18 @@ func _show_history() -> void:
 	next.disabled = _chapter_index >= chapters.size() - 1
 	next.pressed.connect(func() -> void: _chapter_index += 1; _show_page(Page.HISTORY))
 	row.add_child(next)
+	if world != null:
+		_content.add_child(HSeparator.new())
+		for entry in world.village_journal():
+			var name_label := Label.new()
+			name_label.text = entry.title
+			name_label.add_theme_color_override("font_color", Color("#9cdbba") if entry.done else GOLD)
+			_content.add_child(name_label)
+			var step := Label.new()
+			step.text = entry.step
+			step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			step.add_theme_color_override("font_color", MUTED)
+			_content.add_child(step)
 	_add_button("Voltar", func() -> void: _show_page(Page.MENU))
 
 
@@ -382,10 +396,18 @@ func _get_chapters() -> Array[Dictionary]:
 	var recovered_iron: int = player.inventory.get_quantity(&"recovered_iron") if player != null and player.inventory != null else 0
 	if recovered_iron > 0 or bool(flags.get("ferro_quest_complete", false)):
 		chapters.append({"title": "Ferro recuperado", "text": "Henning, na forja, e Otto, na banca da praça, recebem ferro recuperado dos bandidos." + (" A entrega foi registrada." if bool(flags.get("ferro_quest_complete", false)) else "")})
+	if bool(flags.get("landing_done", false)):
+		chapters.append({"title": "O ancoradouro", "text": "Você recuperou a corda do deque para Gerda. Com ela, o ancoradouro voltou a servir aos moradores."})
+	if bool(flags.get("harvest_done", false)):
+		chapters.append({"title": "A colheita de Eliza", "text": "Você levou a caixa da horta a Eliza, que pôde abastecer a feira de Grünwald."})
 	if bool(flags.get("crypt_entered", false)):
 		chapters.append({"title": "A Cripta do Marco Partido", "text": "Você atravessou o portal da ruína do Marco Partido e entrou na cripta. Salas e encontros guardam o caminho até um Guardião Sem Nome. A origem do lugar e da civilização antiga continuam sem resposta."})
 	if bool(flags.get("crypt_cleared", false)):
 		chapters.append({"title": "O selo azul", "text": "O Guardião Sem Nome foi derrotado e o selo abriu o caminho de volta a Grünwald. A vitória registra um feito local; ela não explica quem construiu a cripta nem o que significam seus símbolos."})
+	if bool(flags.get("grunwald_report_endorsed", false)):
+		chapters.append({"title": "O relato da Guilda", "text": "Brunna reuniu seu relato e os depoimentos de moradores que você ajudou. Em Vadronia, Nicasia Morigan leu os primeiros relatos da vila e quer ouvir quem esteve na ruína. Brunna indicou onde retirar a carta da regente."})
+	if bool(flags.get("morigan_invitation_received", false)):
+		chapters.append({"title": "O convite dos Morigan", "text": CHAPTER.LETTER})
 	return chapters
 
 

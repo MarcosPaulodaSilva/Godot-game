@@ -31,7 +31,7 @@ func _ready() -> void:
 		&"vozes_guilda", &"vozes_mural": sprite_key = "sign"
 		&"harvest_crate": sprite_key = "produce"
 		&"landing_rope": sprite_key = "rope"
-		&"lake_sign", &"east_trail_sign": sprite_key = "sign"
+		&"lake_sign", &"east_trail_sign", &"royal_road_post": sprite_key = "sign"
 		&"well":
 			$Visual.hide()
 			$SignAccent.hide()
@@ -59,6 +59,8 @@ func can_interact() -> bool:
 
 
 func get_interaction_hint() -> String:
+	if point_id == &"royal_road_post":
+		return "Examinar posto da Estrada Real"
 	if point_id == &"landing_rope":
 		return "Examinar a corda"
 	if point_id == &"well":
