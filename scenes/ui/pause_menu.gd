@@ -1,6 +1,10 @@
 extends CanvasLayer
 
-enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION, AUDIENCE }
+enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION, AUDIENCE, COMMUNITY }
+
+var _community_npc: String = ""
+var _community_transcript: String = ""
+var _community_message: String = ""
 
 const DEV_PANEL: Script = preload("res://scenes/ui/developer_panel.gd")
 const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
@@ -171,6 +175,8 @@ func _show_page(page: Page) -> void:
 			_show_companion()
 		Page.AUDIENCE:
 			_show_audience()
+		Page.COMMUNITY:
+			preload("res://scenes/ui/community_page.gd").render(self, get_tree().current_scene as MainWorld, _community_npc, _community_transcript, _community_message)
 
 
 func _clear_page() -> void:
@@ -186,9 +192,18 @@ func open_companion() -> void:
 	_show_page(Page.COMPANION)
 
 
+func open_community(npc: String = "", transcript: String = "") -> void:
+	_community_npc = npc
+	_community_transcript = transcript
+	_community_message = ""
+	_open_menu()
+	_show_page(Page.COMMUNITY)
+
+
 func _show_companion() -> void:
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	_title.text = "KONRAD"
+	_add_button("Vida da vila e serviços de Konrad", open_community.bind("konrad"))
 	var duty: String = world.konrad_status()
 	_add_label("Konrad está " + duty + ".")
 	if duty != "acompanhando":
@@ -292,6 +307,9 @@ func _show_shop(message: String = "") -> void:
 		_add_label(message)
 	for id: StringName in _shop_stock:
 		var price: int = _shop_stock[id]
+		var village: MainWorld = get_tree().current_scene as MainWorld
+		if village != null and village.capital_zone.is_empty():
+			price = maxi(1, roundi(price * village.community.trade_multiplier()))
 		var item: ItemData = player.inventory.find_item(id)
 		if item == null:
 			continue
@@ -303,6 +321,8 @@ func _show_shop(message: String = "") -> void:
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	if world != null and world.capital_zone.is_empty() and not bool(world.story_flags.get("ferro_quest_complete", false)) and player.inventory.get_quantity(&"recovered_iron") >= 2:
 		_add_button("Entregar ferro recuperado  ·  +35 coroas", _turn_in_iron)
+	if world != null and world.capital_zone.is_empty():
+		_add_button("Vida da vila e serviços de Otto", open_community.bind("otto"))
 	_add_label("Venda: metade do valor. Itens únicos e equipados ficam protegidos.")
 	for item in player.inventory.catalog:
 		if item == null or item.unique_item or item.value <= 0 or item.category == ItemData.Category.QUEST:
@@ -354,6 +374,7 @@ func open_latest_history() -> void:
 
 func _show_history() -> void:
 	_title.text = "CADERNO DE VIAGEM"
+	_add_button("Vida da vila, crônicas e bestiário", open_community)
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	if world != null:
 		var objective := Label.new()
@@ -520,6 +541,13 @@ func _map_position(world_position: Vector2, painted: Rect2) -> Vector2:
 
 func _show_settings() -> void:
 	_title.text = "CONFIGURAÇÕES"
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null:
+		var atmosphere := CheckButton.new()
+		atmosphere.text = "Atmosfera · chuva e névoa suaves"
+		atmosphere.button_pressed = world.atmosphere.enabled
+		atmosphere.toggled.connect(world.atmosphere.set_enabled)
+		_content.add_child(atmosphere)
 	_add_button("Controles e ajuda", func() -> void: _show_controls())
 	var main_node: Node = get_tree().current_scene
 	var hud: CanvasLayer = main_node.get_node_or_null(^"HUD") as CanvasLayer if main_node != null else null
@@ -612,6 +640,7 @@ func _catalog_details(item: ItemData, inv: InventoryComponent) -> String:
 	match item.id:
 		&"medicinal_leaf": places.append("três tufos na estrada leste, durante a missão de Elsbeth")
 		&"recovered_iron": places.append("bandidos do acampamento sudeste e da cripta")
+		&"wolf_pelt": places.append("lobos no bosque leste, fora da vila")
 		&"guardian_fragment": places.append("primeira vitória sobre o Guardião Sem Nome")
 		&"marco_blade": places.append("Brunna, após a vitória sobre o Guardião")
 		&"healing_tonic": places.append("recompensa da primeira vitória na cripta")
@@ -720,6 +749,14 @@ func _show_inventory() -> void:
 		_add_button("Vigor +1  ·  mais stamina", _invest_stat.bind(&"vig"))
 		_add_button("Vitalidade +1  ·  mais vida", _invest_stat.bind(&"vit"))
 		_add_button("Força +1  ·  mais dano", _invest_stat.bind(&"str"))
+		_add_button("Destreza +1  ·  esquiva e aparo", _invest_stat.bind(&"dex"))
+		_add_button("Inteligência +1  ·  tônicos melhores", _invest_stat.bind(&"int"))
+	if progression != null and progression.points_invested > 0:
+		_add_button("Redistribuir pontos de atributo", func() -> void:
+			progression.reset_points()
+			player.apply_progression_stats()
+			_show_page(Page.INVENTORY))
+	_add_label("Vit %d · For %d · Vig %d · Des %d · Int %d\nAparo %.0f ms · regeneração %.1f/s" % [progression.vit, progression.str_stat, progression.vig, progression.dex, progression.intelligence, player.effective_parry_window() * 1000.0, player.stamina.regen_rate])
 	_add_button("Fechar inventário", _close_menu)
 
 
@@ -807,6 +844,10 @@ func _item_details(item: ItemData) -> String:
 	if item.bonus_defense != 0: lines.append("Defesa: %+d" % item.bonus_defense)
 	if item.bonus_crit_chance != 0.0: lines.append("Crítico: %+.0f%%" % (item.bonus_crit_chance * 100.0))
 	if item.bonus_dodge_stamina != 0.0: lines.append("Redução de custo da esquiva: %+.0f" % item.bonus_dodge_stamina)
+	if item.bonus_block != 0.0: lines.append("Redução do custo de bloqueio: %.1f" % item.bonus_block)
+	if item.bonus_parry != 0.0: lines.append("Janela de aparo: +%.0f ms" % (item.bonus_parry * 1000))
+	if item.bonus_stamina_regen != 0.0: lines.append("Regeneração de stamina: +%.1f/s" % item.bonus_stamina_regen)
+	if item.bonus_ward != 0.0: lines.append("Proteção arcana: %.0f%%" % (item.bonus_ward * 100))
 	if item.heal_amount > 0: lines.append("Cura: %d" % item.heal_amount)
 	if item.restore_stamina > 0.0: lines.append("Recupera stamina: %.0f" % item.restore_stamina)
 	return "\n".join(lines)

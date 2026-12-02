@@ -9,6 +9,11 @@ var village_routes := VillageRoutes.new()
 var capital_zone: StringName = &""
 var district: CapitalDistrict
 var chapter_two: MoriganChapter
+var community := VillageCommunity.new()
+var chronicle := TravelChronicle.new()
+var restoring_community: bool = false
+var wolves: Array[BanditDummy] = []
+var atmosphere: Control
 
 @onready var test_arena: Node2D = $TestArena
 @onready var entities: Node2D = $Entities
@@ -34,6 +39,25 @@ const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
 
 
 func _ready() -> void:
+	community.world = self
+	chronicle.world = self
+	var weather_layer := CanvasLayer.new()
+	weather_layer.layer = 1
+	add_child(weather_layer)
+	atmosphere = preload("res://scripts/world/local_atmosphere.gd").new() as Control
+	weather_layer.add_child(atmosphere)
+	for i: int in 2:
+		var wolf: BanditDummy = preload("res://scenes/enemies/bandit_dummy.tscn").instantiate() as BanditDummy
+		wolf.set_script(preload("res://scenes/enemies/ruin_creature.gd"))
+		wolf.set("kind", "wolf")
+		wolf.name = "ForestWolf%d" % i
+		wolf.position = Vector2(465, 62) if i == 0 else Vector2(587, -52)
+		wolf.routes = village_routes
+		wolf.leash_radius = 95
+		wolf.detection_radius = 85
+		entities.add_child(wolf)
+		wolves.append(wolf)
+		wolf.health.died.connect(func() -> void: story_flags["wolf_down_%d" % i] = true)
 	chapter_two = MoriganChapter.new()
 	chapter_two.world = self
 	add_child(chapter_two)
@@ -49,6 +73,7 @@ func _ready() -> void:
 		if npc is VillagerNPC:
 			npc.routes = village_routes
 			npc.dialogue_requested.connect(_on_villager_dialogue)
+			npc.dialogue_requested.connect(_offer_community.bind(npc))
 	for bandit in [bandit_east, bandit_nw]:
 		if bandit != null and bandit.health != null:
 			bandit.routes = village_routes
@@ -94,6 +119,9 @@ func _process(delta: float) -> void:
 		_update_quest_markers()
 		if not in_dungeon and capital_zone.is_empty():
 			_update_tree_canopies()
+		chronicle.probe()
+		if not in_dungeon and capital_zone.is_empty():
+			community.recover_health(0.14)
 		if district != null:
 			district.show_objectives(capital_objectives(), player.global_position)
 		_update_delivery()
@@ -292,6 +320,16 @@ func _collect_quest_herb(point_id: StringName, sp: StoryPoint) -> void:
 			hud._on_dialogue_requested("FOLHAS PARA ELSBETH", "Folha medicinal recolhida (%d/3)." % player.inventory.get_quantity(&"medicinal_leaf"))
 
 
+func _offer_community(_speaker: String, _line: String, npc: VillagerNPC) -> void:
+	if not capital_zone.is_empty() or not String(npc.npc_id) in ["gerda", "elsbeth", "henning", "eliza", "otto", "brunna", "konrad"]:
+		return
+	if String(npc.npc_id) == "konrad" and story_flags.get("konrad_recruited", false):
+		return
+	if String(npc.npc_id) == "otto":
+		return
+	hud.offer_community(String(npc.npc_id))
+
+
 func _on_villager_dialogue(speaker: String, line: String) -> void:
 	if hud == null:
 		return
@@ -397,6 +435,11 @@ func _on_villager_dialogue(speaker: String, line: String) -> void:
 
 
 func _on_village_phase(phase: int) -> void:
+	if phase == GameClock.Phase.DAWN and not restoring_community:
+		community.new_day()
+		for i: int in wolves.size():
+			story_flags.erase("wolf_down_%d" % i)
+			wolves[i].restore_camp_state(false)
 	if phase == GameClock.Phase.DAWN and (bandit_east.health.is_dead() or bandit_nw.health.is_dead()):
 		story_flags["camp_reset_due"] = true
 
@@ -665,6 +708,7 @@ func _inside_changed_terrain(actor: CharacterBody2D) -> bool:
 
 
 func _on_crypt_cleared(_seed_used: int) -> void:
+	chronicle.record_kill("guardian")
 	story_flags["crypt_cleared"] = true
 	story_flags["crypt_cleared_%d" % _seed_used] = true
 	if not bool(story_flags.get("guardian_fragment_claimed", false)) and player.inventory.add_item(&"guardian_fragment"):
@@ -703,6 +747,9 @@ func _set_overworld_active(active: bool) -> void:
 
 func refresh_world_flags() -> void:
 	_sync_konrad()
+	community.restore_residents()
+	for i: int in wolves.size():
+		wolves[i].restore_camp_state(bool(story_flags.get("wolf_down_%d" % i, false)))
 	for bandit: BanditDummy in [bandit_east, bandit_nw]:
 		bandit.restore_camp_state(bool(story_flags.get("camp_iron_" + String(bandit.name), false)))
 	for node in test_arena.get_children():

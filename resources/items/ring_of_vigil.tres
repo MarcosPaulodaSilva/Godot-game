@@ -17,3 +17,4 @@ bonus_crit_chance = 0.07
 bonus_dodge_stamina = 4
 heal_amount = 0
 value = 230
+bonus_stamina_regen = 2.0

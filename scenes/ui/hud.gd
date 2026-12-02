@@ -14,9 +14,19 @@ extends CanvasLayer
 
 var _feedback_timer: float = 0.0
 var _dialogue_timer: float = 0.0
+var _community_button: Button
+var _community_npc: String = ""
 
 
 func _ready() -> void:
+	_community_button = Button.new()
+	_community_button.text = "Conversar\ne ajudar"
+	_community_button.visible = false
+	_community_button.pressed.connect(func() -> void:
+		var world: MainWorld = get_tree().current_scene as MainWorld
+		if world != null:
+			world.get_node(^"PauseMenu").open_community(_community_npc, dialogue_label.text))
+	$DialoguePanel/DialogueRow.add_child(_community_button)
 	if feedback_label != null:
 		feedback_label.text = ""
 	if dialogue_panel != null:
@@ -76,6 +86,11 @@ func set_interaction_hint(prompt: String) -> void:
 	label.text = "E  ·  " + prompt
 
 
+func offer_community(npc: String) -> void:
+	_community_npc = npc
+	_community_button.visible = true
+
+
 func _connect_npcs() -> void:
 	for npc in get_tree().get_nodes_in_group(&"npc"):
 		if npc.has_signal(&"dialogue_requested"):
@@ -97,6 +112,7 @@ func _get_clock() -> Node:
 
 
 func _on_dialogue_requested(speaker: String, line: String, portrait_key: StringName = &"") -> void:
+	_community_button.visible = false
 	if dialogue_panel == null or dialogue_label == null:
 		return
 	dialogue_label.text = "%s\n%s" % [speaker, line]

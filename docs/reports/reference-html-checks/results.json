@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-01",
+  "engine": "4.7.2",
+  "version": "0.3.4",
+  "checks": [
+    {
+      "test": "combat_smoke_test",
+      "exit_code": 0,
+      "result": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\r\n\r\nCOMBAT SMOKE TEST PASSED: all checks ok."
+    },
+    {
+      "test": "community_regression",
+      "exit_code": 0,
+      "result": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\r\n\r\nCOMMUNITY REGRESSION: 0 failure(s)."
+    },
+    {
+      "test": "journey_regression",
+      "exit_code": 0,
+      "result": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\r\n\r\nJOURNEY REGRESSION: 0 failure(s)."
+    },
+    {
+      "test": "capital_regression",
+      "exit_code": 0,
+      "result": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\r\n\r\nCAPITAL REGRESSION: 0 failure(s)."
+    },
+    {
+      "test": "village_watch_regression",
+      "exit_code": 0,
+      "result": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\r\n\r\nVILLAGE WATCH REGRESSION: 0 failure(s)."
+    },
+    {
+      "test": "world_polish_regression",
+      "exit_code": 0,
+      "result": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org\r\n\r\nWORLD POLISH REGRESSION: 0 failure(s)."
+    }
+  ],
+  "audio": {
+    "mode": "rendered",
+    "exit_code": 0,
+    "result": "AUDIO REGRESSION: 0 failure(s)."
+  },
+  "campaign": {
+    "mode": "normal-input automated controller; isolated saves; rendered and headless",
+    "result": "FINISHED both chapters"
+  },
+  "reference": {
+    "sha256": "9D5E835145BB8F768AE407056ABD1418BE9194BC63BF78BD54DB5A6259F29B0C",
+    "manualCompletion": false
+  }
+}

@@ -4,7 +4,7 @@ Action RPG 2D em Godot 4.7.2, GL Compatibility. O conteúdo jogável atual cobre
 
 ## Abrir e jogar
 
-1. Abra project.godot no Godot 4.7.2 e execute com F5. A tela inicial mostra a versão 0.3.3.
+1. Abra project.godot no Godot 4.7.2 e execute com F5. A tela inicial mostra a versão 0.3.4.
 2. Em Jogar, escolha Jornada de Marcos, Jornada II, Jornada III ou Laboratório. Os arquivos dos slots são separados.
 3. Ajude os moradores, confira os relatos e siga a trilha nordeste até a ruína. O convite dos Morigan abre o caminho para a capital.
 
@@ -22,6 +22,8 @@ Action RPG 2D em Godot 4.7.2, GL Compatibility. O conteúdo jogável atual cobre
 WASD/setas movem; Shift corre; Espaço esquiva. Botão esquerdo ataca ou dispara, direito bloqueia/apara. Q alterna arma/arco; R usa o pulso; E interage.
 
 I reúne inventário e equipamento. ESC reúne diário, história, mapa, opções, catálogo e salvar/carregar. Ferramentas de desenvolvimento ficam no Laboratório.
+
+No diário, **Vida da vila, crônicas e bestiário** reúne obras, pedidos diários, necessidades, ferimentos, memórias e títulos. As conversas também oferecem acesso contextual. Destreza, inteligência e redistribuição de pontos ficam no inventário. [Comparação com a referência HTML](docs/reports/2026-12-01-referencia-html.md).
 
 ## Continuar o projeto
 

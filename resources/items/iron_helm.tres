@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_item")
+bonus_block = 2.0
 id = &"iron_helm"
 display_name = "Elmo de ferro"
 category = 1

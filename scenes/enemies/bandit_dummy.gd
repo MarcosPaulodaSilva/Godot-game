@@ -12,6 +12,7 @@ const HIT_RECOIL_SPEED: float = 70.0
 @export var attack_trigger_range: float = 26.0
 @export var perception_interval: float = 0.15
 @export var xp_reward: int = 35
+@export var creature_id: String = "bandit"
 @export var primary_attack: AttackData
 
 var ai_state: AIState = AIState.IDLE
@@ -325,6 +326,9 @@ func _on_died() -> void:
 		return
 	var player: Node2D = _find_player()
 	if player != null:
+		var world: MainWorld = get_tree().current_scene as MainWorld
+		if world != null:
+			world.chronicle.record_kill("shade" if raid_leg >= 0 else creature_id)
 		var prog: ProgressionComponent = player.get_node_or_null(^"ProgressionComponent") as ProgressionComponent
 		if prog != null:
 			prog.gain_xp(xp_reward)

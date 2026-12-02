@@ -19,6 +19,8 @@ var points_invested: int = 0
 var vit: int = 0
 var str_stat: int = 0
 var vig: int = 0
+var dex: int = 0
+var intelligence: int = 0
 
 
 func _ready() -> void:
@@ -62,6 +64,10 @@ func invest_point(stat_name: StringName) -> bool:
 			str_stat += 1
 		&"vig":
 			vig += 1
+		&"dex":
+			dex += 1
+		&"int":
+			intelligence += 1
 		_:
 			return false
 	points_available -= 1
@@ -72,6 +78,17 @@ func invest_point(stat_name: StringName) -> bool:
 
 func get_max_hp() -> int:
 	return base_hp + vit * 12 + (level - 1) * 5
+
+
+func reset_points() -> void:
+	vit = 0
+	str_stat = 0
+	vig = 0
+	dex = 0
+	intelligence = 0
+	points_available = points_earned
+	points_invested = 0
+	progression_changed.emit(level, xp, xp_to_next)
 
 
 func get_max_stamina() -> float:
@@ -96,6 +113,10 @@ func _revoke_level_points(count: int) -> void:
 			str_stat -= 1
 		elif vig > 0:
 			vig -= 1
+		elif dex > 0:
+			dex -= 1
+		elif intelligence > 0:
+			intelligence -= 1
 		else:
 			break
 		points_invested -= 1
@@ -116,6 +137,8 @@ func to_dict() -> Dictionary:
 		"vit": vit,
 		"str_stat": str_stat,
 		"vig": vig,
+		"dex": dex,
+		"intelligence": intelligence,
 	}
 
 
@@ -126,7 +149,9 @@ func from_dict(data: Dictionary) -> void:
 	vit = maxi(0, int(data.get("vit", 0)))
 	str_stat = maxi(0, int(data.get("str_stat", 0)))
 	vig = maxi(0, int(data.get("vig", 0)))
-	points_invested = vit + str_stat + vig
+	dex = maxi(0, int(data.get("dex", 0)))
+	intelligence = maxi(0, int(data.get("intelligence", 0)))
+	points_invested = vit + str_stat + vig + dex + intelligence
 	points_earned = maxi(points_invested, int(data.get("points_earned", points_invested)))
 	points_available = maxi(0, points_earned - points_invested)
 	progression_changed.emit(level, xp, xp_to_next)

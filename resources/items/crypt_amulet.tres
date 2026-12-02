@@ -17,3 +17,4 @@ bonus_defense = 2
 bonus_crit_chance = 0.03
 bonus_dodge_stamina = 0
 value = 240
+bonus_ward = 0.12

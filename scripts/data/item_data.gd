@@ -20,6 +20,10 @@ enum EquipSlot { NONE, HEAD, CHEST, HANDS, LEGS, FEET, NECKLACE, RING }
 @export var bonus_defense: int = 0
 @export var bonus_crit_chance: float = 0.0
 @export var bonus_dodge_stamina: float = 0.0
+@export var bonus_block: float = 0.0
+@export var bonus_parry: float = 0.0
+@export var bonus_stamina_regen: float = 0.0
+@export var bonus_ward: float = 0.0
 @export var heal_amount: int = 0
 @export var restore_stamina: float = 0.0
 @export var value: int = 0

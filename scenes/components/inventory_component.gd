@@ -150,6 +150,7 @@ func _inventory_equipment_changed() -> void:
 
 func get_equipment_totals() -> Dictionary:
 	var totals := {"hp": 0, "stamina": 0.0, "damage": 0, "defense": 0, "crit": 0.0, "dodge_stamina": 0.0}
+	totals.merge({"block": 0.0, "parry": 0.0, "stamina_regen": 0.0, "ward": 0.0})
 	var wearing: Array = equipped_items.values()
 	if not equipped_weapon_id.is_empty():
 		wearing.append(equipped_weapon_id)
@@ -163,6 +164,10 @@ func get_equipment_totals() -> Dictionary:
 		totals.defense += item.bonus_defense
 		totals.crit += item.bonus_crit_chance
 		totals.dodge_stamina += item.bonus_dodge_stamina
+		totals.block += item.bonus_block
+		totals.parry += item.bonus_parry
+		totals.stamina_regen += item.bonus_stamina_regen
+		totals.ward += item.bonus_ward
 	return totals
 
 
@@ -220,7 +225,8 @@ func use_consumable(id: StringName, health: HealthComponent, stamina: StaminaCom
 	if not remove_item(id, 1):
 		return false
 	if item.heal_amount > 0:
-		health.heal(item.heal_amount)
+		var prog: ProgressionComponent = get_parent().get_node_or_null(^"ProgressionComponent") as ProgressionComponent
+		health.heal(item.heal_amount + (prog.intelligence * 2 if prog != null else 0))
 	if stamina != null and item.restore_stamina > 0.0:
 		stamina.restore(item.restore_stamina)
 	return true

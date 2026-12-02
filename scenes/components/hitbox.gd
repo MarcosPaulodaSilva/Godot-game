@@ -11,6 +11,7 @@ signal hit_landed(hurtbox: Area2D)
 
 var owner_node: Node2D = null
 var is_active: bool = false
+var arcane: bool = false
 var _hit_targets: Dictionary = {}
 
 @onready var collision_shape: CollisionShape2D = get_node_or_null(^"CollisionShape2D") as CollisionShape2D

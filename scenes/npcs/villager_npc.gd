@@ -115,6 +115,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _walk_to(destination: Vector2, speed: float) -> void:
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null:
+		speed *= world.community.recovery_speed(String(npc_id))
 	var direction: Vector2 = routes.direction(self, destination) if routes != null else global_position.direction_to(destination)
 	velocity = direction * speed
 	move_and_slide()
@@ -182,6 +185,9 @@ func _on_phase_changed(new_phase: int) -> void:
 
 func _on_hurtbox_hit(attack: Hitbox) -> void:
 	health.take_damage(attack.damage)
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null:
+		world.community.assess(self)
 
 
 func _on_time_updated(hour: float) -> void:

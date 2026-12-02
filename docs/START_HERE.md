@@ -30,6 +30,8 @@ Consulte os três repositórios, sem reler tudo. Verifique o encaminhamento e se
 | Combate e armas | scenes/player/player.gd | scripts/combat; scenes/components; resources/attacks |
 | Inimigos e Konrad | scenes/enemies; scenes/npcs/konrad_companion.gd | scripts/world/village_routes.gd |
 | Rotinas, noite e luz | scenes/npcs/villager_npc.gd | scripts/autoload/game_clock.gd; scripts/world/day_night_visuals.gd; scenes/levels/night_watch.gd |
+| Comunidade, diárias, ferimentos e crônicas | scripts/world/village_community.gd; scripts/world/travel_chronicle.gd | scenes/ui/community_page.gd; scripts/tests/community_regression.gd |
+| Criaturas e clima da referência HTML | scenes/enemies/ruin_creature.gd | scripts/combat/ruin_orb.gd; scripts/world/local_atmosphere.gd |
 | Itens e equipamento | resources/items; scripts/data/item_data.gd | scenes/components/inventory_component.gd; tools/analyze_run_gear.py |
 | Menus e inventário | scenes/ui/pause_menu.gd | scenes/ui/title_screen.gd; scenes/ui/hud.gd |
 | Dungeons, salas e portas | scenes/levels/crypt_dungeon.gd | scripts/world/crypt_layout.gd |

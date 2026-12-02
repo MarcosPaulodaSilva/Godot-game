@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_item")
+bonus_parry = 0.012
 id = &"duelist_gloves"
 display_name = "Manoplas do duelista"
 category = 1

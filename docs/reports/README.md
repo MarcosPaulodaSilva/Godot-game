@@ -6,6 +6,7 @@ O [estado atual](../project-state/PROJECT_STATE.md) é a fonte de continuidade. 
 
 | Assunto | Entrega |
 |---|---|
+| Integração da referência HTML 0.25.9 | [Comunidade, crônicas, progressão e criaturas](2026-12-01-referencia-html.md) |
 | Organização e localização dos arquivos | [Organização de pastas e repositórios](2026-12-01-organizacao.md) |
 | Run completa e melhores equipamentos | [Run dos dois capítulos](2026-12-01-run-completa.md) |
 | Mundo, cercas, sprites e otimização medida | [Polimento do mundo](2026-12-01-polimento-mundo.md) |

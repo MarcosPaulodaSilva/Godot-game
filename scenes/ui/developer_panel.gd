@@ -17,6 +17,11 @@ func configure(world: MainWorld, saves: Node) -> void:
 	freeze.button_pressed = bool(clock.get("paused"))
 	freeze.toggled.connect(func(value: bool) -> void: clock.set("paused", value))
 	add_child(freeze)
+	var weather := OptionButton.new()
+	for label: String in ["Clima automático", "Céu aberto", "Névoa", "Chuva"]: weather.add_item(label)
+	weather.selected = ["auto", "clear", "mist", "rain"].find(world.atmosphere.forced)
+	weather.item_selected.connect(func(index: int) -> void: world.atmosphere.forced = ["auto", "clear", "mist", "rain"][index])
+	add_child(weather)
 
 	var places := OptionButton.new()
 	for label in ["Praça", "Acampamento", "Marco Partido", "Entrada da cripta"]:

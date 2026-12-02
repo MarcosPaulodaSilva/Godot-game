@@ -178,6 +178,10 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 	var main_node: Node = get_tree().current_scene if is_inside_tree() else null
 	if main_node != null and data.get("story_flags") is Dictionary:
 		main_node.set("story_flags", (data["story_flags"] as Dictionary).duplicate())
+	if main_node is MainWorld:
+		main_node.restoring_community = true
+		main_node.community.validate()
+		main_node.chronicle.validate()
 	var restart_crypt: bool = false
 	if main_node != null and data.get("world") is Dictionary:
 		var world: Dictionary = data["world"] as Dictionary
@@ -235,6 +239,7 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 		konrad.status_label.text = ""
 
 	if main_node is MainWorld:
+		main_node.restoring_community = false
 		(main_node as MainWorld).refresh_world_flags()
 		(main_node as MainWorld).check_loaded_overworld_position.call_deferred()
 

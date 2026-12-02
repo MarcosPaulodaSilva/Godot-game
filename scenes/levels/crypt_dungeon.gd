@@ -24,6 +24,7 @@ var _room_enemies: Dictionary = {}
 var _entry_gates: Dictionary = {}
 var _room_shrouds: Dictionary = {}
 var _highest_unlocked_path_index: int = 0
+var _creature_spawn_count: int = 0
 
 
 func build_from_seed(seed_value: int) -> bool:
@@ -33,6 +34,7 @@ func build_from_seed(seed_value: int) -> bool:
 		return false
 
 	_interactables.clear()
+	_creature_spawn_count = 0
 	_room_enemies.clear()
 	_entry_gates.clear()
 	_exit_active = false
@@ -365,6 +367,9 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 				if bandit_scene != null:
 					var enemy: BanditDummy = bandit_scene.instantiate() as BanditDummy
 					if enemy != null:
+						enemy.set_script(preload("res://scenes/enemies/ruin_creature.gd"))
+						enemy.set("kind", ["husk", "hound", "sentry"][_creature_spawn_count % 3])
+						_creature_spawn_count += 1
 						var offset := Vector2((-28.0 if i == 0 else 28.0), rng.randf_range(-20.0, 20.0))
 						enemy.position = center + offset
 						var reward_key: String = "bandit_%d_%d" % [room.id, i]

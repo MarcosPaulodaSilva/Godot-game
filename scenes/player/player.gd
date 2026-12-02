@@ -204,7 +204,7 @@ func _try_enter_attack() -> bool:
 		return _cast_bow()
 	if primary_attack == null or inventory.get_equipped_weapon() == null:
 		return false
-	if not stamina.consume(primary_attack.stamina_cost):
+	if not stamina.consume(maxf(7.0, primary_attack.stamina_cost - progression.dex * 0.12)):
 		return false
 
 	state = State.ATTACK
@@ -288,7 +288,7 @@ func _exit_block() -> void:
 
 func _try_enter_dodge() -> bool:
 	var equipment: Dictionary = inventory.get_equipment_totals()
-	if not stamina.consume(maxf(1.0, dodge_stamina_cost - float(equipment.dodge_stamina))):
+	if not stamina.consume(maxf(8.0, dodge_stamina_cost - float(equipment.dodge_stamina) - progression.dex * 0.4)):
 		return false
 	state = State.DODGE
 	_state_timer = dodge_duration
@@ -390,12 +390,15 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 
 	var force: float = clampf(incoming.knockback_force, 0.0, MAX_KNOCKBACK_SPEED)
 	var source_pos: Vector2 = incoming.get_hit_origin()
+	var incoming_damage: int = incoming.damage
+	if incoming.arcane:
+		incoming_damage = maxi(1, roundi(incoming_damage * (1.0 - clampf(float(inventory.get_equipment_totals().ward), 0.0, 0.6))))
 	var away_dir: Vector2 = (global_position - source_pos).normalized()
 	if away_dir.length_squared() < 0.01:
 		away_dir = -aim_direction
 
 	if state == State.BLOCK:
-		if _block_elapsed <= parry_window:
+		if _block_elapsed <= effective_parry_window():
 			riposte_timer = riposte_window
 			_flash_timer = 0.16
 			_play_effect(&"parry")
@@ -404,18 +407,18 @@ func _on_hurtbox_hit_received(incoming: Hitbox) -> void:
 				incoming.owner_node.call("on_parried", parry_stun_duration)
 			return
 
-		var held: bool = stamina.absorb_block_hit(incoming.block_stamina_cost)
+		var held: bool = stamina.absorb_block_hit(maxf(8.0, incoming.block_stamina_cost - progression.vig * 0.3 - float(inventory.get_equipment_totals().block)))
 		if held:
 			_knockback_velocity = away_dir * (force * 0.35)
 			_play_effect(&"guard")
 			combat_feedback.emit("BLOCK", Color(0.8, 0.85, 0.95))
 			return
 		_knockback_velocity = away_dir * force
-		health.take_damage(maxi(1, incoming.damage / 2 - base_defense - int(inventory.get_equipment_totals().defense)), source_pos)
+		health.take_damage(maxi(1, incoming_damage / 2 - base_defense - int(inventory.get_equipment_totals().defense)), source_pos)
 		return
 
 	var defense: int = base_defense + int(inventory.get_equipment_totals().defense)
-	var dealt: int = health.take_damage(maxi(1, incoming.damage - defense), source_pos)
+	var dealt: int = health.take_damage(maxi(1, incoming_damage - defense), source_pos)
 	if dealt > 0:
 		_play_effect(&"hurt")
 		_flash_timer = 0.14
@@ -484,6 +487,7 @@ func apply_progression_stats() -> void:
 		health.current_hp = mini(health.current_hp, health.max_hp)
 		health.health_changed.emit(health.current_hp, health.max_hp)
 	if stamina != null:
+		stamina.regen_rate = 28.0 + progression.vig * 1.5 + float(equipment.get("stamina_regen", 0.0))
 		stamina.max_stamina = max_stamina_value + float(equipment.stamina)
 		stamina.current_stamina = minf(stamina.current_stamina, stamina.max_stamina)
 		stamina.stamina_changed.emit(stamina.current_stamina, stamina.max_stamina)
@@ -535,4 +539,8 @@ func is_impact_flash() -> bool:
 
 
 func is_parry_pose() -> bool:
-	return _block_elapsed <= parry_window
+	return _block_elapsed <= effective_parry_window()
+
+
+func effective_parry_window() -> float:
+	return clampf(parry_window + progression.dex * 0.002 + float(inventory.get_equipment_totals().parry), 0.14, 0.27)
