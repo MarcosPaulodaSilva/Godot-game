@@ -1,5 +1,7 @@
 # Passe visual: casas com função e castelo maior
 
+> Registro de uma etapa substituída. As casas atuais seguem a [restauração aprovada](2026-12-01-restauracao-casas.md) e o [polimento do mundo](2026-12-01-polimento-mundo.md). O aplicador desta etapa foi removido na organização; para editar a arte atual, use o [fluxo vigente](../workflow/README.md).
+
 Data: 2026-12-01 · Base: `main` (d7d9250)
 
 ## O que mudou
@@ -16,11 +18,9 @@ Data: 2026-12-01 · Base: `main` (d7d9250)
 - **Castelo maior na capital:** arte nova de 240×93 px (torres, muralhas, torre de menagem e portão com grade) desenhada na mesma escala dos prédios (2×), exibida com 480 px de largura em vez de 332. O castelo cobre a praça pavimentada do palácio.
 - **Ajustes de layout na capital** (`capital_district.gd`): o Salão, a Guilda e a loja do canto nordeste foram afastados para não cobrir o castelo novo. As duas floreiras e os dois lampiões que ficariam escondidos atrás da muralha foram para a frente dela. A colisão do castelo acompanha a nova largura.
 
-## Como aplicar
+## Aplicação histórica
 
-1. Copie os arquivos deste patch por cima do projeto.
-2. `python tools/art/apply_visual_pass.py` (liga os novos desenhos ao `draw_grunwald.py` e ao `draw_vadronia.py` e ajusta o `capital_district.gd`; pode rodar mais de uma vez).
-3. `python tools/art/draw_grunwald.py` e `python tools/art/draw_vadronia.py` para regenerar tudo, inclusive `title.png`, que usa as casas.
+A entrega usava um aplicador pontual, preservado no histórico Git anterior à organização. Ele não faz parte do fluxo atual. Não reaplique essa etapa sobre as casas restauradas.
 
 ## Validação
 

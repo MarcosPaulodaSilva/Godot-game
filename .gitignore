@@ -14,3 +14,11 @@ Thumbs.db
 export/
 *.pck
 *.zip
+
+# Local tooling and disposable validation output
+__pycache__/
+*.pyc
+.venv/
+local-artifacts/
+*.log
+!docs/reports/**/*.log

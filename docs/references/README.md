@@ -33,7 +33,7 @@ are preserved in `unity-design/`.
   identify each numbered village image, so identities are not guessed.
 - `music/` contains six original tracks and `.gdignore` keeps Godot from
   importing them as project audio. Their purpose and source hashes are in
-  `previous-godot/music-notes/`.
+  [previous-godot/assets/music/](previous-godot/assets/music/README.md).
 - The full lore and project history remain available in the copied documents;
   the summarized canon is in [`../world/WORLD_AND_CAST_REFERENCE.md`](../world/WORLD_AND_CAST_REFERENCE.md).
 
