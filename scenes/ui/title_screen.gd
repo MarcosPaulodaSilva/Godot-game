@@ -102,7 +102,13 @@ func _button(text_value: String, action: Callable) -> Button:
 func _show_home() -> void:
 	_clear()
 	_heading.text = "Grünwald"
-	_button("Jogar", _show_slots)
+	_button("Jogar", func() -> void:
+		var saves: Node = get_node(^"/root/SaveManager")
+		if String(saves.get("slot_directory")) in ["user://", "user://html0259"]:
+			saves.set("campaign_profile", "html0259")
+			saves.set("slot_directory", "user://html0259")
+			DirAccess.make_dir_recursive_absolute("user://html0259")
+		_show_slots())
 	_button("Opções", _show_settings)
 	_button("Sair", _request_quit)
 
@@ -119,6 +125,11 @@ func _show_slots() -> void:
 		var summary: String = saves.call("slot_summary", id)
 		var button := _button("%s   ·   %s" % [saves.call("slot_label", id), summary], _play_slot.bind(id))
 		button.disabled = summary == "Arquivo inválido"
+	if saves.get("campaign_profile") == "html0259":
+		_button("Jornadas anteriores", func() -> void:
+			saves.set("campaign_profile", "legacy")
+			saves.set("slot_directory", "user://")
+			_show_slots())
 	_button("Voltar", _show_home)
 
 

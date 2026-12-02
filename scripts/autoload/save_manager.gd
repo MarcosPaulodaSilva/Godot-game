@@ -11,6 +11,7 @@ var slot_directory: String = "user://"
 var active_slot: int = 1
 var pending_load: bool = false
 var title_load_error: bool = false
+var campaign_profile: String = "legacy"
 
 
 func slot_label(slot: int) -> String:
@@ -180,8 +181,10 @@ func load_game(player: Player, konrad: KonradCompanion = null, path: String = ""
 		main_node.set("story_flags", (data["story_flags"] as Dictionary).duplicate())
 	if main_node is MainWorld:
 		main_node.restoring_community = true
+		main_node.clear_projectiles()
 		main_node.community.validate()
 		main_node.chronicle.validate()
+		main_node.reference_campaign.prepare(false)
 	var restart_crypt: bool = false
 	if main_node != null and data.get("world") is Dictionary:
 		var world: Dictionary = data["world"] as Dictionary

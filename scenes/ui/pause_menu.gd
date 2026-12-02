@@ -1,6 +1,12 @@
 extends CanvasLayer
 
-enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION, AUDIENCE, COMMUNITY }
+enum Page { MENU, HISTORY, MAP, SETTINGS, INVENTORY, SAVE_LOAD, SHOP, CATALOG, DEV, REFERENCES, COMPANION, AUDIENCE, COMMUNITY, CHARACTER, REFERENCE_DIALOGUE }
+
+var _reference_speaker: String = ""
+var _reference_line: String = ""
+var _reference_actions: Array[Dictionary] = []
+var _center: CenterContainer
+var _shade: ColorRect
 
 var _community_npc: String = ""
 var _community_transcript: String = ""
@@ -54,7 +60,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	if _is_open:
-		if _page in [Page.MENU, Page.COMPANION, Page.AUDIENCE]:
+		if _page == Page.CHARACTER:
+			_show_page(Page.INVENTORY)
+		elif _page in [Page.MENU, Page.COMPANION, Page.AUDIENCE, Page.REFERENCE_DIALOGUE]:
 			_close_menu()
 		else:
 			_show_page(Page.MENU)
@@ -65,12 +73,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_interface() -> void:
 	var shade := ColorRect.new()
+	_shade = shade
 	shade.theme = preload("res://assets/vadronia/world/field_theme.tres")
 	shade.color = Color(0.015, 0.02, 0.03, 0.72)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 
 	var center := CenterContainer.new()
+	_center = center
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
 
@@ -133,11 +143,24 @@ func _close_menu() -> void:
 
 func _show_page(page: Page) -> void:
 	_page = page
+	_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shade.color.a = 0.18 if page == Page.REFERENCE_DIALOGUE else 0.72
+	if page == Page.REFERENCE_DIALOGUE:
+		_center.anchor_top = 1.0
+		_center.anchor_bottom = 1.0
+		_center.offset_top = -440
+		_center.offset_bottom = -20
 	_frame.custom_minimum_size.y = 0.0 if page == Page.COMPANION else 470.0
+	_frame.custom_minimum_size.x = 900.0 if page in [Page.INVENTORY, Page.CHARACTER] else 640.0
+	_content.add_theme_constant_override("separation", 8 if page == Page.CHARACTER else 12)
+	if page == Page.REFERENCE_DIALOGUE: _frame.custom_minimum_size.y = 0.0
 	_scroll.custom_minimum_size.y = 195.0 if page == Page.COMPANION else 420.0
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if page == Page.AUDIENCE else ScrollContainer.SCROLL_MODE_AUTO
+	if page in [Page.INVENTORY, Page.CHARACTER]: _scroll.custom_minimum_size.y = 520.0
+	if page == Page.REFERENCE_DIALOGUE: _scroll.custom_minimum_size.y = 235.0
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.scroll_vertical = 0
-	_footer.text = "ESC · fechar" if page in [Page.COMPANION, Page.AUDIENCE] else "ESC · voltar"
+	_footer.text = "ESC · fechar" if page in [Page.COMPANION, Page.AUDIENCE, Page.REFERENCE_DIALOGUE] else "ESC · voltar"
+	if page == Page.INVENTORY: _footer.text = "I · fechar     ESC · menu"
 	_clear_page()
 	match page:
 		Page.MENU:
@@ -177,6 +200,16 @@ func _show_page(page: Page) -> void:
 			_show_audience()
 		Page.COMMUNITY:
 			preload("res://scenes/ui/community_page.gd").render(self, get_tree().current_scene as MainWorld, _community_npc, _community_transcript, _community_message)
+		Page.CHARACTER:
+			preload("res://scenes/ui/character_page.gd").render(self, _get_player(), get_tree().current_scene as MainWorld)
+		Page.REFERENCE_DIALOGUE:
+			_title.text = _reference_speaker
+			var line := Label.new()
+			line.text = _reference_line
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_content.add_child(line)
+			for action: Dictionary in _reference_actions: _add_button(action.label, action.action)
+			_add_button("Fechar conversa", _close_menu)
 
 
 func _clear_page() -> void:
@@ -198,6 +231,14 @@ func open_community(npc: String = "", transcript: String = "") -> void:
 	_community_message = ""
 	_open_menu()
 	_show_page(Page.COMMUNITY)
+
+
+func open_reference_dialogue(speaker: String, line: String, actions: Array[Dictionary]) -> void:
+	_reference_speaker = speaker
+	_reference_line = line
+	_reference_actions = actions
+	_open_menu()
+	_show_page(Page.REFERENCE_DIALOGUE)
 
 
 func _show_companion() -> void:
@@ -325,7 +366,8 @@ func _show_shop(message: String = "") -> void:
 		_add_button("Vida da vila e serviços de Otto", open_community.bind("otto"))
 	_add_label("Venda: metade do valor. Itens únicos e equipados ficam protegidos.")
 	for item in player.inventory.catalog:
-		if item == null or item.unique_item or item.value <= 0 or item.category == ItemData.Category.QUEST:
+		var reference_material: bool = world != null and world.reference_campaign.active() and item != null and String(item.id).begins_with("html_")
+		if item == null or item.unique_item or item.value <= 0 or (item.category == ItemData.Category.QUEST and not reference_material):
 			continue
 		if item.category == ItemData.Category.WEAPON and player.inventory.equipped_weapon_id == item.id:
 			continue
@@ -341,12 +383,14 @@ func _show_shop(message: String = "") -> void:
 func _buy_shop_item(item_id: StringName, price: int) -> void:
 	var player: Player = _get_player()
 	var bought: bool = player != null and player.inventory != null and player.inventory.buy_item(item_id, price)
+	if bought: _remember_reference_progress()
 	_show_shop("Compra concluída." if bought else "Coroas insuficientes ou item único já obtido.")
 
 
 func _sell_shop_item(item_id: StringName, price: int) -> void:
 	var player: Player = _get_player()
 	var sold: bool = player != null and player.inventory != null and player.inventory.sell_item(item_id, price)
+	if sold: _remember_reference_progress()
 	_show_shop("Item vendido." if sold else "Este item não pode ser vendido.")
 
 
@@ -378,7 +422,9 @@ func _show_history() -> void:
 	var world: MainWorld = get_tree().current_scene as MainWorld
 	if world != null:
 		var objective := Label.new()
-		if world.story_flags.get("morigan_invitation_received", false):
+		if world.reference_campaign.active():
+			objective.text = "GRÜNWALD\nAjude os moradores, equipe-se e torne a rota segura."
+		elif world.story_flags.get("morigan_invitation_received", false):
 			objective.text = MoriganChapter.TITLE + "\n" + MoriganChapter.objective(world.story_flags, world.capital_zone)
 		else:
 			objective.text = CHAPTER.TITLE + "\n" + CHAPTER.objective(world.story_flags, world.in_dungeon)
@@ -386,7 +432,7 @@ func _show_history() -> void:
 		objective.add_theme_color_override("font_color", GOLD)
 		_content.add_child(objective)
 		var trust := Label.new()
-		trust.text = "Confiança %d/%d   ·   Konrad %s" % [mini(world.village_reputation(), world.RECRUIT_REPUTATION), world.RECRUIT_REPUTATION, world.konrad_status()]
+		trust.text = "Reputação %d · Konrad %s" % [world.village_reputation(), world.konrad_status()] if world.reference_campaign.active() else "Confiança %d/%d   ·   Konrad %s" % [mini(world.village_reputation(), world.RECRUIT_REPUTATION), world.RECRUIT_REPUTATION, world.konrad_status()]
 		trust.add_theme_color_override("font_color", MUTED)
 		_content.add_child(trust)
 		_content.add_child(HSeparator.new())
@@ -435,6 +481,12 @@ func _show_history() -> void:
 
 func _get_chapters() -> Array[Dictionary]:
 	var main_node: Node = get_tree().current_scene
+	if main_node is MainWorld and main_node.reference_campaign.active():
+		var chapters: Array[Dictionary] = [{"title": "Chegada a Grünwald", "text": "Um pequeno vilarejo na estrada de Vadronia. Ajude os moradores, equipe-se e torne a rota segura."}]
+		for quest: Dictionary in main_node.reference_campaign.journal():
+			if main_node.reference_campaign.quest(quest.id) != "available": chapters.append({"title": quest.title, "text": quest.step})
+		if main_node.story_flags.get("crypt_cleared", false): chapters.append({"title": "Pedra-Muda", "text": "Você superou o Guardião Sem Nome e voltou a Grünwald. A origem dos símbolos continua sem resposta."})
+		return chapters
 	var flags: Dictionary = main_node.get("story_flags") if main_node != null and main_node.get("story_flags") is Dictionary else {}
 	var chapters: Array[Dictionary] = [
 		{"title": "Um mundo já antigo", "text": "Vadronia, Migriard e Vitehria existiam muito antes desta jornada. Em Vadronia, estradas, florestas e montanhas guardam vestígios de uma civilização cujo nome e língua se perderam. Ninguém conhece uma explicação completa."},
@@ -626,6 +678,9 @@ func _show_catalog() -> void:
 
 
 func _catalog_details(item: ItemData, inv: InventoryComponent) -> String:
+	if String(item.id).begins_with("html_"):
+		var source: String = {"rusty_sword": "equipamento inicial", "round_shield": "equipamento inicial", "red_tonic": "Otto, missão de Elsbeth e estrada", "iron_sword": "Brunna e missão Ferro Recuperado", "leather_torso": "Brunna e missão A Estrada de Grünwald", "hunter_boots": "Brunna", "old_amulet": "Gerda, missão Pedra que Não Tem Nome", "wolf_pelt": "lobos da estrada, por chance", "bandit_token": "bandidos da estrada", "silverleaf": "ervas da margem e favores de confiança", "ancient_shard": "encontros nas ruínas", "rune_blade": "tesouros das ruínas", "crypt_coif": "tesouros das ruínas", "grave_gloves": "tesouros das ruínas", "stone_leggings": "tesouros das ruínas", "guardian_clasp": "primeira vitória sobre o Guardião", "warden_blade": "Brunna, após vencer o Guardião"}.get(String(item.id).trim_prefix("html_"), "campanha de Grünwald")
+		return _item_details(item) + "\nOnde encontrar: " + source
 	var places: PackedStringArray = []
 	if inv.starting_items.has(String(item.id)):
 		places.append("equipamento inicial")
@@ -688,7 +743,7 @@ func _show_controls() -> void:
 
 
 func _show_inventory() -> void:
-	_title.text = "INVENTÁRIO"
+	_title.text = "INVENTÁRIO & EQUIPAMENTO"
 	var scene: Node = get_tree().current_scene
 	var player: Player = scene.get_node_or_null(^"Entities/Player") as Player if scene != null else null
 	if player == null or player.inventory == null:
@@ -702,16 +757,31 @@ func _show_inventory() -> void:
 	row.add_theme_constant_override("separation", 18)
 	_content.add_child(row)
 	var list_scroll := ScrollContainer.new()
-	list_scroll.custom_minimum_size = Vector2(278, 290)
+	list_scroll.custom_minimum_size = Vector2(400, 390)
 	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	row.add_child(list_scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_scroll.add_child(list)
+	_inventory_label(list, "MOCHILA", GOLD)
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.custom_minimum_size = Vector2(380, 390)
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(detail_scroll)
+	for pane: ScrollContainer in [list_scroll, detail_scroll]:
+		var border := StyleBoxFlat.new()
+		border.bg_color = Color("#0d1017")
+		border.border_color = Color("#443924")
+		border.set_border_width_all(1)
+		border.content_margin_left = 7
+		border.content_margin_right = 7
+		border.content_margin_top = 5
+		border.content_margin_bottom = 5
+		pane.add_theme_stylebox_override("panel", border)
 	_inventory_detail = VBoxContainer.new()
-	_inventory_detail.custom_minimum_size.x = 275
+	_inventory_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inventory_detail.add_theme_constant_override("separation", 8)
-	row.add_child(_inventory_detail)
+	detail_scroll.add_child(_inventory_detail)
 
 	var owned: Array[ItemData] = []
 	for item in inv.catalog:
@@ -730,7 +800,7 @@ func _show_inventory() -> void:
 	for item in owned:
 		if item.category != category:
 			category = item.category
-			_inventory_label(list, ["Armas", "Armaduras e joias", "Consumíveis", "Missão"][category], GOLD)
+			_inventory_label(list, ["Armas", "Armaduras e joias", "Consumíveis", "Materiais e missão"][category], GOLD)
 		var is_equipped: bool = inv.equipped_weapon_id == item.id or inv.equipped_items.values().has(item.id)
 		var button := _make_button("%s%s  ×%d" % ["◆  " if is_equipped else "", item.display_name, inv.get_quantity(item.id)])
 		button.icon = ItemArt.icon(item)
@@ -743,21 +813,7 @@ func _show_inventory() -> void:
 		button.pressed.connect(_inspect_inventory_item.bind(item.id))
 		list.add_child(button)
 	_inspect_inventory_item(_inventory_selection)
-	var progression: ProgressionComponent = player.progression
-	if progression != null and progression.points_available > 0:
-		_add_label("Pontos de atributo: %d" % progression.points_available)
-		_add_button("Vigor +1  ·  mais stamina", _invest_stat.bind(&"vig"))
-		_add_button("Vitalidade +1  ·  mais vida", _invest_stat.bind(&"vit"))
-		_add_button("Força +1  ·  mais dano", _invest_stat.bind(&"str"))
-		_add_button("Destreza +1  ·  esquiva e aparo", _invest_stat.bind(&"dex"))
-		_add_button("Inteligência +1  ·  tônicos melhores", _invest_stat.bind(&"int"))
-	if progression != null and progression.points_invested > 0:
-		_add_button("Redistribuir pontos de atributo", func() -> void:
-			progression.reset_points()
-			player.apply_progression_stats()
-			_show_page(Page.INVENTORY))
-	_add_label("Vit %d · For %d · Vig %d · Des %d · Int %d\nAparo %.0f ms · regeneração %.1f/s" % [progression.vit, progression.str_stat, progression.vig, progression.dex, progression.intelligence, player.effective_parry_window() * 1000.0, player.stamina.regen_rate])
-	_add_button("Fechar inventário", _close_menu)
+	_add_button("Personagem · atributos e estatísticas", func() -> void: _show_page(Page.CHARACTER))
 
 
 func _inventory_label(parent: VBoxContainer, value: String, color: Color = Color.WHITE) -> void:
@@ -793,9 +849,15 @@ func _inspect_inventory_item(id: StringName) -> void:
 		worn = inv.get_equipped_item(item.equip_slot)
 	if item.category in [ItemData.Category.WEAPON, ItemData.Category.ARMOR]:
 		if worn != null and worn != item:
-			_inventory_label(_inventory_detail, "Em uso\n" + _item_details(worn), MUTED)
+			_inventory_label(_inventory_detail, "Em uso: " + worn.display_name, MUTED)
 		elif worn == null:
 			_inventory_label(_inventory_detail, "Espaço vazio", MUTED)
+		if worn != item:
+			var comparison: PackedStringArray = []
+			for stat: Array in [["Dano", "bonus_damage"], ["Defesa", "bonus_defense"], ["Vida", "bonus_hp"], ["Fôlego", "bonus_stamina"]]:
+				var difference: float = float(item.get(stat[1])) - (float(worn.get(stat[1])) if worn != null else 0.0)
+				if not is_zero_approx(difference): comparison.append("%s %+.0f" % [stat[0], difference])
+			if not comparison.is_empty(): _inventory_label(_inventory_detail, "Comparação\n" + " · ".join(comparison), GOLD)
 		if worn != item:
 			var equip := _make_button("Equipar")
 			equip.pressed.connect(_equip_inventory_item.bind(id))
@@ -809,11 +871,33 @@ func _inspect_inventory_item(id: StringName) -> void:
 		use.disabled = player.health.is_dead() or not ((item.heal_amount > 0 and player.health.current_hp < player.health.max_hp) or (item.restore_stamina > 0 and player.stamina.current_stamina < player.stamina.max_stamina))
 		use.pressed.connect(_use_inventory_item.bind(id))
 		_inventory_detail.add_child(use)
+	_inventory_label(_inventory_detail, "EQUIPAMENTO", GOLD)
+	var slots := GridContainer.new()
+	slots.columns = 2
+	_inventory_detail.add_child(slots)
+	var names: Array[String] = ["Cabeça", "Torso", "Mãos", "Pernas", "Botas", "Colar", "Anel"]
+	_equipment_card(slots, "Mão principal", inv.get_equipped_weapon())
+	if inv.get_equipped_item(ItemData.EquipSlot.SECONDARY) != null: _equipment_card(slots, "Secundária", inv.get_equipped_item(ItemData.EquipSlot.SECONDARY))
+	for index: int in names.size():
+		_equipment_card(slots, names[index], inv.get_equipped_item((index + 1) as ItemData.EquipSlot))
+
+
+func _equipment_card(parent: GridContainer, name: String, equipment: ItemData) -> void:
+	var slot := PanelContainer.new()
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(slot)
+	var description := Label.new()
+	description.text = name + "\n" + (equipment.display_name if equipment != null else "vazio")
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.custom_minimum_size.x = 120
+	description.add_theme_font_size_override("font_size", 16)
+	slot.add_child(description)
 
 
 func _remove_inventory_item(slot: ItemData.EquipSlot) -> void:
 	var player: Player = _get_player()
 	if player != null and player.inventory.unequip_item(slot):
+		_remember_reference_progress()
 		_show_page(Page.INVENTORY)
 
 
@@ -821,6 +905,7 @@ func _equip_inventory_item(item_id: StringName) -> void:
 	var player: Player = _get_player()
 	if player != null and player.inventory.equip_item(item_id):
 		player.apply_progression_stats()
+		_remember_reference_progress()
 		_show_page(Page.INVENTORY)
 
 
@@ -830,10 +915,11 @@ func _rarity_text(rarity: ItemData.Rarity) -> String:
 
 func _item_details(item: ItemData) -> String:
 	var lines: PackedStringArray = ["%s · %s" % [item.display_name, _rarity_text(item.rarity)]]
+	if not item.description.is_empty(): lines.append(item.description)
 	if item.category == ItemData.Category.WEAPON:
 		lines.append("Tipo: %s" % ["nenhum", "espada", "espada grande", "adagas", "arco"][clampi(item.weapon_type, 0, 4)])
 	if item.category == ItemData.Category.ARMOR:
-		lines.append("Slot: %s" % ["nenhum", "cabeça", "peito", "mãos", "pernas", "pés", "colar", "anel"][clampi(item.equip_slot, 0, 7)])
+		lines.append("Slot: %s" % ["nenhum", "cabeça", "peito", "mãos", "pernas", "pés", "colar", "anel", "secundária"][clampi(item.equip_slot, 0, 8)])
 	if item.attack_data != null:
 		lines.append("Golpe: %d dano base · %.0f stamina" % [item.attack_data.damage, item.attack_data.stamina_cost])
 	elif item.weapon_type == ItemData.WeaponType.BOW:
@@ -856,6 +942,7 @@ func _item_details(item: ItemData) -> String:
 func _use_inventory_item(item_id: StringName) -> void:
 	var player: Player = _get_player()
 	if player != null and player.inventory.use_consumable(item_id, player.health, player.stamina):
+		_remember_reference_progress()
 		_show_page(Page.INVENTORY)
 
 
@@ -863,7 +950,13 @@ func _invest_stat(stat_name: StringName) -> void:
 	var player: Player = _get_player()
 	if player != null and player.progression.invest_point(stat_name):
 		player.apply_progression_stats()
-		_show_page(Page.INVENTORY)
+		_remember_reference_progress()
+		_show_page(Page.CHARACTER if _page == Page.CHARACTER else Page.INVENTORY)
+
+
+func _remember_reference_progress() -> void:
+	var world: MainWorld = get_tree().current_scene as MainWorld
+	if world != null: world.reference_campaign.queue_save()
 
 
 func _get_player() -> Player:

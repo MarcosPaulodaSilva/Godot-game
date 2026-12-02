@@ -1,12 +1,12 @@
 # Projeto R — Godot
 
-Action RPG 2D em Godot 4.7.2, GL Compatibility. O conteúdo jogável atual cobre Grünwald, a Cripta do Marco Partido e o capítulo da capital Vadronia.
+Action RPG 2D em Godot 4.7.2, GL Compatibility. A jornada principal adapta nativamente a campanha HTML 0.25.9, preservando o mundo e a arte Godot. Os dois capítulos anteriores, incluindo a capital Vadronia, continuam acessíveis em Jornadas anteriores.
 
 ## Abrir e jogar
 
-1. Abra project.godot no Godot 4.7.2 e execute com F5. A tela inicial mostra a versão 0.3.4.
-2. Em Jogar, escolha Jornada de Marcos, Jornada II, Jornada III ou Laboratório. Os arquivos dos slots são separados.
-3. Ajude os moradores, confira os relatos e siga a trilha nordeste até a ruína. O convite dos Morigan abre o caminho para a capital.
+1. Abra project.godot no Godot 4.7.2 e execute com F5. A tela inicial mostra a versão 0.4.0.
+2. Em Jogar, escolha Jornada de Marcos, Jornada II, Jornada III ou Laboratório. A nova campanha usa arquivos separados dos saves anteriores.
+3. Converse com Konrad, Elsbeth, Brunna, Gerda e Otto. Cumpra seus pedidos, equipe-se e explore a ruína pela trilha nordeste. Para continuar um save antigo ou os dois capítulos anteriores, escolha Jornadas anteriores na seleção de jornadas.
 
 ## Onde encontrar cada coisa
 
@@ -23,7 +23,7 @@ WASD/setas movem; Shift corre; Espaço esquiva. Botão esquerdo ataca ou dispara
 
 I reúne inventário e equipamento. ESC reúne diário, história, mapa, opções, catálogo e salvar/carregar. Ferramentas de desenvolvimento ficam no Laboratório.
 
-No diário, **Vida da vila, crônicas e bestiário** reúne obras, pedidos diários, necessidades, ferimentos, memórias e títulos. As conversas também oferecem acesso contextual. Destreza, inteligência e redistribuição de pontos ficam no inventário. [Comparação com a referência HTML](docs/reports/2026-12-01-referencia-html.md).
+No diário, **Vida da vila, crônicas e bestiário** reúne obras, pedidos diários, necessidades, ferimentos, memórias e títulos. As conversas também oferecem acesso contextual. No inventário, Personagem reúne cinco atributos, estatísticas e redistribuição de pontos. [Port nativo, evidências e limites](docs/reports/2026-12-02-port-html-godot.md).
 
 ## Continuar o projeto
 

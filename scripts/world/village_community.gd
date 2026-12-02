@@ -58,6 +58,9 @@ func change(key: String, amount: float) -> void:
 
 func relation(id: String) -> int:
 	var earned: int = 2 if world.story_flags.get(FAVOR.get(id, ""), false) else 0
+	if world.reference_campaign.active():
+		var quest_id: String = ReferenceCampaign.IDS.get(id, "")
+		earned = (3 if id == "elsbeth" else 2) if not quest_id.is_empty() and world.reference_campaign.quest(quest_id) == "done" else 0
 	return mini(10, earned + int((state().get("relations", {}) as Dictionary).get(id, 0)))
 
 
@@ -80,7 +83,7 @@ func contribute(id: String, material: bool) -> bool:
 		return false
 	var inv: InventoryComponent = world.player.inventory
 	if material:
-		if not inv.remove_item(StringName(PROJECTS[id].material)):
+		if not inv.remove_item(world.reference_campaign.item_alias(StringName(PROJECTS[id].material))):
 			return false
 	elif inv.coins < 12:
 		return false
@@ -91,7 +94,8 @@ func contribute(id: String, material: bool) -> bool:
 	while int(p.level) < 3 and int(p.progress) >= int(PROJECTS[id].need[int(p.level)]):
 		p.level = int(p.level) + 1
 		change("morale", 4)
-		world.player.progression.gain_xp(10)
+		if world.reference_campaign.active(): world.reference_campaign.add_reputation(1)
+		else: world.player.progression.gain_xp(10)
 	state()["contributions"] = int(state().get("contributions", 0)) + 1
 	change("morale", 0.5)
 	var daily: Dictionary = request()
@@ -134,6 +138,7 @@ func request() -> Dictionary:
 
 
 func accept_request() -> bool:
+	if world.reference_campaign.active() and world.reference_campaign.quest("road") != "done": return false
 	if request().status != "available":
 		return false
 	request().status = "active"
@@ -150,11 +155,13 @@ func complete_request() -> bool:
 		"works":
 			if int(r.works) < 20: return false
 		"medicine", "supplies":
-			if not world.player.inventory.remove_item(&"medicinal_leaf" if r.type == "medicine" else &"wolf_pelt", 2): return false
+			if not world.player.inventory.remove_item(world.reference_campaign.item_alias(&"medicinal_leaf" if r.type == "medicine" else &"wolf_pelt"), 2): return false
 			change("medicine" if r.type == "medicine" else "supplies", 7)
 	r.status = "done"
-	world.player.inventory.coins += 15
-	world.player.progression.gain_xp(22)
+	var reward: Array = {"roadwatch": [18, 24], "supplies": [15, 18], "medicine": [12, 20], "works": [20, 22]}.get(String(r.type), [15, 22]) if world.reference_campaign.active() else [15, 22]
+	world.player.inventory.coins += int(reward[0])
+	world.player.progression.gain_xp(int(reward[1]))
+	world.reference_campaign.add_reputation(1)
 	change("morale", 2)
 	befriend("otto")
 	return true
@@ -179,6 +186,7 @@ func urgent_need() -> Dictionary:
 
 
 func help_urgent() -> bool:
+	if world.reference_campaign.active() and world.reference_campaign.quest("road") != "done": return false
 	var need: Dictionary = urgent_need()
 	if need.status == "available":
 		need.status = "active"
@@ -188,7 +196,7 @@ func help_urgent() -> bool:
 		"security":
 			if int(need.progress) < 3: return false
 		"medicine", "supplies":
-			if not world.player.inventory.remove_item(&"medicinal_leaf" if need.type == "medicine" else &"wolf_pelt", 2): return false
+			if not world.player.inventory.remove_item(world.reference_campaign.item_alias(&"medicinal_leaf" if need.type == "medicine" else &"wolf_pelt"), 2): return false
 		"morale":
 			if world.player.inventory.coins < 12: return false
 			world.player.inventory.coins -= 12
@@ -196,6 +204,7 @@ func help_urgent() -> bool:
 	change("morale", 2)
 	need.status = "done"
 	world.player.progression.gain_xp(20)
+	world.reference_campaign.add_reputation(1)
 	return true
 
 
@@ -217,7 +226,7 @@ func care(id: String, herb: bool) -> bool:
 	var severity: int = int(injuries.get(id, 0))
 	if severity <= 0 or int(cared.get(id, 0)) == day(): return false
 	if herb:
-		if not world.player.inventory.remove_item(&"medicinal_leaf"): return false
+		if not world.player.inventory.remove_item(world.reference_campaign.item_alias(&"medicinal_leaf")): return false
 	else:
 		if world.player.inventory.coins < 8 + severity * 4: return false
 		world.player.inventory.coins -= 8 + severity * 4
@@ -261,6 +270,9 @@ func restore_residents() -> void:
 func bond(id: String) -> bool:
 	var bonds: Dictionary = state().get("bonds", {})
 	if relation(id) < 2 or int(bonds.get(id, 0)) == day(): return false
+	if world.reference_campaign.active():
+		var quest_id: String = ReferenceCampaign.IDS.get(id, "")
+		if quest_id.is_empty() or world.reference_campaign.quest(quest_id) != "done": return false
 	var player: Player = world.player
 	match id:
 		"konrad":
@@ -269,10 +281,10 @@ func bond(id: String) -> bool:
 		"elsbeth":
 			if player.health.current_hp == player.health.max_hp: return false
 			player.health.heal(player.health.max_hp)
-		"henning":
-			if not player.inventory.add_item(&"healing_tonic"): return false
+		"henning", "brunna":
+			if not player.inventory.add_item(world.reference_campaign.item_alias(&"healing_tonic")): return false
 		"gerda", "eliza":
-			if not player.inventory.add_item(&"medicinal_leaf"): return false
+			if not player.inventory.add_item(world.reference_campaign.item_alias(&"medicinal_leaf")): return false
 		"otto":
 			if player.health.current_hp == player.health.max_hp and player.stamina.current_stamina >= player.stamina.max_stamina: return false
 			player.health.heal(ceili(player.health.max_hp * 0.3))
@@ -280,4 +292,18 @@ func bond(id: String) -> bool:
 		_: return false
 	bonds[id] = day()
 	state()["bonds"] = bonds
+	return true
+
+
+func support(kind: String) -> bool:
+	var material: StringName = {"security": &"recovered_iron", "supplies": &"wolf_pelt", "medicine": &"medicinal_leaf"}.get(kind, &"")
+	if material.is_empty(): return false
+	if world.reference_campaign.active():
+		var quest: String = {"security": "road", "supplies": "voices", "medicine": "herbs"}[kind]
+		if world.reference_campaign.quest(quest) != "done": return false
+	if not world.player.inventory.remove_item(world.reference_campaign.item_alias(material)): return false
+	change(kind, float({"security": 7, "medicine": 9, "supplies": 6}[kind]))
+	change("morale", 1)
+	state()["contributions"] = int(state().get("contributions", 0)) + 1
+	if int(state().contributions) % 4 == 0: world.reference_campaign.add_reputation(1)
 	return true

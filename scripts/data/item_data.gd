@@ -4,10 +4,11 @@ extends Resource
 enum Category { WEAPON, ARMOR, CONSUMABLE, QUEST }
 enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 enum WeaponType { NONE, SWORD, GREATSWORD, DAGGER, BOW }
-enum EquipSlot { NONE, HEAD, CHEST, HANDS, LEGS, FEET, NECKLACE, RING }
+enum EquipSlot { NONE, HEAD, CHEST, HANDS, LEGS, FEET, NECKLACE, RING, SECONDARY }
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+@export_multiline var description: String = ""
 @export var category: Category = Category.WEAPON
 @export var rarity: Rarity = Rarity.COMMON
 @export var weapon_type: WeaponType = WeaponType.NONE

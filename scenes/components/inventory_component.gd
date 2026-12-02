@@ -180,6 +180,8 @@ func is_crypt_loot_candidate(item: ItemData, elite: bool = false) -> bool:
 
 
 func roll_crypt_loot(rng: RandomNumberGenerator, elite: bool = false) -> ItemData:
+	var world: MainWorld = get_tree().current_scene as MainWorld if is_inside_tree() else null
+	if world != null and world.reference_campaign.active(): return world.reference_campaign.loot(rng, elite)
 	var candidates_by_rarity: Array[Array] = [[], [], [], [], []]
 	for item in catalog:
 		if not is_crypt_loot_candidate(item, elite):
@@ -248,7 +250,9 @@ func buy_item(id: StringName, price: int) -> bool:
 
 func sell_item(id: StringName, price: int) -> bool:
 	var item: ItemData = find_item(id)
-	if item == null or item.unique_item or item.category == ItemData.Category.QUEST or price < 0:
+	var world: MainWorld = get_tree().current_scene as MainWorld if is_inside_tree() else null
+	var reference_material: bool = world != null and world.reference_campaign.active() and String(id).begins_with("html_")
+	if item == null or item.unique_item or (item.category == ItemData.Category.QUEST and not reference_material) or price < 0:
 		return false
 	if item.category == ItemData.Category.WEAPON and id == equipped_weapon_id:
 		return false

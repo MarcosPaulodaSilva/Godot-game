@@ -6,6 +6,13 @@ signal progression_changed(level: int, xp: int, xp_to_next: int)
 @export var base_xp_to_next: int = 100
 @export var base_hp: int = 100
 @export var base_stamina: float = 100.0
+@export var hp_per_vit: int = 12
+@export var hp_per_level: int = 5
+@export var stamina_per_vig: float = 10.0
+@export var stamina_per_level: float = 4.0
+@export var damage_per_str: float = 3.0
+@export var base_damage_bonus: int = 0
+@export var damage_per_level: int = 1
 
 var level: int = 1
 var xp: int = 0
@@ -77,7 +84,7 @@ func invest_point(stat_name: StringName) -> bool:
 
 
 func get_max_hp() -> int:
-	return base_hp + vit * 12 + (level - 1) * 5
+	return base_hp + vit * hp_per_vit + (level - 1) * hp_per_level
 
 
 func reset_points() -> void:
@@ -92,11 +99,11 @@ func reset_points() -> void:
 
 
 func get_max_stamina() -> float:
-	return base_stamina + float(vig) * 10.0 + float(level - 1) * 4.0
+	return base_stamina + float(vig) * stamina_per_vig + float(level - 1) * stamina_per_level
 
 
 func get_damage_bonus() -> int:
-	return str_stat * 3 + (level - 1)
+	return base_damage_bonus + roundi(str_stat * damage_per_str) + (level - 1) * damage_per_level
 
 
 func _revoke_level_points(count: int) -> void:

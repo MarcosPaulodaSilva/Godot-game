@@ -18,6 +18,7 @@ const MEMORIES: Dictionary = {
 }
 const TITLES: Dictionary = {"helper": "Amigo de Grünwald", "road": "Guardião da passagem", "explorer": "Cronista da fronteira", "bestiary": "Caçador prudente", "builder": "Benfeitor de Grünwald", "storyteller": "Guardião de histórias", "guardian": "Vencedor do Marco", "home": "Companheiro de Grünwald"}
 var world: MainWorld
+var _legacy_memories: Dictionary = {}
 
 
 func state() -> Dictionary:
@@ -30,7 +31,7 @@ func validate() -> void:
 	for key: String in ["places", "kills", "memories", "titles"]:
 		if not state().get(key) is Dictionary: state()[key] = {}
 	for id: String in (state().memories as Dictionary).keys():
-		if not MEMORIES.has(id): state().memories.erase(id)
+		if not memory_catalog().has(id): state().memories.erase(id)
 	for id: String in (state().titles as Dictionary).keys():
 		if not TITLES.has(id): state().titles.erase(id)
 	if not state().get("active_title", "") in TITLES.values(): state()["active_title"] = ""
@@ -41,7 +42,9 @@ func discover(id: String, label: String) -> void:
 	if places.has(id): return
 	places[id] = label
 	state()["places"] = places
-	# Observation is recorded without extra XP inflation in the two existing chapters.
+	if world.reference_campaign.active():
+		world.player.progression.gain_xp(int({"lake": 8, "camp": 10, "old_stone": 12, "gate": 14, "crypt": 18, "warden": 25, "dawn": 10}.get(id, 0)))
+		world.player.apply_progression_stats()
 
 
 func probe() -> void:
@@ -57,6 +60,7 @@ func probe() -> void:
 			if world.player.global_position.distance_to(position) < float(PLACES[id][2]):
 				discover(id, PLACES[id][0])
 	var titles: Dictionary = state().get("titles", {})
+	var previous: Array = titles.keys()
 	if world.CHAPTER.favors(world.story_flags) >= 1: titles["helper"] = true
 	if world.story_flags.get("road_quest_complete", false) and world.community.metric("security") >= 60: titles["road"] = true
 	if (state().get("places", {}) as Dictionary).size() >= 6: titles["explorer"] = true
@@ -71,9 +75,17 @@ func probe() -> void:
 		if world.community.relation(id) >= 2: bonds += 1
 	if bonds >= 3: titles["home"] = true
 	state()["titles"] = titles
+	if world.reference_campaign.active():
+		var earned: int = 0
+		for id: String in titles:
+			if not previous.has(id): earned += int({"helper": 15, "road": 20, "explorer": 20, "bestiary": 25, "builder": 30, "storyteller": 30, "home": 30, "guardian": 45}.get(id, 0))
+		if earned > 0:
+			world.player.progression.gain_xp(earned)
+			world.player.apply_progression_stats()
 
 
 func record_kill(kind: String) -> void:
+	if world.reference_campaign.active(): world.reference_campaign.kill(kind)
 	var kills: Dictionary = state().get("kills", {})
 	kills[kind] = int(kills.get(kind, 0)) + 1
 	state()["kills"] = kills
@@ -81,12 +93,16 @@ func record_kill(kind: String) -> void:
 
 
 func hear(id: String) -> bool:
-	if not MEMORIES.has(id) or not world.story_flags.get(MEMORIES[id][0], false): return false
+	if not memory_catalog().has(id) or not memory_eligible(id): return false
 	var memories: Dictionary = state().get("memories", {})
 	if memories.has(id): return false
 	memories[id] = true
 	state()["memories"] = memories
-	world.community.befriend(id)
+	world.community.befriend(memory_catalog()[id].speaker)
+	if world.reference_campaign.active():
+		world.player.progression.gain_xp(int(memory_catalog()[id].get("xp", 0)))
+		world.player.apply_progression_stats()
+		world.reference_campaign.queue_save()
 	return true
 
 
@@ -95,4 +111,39 @@ func compile_notes() -> bool:
 	state()["compiled"] = true
 	world.player.inventory.coins += 35
 	world.player.progression.gain_xp(45)
+	if world.reference_campaign.active():
+		world.reference_campaign.add_reputation(1)
+		world.reference_campaign.queue_save()
+	return true
+
+
+func memory_catalog() -> Dictionary:
+	if world.reference_campaign.active(): return world.reference_campaign.content.memories
+	if _legacy_memories.is_empty():
+		for id: String in MEMORIES: _legacy_memories[id] = {"speaker": id, "name": MEMORIES[id][1], "text": MEMORIES[id][2]}
+	return _legacy_memories
+
+
+func memory_eligible(id: String) -> bool:
+	if not world.reference_campaign.active(): return MEMORIES.has(id) and world.story_flags.get(MEMORIES[id][0], false) == true
+	var campaign: ReferenceCampaign = world.reference_campaign
+	match id:
+		"otto_village": return true
+		"konrad_road": return campaign.quest("road") == "done" or (state().get("places", {}) as Dictionary).has("camp")
+		"elsbeth_leaf": return campaign.quest("herbs") == "done" or world.player.inventory.get_quantity(&"html_silverleaf") > 0
+		"brunna_iron": return campaign.quest("forge") == "done" or world.player.inventory.get_quantity(&"html_bandit_token") > 0
+		"gerda_stone": return campaign.state().old_stone == true
+		"ruins_echo": return world.story_flags.get("crypt_entered", false) == true
+		"night_watch": return world.community.day() > 1
+		"common_work":
+			for project: String in VillageCommunity.PROJECTS:
+				if int(world.community.project(project).level) > 0: return true
+	return false
+
+
+func show_notes() -> bool:
+	if (state().get("places", {}) as Dictionary).size() < 4 or state().get("notes_reward", false): return false
+	state()["notes_reward"] = true
+	world.player.progression.gain_xp(30)
+	world.community.befriend("gerda")
 	return true

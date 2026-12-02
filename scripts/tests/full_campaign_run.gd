@@ -129,7 +129,10 @@ func interact(target: Node2D) -> void:
 			steer(routes.direction(player,target.global_position))
 			await ticks()
 		steer(Vector2.ZERO)
-		fail("Cannot catch moving NPC "+String(target.name))
+		var cached: VillageRoutes.Route = routes._routes.get(player.get_instance_id())
+		var route_info: String = "no route"
+		if cached != null: route_info = "cursor %d/%d, next %s, goal %s" % [cached.cursor, cached.points.size(), str(cached.points[mini(cached.cursor, cached.points.size() - 1)]) if not cached.points.is_empty() else "none", str(cached.goal)]
+		fail("Cannot catch moving NPC %s at %s from %s (%s)" % [target.name, str(target.global_position), str(player.global_position), route_info])
 		return
 	for attempt: int in 8:
 		var offsets: Array[Vector2] = [Vector2(0,18),Vector2(0,-18),Vector2(18,12),Vector2(-18,12),Vector2(0,24),Vector2(22,0),Vector2(-22,0),Vector2(0,-24)]
@@ -198,6 +201,7 @@ func best_armor() -> void:
 		await equip(best[slot][1])
 	if player.progression.points_available > 0:
 		await tap(&"inventory_menu")
+		await click("Personagem · atributos")
 		while player.progression.points_available > 0:
 			await click("Força +1" if player.progression.str_stat <= player.progression.vig else "Vigor +1")
 		log_event("Allocated earned attribute points")
@@ -253,8 +257,12 @@ func fight(enemy: Node2D, weapon: StringName) -> void:
 				escape=away.rotated(PI/2)
 			steer(escape)
 		else:
-			steer(player.global_position.direction_to(enemy.global_position) if distance > player.primary_attack.attack_range+2 else Vector2.ZERO)
+			var direction: Vector2 = player.global_position.direction_to(enemy.global_position)
+			if not world.in_dungeon and player.hitbox.wall_between(player.global_position, enemy.global_position): direction = routes.direction(player, enemy.global_position)
+			steer(direction if distance > player.primary_attack.attack_range+2 else Vector2.ZERO)
 		var defending: bool = distance < 55 and ((enemy.get("ai_state")==2 and float(enemy.get("_state_timer")) < 0.13) or enemy.get("ai_state")==3)
+		for projectile: Node2D in get_nodes_in_group(&"enemy_projectile"):
+			if projectile.hitbox.team == &"enemy" and projectile.global_position.distance_to(player.global_position) < 30: defending = true
 		event(&"block",defending)
 		var period: int = 36 if player.ranged_mode else ceili(60.0*(player.primary_attack.startup_time+player.primary_attack.active_time+player.primary_attack.recovery_time))+2
 		if frame%period == 0 and not defending:

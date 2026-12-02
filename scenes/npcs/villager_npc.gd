@@ -191,6 +191,7 @@ func _on_hurtbox_hit(attack: Hitbox) -> void:
 
 
 func _on_time_updated(hour: float) -> void:
+	if afternoon_position == Vector2.ZERO: return
 	var afternoon: bool = hour >= 11.0 and hour < 15.0
 	if afternoon == _uses_afternoon_post:
 		return

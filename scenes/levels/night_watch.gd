@@ -41,6 +41,9 @@ func _on_hour(hour: float) -> void:
 	var entry: Vector2 = ENTRANCES[_wave % ENTRANCES.size()]
 	for i in range(quantity):
 		var shade: BanditDummy = SHADE.instantiate() as BanditDummy
+		if world.reference_campaign.active():
+			shade.set_script(preload("res://scenes/enemies/ruin_creature.gd"))
+			shade.set("kind", "shadow")
 		shade.position = entry + Vector2(i * 13.0, 0.0)
 		shade.add_to_group(&"night_shade")
 		shade.raid_leg = (_wave + i) % BanditDummy.RAID_ROUTE.size()

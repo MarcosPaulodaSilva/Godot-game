@@ -4,15 +4,18 @@ var direction: Vector2 = Vector2.RIGHT
 var speed: float = 150.0
 var lifetime: float = 2.5
 var reflected: bool = false
+var arcane: bool = true
+var damage: int = 12
 var hitbox: Hitbox
 
 
 func _ready() -> void:
+	add_to_group(&"enemy_projectile")
 	hitbox = preload("res://scenes/components/hitbox.tscn").instantiate() as Hitbox
 	hitbox.team = &"enemy"
 	hitbox.owner_node = self
-	hitbox.damage = 12
-	hitbox.arcane = true
+	hitbox.damage = damage
+	hitbox.arcane = arcane
 	hitbox.knockback_force = 0
 	add_child(hitbox)
 	var shape := CircleShape2D.new()
@@ -46,5 +49,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if not arcane:
+		draw_line(-direction * 7, direction * 7, Color("#d7bd81"), 2.0)
+		draw_line(direction * 7, direction.rotated(0.8) * 2, Color("#e1e9e6"), 2.0)
+		return
 	draw_rect(Rect2(-5, -5, 10, 10), Color("#27374b"))
 	draw_rect(Rect2(-3, -3, 6, 6), Color("#ffe69c") if reflected else Color("#83e5e7"))

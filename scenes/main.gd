@@ -14,6 +14,7 @@ var chronicle := TravelChronicle.new()
 var restoring_community: bool = false
 var wolves: Array[BanditDummy] = []
 var atmosphere: Control
+var reference_campaign := ReferenceCampaign.new()
 
 @onready var test_arena: Node2D = $TestArena
 @onready var entities: Node2D = $Entities
@@ -39,6 +40,7 @@ const CHAPTER: Script = preload("res://scripts/world/grunwald_chapter.gd")
 
 
 func _ready() -> void:
+	reference_campaign.world = self
 	community.world = self
 	chronicle.world = self
 	var weather_layer := CanvasLayer.new()
@@ -63,6 +65,8 @@ func _ready() -> void:
 	add_child(chapter_two)
 	play_music(&"village")
 	var saves: Node = get_node_or_null(^"/root/SaveManager")
+	var fresh_reference: bool = saves != null and saves.get("campaign_profile") == "html0259" and not bool(saves.get("pending_load"))
+	if fresh_reference: story_flags["html0259_mode"] = true
 	if saves != null and bool(saves.get("pending_load")):
 		_load_selected_journey.call_deferred()
 	else:
@@ -95,12 +99,17 @@ func _ready() -> void:
 	for name in [&"MuralAvisos", &"BancaPraca", &"PlacaGuilda", &"HarvestCrate", &"LandingRope", &"HerbNorth", &"HerbEast", &"HerbSouth", &"RoyalRoadPost", &"CryptEntrance", &"RoyalRoadTravel", &"VillageDelivery"]:
 		_add_quest_marker(test_arena.get_node(NodePath(name)) as Node2D, -47.0)
 	refresh_world_flags()
+	if fresh_reference: reference_campaign.prepare(true)
 
 
 func play_music(region: StringName) -> void:
 	var audio: Node = get_node_or_null(^"/root/GameAudio")
 	if audio != null:
 		audio.call("play_region", region)
+
+
+func _exit_tree() -> void:
+	ItemArt.release_cached_icons()
 
 
 func _load_selected_journey() -> void:
@@ -174,6 +183,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func village_reputation() -> int:
+	if reference_campaign.active(): return reference_campaign.reputation()
 	var earned: int = 0
 	for deed in ["road_quest_complete", "leaves_quest_complete", "ferro_quest_complete", "harvest_done", "camp_defended", "crypt_cleared", "landing_done"]:
 		if bool(story_flags.get(deed, false)):
@@ -189,6 +199,7 @@ func set_konrad_recruited(recruited: bool) -> void:
 	if recruited:
 		konrad.global_position = konrad_guard.global_position
 	_sync_konrad()
+	reference_campaign.queue_save()
 
 
 func konrad_status() -> String:
@@ -210,6 +221,7 @@ func choose_konrad_duty(duty: StringName) -> void:
 	story_flags["konrad_waiting"] = duty == &"wait"
 	story_flags.erase("konrad_left_outside")
 	_sync_konrad()
+	reference_campaign.queue_save()
 
 
 func _open_konrad_menu() -> void:
@@ -230,6 +242,7 @@ func _sync_konrad() -> void:
 
 
 func _on_story_point_triggered(point_id: StringName, speaker: String, text: String, sp: StoryPoint) -> void:
+	if reference_campaign.active() and reference_campaign.story(point_id, speaker, text, sp): return
 	if point_id in [&"royal_road_travel", &"grunwald_delivery", &"grunwald_capital_stall"]:
 		chapter_two.interact(point_id, speaker, text)
 		return
@@ -321,6 +334,7 @@ func _collect_quest_herb(point_id: StringName, sp: StoryPoint) -> void:
 
 
 func _offer_community(_speaker: String, _line: String, npc: VillagerNPC) -> void:
+	if reference_campaign.active(): return
 	if not capital_zone.is_empty() or not String(npc.npc_id) in ["gerda", "elsbeth", "henning", "eliza", "otto", "brunna", "konrad"]:
 		return
 	if String(npc.npc_id) == "konrad" and story_flags.get("konrad_recruited", false):
@@ -331,6 +345,9 @@ func _offer_community(_speaker: String, _line: String, npc: VillagerNPC) -> void
 
 
 func _on_villager_dialogue(speaker: String, line: String) -> void:
+	if reference_campaign.active():
+		reference_campaign.dialogue(speaker.to_lower(), line)
+		return
 	if hud == null:
 		return
 	match speaker:
@@ -437,6 +454,7 @@ func _on_villager_dialogue(speaker: String, line: String) -> void:
 func _on_village_phase(phase: int) -> void:
 	if phase == GameClock.Phase.DAWN and not restoring_community:
 		community.new_day()
+		reference_campaign.on_dawn()
 		for i: int in wolves.size():
 			story_flags.erase("wolf_down_%d" % i)
 			wolves[i].restore_camp_state(false)
@@ -445,6 +463,7 @@ func _on_village_phase(phase: int) -> void:
 
 
 func _try_reset_camp() -> void:
+	reference_campaign.try_reset_extra()
 	if in_dungeon or not bool(story_flags.get("camp_reset_due", false)):
 		return
 	for bandit: BanditDummy in [bandit_east, bandit_nw]:
@@ -457,6 +476,9 @@ func _try_reset_camp() -> void:
 
 
 func _on_bandit_defeated(bandit: BanditDummy) -> void:
+	if reference_campaign.active():
+		story_flags["camp_iron_" + String(bandit.name)] = true
+		return
 	var flag: String = "camp_iron_" + String(bandit.name)
 	if bool(story_flags.get(flag, false)):
 		return
@@ -469,6 +491,7 @@ func _on_bandit_defeated(bandit: BanditDummy) -> void:
 
 
 func village_journal() -> Array[Dictionary]:
+	if reference_campaign.active(): return reference_campaign.journal()
 	var entries: Array[Dictionary] = []
 	var reports: int = _vozes_count()
 	var crypt_done: bool = bool(story_flags.get("crypt_cleared", false))
@@ -542,6 +565,7 @@ func _update_quest_markers() -> void:
 
 
 func _quest_mark_for(target: Node2D) -> String:
+	if reference_campaign.active(): return reference_campaign.marker(target)
 	if target is StoryPoint:
 		var key: String = String(target.point_id)
 		if key == "royal_road_post":
@@ -570,6 +594,7 @@ func _quest_mark_for(target: Node2D) -> String:
 
 
 func map_objectives() -> Array[Vector2]:
+	if reference_campaign.active(): return reference_campaign.objectives()
 	if district != null:
 		return capital_objectives()
 	var positions: Array[Vector2] = []
@@ -664,6 +689,7 @@ func exit_crypt(restoring: bool = false) -> void:
 	check_loaded_overworld_position.call_deferred()
 	if not restoring and bool(story_flags.get("crypt_cleared_%d" % crypt_seed, false)):
 		crypt_seed += 1
+	if not restoring: reference_campaign.queue_save()
 
 
 func restore_saved_location(saved_in_dungeon: bool, saved_seed: int, return_pos: Vector2, saved_zone: StringName = &"") -> void:
@@ -709,6 +735,9 @@ func _inside_changed_terrain(actor: CharacterBody2D) -> bool:
 
 func _on_crypt_cleared(_seed_used: int) -> void:
 	chronicle.record_kill("guardian")
+	if reference_campaign.active():
+		reference_campaign.clear_crypt()
+		return
 	story_flags["crypt_cleared"] = true
 	story_flags["crypt_cleared_%d" % _seed_used] = true
 	if not bool(story_flags.get("guardian_fragment_claimed", false)) and player.inventory.add_item(&"guardian_fragment"):
@@ -726,6 +755,7 @@ func _on_crypt_message(speaker: String, text: String) -> void:
 
 
 func _set_overworld_active(active: bool) -> void:
+	if not active: clear_projectiles()
 	var dummy: Node = test_arena.get_node_or_null(^"TrainingDummy")
 	if dummy != null:
 		dummy.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
@@ -745,8 +775,14 @@ func _set_overworld_active(active: bool) -> void:
 	refresh_world_flags()
 
 
+func clear_projectiles() -> void:
+	for projectile: Node in get_tree().get_nodes_in_group(&"enemy_projectile"):
+		if not projectile.is_queued_for_deletion(): projectile.queue_free()
+
+
 func refresh_world_flags() -> void:
 	_sync_konrad()
+	reference_campaign.sync()
 	community.restore_residents()
 	for i: int in wolves.size():
 		wolves[i].restore_camp_state(bool(story_flags.get("wolf_down_%d" % i, false)))

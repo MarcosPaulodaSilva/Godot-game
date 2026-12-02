@@ -20,6 +20,9 @@ Consulte os três repositórios, sem reler tudo. Verifique o encaminhamento e se
 | Preciso de | Abrir primeiro | Implementação/detalhes |
 |---|---|---|
 | Estado e próximos passos | [PROJECT_STATE](project-state/PROJECT_STATE.md) | [Últimos relatórios](reports/README.md) |
+| Campanha principal HTML nativa e missões | scripts/world/reference_campaign.gd | resources/reference/content.json; resources/reference/items; [port e limites](reports/2026-12-02-port-html-godot.md) |
+| Extração reproduzível da referência | tools/reference/export_html_data.cjs | tools/reference/import_html_items.py; original preservado em Downloads/Projeto R/Projeto R GPT |
+| Testar a jornada nova e os menus | scripts/tests/reference_campaign_run.gd | reference_campaign_regression.gd; reference_ui_review.gd em scripts/tests |
 | História, mundo e família Morigan | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md) | [Bíblia de lore](references/previous-godot/docs/lore/biblia-historia-mundo-lore-projeto-r.txt); buscar nome/tema |
 | Intenção e regras do projeto antigo | [Referências](references/README.md) | [Pré-produção](references/previous-godot/docs/design/biblia-projeto-r-pre-producao-unity-pos-auditoria.txt), [master prompt](references/previous-godot/docs/prompts/super-master-prompt-projeto-r-base-v0.15-cloud.txt) |
 | Rostos, NPCs e castelo de referência | [Índice visual](references/CHARACTER_VISUAL_INDEX.md) | assets/vadronia/actors e portraits são a arte integrada |
@@ -33,7 +36,7 @@ Consulte os três repositórios, sem reler tudo. Verifique o encaminhamento e se
 | Comunidade, diárias, ferimentos e crônicas | scripts/world/village_community.gd; scripts/world/travel_chronicle.gd | scenes/ui/community_page.gd; scripts/tests/community_regression.gd |
 | Criaturas e clima da referência HTML | scenes/enemies/ruin_creature.gd | scripts/combat/ruin_orb.gd; scripts/world/local_atmosphere.gd |
 | Itens e equipamento | resources/items; scripts/data/item_data.gd | scenes/components/inventory_component.gd; tools/analyze_run_gear.py |
-| Menus e inventário | scenes/ui/pause_menu.gd | scenes/ui/title_screen.gd; scenes/ui/hud.gd |
+| Menus e inventário | scenes/ui/pause_menu.gd | scenes/ui/character_page.gd; scenes/ui/title_screen.gd; scenes/ui/hud.gd |
 | Dungeons, salas e portas | scenes/levels/crypt_dungeon.gd | scripts/world/crypt_layout.gd |
 | Saves e morte | scripts/autoload/save_manager.gd | scripts/systems/death_resolver.gd; cenas do player |
 | Áudio e faixas por área | scripts/autoload/game_audio.gd | assets/audio; [relatório](reports/2026-12-01-audio-por-area.md) |

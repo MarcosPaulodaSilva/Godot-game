@@ -1,49 +1,44 @@
 # Estado atual — Projeto R
 
-**Atualizado:** 01/12/2026. **Jogo:** 0.3.4. **Engine:** Godot 4.7.2, 2D top-down, GL Compatibility.
+**Atualizado:** 02/12/2026. **Jogo:** 0.4.0. **Engine:** Godot 4.7.2, 2D top-down, GL Compatibility.
 
-## Conteúdo jogável
+## Jornada principal
 
-- Capítulo 1: quatro favores de vila, três relatos, confiança para recrutar Konrad, cripta e convite dos Morigan.
-- Capítulo 2: capital, mercados, registro, audiência e escolha de política, arquivo real, despacho e entrega final em Grünwald.
-- Combate: espada, espada grande, adagas e arco; fases, stamina, block/parry, riposte, guard break, esquiva e pulso. Recuo limitado; morte com resgate e perda de XP.
-- Equipamento: 74 Resources, sete slots de armadura/joias, raridades, consumíveis, lojas e loot. Destreza, inteligência, redistribuição e bônus de aparo/bloqueio/regeneração/proteção arcana. O catálogo não é inteiro obtido numa campanha.
-- Cripta: seed 1047 no percurso atual; oito salas, capitão, descanso, tesouro e Guardião. Portas/saída condicionadas às vitórias; recompensas persistentes e únicas.
-- Mundo: vila, lago, fazenda, bosque, acampamento, ruína, capital, salão e arquivo. Casas aprovadas, portas ajustadas, vegetação e fonte novas, circulação organizada.
-- Rotinas: cinco minutos de luz/dois de noite; reunião às 18h, abrigo às 20h, saída ao amanhecer. Sombras atacam a vila; Konrad ronda, acompanha ou espera.
-- Interface: título e quatro jornadas; I para inventário e ESC para menus/save/load. Seis músicas, uma por região/fase prevista.
-- Comunidade: obras em três níveis, pedidos diários, urgências, confiança individual e favores diários; moradores feridos mantêm consequências e recebem cuidados. Crônicas, bestiário, seis memórias e títulos no diário. Lobos no bosque; carcaças, cães e sentinelas na cripta. Chuva/névoa opcionais.
+Jogar inicia a adaptação nativa do HTML Projeto R 0.25.9 CloudBase 0.14. **Mundo, mapa, casas, árvores, personagens e sprites permanecem os da Godot. O HTML orienta o layout dos menus e o funcionamento da campanha; não converter o mundo para isométrico.** Esta é a clarificação mais recente de Marcos.
 
-## Evidências
+- Cinco missões: estrada de Konrad, ervas de Elsbeth, materiais da ferreira Brunna, marco antigo de Gerda e conversas de Otto. Diálogos e definições extraídos do HTML, recompensas únicas e objetivos no diário.
+- Começo com 110 PV, 100 fôlego, 32 moedas, espada, escudo e dois tônicos. Cinco atributos, equipamento comparável e estatísticas em Personagem, acessível pelo inventário.
+- 17 itens nativos da referência, com IDs html_ separados do catálogo anterior; serviços, comércio, tratamento e descanso. Brunna também oferece três armas Godot compatíveis.
+- Lobos, bandidos, veterano e arqueiro; criaturas da cripta, projéteis aparáveis e Guardião de 380 PV. Cripta Godot de oito salas, com recompensas protegidas contra duplicação e perdas próprias no resgate.
+- Konrad recrutável após a missão da estrada, podendo acompanhar, esperar ou voltar à praça. Moradores trabalham, reúnem-se ao entardecer e se abrigam à noite; conversas coletivas da referência e sombras noturnas.
+- Comunidade, obras, diárias, urgências, ferimentos, oito memórias, títulos, crônicas, bestiário e clima opcional. Fórmulas e localização são adaptações; não há equivalência integral do JavaScript.
+- I: bolsa, comparação e equipamento; Personagem reúne atributos/derivados. ESC: diário, história, mapa, comunidade, catálogo, opções e salvar/carregar. Controles existentes preservados; cinco minutos de luz e dois de noite.
 
-| Assunto | Documento |
-|---|---|
-| Jornada completa | [Run dos dois capítulos](../reports/2026-12-01-run-completa.md): entradas e combate normais em controlador automatizado, zero mortes |
-| Cenários e desempenho | [Polimento do mundo](../reports/2026-12-01-polimento-mundo.md) |
-| Progressão narrativa | [Capítulo 1](../reports/2026-12-01-capitulo-1-grunwald.md), [capítulo 2](../reports/2026-12-01-capitulo-2-vadronia.md) |
-| Organização e caminhos | [Guia de navegação](../START_HERE.md), [relatórios](../reports/README.md) |
-| Referência HTML 0.25.9 | [Comparação, integração e limites do teste](../reports/2026-12-01-referencia-html.md) |
+## Jornadas anteriores e proteção dos saves
 
-O Laboratório deste PC contém campanha concluída, nível 4 e build de teste. Saves pessoais preservados. Um clone novo do GitHub inicia suas próprias jornadas.
+Na seleção de jornadas, **Jornadas anteriores** abre o perfil legado com capítulo 1 de Grünwald, convite dos Morigan e capítulo 2 da capital, mercados, audiência, arquivo e retorno. As 74 definições anteriores de itens permanecem disponíveis nesse conteúdo.
 
-## Próximos ganhos e limites
+A campanha nova armazena slots em user://html0259; os saves anteriores continuam em user://. Não migrar nem sobrescrever saves pessoais por inferência. A estrutura JSON existente é preservada, com estado da nova campanha em story_flags. Testes usam diretórios exclusivos.
 
-**Prioridade ativa de Marcos:** portar nativamente o funcionamento de `projeto-r-v0.25.9-cloud-base-0.14.html`, incluindo sequência, diálogos, missões, progressão e organização das interfaces. **Clarificação mais recente: manter o visual atual da Godot no mundo, casas, árvores, personagens e sprites; o HTML é referência visual somente para layout dos menus, inventário e estatísticas. Não converter o mundo para a apresentação isométrica do HTML.** A 0.3.4 é o checkpoint aditivo preservado para reversão. Uma campanha incompatível terá armazenamento separado dos saves pessoais anteriores.
+## Evidências atuais
 
-Fase mapeada: experiência HTML 0.25.9 com arte Godot. Gatilho: pedido explícito de Marcos nesta etapa; dependência: arquivo original preservado e inventário de seus dados. Precedente: o próprio HTML jogável. Implementar em cenas/scripts Godot, por etapas jogáveis; não usar navegador embutido. Manter o original e registrar substituições e pendências. Preservar a arte e o mapa Godot aprovados; usar o layout HTML nos menus.
+[Relatório do port, comandos e capturas](../reports/2026-12-02-port-html-godot.md): run automatizada normal da nova campanha concluiu as cinco missões e o Guardião, com retorno à vila e save/load, nível 5 e zero mortes. Também houve execução renderizada. A run anterior dos dois capítulos passou novamente.
+
+Importação do editor, combate, jornada, comunidade, capital, ronda, polimento, regressão da referência e áudio passaram. Cenários preparados verificaram morte/resgate e rotinas; não são uma run humana. Inventário e estatísticas foram renderizados e revisados sem rolagem horizontal. Arte preexistente não foi alterada nesta entrega.
+
+## Limites e próximos ganhos
 
 1. Playtest humano de ritmo/dificuldade. O controlador automatizado reage com precisão alta e não representa um iniciante.
-2. Equilibrar o Guardião com Konrad: cerca de 3,47 s na amostra gravada. Comparar estratégias antes de mudar números.
-3. Variar os favores com as mecânicas existentes e melhorar fontes de equipamento, especialmente acessórios.
-4. Melhorar o resumo/comparação da build no inventário, conforme o port fiel acima.
+2. Conferir paridade de fórmulas secundárias, eventos e variações de diálogos com o HTML. A sequência principal está jogável; não declarar port 100% idêntico.
+3. O HTML original tem falha de escopo na extensão v0.25.3, reproduzida em execução isolada com DOM simulado. Parte das definições posteriores foi portada pela leitura do código; a campanha HTML não foi concluída manualmente.
+4. Layout Godot, controles e ciclo 5/2 foram preservados por pedido de Marcos. Dungeons usam a estrutura nativa existente, sem copiar exatamente RNG/geometria HTML.
 
-São dois capítulos de vertical slice, não a campanha narrativa inteira. Conceitos têm mais detalhe pictórico que a arte integrada. Cutscenes continuam adiadas.
+Cutscenes continuam adiadas. Não introduzir novos pilares, classes, reinos ou arquitetura complexa por iniciativa própria.
 
-## Decisões de continuidade
+## Continuar com pouco contexto
 
-- Usar autoloads existentes e suportar testes --script; inspecionar antes de introduzir globais.
-- Load na cripta retorna à entrada da mesma seed, recompõe encontros e conserva recompensas já coletadas.
-- A navegação prepara no máximo 512 células por quadro; a primeira solicitação bloqueada pode aguardar. Não retornar ao bake integral por chamada.
-- Sem novos pilares, engine, controles ou resolução dos mistérios por iniciativa do agente. Não há arquitetura complexa nova autorizada.
-- Fase futura exige nome, gatilho, descrição, precedente e dependências antes da implementação.
-- [Snapshot anterior](../history/state-before-organization.md); [instruções atuais](../../AGENTS.md).
+- [Mapa de arquivos](../START_HERE.md); referência/campanha em scripts/world/reference_campaign.gd e resources/reference/content.json.
+- O checkpoint 0.3.4 está no commit 389dac5915b075b0bbf3e303bb87aa982afbe4a7; implementação reversível por perfil.
+- Load na cripta recompõe a entrada da mesma seed, preservando recompensas coletadas. Autosave da jornada nova respeita seu slot isolado.
+- A navegação limita preparação a 512 células/quadro; ao deixar um atalho direto, recalcula o caminho desde a posição atual para não retomar pontos antigos.
+- [Regras](../../AGENTS.md), [histórico anterior](../history/state-before-organization.md), [relatórios](../reports/README.md).

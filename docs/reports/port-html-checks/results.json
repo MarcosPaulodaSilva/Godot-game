@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-02",
+  "version": "0.4.0",
+  "world_art_changed": false,
+  "html_sha256": "9D5E835145BB8F768AE407056ABD1418BE9194BC63BF78BD54DB5A6259F29B0C",
+  "runs": [
+    {
+      "file": "run.json",
+      "complete": true,
+      "deaths": 0,
+      "damage_taken": 90,
+      "final_level": 5,
+      "final_event": "FINISHED native reference quests and guardian",
+      "assistance": "normal-input automated controller"
+    },
+    {
+      "file": "final-reference_campaign_run/run.json",
+      "complete": true,
+      "deaths": 0,
+      "damage_taken": 90,
+      "final_level": 5,
+      "final_event": "FINISHED native reference quests and guardian",
+      "assistance": "normal-input automated controller"
+    },
+    {
+      "file": "final-full_campaign_run/run.json",
+      "complete": true,
+      "deaths": 0,
+      "damage_taken": 0,
+      "final_level": 4,
+      "final_event": "FINISHED both chapters",
+      "assistance": "normal-input automated controller"
+    }
+  ],
+  "checks": [
+    "reference_campaign_regression",
+    "combat_smoke_test",
+    "community_regression",
+    "journey_regression",
+    "capital_regression",
+    "village_watch_regression",
+    "world_polish_regression",
+    "audio_regression",
+    "editor_import",
+    "reference_ui_review"
+  ],
+  "checks_exit_code": 0,
+  "limitations": [
+    "Automated controller, not human balance validation",
+    "Prepared death/community/UI scenarios are separate from normal-input run",
+    "Source scope error reproduced with simulated DOM",
+    "Native map and secondary formulas adapted, not exact JavaScript parity"
+  ]
+}

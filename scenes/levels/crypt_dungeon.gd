@@ -283,7 +283,8 @@ func _on_room_enemy_died(room_id: int, enemy: Node, reward_key: String) -> void:
 			player.inventory.coins += 45
 			message_requested.emit("CAPITÃO DERROTADO", "A guarda da cripta caiu. Recompensa: 45 coroas e %s." % (captain_reward.display_name if captain_reward != null else "nenhum equipamento disponível"))
 		elif enemy is BanditDummy:
-			var collected: bool = player.inventory.add_item(&"recovered_iron", 1)
+			var world: MainWorld = get_tree().current_scene as MainWorld
+			var collected: bool = player.inventory.add_item(&"html_ancient_shard" if world != null and world.reference_campaign.active() else &"recovered_iron", 1)
 			message_requested.emit("FERRO DA CRIPTA", "Você recolheu ferro do equipamento do bandido." if collected else "Você já carrega o máximo de ferro recuperado.")
 	var enemies: Array = _room_enemies.get(room_id, [])
 	enemies.erase(enemy)
@@ -419,6 +420,12 @@ func _populate_room(room: CryptLayout.RoomNode, center: Vector2, rng: RandomNumb
 				var boss: UnnamedGuardian = boss_scene.instantiate() as UnnamedGuardian
 				if boss != null:
 					boss.position = center
+					if reward_flags.get("html0259_mode", false):
+						(boss.get_node(^"HealthComponent") as HealthComponent).max_hp = 380
+						boss.primary_attack = boss.primary_attack.duplicate() as AttackData
+						boss.primary_attack.damage = 22
+						boss.primary_attack.startup_time = 1.0
+						boss.primary_attack.recovery_time = 1.0
 					boss.boss_defeated.connect(_on_boss_defeated)
 					if _reward_claimed("guardian"):
 						boss.xp_reward = 0

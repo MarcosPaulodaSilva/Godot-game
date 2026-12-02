@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/reference/reference_slash.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"html_iron_sword"
+display_name = "Espada de Ferro"
+description = "Forjada em Grünwald; segura melhor o fio."
+category = 0
+rarity = 1
+value = 58
+weapon_type = 1
+attack_data = ExtResource("2")
+bonus_damage = 5

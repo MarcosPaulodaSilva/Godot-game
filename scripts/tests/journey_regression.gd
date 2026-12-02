@@ -120,8 +120,8 @@ func run() -> void:
 		for row: int in range(catalog.item_count):
 			var details: String = String(catalog.get_item_metadata(row))
 			expect("Onde encontrar:" in details and "origem a definir" not in details, "Every catalog item shows a playable source")
-			var icon: AtlasTexture = catalog.get_item_icon(row) as AtlasTexture
-			expect(icon != null and icon.atlas != null and icon.region.size == Vector2(32, 32), "Every catalog row shows an item icon")
+			var icon: Texture2D = catalog.get_item_icon(row)
+			expect(icon != null and icon.get_size() == Vector2(32, 32), "Every catalog row shows a 32-pixel item icon")
 		search.text = "estrada leste"
 		search.text_changed.emit(search.text)
 		await frames()

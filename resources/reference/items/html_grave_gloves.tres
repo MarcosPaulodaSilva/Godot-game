@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"html_grave_gloves"
+display_name = "Luvas do Vigia"
+description = "Luvas de couro duro com placas pequenas. Melhoram firmeza da arma e da guarda."
+category = 1
+rarity = 1
+value = 68
+equip_slot = 3
+bonus_damage = 1
+bonus_block = 1

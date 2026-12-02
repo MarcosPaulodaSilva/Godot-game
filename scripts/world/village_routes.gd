@@ -7,8 +7,10 @@ const BAKE_CELLS_PER_FRAME: int = 512
 
 class Route:
 	var goal: Vector2i
+	var last_position: Vector2
 	var points: PackedVector2Array
 	var cursor: int = 0
+	var shortcut_used: bool = false
 
 var _grid := AStarGrid2D.new()
 var _routes: Dictionary[int, Route] = {}
@@ -32,6 +34,8 @@ func direction(actor: CharacterBody2D, goal: Vector2) -> Vector2:
 	query.motion = goal - actor.global_position
 	var cast: PackedFloat32Array = space.cast_motion(query)
 	if cast.size() == 2 and cast[0] >= 0.99:
+		var previous: Route = _routes.get(actor.get_instance_id())
+		if previous != null: previous.shortcut_used = true
 		return query.motion.normalized()
 	if not _grid_ready:
 		_build_grid(space, query)
@@ -40,15 +44,19 @@ func direction(actor: CharacterBody2D, goal: Vector2) -> Vector2:
 	var destination: Vector2i = _open_cell(goal)
 	var id: int = actor.get_instance_id()
 	var route: Route = _routes.get(id)
-	if route == null or route.goal != destination:
+	# A shortcut can leave the cached path behind a corner. Replan from the actor.
+	if route == null or route.shortcut_used or route.goal != destination or route.last_position.distance_squared_to(actor.global_position) > 96.0 * 96.0:
 		if route == null:
 			actor.tree_exiting.connect(_forget.bind(id), CONNECT_ONE_SHOT)
 		route = Route.new()
 		route.goal = destination
+		route.cursor = 0
+		route.points = PackedVector2Array()
 		var origin: Vector2i = _open_cell(actor.global_position)
 		if _grid.is_in_boundsv(origin) and _grid.is_in_boundsv(destination):
 			route.points = _grid.get_point_path(origin, destination)
 		_routes[id] = route
+	route.last_position = actor.global_position
 	while route.cursor < route.points.size():
 		var step: Vector2 = route.points[route.cursor] - actor.global_position
 		if step.length_squared() > 16.0:

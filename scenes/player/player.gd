@@ -18,6 +18,7 @@ enum AttackPhase { STARTUP, ACTIVE, RECOVERY }
 @export var dodge_stamina_cost: float = 20.0
 @export var base_defense: int = 0
 @export var parry_window: float = 0.18
+@export var base_stamina_regen: float = 28.0
 @export var riposte_window: float = 1.35
 @export var parry_stun_duration: float = 1.1
 @export var rescue_position: Vector2 = Vector2(-20, 40)
@@ -446,6 +447,9 @@ func _on_died() -> void:
 	get_tree().create_timer(0.8).timeout.connect(func() -> void:
 		if is_instance_valid(self) and state == State.DEAD:
 			var main_node: Node = get_tree().current_scene
+			if main_node is MainWorld and main_node.reference_campaign.active():
+				main_node.reference_campaign.rescue()
+				return
 			if main_node != null and main_node.has_method("exit_crypt") and bool(main_node.get("in_dungeon")):
 				main_node.call("exit_crypt")
 			DeathResolver.resolve_overworld_death(self, rescue_position)
@@ -487,7 +491,7 @@ func apply_progression_stats() -> void:
 		health.current_hp = mini(health.current_hp, health.max_hp)
 		health.health_changed.emit(health.current_hp, health.max_hp)
 	if stamina != null:
-		stamina.regen_rate = 28.0 + progression.vig * 1.5 + float(equipment.get("stamina_regen", 0.0))
+		stamina.regen_rate = base_stamina_regen + progression.vig * 1.5 + float(equipment.get("stamina_regen", 0.0))
 		stamina.max_stamina = max_stamina_value + float(equipment.stamina)
 		stamina.current_stamina = minf(stamina.current_stamina, stamina.max_stamina)
 		stamina.stamina_changed.emit(stamina.current_stamina, stamina.max_stamina)

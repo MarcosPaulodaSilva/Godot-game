@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/reference/reference_slash.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"html_rune_blade"
+display_name = "Lâmina de Pedra-Muda"
+description = "Aço escuro com runas que pulsam devagar. Ninguém sabe quem a forjou."
+category = 0
+rarity = 2
+value = 140
+weapon_type = 1
+attack_data = ExtResource("2")
+bonus_damage = 9
