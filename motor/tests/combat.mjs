@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Session } from "../game/session.js";
+import { createEnemy } from "../game/combat.js";
+
+test("arco equipado alterna com a espada, atinge à distância e respeita paredes",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  g.campaign.bag.shortbow=1;
+  assert.ok(g.equip("shortbow"));
+  g.step(1/60,{swap:true});
+  assert.equal(g.player.weapon,"bow");
+  g.enemies=[createEnemy(["target","guardian",0,225]),createEnemy(["other","guardian",52,246])];
+  g.step(1/60,{attack:true,aim:g.enemies[0]});
+  for(let i=0;i<18;i++) g.step(1/60);
+  assert.equal(g.enemies[0].hp,g.enemies[0].maxHp-19);
+  assert.equal(g.enemies[1].hp,g.enemies[1].maxHp);
+  g.enemies[0].y=220;
+  g.collision.addRect(-30,251,60,10);
+  for(let i=0;i<20;i++) g.step(1/60);
+  g.step(1/60,{attack:true,aim:g.enemies[0]});
+  for(let i=0;i<18;i++) g.step(1/60);
+  assert.equal(g.enemies[0].hp,g.enemies[0].maxHp-19);
+});
+test("recuperação e laboratório restrito ao slot de testes",()=>{
+  const personal=new Session();
+  assert.throws(()=>personal.lab.visit("hall"));
+  assert.throws(()=>personal.lab.mark());
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  g.player.hp=0;
+  g.step();
+  assert.equal(g.zone,"village");
+  assert.equal(g.player.hp,g.player.maxHp);
+  assert.equal(g.campaign.coins,26);
+  g.lab.visit("village","old_stone");
+  g.lab.setHour(18);
+  g.lab.mark();
+  g.lab.advance(1);
+  g.lab.repeat();
+  assert.equal(g.hour,18);
+});

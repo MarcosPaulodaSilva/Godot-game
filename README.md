@@ -1,4 +1,8 @@
-# Projeto R — Godot
+# Projeto R — Vadronia
+
+O desenvolvimento atual está no [motor próprio em JavaScript](motor/README.md). A etapa atual roda e é testada pelo Node. A documentação abaixo descreve a última versão publicada em Godot.
+
+## Referência Godot 0.4.0
 
 Action RPG 2D em Godot 4.7.2, GL Compatibility. A jornada principal adapta nativamente a campanha HTML 0.25.9, preservando o mundo e a arte Godot. Os dois capítulos anteriores, incluindo a capital Vadronia, continuam acessíveis em Jornadas anteriores.
 

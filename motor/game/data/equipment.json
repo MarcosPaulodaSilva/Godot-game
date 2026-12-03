@@ -1,0 +1,220 @@
+{
+  "items": {
+    "rusty_sword": {
+      "id": "rusty_sword",
+      "name": "Espada de Viagem",
+      "type": "weapon",
+      "slot": "main",
+      "rarity": "common",
+      "price": 18,
+      "stats": {
+        "damage": 2
+      },
+      "desc": "Lâmina simples, equilibrada e confiável."
+    },
+    "iron_sword": {
+      "id": "iron_sword",
+      "name": "Espada de Ferro",
+      "type": "weapon",
+      "slot": "main",
+      "rarity": "uncommon",
+      "price": 58,
+      "stats": {
+        "damage": 5
+      },
+      "desc": "Forjada em Grünwald; segura melhor o fio."
+    },
+    "round_shield": {
+      "id": "round_shield",
+      "name": "Escudo Redondo",
+      "type": "shield",
+      "slot": "secondary",
+      "rarity": "common",
+      "price": 24,
+      "stats": {
+        "block": 4
+      },
+      "desc": "Madeira reforçada com aro de ferro."
+    },
+    "leather_torso": {
+      "id": "leather_torso",
+      "name": "Gibão de Couro",
+      "type": "armor",
+      "slot": "torso",
+      "rarity": "common",
+      "price": 34,
+      "stats": {
+        "armor": 2
+      },
+      "desc": "Proteção leve sem atrapalhar a esquiva."
+    },
+    "hunter_boots": {
+      "id": "hunter_boots",
+      "name": "Botas do Caçador",
+      "type": "armor",
+      "slot": "boots",
+      "rarity": "uncommon",
+      "price": 42,
+      "stats": {
+        "armor": 1,
+        "stamina": 8
+      },
+      "desc": "Passos firmes nas trilhas úmidas."
+    },
+    "old_amulet": {
+      "id": "old_amulet",
+      "name": "Amuleto Antigo",
+      "type": "amulet",
+      "slot": "amulet",
+      "rarity": "rare",
+      "price": 0,
+      "stats": {
+        "stamina": 6
+      },
+      "desc": "Pedra fria marcada por um símbolo indecifrável. Não parece obra de Vadronia."
+    },
+    "red_tonic": {
+      "id": "red_tonic",
+      "name": "Tônico Rubro",
+      "type": "consumable",
+      "rarity": "common",
+      "price": 14,
+      "effect": {
+        "heal": 40
+      },
+      "desc": "Recupera 40 PV."
+    },
+    "wolf_pelt": {
+      "id": "wolf_pelt",
+      "name": "Pele de Lobo",
+      "type": "material",
+      "rarity": "common",
+      "price": 9,
+      "desc": "Mercadoria simples das matas de Grünwald."
+    },
+    "bandit_token": {
+      "id": "bandit_token",
+      "name": "Insígnia de Bandido",
+      "type": "quest",
+      "rarity": "common",
+      "price": 2,
+      "desc": "Prova de que a estrada foi defendida."
+    },
+    "silverleaf": {
+      "id": "silverleaf",
+      "name": "Folha-prata",
+      "type": "quest",
+      "rarity": "uncommon",
+      "price": 4,
+      "desc": "Erva medicinal que cresce perto da água."
+    },
+    "ancient_shard": {
+      "id": "ancient_shard",
+      "name": "Fragmento Rúnico",
+      "type": "material",
+      "rarity": "uncommon",
+      "price": 16,
+      "desc": "Pedra marcada com símbolos que ninguém decifra. Parece mais antiga que o reino."
+    },
+    "rune_blade": {
+      "id": "rune_blade",
+      "name": "Lâmina de Pedra-Muda",
+      "type": "weapon",
+      "slot": "main",
+      "rarity": "rare",
+      "price": 140,
+      "stats": {
+        "damage": 9
+      },
+      "desc": "Aço escuro com runas que pulsam devagar. Ninguém sabe quem a forjou."
+    },
+    "crypt_coif": {
+      "id": "crypt_coif",
+      "name": "Coifa da Cripta",
+      "type": "armor",
+      "slot": "head",
+      "rarity": "uncommon",
+      "price": 62,
+      "stats": {
+        "armor": 1,
+        "ward": 0.05
+      },
+      "desc": "Malha escurecida encontrada em ruínas antigas. Amortece parte do impacto de sombras e energia antiga."
+    },
+    "grave_gloves": {
+      "id": "grave_gloves",
+      "name": "Luvas do Vigia",
+      "type": "armor",
+      "slot": "hands",
+      "rarity": "uncommon",
+      "price": 68,
+      "stats": {
+        "damage": 1,
+        "block": 1
+      },
+      "desc": "Luvas de couro duro com placas pequenas. Melhoram firmeza da arma e da guarda."
+    },
+    "stone_leggings": {
+      "id": "stone_leggings",
+      "name": "Perneiras de Pedra Fria",
+      "type": "armor",
+      "slot": "legs",
+      "rarity": "uncommon",
+      "price": 74,
+      "stats": {
+        "armor": 2,
+        "stamina": 4
+      },
+      "desc": "Placas leves presas a tecido grosso. Pesadas na mão, equilibradas ao vestir."
+    },
+    "guardian_clasp": {
+      "id": "guardian_clasp",
+      "name": "Fecho do Guardião",
+      "type": "amulet",
+      "slot": "amulet",
+      "rarity": "rare",
+      "price": 0,
+      "unique": true,
+      "stats": {
+        "hp": 12,
+        "ward": 0.12
+      },
+      "desc": "Um fecho retirado do Guardião Sem Nome. A pedra vibra quando algo antigo se aproxima."
+    },
+    "warden_blade": {
+      "id": "warden_blade",
+      "name": "Lâmina do Marco",
+      "type": "weapon",
+      "slot": "main",
+      "rarity": "rare",
+      "price": 138,
+      "unique": true,
+      "stats": {
+        "damage": 8,
+        "parry": 0.025
+      },
+      "desc": "Brunna refez uma lâmina usando o que aprendeu com material encontrado nas ruínas. Leve, rígida e precisa na guarda."
+    },
+    "shortbow": {
+      "id": "shortbow",
+      "name": "Arco Curto",
+      "type": "weapon",
+      "slot": "bow",
+      "rarity": "common",
+      "price": 40,
+      "stats": {},
+      "desc": "Alterna com a espada. Cada disparo exige uma linha livre."
+    }
+  },
+  "shops": {
+    "brunna": [
+      "iron_sword",
+      "leather_torso",
+      "hunter_boots",
+      "shortbow"
+    ],
+    "otto": [
+      "red_tonic"
+    ]
+  }
+}

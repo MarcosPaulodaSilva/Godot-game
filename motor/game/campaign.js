@@ -1,0 +1,167 @@
+const define = (id, target, title, detail, ready, reward = {}) =>
+  ({ id, target, title, detail, ready, reward });
+
+export const chapters = [
+  { title: "Um nome em Grünwald", missions: [
+    define("road", "konrad", "A estrada de Grünwald", "Afaste três bandidos e dois lobos.", s => s.kills.bandit >= 3 && s.kills.wolf >= 2, { coins:45, xp:70, item:"leather_torso" }),
+    define("herbs", "elsbeth", "Folhas para a curandeira", "Colha três folhas-prata nos canteiros da margem.", s => (s.bag.silverleaf ?? 0) >= 3, { coins:20, xp:45, item:"red_tonic", take:"silverleaf", count:3 }),
+    define("forge", "brunna", "Ferro recuperado", "Entregue duas insígnias à ferreira.", s => (s.bag.bandit_token ?? 0) >= 2, { xp:35, item:"iron_sword", take:"bandit_token", count:2 }),
+    define("oldstone", "gerda", "Pedra que não tem nome", "Examine a pedra no caminho aberto do ancoradouro e volte a Gerda.", s => s.flags.old_stone, { xp:55, item:"old_amulet" }),
+    define("voices", "otto", "Vozes da vila", "Converse com Brunna, Elsbeth e Gerda.", s => ["brunna","elsbeth","gerda"].every(id => s.talked[id]), { coins:25, xp:40 }),
+    define("guardian", "guardian", "A cripta do Marco Partido", "Atravesse o portal ao nordeste e derrote o Guardião."),
+    define("invitation", "brunna", "Convite dos Morigan", "Com cinco de fama, a estrada segura e o Guardião derrotado, fale com Brunna.")
+  ]},
+  { title: "A estrada entre dois mundos", missions: [
+    define("register","signe","Registro da Guilda","Apresente o convite na Guilda da capital."),
+    define("flour","mathilde","Farinha para a feira","Ouça Mathilde no mercado oeste."),
+    define("caravan","rikard","O relato dos condutores","Ouça Rikard no pátio de cargas."),
+    define("audience","beatrice","Conferência dos Morigan","Leve os relatos à rainha e escolha uma proposta."),
+    define("dispatch","nicasia","Despacho real","Obtenha o selo de Nicasia no Arquivo."),
+    define("release","rikard","Liberar a remessa","Mostre o despacho a Rikard."),
+    define("delivery","brunna","A primeira remessa","Retorne a Grünwald e registre a entrega com Brunna.")
+  ]},
+  { title: "A travessia de Nicasia", missions: [
+    define("survey","nicasia","A ponte depois da cheia","Converse com Nicasia sobre os relatos que chegaram ao Arquivo."),
+    define("plans","kian","Plantas da travessia","Consulte Kian no salão do castelo."),
+    define("flood","gerda","Marcas da cheia","Ouça Gerda em Grünwald."),
+    define("relief","elsbeth","Um lugar para descansar","Pergunte a Elsbeth o que os viajantes precisam."),
+    define("work","brunna","Uma obra para a margem","Escolha entre abrigo e iluminação com Brunna."),
+    define("inspect","crossing","Inspeção da travessia","Confira a obra no caminho do ancoradouro."),
+    define("confidence","nicasia","O que ficou sem registro","Conte a Nicasia o que viu na margem antes da conferência."),
+    define("council","beatrice","A última conferência","Apresente o resultado a Beatrice."),
+    define("ending","nicasia","Uma escolha pessoal","Converse com Nicasia no Arquivo depois da conferência.")
+  ]}
+];
+const villageMissions = chapters[0].missions.slice(0, 5);
+const answer = (text, choices = []) => ({ text, choices: choices.map(([id,label]) => ({id,label})) });
+
+export function createCampaign() {
+  return { quests:{}, flags:{}, talked:{}, kills:{bandit:0,wolf:0}, bag:{rusty_sword:1,round_shield:1,red_tonic:2}, coins:32, xp:0 };
+}
+export const chapterNumber = s => s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
+export function regionalFame(s) {
+  return {
+    village: villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0),
+    city: ["flour","caravan","audience","release","delivery","council"].filter(id => s.quests[id] === "done").length
+  };
+}
+const finished = (s, id) => s.quests[id] === "done";
+export function canInvite(s) {
+  return regionalFame(s).village >= 5 && s.flags.guardian && finished(s, "road");
+}
+function unlocked(s, id) {
+  const requires = {
+    flour:["register"], caravan:["register"], audience:["flour","caravan"], dispatch:["audience"],
+    release:["dispatch"], delivery:["release"], plans:["survey"], flood:["survey"], relief:["survey"],
+    work:["plans","flood","relief"], inspect:["work"], confidence:["inspect"], council:["confidence"], ending:["council"]
+  };
+  if (id === "invitation") return canInvite(s);
+  return (requires[id] ?? []).every(key => finished(s, key));
+}
+function finish(s,id) { s.quests[id] = "done"; }
+function give(s,id,count=1) { s.bag[id] = (s.bag[id] ?? 0) + count; }
+
+export function recordCampaignEvent(s, kind) {
+  switch(kind) {
+    case "bandit": s.kills.bandit++; give(s,"bandit_token"); s.coins += 5; s.xp += 14; break;
+    case "wolf": s.kills.wolf++; give(s,"wolf_pelt"); s.coins += 2; s.xp += 10; break;
+    case "silverleaf": give(s,"silverleaf"); break;
+    case "guardian":
+      if (!s.flags.guardian) {
+        s.flags.guardian = true; finish(s,"guardian");
+        give(s,"guardian_clasp"); give(s,"ancient_shard"); s.coins += 40; s.xp += 100;
+      }
+      break;
+  }
+}
+
+const lines = {
+  register:"Seu convite está registrado. Ouça a feira e os condutores antes de subir ao castelo.",
+  flour:"Perdemos duas cargas de farinha. Com uma rota confiável, posso reabrir o segundo forno.",
+  caravan:"Quero um horário certo e alguém que perceba se uma carroça não voltar.",
+  dispatch:"Anotei os relatos e separei as hipóteses sobre a ruína. Este despacho abre a primeira remessa.",
+  release:"O selo confere. Agora Brunna pode recebê-la em Grünwald.",
+  delivery:"Registrei a remessa diante dos moradores. A estrada já sustenta os dois lados.",
+  survey:"Depois da cheia, os relatos da travessia deixaram de coincidir. Quero ouvir quem depende dela. Encontre Kian, Gerda e Elsbeth.",
+  plans:"O desenho antigo põe a passagem em terreno baixo. Leve este mapa com a margem alta demarcada.",
+  flood:"Vejo a água chegar ao pé da figueira. Só a margem alta continuou seca.",
+  relief:"À noite encontro caminhantes exaustos. Um abrigo ou uma luz no caminho faria diferença.",
+  inspect:"Você percorreu a margem e confirmou que a obra está acessível.",
+  confidence:"Nicasia conta que teme que a Coroa se lembre mais de seu sobrenome que de suas escolhas. Ao ouvir o que você viu na margem, ela pede que você volte depois da conferência para conversar em particular.",
+  council:"Beatrice registra a obra como um compromisso da Coroa e da vila. Nicasia pediu que você a encontre no Arquivo."
+};
+const policies = [["escorta","Escoltar as carroças"],["registro","Reunir e registrar as cargas"],["ensaio","Testar escolta e registro juntos"]];
+const works = [["abrigo","Construir um abrigo na margem alta"],["lanterna","Iluminar a passagem da margem alta"]];
+const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro seguir como seu amigo"]];
+
+export function interactCampaign(s, target, choice) {
+  if (target === "old_stone") {
+    if (s.quests.oldstone === "active") s.flags.old_stone = true;
+    return answer("O marco à margem tem três entalhes que seguem a direção da água.");
+  }
+  s.talked[target] = true;
+  if (target === "brunna" && chapterNumber(s) === 1 && canInvite(s) && choice === "invite") {
+    finish(s,"invitation"); s.flags.invitation = true;
+    return answer("Brunna entregou o convite dos Morigan. Siga a Estrada Real a oeste.");
+  }
+  const current = chapters[chapterNumber(s)-1].missions;
+  const special = current.find(m => m.target === target && !finished(s,m.id) && unlocked(s,m.id) && !villageMissions.includes(m) && !["guardian","invitation"].includes(m.id));
+  if (special) {
+    const options = {audience:policies, work:works, ending:endings}[special.id];
+    if (options) {
+      if (!options.some(([id]) => id === choice))
+        return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?", ending:"Nicasia fecha o livro. A obra era nosso dever. O que sinto por você é uma escolha minha. Você quer construir uma vida comigo?"}[special.id], options);
+      s.flags[special.id] = choice;
+      finish(s,special.id);
+      if (special.id === "ending") return answer(choice === "casamento"
+        ? "Na celebração em Grünwald, você e Nicasia trocam votos diante das famílias e dos moradores. A travessia continua aberta a todos."
+        : "Nicasia aperta sua mão. Vocês encerram a conversa como amigos. A vila celebra a travessia e o trabalho dos dois.");
+      return answer(special.id === "work" ? "Brunna concluiu a obra na margem alta. Vá até a travessia para conferir." : "Beatrice aprova a proposta. Procure Nicasia no Arquivo.");
+    }
+    finish(s,special.id);
+    return answer(lines[special.id]);
+  }
+  const mission = villageMissions.find(m => m.target === target && !finished(s,m.id));
+  if (mission) {
+    const reward = mission.reward;
+    if (choice === "accept" && !s.quests[mission.id]) s.quests[mission.id] = "active";
+    if (choice === "turn_in" && s.quests[mission.id] === "active" && mission.ready(s)) {
+      finish(s,mission.id);
+      s.coins += reward.coins ?? 0;
+      s.xp += reward.xp ?? 0;
+      if (reward.take) s.bag[reward.take] -= reward.count;
+      if (reward.item) give(s,reward.item);
+      return answer("Grünwald reconhece seu trabalho. " + (canInvite(s) && target === "brunna" && !s.flags.invitation ? "Tenho um convite para você." : ""), canInvite(s) && target === "brunna" && !s.flags.invitation ? [["invite","Receber o convite"]] : []);
+    }
+    const choices = s.quests[mission.id] === "active" ? (mission.ready(s) ? [["turn_in","Entregar missão"]] : []) : [["accept","Aceitar missão"]];
+    if (target === "brunna" && canInvite(s) && !s.flags.invitation) choices.push(["invite","Receber o convite"]);
+    return answer(mission.detail, choices);
+  }
+  if (target === "brunna" && canInvite(s) && !s.flags.invitation) return answer("Chegou um convite selado pelos Morigan.", [["invite","Receber o convite"]]);
+  if (target === "konrad" && finished(s,"road")) {
+    const duties = [["follow","Venha patrulhar comigo"],["wait","Espere aqui"],["post","Volte ao posto"]];
+    if (duties.some(([id]) => id === choice)) {
+      s.flags.konradDuty = choice;
+      return answer({follow:"Konrad pega o escudo e acompanha você.",wait:"Konrad fica de vigia neste ponto.",post:"Konrad volta ao posto de Grünwald."}[choice]);
+    }
+    return answer("A estrada está mais segura. Quer companhia?", duties);
+  }
+  if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia lembra dos votos na praça." : "Nicasia recebe você como um velho amigo.");
+  return answer("Ainda há trabalho adiante. Consulte o diário.");
+}
+
+export function getChapterJournal(s, number = chapterNumber(s)) {
+  const chapter = chapters[number - 1];
+  if (!chapter) throw new RangeError("Capítulo inválido");
+  const current = chapterNumber(s);
+  const missions = chapter.missions.map(m => ({
+    id:m.id, title:m.title, detail:m.detail,
+    status:finished(s,m.id) ? "concluída" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
+  }));
+  return {
+    currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,
+    objective: number > current ? "Conclua o capítulo anterior." :
+      (missions.find(m => m.status === "em andamento" || m.status === "disponível")?.detail ?? "Capítulo concluído."),
+    missions
+  };
+}

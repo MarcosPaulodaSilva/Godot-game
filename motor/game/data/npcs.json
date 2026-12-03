@@ -1,0 +1,9 @@
+{
+ "_aviso": "Posicoes de teste (placeholder). As posicoes reais do jogo ficam no projeto antigo e devem ser migradas para este arquivo.",
+ "npcs": [
+  {"id": "bran", "sheet": "bran", "x": -70, "y": -30, "facing": "right"},
+  {"id": "konrad", "sheet": "konrad", "x": 70, "y": -20, "facing": "left"},
+  {"id": "otto", "sheet": "otto", "x": -100, "y": 50, "facing": "down"},
+  {"id": "helga", "sheet": "helga", "x": 95, "y": 55, "facing": "down"}
+ ]
+}
