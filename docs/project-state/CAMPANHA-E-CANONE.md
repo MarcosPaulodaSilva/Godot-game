@@ -1,6 +1,6 @@
 # Campanha e cânone
 
-A campanha atual segue o mundo e os personagens do Super Master Prompt. Os capítulos em JavaScript desenvolvem a história dentro desse cânone. A progressão da travessia e o ponto em que a decisão sobre o casamento acontece foram definidos durante a continuação do projeto. [Super Master Prompt](../world/SUPER_MASTER_PROMPT_DEFINITIVO_PROJETO_R_BASE_0.15_CLOUD.txt) · [Bíblia narrativa](../world/biblia-historia-mundo-lore-projeto-r.txt).
+A campanha atual segue o mundo e os personagens do Super Master Prompt. Os capítulos em JavaScript desenvolvem a história dentro desse cânone. A progressão da travessia e o ponto em que a decisão sobre o casamento acontece foram definidos durante a continuação do projeto. [Super Master Prompt](../world/SUPER-MASTER-PROMPT.txt) · [Bíblia narrativa](../world/biblia-historia-mundo-lore-projeto-r.txt).
 
 | Tema | O que acontece hoje |
 |---|---|

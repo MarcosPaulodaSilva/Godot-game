@@ -1,11 +1,12 @@
 # Projeto R no motor JavaScript
 
-O fundamento atual está no motor próprio trazido no ZIP de Marcos. Esta etapa trabalha o código e os testes no Node 22 ou superior. A interface, os sprites finais e a revisão visual ficam para a próxima etapa.
+O motor usa módulos JavaScript e Node.js 22 ou superior. A sessão em game/session.js conecta regras, dados, colisões e saves. O painel Canvas usa esse mesmo estado. A apresentação do mundo e a avaliação visual serão integradas mais adiante.
 
 ```powershell
-cd motor
-npm test
+npm --prefix motor test
 ```
+
+O teste não requer a instalação de pacotes do projeto. Os testes de save usam diretórios temporários. O integrador escolhe onde guardar os saves reais.
 
 | Assunto | Arquivo |
 |---|---|
@@ -22,7 +23,7 @@ npm test
 
 A campanha automatizada parte de uma jornada vazia e usa comandos de movimento, combate, conversa, viagem e save. Percorre a vila, vence os encontros da cripta em ordem, passa pela audiência, registra a remessa e trata da travessia. O mesmo marco salvo valida casamento e amizade. A rodada de referência terminou no terceiro dia com 86/152 PV, 228 coroas e nenhum resgate. O controlador usa rotas calculadas e mira automatizada. Os testes focados de combate continuam usando posições preparadas.
 
-A cripta abre a primeira passagem após a sentinela e a segunda após o capitão. O Guardião libera a saída ao norte. A passagem de volta à vila fica atrás da entrada durante toda a expedição. Os portões reabrem corretamente ao carregar o save. Em Grünwald, Vadronia e no salão, um ponto de espera permite pular até as 7h quando os moradores se recolhem. As sombras sobreviventes voltam ao revisitar a vila na mesma noite. A navegação continua coberta pelo teste original de 36 mil passos.
+A cripta abre a primeira passagem após a sentinela e a segunda após o capitão. O Guardião libera a saída ao norte. A passagem de volta à vila fica atrás da entrada durante toda a expedição. Os portões reabrem corretamente ao carregar o save. Em Grünwald, Vadronia e no salão, um ponto de espera permite pular até as 7h quando os moradores se recolhem. As sombras sobreviventes voltam ao revisitar a vila na mesma noite. A navegação continua coberta por 36 mil passos com posições iniciais reproduzíveis.
 
 `Session.view()` retorna uma cópia de personagem, inventário, objetos próximos, diário e confirmação de viagem para a interface. A escolha do capítulo 3 tem consequência material. O abrigo recupera fôlego e a lanterna reduz a velocidade das sombras no entorno da travessia. O casamento exige viajar de volta à praça e trocar os votos. A encenação visual depende da futura integração do mundo. Os painéis ESC e I já são desenhados pelo Canvas, com ações via controle do jogo.
 

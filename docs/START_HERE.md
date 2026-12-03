@@ -1,9 +1,10 @@
 # Comece aqui
 
-Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiências já existem. A árvore ativa está em motor/.
+Confira [o estado atual](project-state/PROJECT_STATE.md) antes de mudar o jogo. Leia as [instruções do projeto](../AGENTS.md) para trabalhar na raiz correta.
 
 | Assunto | Caminho |
 |---|---|
+| Código, execução e testes | [Motor JavaScript](../motor/README.md) |
 | Sessão e simulação | [Regras do mundo](project-state/LOGICA-DO-MUNDO.md) e [session.js](../motor/game/session.js) |
 | Capítulos, fama e escolhas | [Campanha e cânone](project-state/CAMPANHA-E-CANONE.md) e [campaign.js](../motor/game/campaign.js) |
 | Cripta e expedições | [Rotas, encontros e retomada](project-state/CRIPTA.md) |
@@ -12,11 +13,10 @@ Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiênc
 | Reputação, falas e compromissos | [Rotinas e vínculos](project-state/VIDA-SOCIAL.md), [social.js](../motor/game/social.js) e [bonds.js](../motor/game/bonds.js) |
 | Moradores e navegação | [residents.js](../motor/game/residents.js) e [routes.js](../motor/game/routes.js) |
 | Slots e Laboratório | [save.js](../motor/engine/save.js) e [laboratory.js](../motor/game/laboratory.js) |
-| Testes | [Comandos e limites](../motor/README.md) |
 | Cânone | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md) e [comparação com o Super Master Prompt](project-state/CAMPANHA-E-CANONE.md) |
-| Mídia | [Arte de referência](arte/README.md) e [mídia para integração](../motor/assets/README.md) |
+| Mídia | [Arte e arquivos originais](arte/README.md) e [sprites e sons do motor](../motor/assets/README.md) |
 
-A [comparação com o protótipo HTML](COMPARACAO-HTML.md) descreve as mecânicas portadas e a validação disponível.
+O [protótipo HTML Cloud Base](COMPARACAO-HTML.md) serve de referência histórica. O [Super Master Prompt](world/SUPER-MASTER-PROMPT.txt) conserva o texto original. Arquivos e conferências pessoais ficam, quando presentes, em `local-artifacts/`, uma pasta local ignorada pelo Git.
 
 As duas origens históricas guardam materiais de referência. O desenvolvimento acontece neste repositório.
 

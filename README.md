@@ -1,15 +1,15 @@
 # Projeto R — Vadronia
 
-RPG de ação 2D desenvolvido no motor próprio em JavaScript. A versão atual é uma simulação da campanha, com combate, viagens, missões e saves. A apresentação visual está reservada para a próxima etapa.
+Projeto R é um RPG de ação 2D em JavaScript. A versão atual reúne a simulação da campanha, o combate, as viagens, os saves e painéis Canvas. O código ativo fica em [motor/](motor/).
 
-Na raiz do repositório, com Node.js 22 ou superior:
+Com Node.js 22 ou superior, rode na raiz do repositório.
 
 ```powershell
 npm --prefix motor test
 ```
 
-- [Onde encontrar cada parte do projeto](docs/START_HERE.md)
-- [Estado da campanha](docs/project-state/PROJECT_STATE.md)
+- [Guia de arquivos](docs/START_HERE.md)
+- [Estado atual do jogo](docs/project-state/PROJECT_STATE.md)
 - [Motor e testes](motor/README.md)
-- [História e personagens](docs/world/WORLD_AND_CAST_REFERENCE.md)
-- [Instruções para continuar](AGENTS.md)
+
+**Cloud Base** identifica a versão antiga em HTML comparada com o jogo. A simulação e os testes atuais rodam no próprio computador. [Comparação histórica](docs/COMPARACAO-HTML.md).
