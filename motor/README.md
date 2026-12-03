@@ -18,8 +18,12 @@ npm test
 
 `Session.journal()` fornece capítulo, objetivo, fama de Grünwald e Vadronia e missões disponíveis, em andamento, bloqueadas ou concluídas. `Session.step()` recebe os comandos do jogo e detecta cruzamentos em movimento. `respondToTravel()` confirma a viagem pendente. `interact()` valida a proximidade e devolve texto e escolhas para a futura tela. O Laboratório usa o mesmo estado e permite visitar pontos, mudar o horário, avançar a simulação e repetir um marco sem alterar jornadas normais.
 
-A campanha valida a passagem da vila para a capital, a conferência com Beatrice, a entrega da primeira remessa, a obra na travessia e a decisão com Nicasia. Os testes usam posições preparadas para isolar encontros e diálogos. Cruzamentos usam movimento e o combate usa as regras da simulação. O teste de navegação verifica a possibilidade de chegar aos pontos do cenário. O smoke original executa 36 mil passos no mapa da vila.
+A campanha automatizada parte de uma jornada vazia e usa comandos de movimento, combate, conversa, viagem e save. Percorre a vila, vence os encontros da cripta em ordem, passa pela audiência, registra a remessa e trata da travessia. O mesmo marco salvo valida casamento e amizade. A rodada de referência terminou no segundo dia com 101/134 PV, 210 coroas e nenhum resgate. O controlador usa rotas calculadas e mira automatizada. Os testes focados de combate continuam usando posições preparadas.
+
+A cripta abre a primeira passagem após a sentinela e a segunda após o capitão. O Guardião libera a saída ao norte. A passagem de volta à vila fica atrás da entrada durante toda a expedição. Os portões reabrem corretamente ao carregar o save. Em Grünwald, Vadronia e no salão, um ponto de espera permite pular até as 7h quando os moradores se recolhem. As sombras sobreviventes voltam ao revisitar a vila na mesma noite. A navegação continua coberta pelo teste original de 36 mil passos.
 
 As regiões novas têm geometria de simulação. O casamento está no desfecho narrativo da campanha. A cerimônia visível e o menu ESC dependem da interface futura. O Canvas trazido no ZIP permanece como fonte de referência para a apresentação.
 
 Para estruturar o diário, a referência consultada foi o uso de estados de campanha como condição de acesso e conclusão em um RPG de ação aberto. [Documentação do QuestLog do Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference#questlog).
+
+O vínculo entre encontros e portões segue o mesmo princípio de eventos de mapa condicionados ao progresso, documentado pelo [Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).

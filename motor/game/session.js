@@ -4,7 +4,7 @@ import { hourAt, secondsAt } from "./clock.js";
 import { catalog, equip, bonuses } from "./equipment.js";
 import { buildCollision, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, stepCombat } from "./combat.js";
-import { stepResident } from "./residents.js";
+import { residentGoal, stepResident } from "./residents.js";
 import { Laboratory } from "./laboratory.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -25,7 +25,10 @@ function validate(s) {
   for (const value of Object.values(s.campaign.bag))
     if (!Number.isSafeInteger(value) || value<0) throw new Error("Quantidade inválida");
   if (!s.equipped || !s.cleared || !Array.isArray(s.enemies) || !s.residents) throw new Error("Conteúdo do save inválido");
-  if (buildCollision(s.zone).blocked(s.player.x,s.player.y,7)) throw new Error("Posição do save bloqueada");
+  // A closed door or revised wall may occupy the exact coordinates of an older save.
+  const [width,height]=regions[s.zone].size;
+  if (Math.abs(s.player.x)>width/2 || Math.abs(s.player.y)>height/2)
+    throw new Error("Posição do save fora da região");
 }
 
 export class Session {
@@ -48,7 +51,7 @@ export class Session {
   journal(number) { return getChapterJournal(this.campaign,number); }
 
   place(zone, arrival=regions[zone]?.spawn) {
-    const collision=buildCollision(zone);
+    const collision=buildCollision(zone,this.cleared);
     const p=point(arrival);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.zone=zone;
@@ -56,9 +59,11 @@ export class Session {
     Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0});
     this.pendingTravel=null;
     this.enemies=regions[zone].enemies.filter(([id])=>!this.cleared[id]).map(createEnemy);
-    this.residents=Object.fromEntries(Object.entries(regions[zone].residents).map(([id,def])=>[
-      id,{...point(def.work),r:6,frame:0,inside:false,activity:def.job??"em serviço"}
-    ]));
+    const hour=this.hour;
+    this.residents=Object.fromEntries(Object.entries(regions[zone].residents).map(([id,def])=>{
+      const inside=hour>=20 || hour<6;
+      return [id,{...point(residentGoal(def,hour,this.seconds)),r:6,frame:0,inside,activity:inside?"recolhido":def.job??"em serviço"}];
+    }));
   }
 
   step(dt=1/60,input={}) {
@@ -77,10 +82,9 @@ export class Session {
       }
     }
     if (this.zone==="village" && (this.hour>=20 || this.hour<6)) {
-      const wave=Math.floor((this.seconds+120)/420);
-      if (!this.campaign.flags["night"+wave]) {
-        this.campaign.flags["night"+wave]=true;
-        this.enemies.push(createEnemy(["shade-east","shadow",255,35]),createEnemy(["shade-south","shadow",16,260]));
+      for (const def of [["shade-east","shadow",255,35],["shade-south","shadow",16,260]]) {
+        const id=def[0];
+        if (!this.cleared[id] && !this.enemies.some(e=>e.id===id)) this.enemies.push(createEnemy(def));
       }
     }
     stepCombat(this,dt,input);
@@ -131,6 +135,7 @@ export class Session {
     const actor=this.residents[id];
     const where=actor ?? point(regions[this.zone].sites[id]);
     if (actor?.inside || distance(this.player,where)>35) return null;
+    if (id==="wait_morning") return this.waitForMorning(choice);
     if (id.startsWith("herb_")) {
       if (this.harvested[id]) return {text:"O canteiro já foi colhido.",choices:[]};
       this.harvested[id]=true;
@@ -142,17 +147,31 @@ export class Session {
     return result;
   }
 
+  waitForMorning(choice) {
+    if (this.hour>=7 && this.hour<20)
+      return {text:"Os moradores já estão em atividade.",choices:[]};
+    if (choice!=="wait")
+      return {text:"Você pode se abrigar aqui e esperar os moradores começarem o trabalho.",choices:[{id:"wait",label:"Aguardar até as 7h"}]};
+    const day=Math.floor(this.seconds/420);
+    const dawn=this.hour<7 && this.hour>=6 ? day : day+1;
+    this.seconds=dawn*420+secondsAt(7);
+    if (dawn!==day) this.resetVillageEncounters();
+    this.place(this.zone,[this.player.x,this.player.y]);
+    return {text:"Agora são sete da manhã.",choices:[]};
+  }
+
   resetVillageEncounters() {
     this.harvested={};
     for (const [id] of regions.village.enemies) delete this.cleared[id];
     for (const id of ["shade-east","shade-south"]) delete this.cleared[id];
-    for (const key of Object.keys(this.campaign.flags))
-      if (/^night\d+$/.test(key)) delete this.campaign.flags[key];
+
   }
 
   defeated(enemy) {
     if (this.cleared[enemy.id]) return;
     this.cleared[enemy.id]=true;
+    if (regions[this.zone].gates?.some(([id])=>id===enemy.id))
+      this.collision=buildCollision(this.zone,this.cleared);
     if (enemy.kind==="captain" || enemy.kind==="sentry") {
       this.campaign.coins+=enemy.kind==="captain"?20:9;
       this.campaign.xp+=enemy.kind==="captain"?35:16;
@@ -165,6 +184,7 @@ export class Session {
     const crypt=this.zone==="crypt";
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
     this.campaign.xp=Math.max(0,this.campaign.xp-(crypt?14:8));
+    this.updateStats();
     this.player.hp=this.player.maxHp; this.player.stamina=100;
     this.place("village");
   }
@@ -210,7 +230,11 @@ export class Session {
   restore(state) {
     const copy=structuredClone(state);
     validate(copy);
-    this.collision=buildCollision(copy.zone);
+    const collision=buildCollision(copy.zone,copy.cleared);
+    if (collision.blocked(copy.player.x,copy.player.y,7)) {
+      Object.assign(copy.player,point(regions[copy.zone].spawn),{swing:null,dodge:0,guard:0});
+    }
+    this.collision=collision;
     this.pendingTravel=null;
     Object.assign(this,copy);
   }

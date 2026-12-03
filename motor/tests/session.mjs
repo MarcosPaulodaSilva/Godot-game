@@ -1,19 +1,51 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { Session } from "../game/session.js";
-import { route } from "../game/routes.js";
+import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, regions } from "../game/regions.js";
 import { secondsAt } from "../game/clock.js";
 
-function nearby(g,id) {
-  const p=g.residents[id] ?? {x:regions[g.zone].sites[id][0],y:regions[g.zone].sites[id][1]};
-  for(const [x,y] of [[0,18],[18,0],[-18,0],[0,-18]]) {
-    if(!g.collision.blocked(p.x+x,p.y+y,7)) {
-      g.player.x=p.x+x;g.player.y=p.y+y;
-      return;
+const STEP = 1 / 60;
+const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+
+function walk(g, destination, { maxFrames=1800, tolerance=1.4 }={}) {
+  const zone=g.zone;
+  const path=clearSegment(g.collision,g.player,destination,7) ? [destination] : route(g.collision,g.player,destination,7);
+  assert.ok(path.length, `Sem caminho em ${zone} para ${JSON.stringify(destination)}`);
+  let frames=0;
+  for (const point of path) {
+    while (distance(g.player,point)>tolerance && frames++<maxFrames) {
+      if (g.player.hp<52) g.use("red_tonic");
+      g.step(STEP,{x:point.x-g.player.x,y:point.y-g.player.y});
+      assert.equal(g.zone,zone,"A caminhada precisa permanecer no mapa até a confirmação");
+      if (g.pendingTravel?.allowed) return frames;
     }
+    if (frames>=maxFrames) break;
   }
-  throw Error("Interação inacessível: "+id);
+  assert.ok(distance(g.player,destination)<=tolerance, `Parou em ${g.player.x.toFixed(1)},${g.player.y.toFixed(1)} indo para ${JSON.stringify(destination)} em ${zone}`);
+  return frames;
+}
+
+function nearby(g,id) {
+  const site=regions[g.zone].sites[id];
+  const actor=g.residents[id];
+  const target=actor ?? {x:site[0],y:site[1]};
+  for(let attempt=0; attempt<12; attempt++) {
+    if (actor && (g.hour>=20 || g.hour<6)) {
+      const [x,y]=regions[g.zone].sites.wait_morning;
+      walk(g,{x,y});
+      assert.equal(g.interact("wait_morning").choices[0]?.id,"wait");
+      g.interact("wait_morning","wait");
+      return nearby(g,id);
+    }
+    if (!target.inside && distance(g.player,target)<30) return;
+    const spots=[[0,17],[17,0],[-17,0],[0,-17]].map(([x,y])=>({x:target.x+x,y:target.y+y}));
+    const available=spots.filter(p=>!g.collision.blocked(p.x,p.y,7)).sort((a,b)=>distance(g.player,a)-distance(g.player,b));
+    assert.ok(available.length,id+" sem acesso");
+    walk(g,available[0]);
+
+  }
+  assert.fail(`Não encontrou ${id} para conversar em ${g.zone} às ${g.hour.toFixed(1)}h`);
 }
 
 function talk(g,id,choice) {
@@ -24,27 +56,30 @@ function talk(g,id,choice) {
 }
 
 function walkAcross(g, axis, at, other, direction, accepted=true) {
-  g.player[axis]=at-direction*10;
-  g.player[axis==="x"?"y":"x"]=other;
-  for(let i=0;i<24 && !g.pendingTravel;i++) g.step(1/60,{[axis]:direction});
-  assert.ok(g.pendingTravel, "A faixa de saída deve reagir à caminhada");
+  const approach={ [axis]:at-direction*15, [axis==="x"?"y":"x"]:other };
+  walk(g,approach);
+  for(let i=0;i<32 && !g.pendingTravel;i++) g.step(STEP,{[axis]:direction});
+  assert.ok(g.pendingTravel, g.zone+" faixa "+at);
   return g.respondToTravel(accepted);
 }
 
 function defeat(g,id) {
-  const e=g.enemies.find(e=>e.id===id);
-  assert.ok(e,id);
-  let spot;
-  for(const [x,y] of [[0,43],[-43,0],[43,0],[0,-43]]) {
-    if(!g.collision.blocked(e.x+x,e.y+y,7)){spot={x:e.x+x,y:e.y+y};break;}
+  const enemy=g.enemies.find(e=>e.id===id);
+  assert.ok(enemy,id);
+  if (!enemy.hp) return;
+  const spots=[[0,43],[-43,0],[43,0],[0,-43]].map(([x,y])=>({x:enemy.x+x,y:enemy.y+y}));
+  const open=spots.filter(p=>!g.collision.blocked(p.x,p.y,7)).sort((a,b)=>distance(g.player,a)-distance(g.player,b));
+  assert.ok(open.length,id);
+  walk(g,open[0]);
+  for(let ticks=0; ticks<1500 && enemy.hp; ticks++) {
+    if(g.player.hp < 57) g.use("red_tonic");
+    const range=distance(g.player,enemy);
+    const intent={aim:enemy};
+    if(range>49) {intent.x=enemy.x-g.player.x;intent.y=enemy.y-g.player.y;}
+    if(range<=52 && !g.player.swing && g.player.stamina>=10) intent.attack=true;
+    g.step(STEP,intent);
   }
-  assert.ok(spot,id);
-  Object.assign(g.player,spot);
-  for(let ticks=0; ticks<1700 && e.hp; ticks++) {
-    if(g.player.hp < 60) g.use("red_tonic");
-    g.step(1/60,{attack:ticks%40===0,aim:e});
-  }
-  assert.equal(e.hp,0,id);
+  assert.equal(enemy.hp,0,id);
 }
 test("geometria dos pontos de diálogo, entradas e spawns",()=>{
   for(const [zone,region] of Object.entries(regions)) {
@@ -57,8 +92,13 @@ test("geometria dos pontos de diálogo, entradas e spawns",()=>{
   }
 });
 
-test("três capítulos, viagem a pé e ambos os desfechos salvos",()=>{
+test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   const g=new Session({slot:"laboratorio"});
+  let rescues=0;
+  let rested=0;
+  const rescue=g.rescue.bind(g), wait=g.waitForMorning.bind(g);
+  g.rescue=()=>{rescues++;rescue();};
+  g.waitForMorning=choice=>{if(choice==="wait") rested++;return wait(choice);};
   assert.equal(g.journal(3).missions[0].status,"bloqueada");
   assert.equal(walkAcross(g,"x",-609,13,-1),false);
   assert.equal(g.zone,"village");
@@ -73,7 +113,21 @@ test("três capítulos, viagem a pé e ambos os desfechos salvos",()=>{
   assert.ok(g.equip("iron_sword"));
   assert.ok(g.equip("leather_torso"));
   assert.equal(walkAcross(g,"y",-204,524,-1),true);
-  for(const [id] of regions.crypt.enemies) defeat(g,id);
+  assert.equal(g.collision.blocked(0,127,7),true);
+  assert.equal(route(g.collision,g.player,{x:0,y:14},7).length,0,"O primeiro portão impede o contorno");
+  assert.equal(walkAcross(g,"y",310,0,1),true);
+  assert.equal(g.zone,"village");
+  assert.equal(walkAcross(g,"y",-204,524,-1),true);
+  defeat(g,"crypt-sentry");
+  assert.equal(g.collision.blocked(0,127,7),false);
+  assert.equal(g.collision.blocked(0,-76,7),true);
+  defeat(g,"crypt-captain");
+  assert.equal(g.collision.blocked(0,-76,7),false);
+  g.save();
+  assert.ok(g.load());
+  assert.equal(g.collision.blocked(0,127,7),false);
+  assert.equal(g.collision.blocked(0,-76,7),false);
+  defeat(g,"crypt-guardian");
   assert.equal(walkAcross(g,"y",-297,0,-1),true);
   talk(g,"brunna","invite");
   assert.equal(g.journal().currentChapter,2);
@@ -123,6 +177,9 @@ test("três capítulos, viagem a pé e ambos os desfechos salvos",()=>{
   talk(g,"nicasia","amizade");
   assert.equal(g.journal().ending,"casamento");
   assert.ok(g.journal().missions.every(m=>m.status==="concluída"));
+  assert.equal(rescues,0,"A campanha deve terminar sem recorrer ao resgate");
+  assert.ok(rested>0,"A jornada deve passar pela espera até a manhã");
+  console.log(`Jornada concluída no dia ${1+Math.floor(g.seconds/420)}, ${g.player.hp}/${g.player.maxHp} PV e ${g.campaign.coins} coroas.`);
 });
 test("rotina de trabalho, reunião, abrigo e ameaça noturna",()=>{
   const g=new Session({slot:"laboratorio"});
@@ -136,4 +193,21 @@ test("rotina de trabalho, reunião, abrigo e ameaça noturna",()=>{
   g.lab.advance(12);
   assert.ok(g.residents.brunna.inside);
   assert.ok(g.enemies.some(e=>e.kind==="shadow"));
+});
+
+
+test("sombras retornam ao revisitar a vila na mesma noite e cessam ao amanhecer",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.setHour(21);
+  g.step();
+  const shade=g.enemies.find(e=>e.id==="shade-east");
+  shade.hp=0;
+  g.defeated(shade);
+  g.lab.visit("city");
+  g.lab.visit("village");
+  g.step();
+  assert.deepEqual(g.enemies.filter(e=>e.kind==="shadow").map(e=>e.id),["shade-south"]);
+  g.lab.advance(114);
+  assert.ok(g.hour>=6 && g.hour<7);
+  assert.ok(g.enemies.every(e=>e.kind!=="shadow"));
 });

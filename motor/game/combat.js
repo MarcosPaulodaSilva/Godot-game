@@ -31,6 +31,10 @@ export function stepCombat(session, dt, input) {
   const moving=direction({x:0,y:0},{x:input.x??0,y:input.y??0});
   if (moving.d > 0 && !p.dodge && !p.swing)
     p.facing=Math.abs(moving.x)>Math.abs(moving.y) ? moving.x>0?"right":"left" : moving.y>0?"down":"up";
+  if (input.block && input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.y)) {
+    const aim=direction(p,input.aim);
+    if (aim.d>0) p.facing=Math.abs(aim.x)>Math.abs(aim.y) ? (aim.x>0?"right":"left") : (aim.y>0?"down":"up");
+  }
   const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
   if (input.swap && !p.swing) p.weapon=p.weapon==="sword" && session.equipped.bow ? "bow" : "sword";
   if (input.dash && !p.dodge && !p.swing && spend(p,22)) {
@@ -80,7 +84,7 @@ export function stepCombat(session, dt, input) {
       e.windup-=dt;
       if (e.windup<=0) {
         e.recovery=enraged?.64:.9;
-        if (line.d<=def.reach+5 && p.invulnerable<=0) {
+        if (line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
           const protectedSide=p.guard>0 && -line.x*facing.x-line.y*facing.y>=-.2;
           const parry=protectedSide && p.guard<=.17;
           if (parry) { e.recovery=.95; continue; }
@@ -93,7 +97,7 @@ export function stepCombat(session, dt, input) {
           }
         }
       }
-    } else if (!e.recovery && line.d<=def.reach) e.windup=enraged?def.windup*.76:def.windup;
+    } else if (!e.recovery && line.d<=def.reach && clearSight(col,e,line)) e.windup=enraged?def.windup*.76:def.windup;
     else if (!e.recovery && line.d<175) col.move(e,line.x*def.speed*dt,line.y*def.speed*dt);
     else {
       const home=direction(e,{x:e.spawnX,y:e.spawnY});
