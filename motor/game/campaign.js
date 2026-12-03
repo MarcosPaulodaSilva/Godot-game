@@ -3,6 +3,8 @@ import { personalAdjustment, regionalAdjustment } from "./social.js";
 import { councilChoices, hearHouse, houseRecord, houses, signPledge } from "./houses.js";
 import reference from "./data/reference.json" with {type:"json"};
 
+export const trackableStatuses=["disponível","em andamento","pronta para entregar"];
+
 const define = (id, target, title, detail, ready, reward = {}) =>
   ({ id, target, title, detail, ready, reward });
 
@@ -261,7 +263,7 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
   if (!chapter) throw new RangeError("Capítulo inválido");
   const current = chapterNumber(s);
   const missions = chapter.missions.map(m => ({
-    id:m.id, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="delegations" && finished(s,"council") && !s.flags.housePledge
+    id:m.id, target:m.target, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="delegations" && finished(s,"council") && !s.flags.housePledge
       ? "Esta jornada já registrou a conferência." : m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
       m.id==="ending" && s.flags.endingDeferred ? "Quando quiser, retome a conversa com Nicasia no Arquivo." : m.detail,
     status:(finished(s,m.id) || m.id==="field_review" && finished(s,"work")) ? "concluída" : s.quests[m.id]==="active" && m.ready?.(s) ? "pronta para entregar" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
@@ -269,7 +271,7 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
   return {
     currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,
     objective: number > current ? "Conclua o capítulo anterior." :
-      (missions.find(m => m.id===s.trackedQuest && m.status!=="concluída")?.detail ?? missions.find(m => m.status === "em andamento" || m.status === "pronta para entregar" || m.status === "disponível")?.detail ?? "Capítulo concluído."),
+      (missions.find(m => m.id===s.trackedQuest && trackableStatuses.includes(m.status))?.detail ?? missions.find(m => trackableStatuses.includes(m.status))?.detail ?? "Capítulo concluído."),
     missions, ...(number===3?{houses:houseRecord(s),housePledge:s.flags.housePledge??null}:{})
   };
 }

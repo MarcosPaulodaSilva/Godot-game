@@ -1,0 +1,25 @@
+# Regras do mundo e retomada
+
+## Ao viajar ou recuar
+
+Voltar à vila ou à cripta durante a mesma incursão conserva a posição e a vida dos inimigos sobreviventes, além das vitórias e dos baús abertos. Os ataques em preparação param quando você sai do mapa. Um save feito dentro do encontro guarda também o tempo do aviso. As sombras sobreviventes permanecem na mesma noite. Ao amanhecer, a estrada volta a receber inimigos ao revisitar a vila.
+
+As condições de abertura dos portões e o registro de prêmios seguem o uso de eventos ligados ao progresso da campanha. [Eventos de mapa do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
+
+## Ao perder a luta na cripta
+
+A derrota ainda cobra coroas e parte do XP acumulado no nível atual. A metade dos materiais e consumíveis recém-adquiridos que ainda estiverem na mochila é retirada, arredondada para baixo por tipo de item. Objetos de missão e peças permanentes ficam com o jogador. Consumir um tônico encontrado reduz o espólio em risco. Chegar à vila pela entrada ou vencer e usar a saída coloca o espólio em segurança.
+
+Depois de um resgate, inimigos sobreviventes da cripta voltam à vida cheia. As vitórias e os baús da mesma incursão continuam registrados. O Guardião libera a saída normal e os prêmios únicos continuam ligados à primeira vitória.
+
+## Combate e interação
+
+Inimigos comuns seguem quem conseguem ver ou investigam ruídos próximos de corrida, dash e ataque. Quando perdem a pista, procuram a última posição conhecida por um intervalo curto e voltam ao posto. Reaproveitam rotas enquanto se movem ao redor de obstáculos. Arranques, projéteis, compra, venda e interações com baús ou moradores respeitam as barreiras do mapa.
+
+## Rastreio
+
+Selecione **Rastrear** no diário e abra **ESC → Mapa**. O marcador acompanha o ponto de coleta, a pessoa da entrega, a área dos inimigos ou a próxima passagem. Quando um morador procurado já se recolheu, o mapa pode indicar onde esperar o amanhecer.
+
+## Validação
+
+Rode `npm --prefix motor test`. Os testes foram feitos na simulação e nos painéis Canvas. Eles incluem a campanha inteira com os dois finais, rastreio e bloqueios por parede, investigação de ruído, retirada, resgate e persistência. Um save real da 0.7.7 manteve moedas, baú e vida da Sentinela ao sair, salvar e reentrar. [Testes das regras do mundo](../../motor/tests/world-logic.mjs).

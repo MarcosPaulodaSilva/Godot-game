@@ -1,3 +1,4 @@
+import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 
 const labels={intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
@@ -211,7 +212,7 @@ export class MenuCanvas {
         full.label((m.tracked===q.id?"◆ ":"")+q.title+" · "+q.status,gold);
         full.label(q.detail,dim);
         for (const p of q.progress) full.label(`${p.label} ${p.have}/${p.need}`,dim);
-        if (["em andamento","pronta para entregar"].includes(q.status)) full.btn("Rastrear","track",q.id);
+        if (trackableStatuses.includes(q.status)) full.btn("Rastrear","track",q.id);
       }
     } else if (m.page==="dialogue") {
       full.label(m.context?`${m.context.name} · ${m.context.role}`:m.speaker,gold);
@@ -250,11 +251,16 @@ export class MenuCanvas {
       const env=m.environment, minutes=Math.floor(env.hour*60+1e-7);
       const time=`${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}`;
       full.label(`Dia ${env.day} · ${time} · ${env.period} · ${env.weather??"interior"}`,dim);
+      if (m.tracked) {
+        full.label("Rastreando · "+m.tracked.title,gold);
+        if (m.tracked.note) full.label(m.tracked.note,dim);
+      }
       const [ww,wh]=m.size, mw=Math.min(right-left-16,ww*.61), mh=Math.min(300,wh*.61), ox=left+8,oy=top+full.height+12-offset;
       ctx.fillStyle="#253d35"; ctx.fillRect(ox,oy,mw,mh);
       ctx.fillStyle="#637065";
       for(const block of m.obstacles) ctx.fillRect(ox+(.5+block.x/ww)*mw,oy+(.5+block.y/wh)*mh,block.w*mw/ww,block.h*mh/wh);
-      for (const mark of [...m.targets,{...m.player,id:"Você"}]) {
+      const objectives=(m.tracked?.points??[]).map(p=>({...p,objective:true}));
+      for (const mark of [...m.targets,...objectives,{...m.player,id:"Você"}]) {
         const px=ox+(.5+mark.x/ww)*mw,py=oy+(.5+mark.y/wh)*mh;
         text(mark.objective?"◆":"•",px,py,mark.id==="Você"||mark.objective?gold:light);
       }

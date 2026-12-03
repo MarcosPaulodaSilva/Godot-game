@@ -77,6 +77,18 @@ const exits = {
     {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:[524,-165]}]
 };
 
+const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido"};
+const roadOrder=["crypt","village","city","hall","archives"];
+export function nextPassage(from,to) {
+  const here=roadOrder.indexOf(from),there=roadOrder.indexOf(to);
+  const step=roadOrder[here+Math.sign(there-here)];
+  const exit=(exits[from]??[]).find(path=>path.to===step);
+  if (!exit) return null;
+  const across=(exit.span[0]+exit.span[1])/2;
+  const approach=exit.at-exit.direction*16;
+  return {x:exit.axis==="x"?approach:across,y:exit.axis==="y"?approach:across,name:regionNames[step]};
+}
+
 export function cryptLayout(seed,version=2) {
   const positions=[
     [[-208,202,34,26],[123,233,38,28],[150,-52,32,27],[-143,-162,34,28]],
@@ -149,6 +161,6 @@ export function travelOffer(exit, campaign, cleared = {}) {
     crypt_exit:[!!(campaign.expedition ? cleared["crypt-guardian"] : done("guardian")),"O Guardião ainda protege a saída."]
   };
   const [allowed, reason] = conditions[exit.id] ?? [true, ""];
-  const name = { village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido" }[exit.to];
+  const name=regionNames[exit.to];
   return {...exit, allowed, message: allowed ? "Continuar para " + name + "?" : reason};
 }

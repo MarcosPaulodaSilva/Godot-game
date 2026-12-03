@@ -4,7 +4,7 @@ Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiênc
 
 | Assunto | Caminho |
 |---|---|
-| Sessão e simulação | [session.js](../motor/game/session.js) |
+| Sessão e simulação | [Regras do mundo](project-state/LOGICA-DO-MUNDO.md) e [session.js](../motor/game/session.js) |
 | Capítulos, fama e escolhas | [Campanha e cânone](project-state/CAMPANHA-E-CANONE.md) e [campaign.js](../motor/game/campaign.js) |
 | Cripta e expedições | [Rotas, encontros e retomada](project-state/CRIPTA.md) |
 | Mapa e viagem | [regions.js](../motor/game/regions.js) e [dados de Grünwald](../motor/game/data/grunwald.json) |

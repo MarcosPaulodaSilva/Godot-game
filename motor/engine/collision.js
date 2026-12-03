@@ -28,7 +28,13 @@ export class CollisionWorld {
 
   /** Move `body` ({x, y, r}) por (dx, dy), um eixo por vez. */
   move(body, dx, dy) {
-    if (!this.blocked(body.x + dx, body.y, body.r)) body.x += dx;
-    if (!this.blocked(body.x, body.y + dy, body.r)) body.y += dy;
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new RangeError("Deslocamento inválido");
+    const limit=Math.max(1,Math.min(7,body.r));
+    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/limit));
+    const xStep=dx/steps,yStep=dy/steps;
+    for (let step=0;step<steps;step++) {
+      if (!this.blocked(body.x+xStep,body.y,body.r)) body.x+=xStep;
+      if (!this.blocked(body.x,body.y+yStep,body.r)) body.y+=yStep;
+    }
   }
 }

@@ -24,7 +24,7 @@ O diário mostra o encontro atual. O motor fornece à apresentação os cinco sp
 
 ## Retomada e testes
 
-Sair pela entrada permite voltar à mesma expedição. O save preserva a planta, os encontros vencidos, os baús usados e os golpes em preparação. As expedições iniciadas antes da 0.7.2 mantêm os portões centrais. Expedições que já estavam em andamento antes da 0.7.3 conservam a quantidade de inimigos até serem concluídas.
+Sair pela entrada preserva a expedição, a saúde e a posição dos inimigos vivos e deixa o espólio em segurança. Ao perder a luta, os inimigos sobreviventes recuperam a vida e os encontros vencidos continuam registrados. Um save feito dentro da cripta preserva inclusive golpes em preparação. [Regras de retomada e espólio](LOGICA-DO-MUNDO.md). As expedições iniciadas antes da 0.7.2 mantêm os portões centrais. Expedições que já estavam em andamento antes da 0.7.3 conservam a quantidade de inimigos até serem concluídas.
 
 Rode `npm --prefix motor test`. Os casos de cripta verificam todas as rotas, o bloqueio dos portões, os sprites das cinco formas rúnicas, os orbes, o aparo, a esquiva, as duas runas, a fuga de Konrad e a retomada de um aviso ativo. A campanha automatizada vai da vila aos dois finais. Um save real da 0.7.1 manteve a posição do jogador ao carregar no portão central. A integração dos efeitos visuais e o ajuste de equilíbrio numa partida manual permanecem pendentes.
 

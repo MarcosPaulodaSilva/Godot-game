@@ -1,6 +1,7 @@
+import { clearSegment } from "./routes.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
-import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
+import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
@@ -30,6 +31,12 @@ const cryptSites={
   crypt_inscription:"Pedra marcada",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
   crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
 };
+function encounterScope(zone,day,expedition) {
+  if (zone==="village") return day;
+  if (zone==="crypt") return `${expedition?.number??0}:${expedition?.seed??0}`;
+  return null;
+}
+const atRisk=item=>item && !item.unique && ["material","consumable"].includes(item.type);
 const cryptStages=[
   ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
   ["crypt-captain","Colosso de Basalto","O Colosso de Basalto guarda a passagem para o altar."],
@@ -65,6 +72,20 @@ function validate(s) {
           Object.values(bag).some(n=>!Number.isSafeInteger(n) || n<0)) throw new Error("Conteúdo de baú inválido");
     }
   }
+  if (s.encounters !== undefined) {
+    if (!s.encounters || typeof s.encounters!=="object" || Array.isArray(s.encounters))
+      throw new Error("Memória de áreas inválida");
+    for (const [zone,area] of Object.entries(s.encounters)) {
+      if (!["village","crypt"].includes(zone) || !area?.living || typeof area.living!=="object" || Array.isArray(area.living) ||
+          !["number","string"].includes(typeof area.scope)) throw new Error("Área salva inválida");
+      for (const enemy of Object.values(area.living))
+        if (!enemy || ![enemy.x,enemy.y,enemy.hp].every(Number.isFinite) || enemy.hp<=0)
+          throw new Error("Encontro salvo inválido");
+    }
+  }
+  const riskLoot=s.campaign.expedition?.riskLoot;
+  if (riskLoot!==undefined && (!riskLoot || typeof riskLoot!=="object" || Array.isArray(riskLoot) ||
+      Object.values(riskLoot).some(n=>!Number.isSafeInteger(n) || n<0))) throw new Error("Espólio inválido");
   if (!s.equipped || !s.cleared || !Array.isArray(s.enemies) || !s.residents) throw new Error("Conteúdo do save inválido");
   // A closed door or revised wall may occupy the exact coordinates of an older save.
   const [width,height]=regions[s.zone].size;
@@ -84,6 +105,7 @@ export class Session {
     this.equipped={main:"rusty_sword",secondary:"round_shield"};
     this.cleared={};
     this.harvested={};
+    this.encounters={};
     this.player=createFighter(...regions.village.spawn);
     this.place("village");
     advanceCivic(this);
@@ -138,7 +160,7 @@ export class Session {
   }
   trackQuest(id) {
     const q=[1,2,3].flatMap(n=>this.journal(n).missions).find(m=>m.id===id);
-    if (!q || !["em andamento","pronta para entregar"].includes(q.status)) return false;
+    if (!q || !trackableStatuses.includes(q.status)) return false;
     this.campaign.trackedQuest=id;return true;
   }
   selectTitle(id) {
@@ -162,13 +184,13 @@ export class Session {
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
       const name=id===stashSites[this.zone] ? "Baú da jornada" : cryptSites[id];
-      targets.push({id,x,y,near:distance(this.player,{x,y})<=35,
+      targets.push({id,x,y,near:this.canReach({x,y}),
         ...(name?{name}:{}),
         ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {}),
         objective:id==="wedding" && this.campaign.flags.betrothed || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     for (const [id,actor] of Object.entries(this.residents)) {
-      if (!actor.inside) targets.push({id,name:personName(id)??houses[id]?.envoy??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,covered:!!actor.covered,objective:id==="nicasia" && fieldGoal || envoysToHear.has(id) || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
+      if (!actor.inside) targets.push({id,name:personName(id)??houses[id]?.envoy??id,x:actor.x,y:actor.y,near:this.canReach(actor),activity:actor.activity,covered:!!actor.covered,objective:id==="nicasia" && fieldGoal || envoysToHear.has(id) || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     const bag=[];
     for (const [id,count] of Object.entries(this.campaign.bag)) {
@@ -216,17 +238,45 @@ export class Session {
     return {...point(plan.point),r:6,frame:0,inside:!!plan.inside,covered:!!plan.covered,activity:plan.activity};
   }
 
+  canReach(target) {
+    return !!target && !target.inside && distance(this.player,target)<=35 &&
+      clearSegment(this.collision,this.player,target,1);
+  }
+
+  rememberEncounters() {
+    if (this.activeEncounter==null) return;
+    const scope=this.activeEncounter;
+    const living={};
+    for (const e of this.enemies) {
+      if (e.hp<=0 || this.cleared[e.id]) continue;
+      living[e.id]={x:e.x,y:e.y,hp:e.hp,techniqueWait:e.techniqueWait,nextRune:e.nextRune};
+    }
+    this.encounters[this.zone]={scope,living};
+  }
+
   place(zone, arrival=regions[zone]?.spawn) {
     const collision=collisionFor(zone,this.cleared,this.campaign.expedition);
     const p=point(arrival);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
+    this.rememberEncounters();
     this.zone=zone;
     this.collision=collision;
+    this.activeEncounter=encounterScope(zone,dayAt(this.seconds),this.campaign.expedition);
     Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0,bowCharge:null});
     this.pendingTravel=null;
     this.projectiles=[];
-    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):regions[zone].enemies;
-    this.enemies=roster.filter(([id])=>!this.cleared[id]).map(createEnemy);
+    const saved=this.encounters[zone];
+    delete this.encounters[zone];
+    const living=saved?.scope===this.activeEncounter?saved.living:{};
+    const nightHere=zone==="village" && isNight(this.hour);
+    const extra=nightHere?nightSpawns.filter(([id])=>!nearSunrise(this.seconds) || living[id]):[];
+    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra];
+    this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
+      const e=createEnemy(def),old=living[e.id];
+      if (old && !collision.blocked(old.x,old.y,e.r)) Object.assign(e,old);
+      if (e.kind==="shadow" && nearSunrise(this.seconds)) e.fading=true;
+      return e;
+    });
     this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone))
       .map(([id,def])=>[id,this.initialResident(id,def)]));
     const guardFlags=this.campaign.flags;
@@ -256,6 +306,7 @@ export class Session {
     if (dawn) {
       this.resetVillageEncounters();
       if (this.zone==="village") {
+        this.activeEncounter=dayAt(this.seconds);
         for (const def of regions.village.enemies)
           if (!this.enemies.some(e=>e.id===def[0] && e.hp>0)) this.enemies.push(createEnemy(def));
         this.enemies=this.enemies.filter(e=>e.hp>0 && e.kind!=="shadow");
@@ -372,7 +423,13 @@ export class Session {
     if (offer.hours) this.skipTo(hoursLater(this.seconds,offer.hours));
     if (offer.id==="crypt_portal") this.beginExpedition();
     this.place(offer.to,offer.arrival);
-    if (offer.id==="crypt_exit" && this.campaign.expedition) this.campaign.expedition.finished=true;
+    if (this.campaign.expedition && ["crypt_exit","crypt_retreat"].includes(offer.id)) {
+      this.campaign.expedition.riskLoot={};
+      if (offer.id==="crypt_exit") {
+        this.campaign.expedition.finished=true;
+        delete this.encounters.crypt;
+      }
+    }
     advanceSocial(this);
     advanceCivic(this);
     return true;
@@ -382,14 +439,14 @@ export class Session {
     if (!Object.hasOwn(regions[this.zone].sites,id) && !Object.hasOwn(this.residents,id)) return null;
     const actor=this.residents[id];
     const where=actor ?? point(regions[this.zone].sites[id]);
-    if (actor?.inside || distance(this.player,where)>35) return null;
+    if (!this.canReach(where)) return null;
     if (id==="wait_morning") return this.waitForMorning(choice);
     if (id===stashSites[this.zone]) return {text:"Este baú guarda o equipamento desta jornada.",choices:[],stash:true};
     if (id==="konrad" && choice==="treat_guard") {
       const hp=this.campaign.flags.konradHp??konradMaxHp;
       if (hp===0 || hp>=konradMaxHp || !(this.campaign.bag.red_tonic>0))
         return {text:"Konrad precisa de um ferimento leve e de um Tônico Rubro disponível.",choices:[]};
-      this.campaign.bag.red_tonic--;
+      this.consumeItem("red_tonic");
       this.campaign.flags.konradHp=Math.min(konradMaxHp,hp+24);
       this.campaign.flags.konradTreated=true;
       return {text:"Konrad aceita o tônico e para um instante antes de erguer o escudo de novo.",choices:[]};
@@ -479,6 +536,7 @@ export class Session {
 
   resetVillageEncounters() {
     this.harvested={};
+    delete this.encounters.village;
     for (const [id] of regions.village.enemies) delete this.cleared[id];
     for (const [id] of nightSpawns) delete this.cleared[id];
     if (this.campaign.flags.konradHp===0) delete civicState(this).injuries.konrad;
@@ -512,18 +570,20 @@ export class Session {
     const crypt=this.zone==="crypt";
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
     this.campaign.xp-=Math.min(this.campaign.xp%100,crypt?10:8);
-    if (crypt) {
-      const entry=this.campaign.expedition?.entry??{};
+    const expedition=this.campaign.expedition;
+    if (crypt && expedition) {
       for (const [id,count] of Object.entries(this.campaign.bag)) {
-        const item=catalog.items[id];
-        if (!this.campaign.expedition || !item || !["material","consumable"].includes(item.type) || item.unique) continue;
-        const found=Math.max(0,count-(entry[id]??0));
-        this.campaign.bag[id]-=Math.floor(found/2);
+        if (!atRisk(itemFor(id))) continue;
+        const entry=expedition.entry ? expedition.entry[id]??0 : count;
+        const acquired=expedition.riskLoot ? expedition.riskLoot[id]??0 : Math.max(0,count-entry);
+        this.campaign.bag[id]-=Math.floor(Math.min(count,acquired)/2);
       }
+      expedition.riskLoot={};
     }
     this.updateStats();
     this.player.hp=this.player.maxHp; this.player.stamina=this.maxStamina();
     this.place("village");
+    if (crypt) delete this.encounters.crypt;
   }
 
   equip(id,slot=targetSlot(this.equipped,itemFor(id))) {
@@ -545,7 +605,7 @@ export class Session {
       const number=(previous?.number??0)+1;
       let seed=1000+37*number+this.level;
       if (previous?.layoutVersion===2 && cryptLayout(seed).variant===cryptLayout(previous.seed).variant) seed++;
-      this.campaign.expedition={number,seed,layoutVersion:2,encounterVersion:2,opened:{},finished:false};
+      this.campaign.expedition={number,seed,layoutVersion:2,encounterVersion:2,opened:{},riskLoot:{},finished:false};
       if (previous?.finished) {
         for (const [id] of cryptEnemies(this.campaign.expedition)) delete this.cleared[id];
       }
@@ -583,6 +643,10 @@ export class Session {
       for (const [id,count] of Object.entries(stash)) owned[id]=(owned[id]??0)+count;
     const item=expeditionLoot(owned,state.seed,id,this.level);
     this.campaign.bag[item]=(this.campaign.bag[item]??0)+1;
+    if (atRisk(itemFor(item))) {
+      const risk=state.riskLoot??={};
+      risk[item]=(risk[item]??0)+1;
+    }
     return {text:`Você encontrou ${catalog.items[item].name}.`,choices:[]};
   }
 
@@ -641,7 +705,7 @@ export class Session {
   sell(id,shop) {
     const seller=this.residents[shop], item=Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
     const count=this.campaign.bag[id]??0;
-    if (!seller || seller.inside || distance(this.player,seller)>35 || !item?.price || item.unique || item.type==="quest" || !count) return false;
+    if (!this.canReach(seller) || !item?.price || item.unique || item.type==="quest" || !count) return false;
     if (count<=equippedCopies(this.equipped,id)) return false;
     if (!(shop==="brunna" && item.slot || ["otto","mathilde"].includes(shop) && ["material","consumable"].includes(item.type))) return false;
     this.campaign.bag[id]--;
@@ -651,7 +715,7 @@ export class Session {
 
   buy(id, shop) {
     const seller=this.residents[shop];
-    if (!seller || seller.inside || distance(this.player,seller)>35) return false;
+    if (!this.canReach(seller)) return false;
     if (!this.stock(shop).includes(id)) return false;
     const item=catalog.items[id], cost=this.price(id,shop);
     const held=(this.campaign.bag[id]??0)+Object.values(this.campaign.stashes??{}).reduce((n,bag)=>n+(bag[id]??0),0);
@@ -664,7 +728,7 @@ export class Session {
   availableStash() {
     const key=stashSites[this.zone];
     const coords=key && regions[this.zone].sites[key];
-    if (!coords || distance(this.player,point(coords))>35) return null;
+    if (!coords || !this.canReach(point(coords))) return null;
     const storage=this.campaign.stashes??={};
     return storage[this.zone]??={};
   }
@@ -689,21 +753,28 @@ export class Session {
     const heal=effect.heal && p.hp<p.maxHp ? effect.heal+combatStats(this).tonicBonus : 0;
     const energy=effect.stamina && p.stamina<this.maxStamina() ? effect.stamina : 0;
     if (!heal && !energy) return false;
-    this.campaign.bag[id]--;
+    this.consumeItem(id);
     p.hp=Math.min(p.maxHp,p.hp+heal);
     p.stamina=Math.min(this.maxStamina(),p.stamina+energy);
     return true;
   }
 
+  consumeItem(id) {
+    this.campaign.bag[id]--;
+    const risk=this.zone==="crypt"?this.campaign.expedition?.riskLoot:null;
+    if (risk?.[id]>0) risk[id]--;
+  }
+
   snapshot() {
     return structuredClone({
       zone:this.zone,seconds:this.seconds,player:this.player,campaign:this.campaign,
-      equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,enemies:this.enemies,residents:this.residents,projectiles:this.projectiles
+      equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,encounters:this.encounters,enemies:this.enemies,residents:this.residents,projectiles:this.projectiles
     });
   }
   restore(state) {
     const copy=structuredClone(state);
     copy.projectiles??=[];
+    copy.encounters??={};
     validate(copy);
     const {campaign,equipped,player}=copy;
     if (!campaign.singleDaggers) {
@@ -740,6 +811,7 @@ export class Session {
     this.collision=collision;
     this.pendingTravel=null;
     Object.assign(this,copy);
+    this.activeEncounter=encounterScope(this.zone,dayAt(this.seconds),this.campaign.expedition);
     if (this.zone==="hall")
       for (const id of Object.keys(houses)) this.residents[id]??=this.initialResident(id,regions.hall.residents[id]);
     const definitions=this.residentDefinitions(this.zone);

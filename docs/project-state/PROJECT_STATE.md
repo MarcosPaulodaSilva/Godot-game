@@ -1,10 +1,12 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.7.7. A pasta motor/ é a versão ativa.
+Atualizado em 03/12/2026. Motor JavaScript 0.8.0. A pasta motor/ é a versão ativa.
 
 Ao começar uma jornada nova pelo menu inicial, uma abertura curta acompanha a chegada do protagonista sem nome à vila. O jogador entra na vila com Enter, clique ou ESC para pular. A campanha começa em Grünwald. A fama abre o caminho a Vadronia, a audiência e a primeira remessa. O terceiro capítulo passa pela obra na travessia e termina após a decisão de Nicasia sobre casamento ou amizade. Nicasia participa da inspeção na margem e debate o tratamento dos depoimentos. O jogador pode adiar a resposta pessoal. O casamento exige voltar à praça durante o dia para os votos. A última conferência inclui as propostas das três Grandes Casas. O termo escolhido ajuda Grünwald e fica no diário, junto da fama por região.
 
 O motor já simula movimento, combate, equipamentos, rotinas, cinco minutos de luz e dois de noite, atravessamento de mapas com confirmação e slots de save. Konrad acompanha entre regiões, guarda o lugar onde pediu para esperar ou reassume a ronda. Ele entra numa luta quando há ameaça, pode receber ataques e pode aceitar um tônico se ainda consegue acompanhar. Sombras avançam rumo à praça e podem ferir Konrad quando ele as intercepta. O Laboratório permite avançar o relógio, visitar locais e repetir um marco.
+
+A saúde e a posição dos inimigos vivos ficam registradas durante a retirada e a viagem. Inimigos que perdem o jogador procuram a última pista. Paredes bloqueiam interação e movimento rápido. O mapa orienta a missão rastreada. [Regras do mundo](LOGICA-DO-MUNDO.md).
 
 O personagem ganha pontos de atributo e habilidade separadamente. As quatro famílias de arma têm ritmo próprio e o botão direito reage ao equipamento em uso. A carga influencia o movimento e o fôlego. Inventário, lojas e baús usam o mesmo catálogo. Consulte [progressão e inventário](PERSONAGEM.md).
 

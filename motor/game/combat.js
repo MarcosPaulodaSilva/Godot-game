@@ -1,5 +1,6 @@
+import { clearSegment } from "./routes.js";
 import { activeSkill, bowDrawTime, combatStats } from "./progression.js";
-import { marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
+import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
   husk:{hp:58,damage:14,speed:43,reach:31,windup:.65},
@@ -124,6 +125,44 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
   return true;
 }
 
+const enemyRouteWorld=new WeakMap();
+function moveEnemy(e,col,target,speed,dt) {
+  const vector=direction(e,target);
+  if (vector.d<=2.5) {e.frame=0;return;}
+  if (clearSegment(col,e,target,e.r)) {
+    e.marchKey=null;
+    const step=Math.min(speed*dt,vector.d);
+    col.move(e,vector.x*step,vector.y*step);
+    face(e,vector);
+    e.frame=1+Math.floor((e.travelClock=(e.travelClock??0)+dt)*8)%4;
+  } else {
+    // Cache searches across frames. Retry when a gate changes or a moving target changes cell.
+    if (enemyRouteWorld.get(e)!==col) {
+      e.marchKey=null;
+      enemyRouteWorld.set(e,col);
+    }
+    approach(e,target,col,dt,speed);
+  }
+}
+
+function enemyGoal(e,zone,target,visible,noisy,range,dt) {
+  const home={x:e.spawnX,y:e.spawnY};
+  const leash=zone==="crypt"?190:225;
+  const inArea=direction(home,target).d<=leash;
+  if (inArea && (visible && range<=175 || noisy && range<=85)) {
+    e.lastSeen={x:target.x,y:target.y};
+    e.searchTime=visible?2.2:1.4;
+  } else {
+    e.searchTime=Math.max(0,(e.searchTime??0)-dt);
+    if (!e.searchTime || direction(home,e).d>leash+20 || e.lastSeen && direction(home,e.lastSeen).d>leash) {
+      e.lastSeen=null;
+      if (!e.retaliates && !e.windup) e.engaged=false;
+    }
+  }
+  if (e.lastSeen) return {point:e.lastSeen,returning:false};
+  return {point:home,returning:true};
+}
+
 export function stepCombat(session, dt, input) {
   const p=session.player, col=session.collision, foes=session.enemies;
   const attr=session.attributes;
@@ -217,6 +256,8 @@ export function stepCombat(session, dt, input) {
         if (!clearSight(col,p,line)) continue;
         e.hp=Math.max(0,e.hp-damage);
         e.engaged=true;
+        e.lastSeen={x:p.x,y:p.y};
+        e.searchTime=2.2;
         e.windup=0;e.recovery=Math.max(e.recovery,.23+(swing.stagger??0));
         if (!e.hp) session.defeated(e);
         if (swing.mode==="bow") break;
@@ -233,7 +274,8 @@ export function stepCombat(session, dt, input) {
     const guardLine=guard && !guard.inside && e.retaliates>0 && e.kind!=="shadow" ? direction(e,guard):null;
     const targetGuard=guardLine && guardLine.d<=playerLine.d+18 && clearSight(col,e,guardLine);
     const line=targetGuard?guardLine:playerLine;
-    if (e.kind==="shadow" && (line.d>138 || !clearSight(col,e,line))) {
+    const visible=line.d<=175 && clearSight(col,e,line);
+    if (e.kind==="shadow" && (line.d>138 || !visible)) {
       e.windup=0;
       marchShadow(e,session,dt);
       continue;
@@ -242,6 +284,9 @@ export function stepCombat(session, dt, input) {
     const enraged=e.kind==="guardian" && e.hp<=e.maxHp/2;
     e.recovery=Math.max(0,e.recovery-dt);
     if (cryptTechnique(e,session,dt,playerLine,kit,facing)) continue;
+    const target=targetGuard?guard:p;
+    const goal=e.kind==="shadow"?{point:target,returning:false}:
+      enemyGoal(e,session.zone,target,visible,!!(run || p.dodge || p.swing),line.d,dt);
     if (e.windup>0) {
       e.windup-=dt;
       if (e.windup<=0) {
@@ -269,26 +314,21 @@ export function stepCombat(session, dt, input) {
           hitPlayer(p,col,kit,line,def.damage,blocked,heavy?22.2:0);
         }
       }
-    } else if (!e.recovery && line.d<=def.reach && clearSight(col,e,line)) {
+    } else if (!e.recovery && !goal.returning && line.d<=def.reach && visible) {
       e.engaged=true;
       e.windup=enraged?def.windup*.76:def.windup;
     }
-    else if (!e.recovery && line.d<175) {
-      const speed=def.speed*(e.kind==="shadow" ? shadowSpeedFactor(e,session.campaign) : 1);
-      col.move(e,line.x*speed*dt,line.y*speed*dt);
-    }
-    else {
-      const home=direction(e,{x:e.spawnX,y:e.spawnY});
-      if (line.d>=175 && home.d>3) col.move(e,home.x*def.speed*.55*dt,home.y*def.speed*.55*dt);
+    else if (!e.recovery) {
+      const speed=def.speed*(e.kind==="shadow"?shadowSpeedFactor(e,session.campaign):1)*(goal.returning?.55:1);
+      moveEnemy(e,col,goal.point,speed,dt);
     }
   }
   updateProjectiles(session,dt,facing,kit);
 
 }
 function clearSight(c,p,line) {
-  for (let i=8;i<line.d-5;i+=8)
-    if (c.blocked(p.x+line.x*i,p.y+line.y*i,1)) return false;
-  return true;
+  const target={x:p.x+line.x*line.d,y:p.y+line.y*line.d};
+  return clearSegment(c,p,target,1);
 }
 
 
@@ -298,8 +338,7 @@ function updateProjectiles(session,dt,facing,kit) {
     const before={x:shot.x,y:shot.y};
     shot.life-=dt;
     shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;
-    if (shot.life<=0 || !clearSight(col,before,direction(before,shot))) return false;
-    if (col.blocked(shot.x,shot.y,2)) return false;
+    if (shot.life<=0 || !clearSegment(col,before,shot,2)) return false;
     if (shot.friendly) {
       for (const foe of session.enemies) {
         if (foe.hp<=0 || foe.fading || direction(shot,foe).d>13) continue;

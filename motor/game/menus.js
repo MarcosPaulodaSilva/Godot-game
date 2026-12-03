@@ -1,3 +1,4 @@
+import { questMarkers } from "./objectives.js";
 import { catalog, compare, equippedCopies, isDagger, itemFor, rarityOrder, slots, targetSlot, withEquipped } from "./equipment.js";
 import { regions } from "./regions.js";
 import { combatStats } from "./progression.js";
@@ -238,7 +239,7 @@ export class Menus {
     }
     if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,expedition:state.expedition,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
-    if (page==="map") return {page,zone:state.zone,environment:state.environment,size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
+    if (page==="map") return {page,zone:state.zone,environment:state.environment,tracked:questMarkers(s),size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
     if (page==="slots") {
       const launching=this.returnSlots==="title";
       return {page,slot:s.slot,slots:[...slotsList],launching,hasSave:s.saves.has(s.slot),error:this.slotError,
