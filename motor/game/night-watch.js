@@ -30,6 +30,21 @@ export function shadowSpeedFactor(shadow, campaign) {
   return lit && distance(shadow,crossingSite)<72 ? .5 : 1;
 }
 
+export const konradMaxHp=60;
+
+export function woundKonrad(session,guard,damage) {
+  const flags=session.campaign.flags;
+  if (guard.inside || flags.konradHp===0) return;
+  flags.konradHp=Math.max(0,(flags.konradHp??konradMaxHp)-damage);
+  if (flags.konradHp===0) {
+    guard.inside=true;
+    guard.activity="ferido";
+    flags.konradInjuryZone=session.zone;
+    flags.konradDuty="post";
+    delete flags.konradPost;
+  }
+}
+
 export function marchShadow(shadow, session, dt) {
   const guard=session.residents.konrad;
   const speed=54*shadowSpeedFactor(shadow,session.campaign);
@@ -40,12 +55,7 @@ export function marchShadow(shadow, session, dt) {
       shadow.raidDelay=Math.max(0,(shadow.raidDelay??.5)-dt);
       if (!shadow.raidDelay) {
         shadow.raidDelay=1.1;
-        const flags=session.campaign.flags;
-        flags.konradHp=Math.max(0,(flags.konradHp??60)-8);
-        if (!flags.konradHp) {
-          guard.inside=true;
-          guard.activity="ferido";
-        }
+        woundKonrad(session,guard,8);
       }
     }
     return;
@@ -80,7 +90,9 @@ export function defendWithKonrad(session, guard, dt, duty, night) {
   const active=duty==="follow" || duty==="wait" || (night && session.zone==="village");
   if (!active || guard.inside) return false;
   const nearest=session.enemies
-    .filter(e=>e.hp>0 && (duty==="follow" || night && e.kind==="shadow"))
+    .filter(e=>e.hp>0 && (night && e.kind==="shadow" ||
+      e.kind!=="shadow" && (e.engaged || e.retaliates>0 || distance(e,session.player)<=34)
+        && (duty==="follow" || duty==="wait" && distance(e,guard)<=36)))
     .sort((a,b)=>distance(a,guard)-distance(b,guard))[0];
   if (!nearest || distance(nearest,guard)>100) return false;
   guard.attackDelay=Math.max(0,(guard.attackDelay??0)-dt);
@@ -93,6 +105,7 @@ export function defendWithKonrad(session, guard, dt, duty, night) {
   guard.frame=0;
   if (guard.attackDelay===0) {
     guard.attackDelay=.76;
+    nearest.retaliates=1.5;
     nearest.hp=Math.max(0,nearest.hp-8);
     if (!nearest.hp) session.defeated(nearest,"konrad");
   }

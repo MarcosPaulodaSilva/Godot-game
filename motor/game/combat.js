@@ -1,4 +1,4 @@
-import { marchShadow, shadowSpeedFactor } from "./night-watch.js";
+import { marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
   husk:{hp:58,damage:14,speed:43,reach:31,windup:.65},
@@ -73,6 +73,7 @@ export function stepCombat(session, dt, input) {
         if (line.d>reach || (swing.mode!=="pulse" && line.d>5 && line.x*swing.aim.x+line.y*swing.aim.y < (swing.mode==="bow"?.94:.32))) continue;
         if (!clearSight(col,p,line)) continue;
         e.hp=Math.max(0,e.hp-(swing.mode==="pulse"?25:swing.mode==="bow"?19:17+(skill.damage??0)+Math.round((attr.str-5)*.55)));
+        e.engaged=true;
         e.windup=0; e.recovery=Math.max(e.recovery,.23);
         if (!e.hp) session.defeated(e);
         if (swing.mode==="bow") break;
@@ -82,7 +83,12 @@ export function stepCombat(session, dt, input) {
   }
   for (const e of foes) {
     if (!e.hp) continue;
-    const def=defs[e.kind], line=direction(e,p);
+    const def=defs[e.kind], playerLine=direction(e,p);
+    e.retaliates=Math.max(0,(e.retaliates??0)-dt);
+    const guard=session.residents.konrad;
+    const guardLine=guard && !guard.inside && e.retaliates>0 && e.kind!=="shadow" ? direction(e,guard):null;
+    const targetGuard=guardLine && guardLine.d<=playerLine.d+18 && clearSight(col,e,guardLine);
+    const line=targetGuard?guardLine:playerLine;
     if (e.kind==="shadow" && (line.d>138 || !clearSight(col,e,line))) {
       e.windup=0;
       marchShadow(e,session,dt);
@@ -96,7 +102,11 @@ export function stepCombat(session, dt, input) {
       if (e.windup<=0) {
         e.recovery=enraged?.64:.9;
         if (def.projectile && line.d<=def.reach+10 && clearSight(col,e,line)) {
-          session.projectiles.push({x:e.x,y:e.y,vx:line.x*(def.projectile==="orb"?125:200),vy:line.y*(def.projectile==="orb"?125:200),life:1.5,damage:def.damage,type:def.projectile,owner:e.id,friendly:false});
+          session.projectiles.push({x:e.x,y:e.y,vx:line.x*(def.projectile==="orb"?125:200),vy:line.y*(def.projectile==="orb"?125:200),life:1.5,damage:def.damage,type:def.projectile,owner:e.id,friendly:false,targetGuard:!!targetGuard});
+          continue;
+        }
+        if (!def.projectile && targetGuard && line.d<=def.reach+5) {
+          woundKonrad(session,guard,Math.max(1,Math.floor(def.damage*.65)));
           continue;
         }
         if (!def.projectile && line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
@@ -112,7 +122,10 @@ export function stepCombat(session, dt, input) {
           }
         }
       }
-    } else if (!e.recovery && line.d<=def.reach && clearSight(col,e,line)) e.windup=enraged?def.windup*.76:def.windup;
+    } else if (!e.recovery && line.d<=def.reach && clearSight(col,e,line)) {
+      e.engaged=true;
+      e.windup=enraged?def.windup*.76:def.windup;
+    }
     else if (!e.recovery && line.d<175) {
       const speed=def.speed*(e.kind==="shadow" ? shadowSpeedFactor(e,session.campaign) : 1);
       col.move(e,line.x*speed*dt,line.y*speed*dt);
@@ -148,6 +161,11 @@ function updateProjectiles(session,dt,facing,skill) {
         return false;
       }
       return true;
+    }
+    const guard=session.residents.konrad;
+    if (shot.targetGuard && guard && !guard.inside && direction(shot,guard).d<=13) {
+      woundKonrad(session,guard,Math.max(1,Math.floor(shot.damage*.65)));
+      return false;
     }
     if (direction(shot,p).d>13) return true;
     if (p.invulnerable>0) return false;

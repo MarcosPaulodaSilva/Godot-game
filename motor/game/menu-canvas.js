@@ -117,6 +117,8 @@ export class MenuCanvas {
       for (const [id,n] of Object.entries(m.attributes)) m.points?full.btn(`${attrs[id]} ${n} · +1`,"invest",id):full.label(`${attrs[id]} ${n}`);
       for (const [id,n] of Object.entries(m.bonuses)) full.label(`${stats[id]??id} ${format(id,n)}`);
       full.btn("Redistribuir pontos","reset");
+      const guard=m.companion;
+      if (guard && (guard.duty!=="post" || guard.hp===0)) full.label(`Konrad · ${guard.activity} · ${guard.hp}/${guard.maxHp} PV`,gold);
     } else if (m.page==="journal") {
       full.label(m.title,gold);full.label(m.objective);
       full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`);

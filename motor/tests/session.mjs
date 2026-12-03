@@ -162,6 +162,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkAcross(g,"y",179,0,1));
   assert.ok(walkAcross(g,"y",311,0,1));
   talk(g,"gerda"); talk(g,"elsbeth");
+  assert.match(talk(g,"nicasia").text,/marca deixada pela cheia/);
   talk(g,"brunna","abrigo");
   talk(g,"crossing");
   g.step(STEP,{x:1,dash:true});
@@ -171,12 +172,17 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkAcross(g,"x",-609,13,-1));
   assert.ok(walkAcross(g,"y",-202,0,-1));
   assert.ok(walkAcross(g,"x",272,133,1));
-  talk(g,"nicasia");
+  assert.ok(talk(g,"nicasia").choices.some(c=>c.id==="anonimo"));
+  talk(g,"nicasia","anonimo");
+  assert.equal(g.campaign.flags.reportWitnesses,"anonimo");
   assert.ok(walkAcross(g,"y",179,0,1));
   talk(g,"beatrice");
   assert.ok(walkAcross(g,"x",272,133,1));
-  assert.deepEqual(talk(g,"nicasia").choices.map(c=>c.id),["casamento","amizade"]);
+  assert.deepEqual(talk(g,"nicasia").choices.map(c=>c.id),["casamento","amizade","tempo"]);
   g.lab.mark();
+  talk(g,"nicasia","tempo");
+  assert.equal(g.journal().ending,null);
+  assert.match(g.journal().objective,/Quando quiser/);
   talk(g,"nicasia","casamento");
   assert.equal(g.journal().ending,null,"Aceitar o pedido ainda não conclui a cerimônia");
   assert.match(g.journal().objective,/praça/);
@@ -184,9 +190,15 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkAcross(g,"y",179,0,1));
   assert.ok(walkAcross(g,"y",311,0,1));
   assert.ok(g.view().targets.some(target=>target.id==="wedding"));
+  if (g.hour<6 || g.hour>=20) talk(g,"wait_morning","wait");
   assert.equal(talk(g,"wedding").choices[0]?.id,"vows");
   talk(g,"wedding","vows");
   assert.equal(g.journal().ending,"casamento");
+  // Return to the village to exercise the visit using a normal map transition.
+  assert.ok(walkAcross(g,"x",-609,13,-1));
+  assert.ok(walkAcross(g,"y",311,0,1));
+  talk(g,"nicasia","see_crossing");
+  assert.equal(g.campaign.flags.crossingVisitedTogether,true);
   g.save();
   g.lab.repeat();
   assert.equal(g.journal().ending,null);

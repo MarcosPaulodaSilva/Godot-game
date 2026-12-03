@@ -1,17 +1,19 @@
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
-import { createCampaign, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
+import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
 import { hourAt, secondsAt } from "./clock.js";
 import { catalog, compare, equip, bonuses } from "./equipment.js";
 import { buildCollision, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
-import { approach, defendWithKonrad, nightSpawns, patrol } from "./night-watch.js";
+import { approach, defendWithKonrad, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { Laboratory } from "./laboratory.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
+const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça"};
+const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],shelter:[-480,-104],job:"conferindo a margem"};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 
 function validate(s) {
@@ -82,15 +84,19 @@ export class Session {
   view() {
     const region=regions[this.zone];
     const tasks=socialView(this);
+    const guard=this.residents.konrad;
+    const guardHp=this.campaign.flags.konradHp??konradMaxHp;
+    const chapter=this.journal();
+    const fieldGoal=this.zone==="village" && chapter.missions.some(m=>m.id==="field_review" && m.status==="em andamento");
     const targets=[];
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
       targets.push({id,x,y,near:distance(this.player,{x,y})<=35,
         ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {}),
-        objective:tasks.jobs.some(j=>j.target===id && j.status!=="done")});
+        objective:id==="wedding" && this.campaign.flags.betrothed || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     for (const [id,actor] of Object.entries(this.residents)) {
-      if (!actor.inside) targets.push({id,name:personName(id)??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,objective:tasks.jobs.some(j=>j.target===id && j.status!=="done")});
+      if (!actor.inside) targets.push({id,name:personName(id)??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,objective:id==="nicasia" && fieldGoal || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     const bag=[];
     for (const [id,count] of Object.entries(this.campaign.bag)) {
@@ -100,10 +106,22 @@ export class Session {
       zone:this.zone,hour:this.hour,weather:this.weather,expedition:this.zone==="crypt"?this.campaign.expedition??null:null,day:Math.floor(this.seconds/420)+1,
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
         xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,points:this.points,bonuses:this.stats()},
+      companion:{
+        duty:this.campaign.flags.konradDuty??"post",hp:guardHp,maxHp:konradMaxHp,
+        region:this.campaign.flags.konradInjuryZone??this.campaign.flags.konradPost?.zone??(guard?this.zone:"village"),
+        present:!!guard && !guard.inside,activity:guard?.activity??(guardHp===0?"ferido":"em outro local")
+      },
       status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0},
-      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter:this.journal(),community:communityView(this),social:tasks,chatter:villageChatter(this),
+      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
     });
+  }
+
+  residentDefinitions(zone) {
+    const visit=this.campaign.flags.betrothed?ceremonyNicasia:fieldNicasia;
+    return zone==="village" && nicasiaVisitsVillage(this.campaign)
+      ? {...regions.village.residents,nicasia:visit}
+      : regions[zone].residents;
   }
 
   place(zone, arrival=regions[zone]?.spawn) {
@@ -119,7 +137,7 @@ export class Session {
     const branch=zone==="crypt" && expedition ? cryptLayout(expedition.seed).branch : [];
     this.enemies=[...regions[zone].enemies,...branch].filter(([id])=>!this.cleared[id]).map(createEnemy);
     const hour=this.hour;
-    this.residents=Object.fromEntries(Object.entries(regions[zone].residents).map(([id,def])=>{
+    this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone)).map(([id,def])=>{
       const plan=residentPlan(def,hour,this.seconds,zone==="village"||zone==="city"?this.weather:null);
       const inside=!!plan.inside || !!civicState(this).injuries[id];
       return [id,{...point(plan.point),r:6,frame:0,inside,activity:inside?"recolhido":plan.activity}];
@@ -165,13 +183,14 @@ export class Session {
     }
     stepCombat(this,dt,input);
     if (!this.player.hp) { this.rescue(); return; }
+    const definitions=this.residentDefinitions(this.zone);
     for (const [id,actor] of Object.entries(this.residents)) {
-      const def=regions[this.zone].residents[id];
+      const def=definitions[id];
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
       } else if (civicState(this).injuries[id]) {
         actor.inside=true;actor.activity="ferido";
-      } else {
+      } else if (def) {
         stepResident(actor,def,this.collision,this.seconds,this.hour,dt,this.zone==="village"||this.zone==="city"?this.weather:null);
       }
     }
@@ -251,6 +270,19 @@ export class Session {
     const where=actor ?? point(regions[this.zone].sites[id]);
     if (actor?.inside || distance(this.player,where)>35) return null;
     if (id==="wait_morning") return this.waitForMorning(choice);
+    if (id==="konrad" && choice==="treat_guard") {
+      const hp=this.campaign.flags.konradHp??konradMaxHp;
+      if (hp===0 || hp>=konradMaxHp || !(this.campaign.bag.red_tonic>0))
+        return {text:"Konrad precisa de um ferimento leve e de um Tônico Rubro disponível.",choices:[]};
+      this.campaign.bag.red_tonic--;
+      this.campaign.flags.konradHp=Math.min(konradMaxHp,hp+24);
+      return {text:"Konrad aceita o tônico e para um instante antes de erguer o escudo de novo.",choices:[]};
+    }
+    if (id==="wedding" && this.campaign.flags.betrothed && (this.hour<6 || this.hour>=20))
+      return {text:"A praça já se esvaziou. A cerimônia acontece durante o dia, quando a vila pode se reunir.",choices:[]};
+    if (id==="nicasia" && this.zone==="village" && choice==="see_crossing"
+      && distance(where,point(fieldNicasia.work))>82)
+      return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
     if (id.startsWith("crypt_") && this.zone==="crypt") return this.cryptObject(id,choice);
     if (id==="crossing" && this.campaign.quests.inspect==="done" && this.campaign.flags.work==="abrigo") {
       if (choice==="rest") {
@@ -268,13 +300,15 @@ export class Session {
     if (id==="old_stone") recordDiscovery(this,"oldstone");
     advanceSocial(this);
     const result=actor && choice==="topics"?{text:"O que gostaria de conversar?",choices:[]}:
-      socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice);
+      socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice,this.zone);
     if (actor) {
       faceTowards(actor,this.player);
       result.context=socialGreeting(this,id,actor);
       const primary=result.choices;
       const privateDecision=id==="nicasia" && primary.some(o=>o.id==="casamento");
       const secondary=[...this.serviceOptions(id),...socialOptions(this,id),...communityOptions(this,id)];
+      if (id==="konrad" && this.campaign.flags.konradHp>0 && this.campaign.flags.konradHp<konradMaxHp && this.campaign.bag.red_tonic>0)
+        secondary.unshift({id:"treat_guard",label:"Oferecer um Tônico Rubro a Konrad"});
       let choices;
       if (privateDecision) choices=primary;
       else if (choice==="topics") choices=secondary;
@@ -317,6 +351,7 @@ export class Session {
     for (const [id] of regions.village.enemies) delete this.cleared[id];
     for (const [id] of nightSpawns) delete this.cleared[id];
     delete this.campaign.flags.konradHp;
+    delete this.campaign.flags.konradInjuryZone;
     delete this.campaign.flags.raidReachedSquare;
   }
 

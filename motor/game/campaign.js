@@ -28,6 +28,7 @@ export const chapters = [
     define("plans","kian","Plantas da travessia","Consulte Kian no salão do castelo."),
     define("flood","gerda","Marcas da cheia","Ouça Gerda em Grünwald."),
     define("relief","elsbeth","Um lugar para descansar","Pergunte a Elsbeth o que os viajantes precisam."),
+    define("field_review","nicasia","A margem vista de perto","Encontre Nicasia no ancoradouro para confrontar os três relatos."),
     define("work","brunna","Uma obra para a margem","Escolha entre abrigo e iluminação com Brunna."),
     define("inspect","crossing","Inspeção da travessia","Confira a obra no caminho do ancoradouro."),
     define("confidence","nicasia","O que ficou sem registro","Conte a Nicasia o que viu na margem antes da conferência."),
@@ -56,9 +57,10 @@ function unlocked(s, id) {
   const requires = {
     flour:["register"], caravan:["register"], audience:["flour","caravan"], dispatch:["audience"],
     release:["dispatch"], delivery:["release"], plans:["survey"], flood:["survey"], relief:["survey"],
-    work:["plans","flood","relief"], inspect:["work"], confidence:["inspect"], council:["confidence"], ending:["council"]
+    field_review:["plans","flood","relief"], work:["field_review"], inspect:["work"], confidence:["inspect"], council:["confidence"], ending:["council"]
   };
   if (id === "invitation") return canInvite(s);
+
   return (requires[id] ?? []).every(key => finished(s, key));
 }
 function finish(s,id) { s.quests[id] = "done"; }
@@ -90,7 +92,6 @@ const lines = {
   flood:"Vejo a água chegar ao pé da figueira. Só a margem alta continuou seca.",
   relief:"À noite encontro caminhantes exaustos. Um abrigo ou uma luz no caminho faria diferença.",
   inspect:"Você percorreu a margem e confirmou que a obra está acessível.",
-  confidence:"Nicasia conta que teme que a Coroa se lembre mais de seu sobrenome que de suas escolhas. Ao ouvir o que você viu na margem, ela pede que você volte depois da conferência para conversar em particular.",
   council:"Beatrice registra a obra como um compromisso da Coroa e da vila. Nicasia pediu que você a encontre no Arquivo."
 };
 const acknowledgments={
@@ -102,15 +103,34 @@ const acknowledgments={
 };
 const policies = [["escorta","Escoltar as carroças"],["registro","Reunir e registrar as cargas"],["ensaio","Testar escolta e registro juntos"]];
 const works = [["abrigo","Construir um abrigo na margem alta"],["lanterna","Iluminar a passagem da margem alta"]];
-const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro seguir como seu amigo"]];
+const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro seguir como seu amigo"],["tempo","Quero pensar antes de responder"]];
+const records=[["anonimo","Registrar os relatos sem nomes"],["consentido","Pedir autorização antes de identificar quem falou"]];
 
-export function interactCampaign(s, target, choice) {
+export function nicasiaVisitsVillage(s) {
+  return finished(s,"survey") && !finished(s,"confidence") || s.flags.betrothed===true || s.flags.ending==="casamento";
+}
+
+export function interactCampaign(s, target, choice, zone=null) {
+  if (target==="nicasia" && zone==="village") {
+    if (s.flags.betrothed) return answer("Nicasia olha para o poço. «Eu estarei ali. Quando estiver pronto, podemos falar diante da vila.»");
+    if (s.flags.ending==="casamento") {
+      if (choice==="see_crossing") s.flags.crossingVisitedTogether=true;
+      return s.flags.crossingVisitedTogether
+        ? answer("Nicasia observa quem cruza a margem. «Quando a gente volta sem solenidade, dá para ver o que a obra faz no dia comum.»")
+        : answer("Nicasia ajusta a bolsa de anotações. «Temos tempo para ouvir quem atravessa antes de voltar?»",[["see_crossing","Visitar a travessia juntos"]]);
+    }
+    if (!unlocked(s,"field_review")) return answer("Vou medir onde a água marcou a pedra. Traga as plantas de Kian e o que Gerda e Elsbeth viram.");
+    if (finished(s,"field_review")) return answer("Você viu onde a margem baixa cedeu. Vou guardar essa medida no Arquivo. Combine com Brunna o que cabe na margem alta.");
+    finish(s,"field_review");
+    return answer("Nicasia baixa a régua até a marca deixada pela cheia. «Gerda tinha razão sobre a altura da água. E Elsbeth falou do esforço de quem passa, não só da ponte.» Ela anota os dois relatos e pede que você decida a obra com Brunna.");
+  }
   if (target === "wedding") {
     if (s.flags.ending === "casamento") return answer("A praça guarda a lembrança dos votos de vocês.");
     if (!s.flags.betrothed || finished(s,"ending")) return answer("É aqui que a vila se reúne.");
     if (choice !== "vows") return answer("Nicasia está junto ao poço. Brunna e os moradores abrem espaço na praça. Nicasia estende a mão e pergunta se você está pronto.", [["vows","Trocar os votos"]]);
     s.flags.ending = "casamento";
     delete s.flags.betrothed;
+    delete s.flags.endingDeferred;
     finish(s,"ending");
     return answer("Você e Nicasia trocam votos diante dos moradores e das famílias. Quando a praça volta a se encher de conversa, ela pede que vocês visitem juntos a travessia na manhã seguinte.");
   }
@@ -124,17 +144,34 @@ export function interactCampaign(s, target, choice) {
     return answer("Brunna entregou o convite dos Morigan. Siga a Estrada Real a oeste.");
   }
   const current = chapters[chapterNumber(s)-1].missions;
-  const special = current.find(m => m.target === target && !finished(s,m.id) && unlocked(s,m.id) && !villageMissions.includes(m) && !["guardian","invitation"].includes(m.id));
+  const special = current.find(m =>
+    m.target===target && !finished(s,m.id) && unlocked(s,m.id)
+    && !(m.id==="field_review" && finished(s,"work"))
+    && !villageMissions.includes(m) && !["guardian","invitation"].includes(m.id)
+  );
   if (special) {
+    if (special.id==="field_review") return answer("Vou a Grünwald conferir a margem com você. Encontre-me junto ao ancoradouro.");
+    if (special.id==="confidence") {
+      if (!records.some(([id])=>id===choice)) return answer("Nicasia empurra o relatório para o centro da mesa. «Ouvir alguém não nos dá o direito de expor o seu nome. Como a gente leva essas pessoas a sério sem falar por elas?»",records);
+      s.flags.reportWitnesses=choice;
+      finish(s,"confidence");
+      return answer(choice==="anonimo"
+        ?"Nicasia retira os nomes da cópia pública e guarda os originais. «Quero que a vila possa ler o resultado. Ninguém deve pagar por ter contado o que viu.»"
+        :"Nicasia separa as versões. «Quem quiser assinar assina. Quem preferir ficar de fora ainda precisa ser ouvido.»");
+    }
     const options = {audience:policies, work:works, ending:endings}[special.id];
     if (options) {
       if (!options.some(([id]) => id === choice))
         return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?", ending:"Nicasia fecha o livro. A obra era nosso dever. O que sinto por você é uma escolha minha. Você quer construir uma vida comigo?"}[special.id], options);
+      if (special.id === "ending" && choice === "tempo") {
+        s.flags.endingDeferred=true;
+        return answer("Nicasia fecha o livro. «Tudo bem. Nossa conversa não muda o que fizemos pela vila. Quando quiser retomar, procure-me aqui.»");
+      }
       if (special.id === "ending" && choice === "casamento") {
         s.flags.betrothed = true;
         return answer("Nicasia aceita. Ela prefere celebrar na praça de Grünwald, diante de quem trabalhou com vocês. Encontre-a lá para trocar os votos.");
       }
-      if (special.id === "ending") delete s.flags.betrothed;
+      if (special.id === "ending") {delete s.flags.betrothed;delete s.flags.endingDeferred;}
       s.flags[special.id] = choice;
       finish(s,special.id);
       if (special.id === "ending") return answer("Nicasia aperta sua mão. Vocês seguirão como amigos. A vila celebra a travessia e o trabalho dos dois.");
@@ -151,6 +188,12 @@ export function interactCampaign(s, target, choice) {
     if (special.id === "inspect") return answer(s.flags.work==="abrigo"
       ? "Você conferiu o abrigo. O banco seco serve para recuperar o fôlego na travessia."
       : "Você conferiu a lanterna. Sua luz desacelera as sombras que entram na passagem.");
+    if (special.id==="council" && s.flags.reportWitnesses) {
+      const record=s.flags.reportWitnesses==="anonimo"
+        ?"Beatrice manda afixar uma cópia sem nomes na Guilda e conservar os depoimentos no Arquivo."
+        :"Beatrice pede à Guilda que só publique nomes autorizados e preserve os relatos que ficaram reservados.";
+      return answer(record+" Nicasia pediu que você a encontre no Arquivo.");
+    }
     return answer(lines[special.id]);
   }
   const mission = villageMissions.find(m => m.target === target && !finished(s,m.id));
@@ -184,7 +227,10 @@ export function interactCampaign(s, target, choice) {
       s.flags.konradDuty = choice;
       return answer({follow:"Konrad pega o escudo e acompanha você.",wait:"Konrad fica de vigia neste ponto.",post:"Konrad volta ao posto de Grünwald."}[choice]);
     }
-    return answer("A estrada está mais segura. Quer companhia?", duties);
+    const duty=s.flags.konradDuty??"post";
+    if (duty==="follow") return answer("«Vou ficar perto de você. Se alguém se aproximar com intenção de lutar, eu cubro a distância.»",duties.filter(([id])=>id!=="follow"));
+    if (duty==="wait") return answer("«Este trecho continua livre. Quer que eu siga com você ou reassuma a ronda?»",duties.filter(([id])=>id!=="wait"));
+    return answer("«Resolvi a troca da ronda. Posso sair com você por um trecho se precisar de outro escudo.»",duties.filter(([id])=>id==="follow"));
   }
   if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia lembra dos votos na praça." : "Nicasia recebe você como um velho amigo.");
   if (Object.hasOwn(reference.chat,target)) return answer(reference.chat[target][0],[["chat","Conversar"]]);
@@ -196,8 +242,9 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
   if (!chapter) throw new RangeError("Capítulo inválido");
   const current = chapterNumber(s);
   const missions = chapter.missions.map(m => ({
-    id:m.id, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." : m.detail,
-    status:finished(s,m.id) ? "concluída" : s.quests[m.id]==="active" && m.ready?.(s) ? "pronta para entregar" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
+    id:m.id, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
+      m.id==="ending" && s.flags.endingDeferred ? "Quando quiser, retome a conversa com Nicasia no Arquivo." : m.detail,
+    status:(finished(s,m.id) || m.id==="field_review" && finished(s,"work")) ? "concluída" : s.quests[m.id]==="active" && m.ready?.(s) ? "pronta para entregar" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
   }));
   return {
     currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,

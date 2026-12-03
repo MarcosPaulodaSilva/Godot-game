@@ -153,7 +153,7 @@ export class Menus {
     if (page==="inventory") return {page,coins:state.coins,bag:state.bag,
       selected:state.bag.find(item=>item.id===this.selected)??null,
       equipment:equipmentSlots.map(slot=>({slot,id:state.equipped[slot]??null})),actions:["select","equip","unequip","use","character"]};
-    if (page==="character") return {page,...state.character,actions:["invest","reset"]};
+    if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset"]};
     if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
     if (page==="community") return {page,...state.community,social:state.social};
     if (page==="map") return {page,zone:state.zone,size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
