@@ -6,13 +6,17 @@ export const crossingSite = { x:-515,y:-115 };
 export const regions = {
   village: {
     size:[1280,720], spawn:[0,90],
-    sites:{ wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
+    sites:{ village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
     residents:{
-      konrad:{ home:[-335,87], work:[58,45], meet:[84,52], job:"patrulhando", stops:[[110,62],[151,34]] },
-      elsbeth:{ home:[218,-55], work:[260,-49], meet:[62,40], job:"preparando remédios", stops:[[236,-28],[295,-58]] },
-      brunna:{ home:[-188,-9], work:[-150,12], meet:[-35,64], job:"na forja", stops:[[-169,14],[-129,10]] },
-      gerda:{ home:[369,176], work:[318,183], meet:[49,68], job:"na lavoura", stops:[[284,183],[312,203]] },
-      otto:{ home:[-290,-48], work:[-247,-27], meet:[-17,82], job:"atendendo viajantes", stops:[[-253,3],[-289,-22]] }
+      konrad:{ home:[-335,87], work:[58,45], errands:[{from:9,to:11,point:[152,38],activity:"conferindo a estrada"}], meet:[84,52], job:"patrulhando", stops:[[110,62],[151,34]] },
+      elsbeth:{ home:[218,-55], work:[260,-49], shelter:[224,-38], errands:[{from:8,to:9.5,point:[237,-20],activity:"separando ervas no posto"}], meet:[62,40], job:"preparando remédios", stops:[[236,-28],[295,-58]] },
+      brunna:{ home:[-188,-9], work:[-150,12], shelter:[-171,17], errands:[{from:14,to:15.5,point:[-247,-7],activity:"levando contas à estalagem"}], meet:[-35,64], job:"na forja", stops:[[-169,14],[-129,10]] },
+      gerda:{ home:[369,176], work:[318,183], shelter:[365,183], errands:[{from:10,to:12,point:[293,167],activity:"desobstruindo a vala"}], meet:[49,68], job:"na lavoura", stops:[[284,183],[312,203]] },
+      otto:{ home:[-290,-48], work:[-247,-27], shelter:[-276,-39], errands:[{from:11,to:14,point:[-24,63],activity:"conferindo os cestos da feira"}], meet:[-17,82], job:"atendendo viajantes", stops:[[-253,3],[-289,-22]] },
+      henning:{home:[-208,177],work:[-196,17],shelter:[-171,24],meet:[-62,76],job:"separando ferramentas",
+        stops:[[-162,35],[-181,18]],errands:[{from:13,to:14,point:[-25,100],activity:"recolhendo ferramentas emprestadas"}]},
+      eliza:{home:[392,184],work:[286,174],shelter:[385,187],meet:[30,99],job:"preparando os cestos",
+        stops:[[307,157],[316,213]],errands:[{from:12,to:14,point:[35,99],activity:"levando a colheita à praça"}]}
     },
     enemies:[
       ["wolf-1","wolf",370,75],["wolf-2","wolf",412,93],
@@ -20,21 +24,26 @@ export const regions = {
     ]
   },
   city:{
-    size:[1024,680],spawn:[0,275],sites:{wait_morning:[-274,190]},
+    size:[1024,680],spawn:[0,275],sites:{wait_morning:[-274,190],market_crate:[-232,139],market_manifest:[201,160]},
     blocks:[[-482,-249,330,89],[152,-249,330,89],[-126,-300,252,72],[-470,76,104,114],[360,65,110,129],[-471,-139,108,83],[360,-126,110,94]],
     residents:{
-      signe:{home:[-295,-146],work:[-298,-68],stops:[[-284,-49],[-255,-53]]},
-      mathilde:{home:[-330,143],work:[-210,118],stops:[[-238,114],[-210,152]]},
-      rikard:{home:[321,148],work:[234,111],stops:[[206,116],[252,138]]}
+      signe:{home:[-295,-146],work:[-298,-68],shelter:[-295,-112],job:"conferindo o livro da Guilda",stops:[[-284,-49],[-255,-53]]},
+      mathilde:{home:[-330,143],work:[-210,118],shelter:[-327,119],job:"pesando farinha",errands:[{from:12,to:14,point:[-115,159],activity:"atendendo a banca da feira"}],stops:[[-238,114],[-210,152]]},
+      rikard:{home:[321,148],work:[234,111],shelter:[335,143],job:"conferindo as carroças",stops:[[206,116],[252,138]]}
     },enemies:[]
   },
   hall:{
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},blocks:[[-60,-120,120,35],[-270,-108,65,216],[205,-82,65,177]],
-    residents:{beatrice:{home:[0,-72],work:[0,-63]}, kian:{home:[119,-70],work:[133,-54]}},enemies:[]
+    residents:{
+      beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",errands:[{from:13,to:15,point:[-92,-48],activity:"conferindo o despacho"}]},
+      kian:{home:[119,-70],work:[133,-54],job:"checando as plantas",stops:[[148,-36],[116,-84]]},
+      henry:{home:[-158,-107],work:[-115,-61],job:"comparando os registros",stops:[[-142,-52],[-104,-30]]},
+      julian:{home:[152,-110],work:[108,33],job:"ouvindo os condutores",stops:[[129,53],[89,21]]}
+    },enemies:[]
   },
   archives:{
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},blocks:[[-260,-125,100,58],[160,-125,100,58],[-100,-53,200,40]],
-    residents:{nicasia:{home:[57,-91],work:[29,17],stops:[[49,27],[12,39]]}},enemies:[]
+    residents:{nicasia:{home:[57,-91],work:[29,17],job:"organizando os relatos",stops:[[49,27],[12,39]]}},enemies:[]
   },
   crypt:{
     size:[700,680],spawn:[0,280],

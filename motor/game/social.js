@@ -1,0 +1,221 @@
+import people from "./data/social.json" with {type:"json"};
+
+const villageIds=["konrad","brunna","elsbeth","gerda","otto","henning","eliza"];
+const dayFor=s=>1+Math.floor(s.seconds/420);
+export const socialRegion=zone=>zone==="village"||zone==="crypt"?"village":"city";
+const homeRegion=id=>villageIds.includes(id)?"village":"city";
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const dialog=(text,options=[])=>({text,choices:options.map(([id,label])=>({id,label}))});
+const cases={
+  village_crate:{owner:"otto",region:"village",item:"red_tonic",label:"Reserva da estalagem",cost:14},
+  market_crate:{owner:"mathilde",region:"city",item:"red_tonic",label:"Reserva dos carregadores",cost:14}
+};
+const jobs={
+  village_delivery:{giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
+    offer:"O cesto de caldo ficou perto do poço. Leve ao Otto antes que esfrie. Ele sabe quem ainda não comeu.",
+    pickup:"O cesto está quente e tem um pano dobrado protegendo os potes.",
+    delivered:"Otto ainda está servindo jantar. Ele põe o cesto sobre a mesa antes de ir buscar os pratos.",pay:8},
+  village_tools:{giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
+    offer:"As tenazes estão no banco ao sul da forja. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
+    pickup:"Você encontra as tenazes pesadas sobre o banco.",
+    delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
+  city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
+    offer:"Deixei um comprovante na banca perto do pátio. A Signe precisa do papel para conferir os pesos.",
+    pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
+    delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
+};
+
+export function socialState(campaign) {
+  return campaign.social??={debts:{},favors:{},incidents:[],property:{},jobs:{},lastDay:0};
+}
+
+function history(s,region,person,amount,reason) {
+  const t=socialState(s.campaign);
+  t.incidents.push({day:dayFor(s),region,person,amount,reason});
+  if (t.incidents.length>24) t.incidents.shift();
+}
+function debt(s,key,person,amount,reason) {
+  const t=socialState(s.campaign);
+  if (t.debts[key]) return;
+  const region=homeRegion(person);
+  t.debts[key]={person,region,amount,reason};
+  history(s,region,person,-amount,reason);
+}
+function repair(s,key,reason) {
+  const t=socialState(s.campaign);
+  const issue=t.debts[key];
+  if (!issue) return false;
+  delete t.debts[key];
+  history(s,issue.region,issue.person,issue.amount,reason);
+  return true;
+}
+export function regionalAdjustment(campaign,region) {
+  const t=campaign.social;
+  if (!t) return 0;
+  const lost=Object.values(t.debts).filter(d=>d.region===region).reduce((n,d)=>n+d.amount,0);
+  return clamp(t.favors[region]??0,0,4)-Math.min(8,lost);
+}
+export function personalAdjustment(campaign,id) {
+  return -Object.values(campaign.social?.debts??{}).filter(d=>d.person===id).reduce((n,d)=>n+d.amount,0);
+}
+const label=id=>people[id]?.name??id;
+export const personName=id=>people[id]?.name;
+export function socialPrice(s,npc) {
+  const fame=s.journal().fame[homeRegion(npc)];
+  return 1-clamp(fame*.03,-.15,.15);
+}
+
+function standing(s,id) {
+  const local=s.journal().fame[homeRegion(id)];
+  const personal=personalAdjustment(s.campaign,id);
+  if (personal<=-2 || local<=-2) return "wary";
+  if (personal>=0 && local>=5) return "trusted";
+  return "neutral";
+}
+export function socialGreeting(s,id,actor) {
+  const profile=people[id];
+  if (!profile) return null;
+  const state=standing(s,id);
+  const tone=state==="wary"?"Desconfiança":state==="trusted"?"Confiança":"Cordialidade";
+  const text=state!=="neutral"?profile[state]:
+    actor.activity==="na reunião"?profile.evening:s.weather==="chuva"?profile.rain:profile.work;
+  return {name:profile.name,role:profile.role,tone,text};
+}
+
+export function advanceSocial(s) {
+  const t=socialState(s.campaign),day=dayFor(s);
+  if (t.lastDay===day) return;
+  t.lastDay=day;
+  for (const [id,record] of Object.entries(t.jobs)) {
+    if (record.status==="promised" && record.day<day) {
+      record.status="late";
+      debt(s,`job:${id}`,jobs[id].giver,1,`Prazo perdido: ${jobs[id].label}`);
+    }
+  }
+  const urgent=s.campaign.civic?.urgent;
+  if (urgent?.day<day && urgent.status==="active") {
+    const id=urgent.id==="medicine"?"elsbeth":urgent.id==="security"?"konrad":"otto";
+    debt(s,`urgent:${id}`,id,1,"Pedido urgente assumido e deixado sem resposta");
+  }
+}
+
+export function socialOptions(s,id) {
+  if (!Object.hasOwn(people,id)) return [];
+  const t=socialState(s.campaign),profile=people[id];
+  const list=[["social:news","Perguntar como vão as coisas"],...profile.referrals.map(([target,title])=>[`social:ask:${target}`,title])];
+  for (const [key,issue] of Object.entries(t.debts))
+    if (issue.person===id) list.push([`social:repair:${key}`,"Conversar sobre: "+issue.reason]);
+  for (const [key,job] of Object.entries(jobs)) {
+    const record=t.jobs[key];
+    if (job.giver===id && !record) list.push([`social:job:${key}`,"Oferecer ajuda · "+job.label]);
+    if (job.receiver===id && record?.carrying && ["promised","late"].includes(record.status))
+      list.push([`social:deliver:${key}`,"Entregar · "+job.label]);
+  }
+  return list.map(([id,label])=>({id,label}));
+}
+
+export function socialAction(s,id,choice) {
+  const t=socialState(s.campaign);
+  if (Object.hasOwn(cases,id)) {
+    const c=cases[id],taken=t.property[id];
+    if (taken) return dialog(taken==="returned"?"As reservas foram acertadas com o responsável.":"A caixa está vazia até o responsável repor o estoque.");
+    if (choice==="take") {
+      t.property[id]="taken";
+      s.campaign.bag[c.item]=(s.campaign.bag[c.item]??0)+1;
+      debt(s,`property:${id}`,c.owner,2,`Retirada sem permissão: ${c.label}`);
+      return dialog(`${label(c.owner)} anotou a retirada. A reputação local caiu em 2. Devolva o tônico ou pague a reposição.`);
+    }
+    return dialog(`${c.label}. O tônico está separado para quem trabalha aqui. Peça ajuda a ${label(c.owner)} ou compre suas próprias provisões.`,[["take","Retirar sem permissão · −2 de reputação"]]);
+  }
+  const site=Object.entries(jobs).find(([,job])=>job.site===id);
+  if (site) {
+    const [key,job]=site,record=t.jobs[key];
+    if (!record || !["promised","late"].includes(record.status)) return dialog("O material aguardará quem assumiu a entrega.");
+    if (!record.carrying && choice==="collect") {record.carrying=true;return dialog(job.pickup);}
+    return dialog(record.carrying?"Você já está levando o material.":job.pickup,record.carrying?[]:[["collect","Recolher para a entrega"]]);
+  }
+  const profile=people[id];
+  if (!profile || typeof choice!=="string" || !choice.startsWith("social:")) return null;
+  const [,action,subject,...parts]=choice.split(":");
+  const key=[subject,...parts].join(":");
+  if (action==="news") {
+    const flags=s.campaign.flags;
+    const finished=s.campaign.quests;
+    if (id==="nicasia" && flags.ending==="casamento")
+      return dialog("Reservei a manhã para voltarmos à travessia. Quero ouvir quem a usa, antes de deixarmos o Arquivo chamar a obra de concluída.");
+    if (id==="nicasia" && flags.ending==="amizade")
+      return dialog("Ainda quero sua opinião sobre os relatos. Se discordarmos, faça como fez na margem: mostre o que viu.");
+    if (id==="brunna" && finished.delivery==="done")
+      return dialog("A primeira remessa entrou inteira. Pedi a Otto que anote se a próxima chega no mesmo dia. Uma boa viagem ainda não faz uma rota.");
+    if (id==="gerda" && finished.inspect==="done")
+      return dialog(flags.work==="abrigo"?"Vi duas pessoas pararem no banco sem ficar no caminho das rodas. Pode escrever isso no relatório.":"Da minha porta já dá para ver o trecho que a lanterna cobre. A sombra das estacas ficou para o lado de fora da passagem.");
+    if (id==="beatrice" && finished.council==="done")
+      return dialog("Recebi o relatório da travessia. Vou mandar uma cópia de volta à vila para que os moradores possam conferir o que assinamos.");
+    const latest=[...t.incidents].reverse().find(i=>i.region===homeRegion(id) && i.day>=dayFor(s)-1 && i.amount<0 && Object.values(t.debts).some(d=>d.reason===i.reason&&d.person===i.person));
+    if (latest && standing(s,id)==="wary") return dialog(profile.wary+" Ainda falta resolver: "+latest.reason+".");
+    const wounded=s.campaign.civic?.injuries;
+    if (id!=="elsbeth" && Object.keys(wounded??{}).length) return dialog("Tem gente em recuperação. Elsbeth sabe quem precisa de ajuda e o que ainda falta no posto.");
+    return dialog(profile.news);
+  }
+  if (action==="ask") {
+    const ref=profile.referrals.find(([target])=>target===subject);
+    if (!ref) return null;
+    const target=s.residents[subject];
+    const extra=target?.inside?" Já se recolheu ou está em recuperação.":target?.activity?` Agora está ${target.activity}.`:"";
+    return dialog(ref[2]+extra);
+  }
+  if (action==="job" || action==="promise") {
+    const job=jobs[subject];
+    if (!Object.hasOwn(jobs,subject) || job.giver!==id || t.jobs[subject]) return dialog("Esse trabalho já tem um responsável.");
+    if (action==="job") return dialog(job.offer,[["social:promise:"+subject,"Assumir a entrega até o próximo amanhecer"]]);
+    t.jobs[subject]={day:dayFor(s),status:"promised",carrying:false};
+    return dialog("Combinado. O local da coleta e o destino estão marcados no mapa.");
+  }
+  if (action==="deliver") {
+    const job=jobs[subject], record=t.jobs[subject];
+    if (!Object.hasOwn(jobs,subject) || job.receiver!==id || !record?.carrying || !["promised","late"].includes(record.status))
+      return dialog("A entrega ainda não chegou.");
+    const late=record.status==="late";
+    record.status="done";record.carrying=false;
+    if (late) repair(s,`job:${subject}`,"Entrega atrasada acertada");
+    const region=homeRegion(id);
+    if (!late && (t.favors[region]??0)<4) {
+      t.favors[region]=(t.favors[region]??0)+1;
+      history(s,region,id,1,job.label+" entregue no prazo");
+    }
+    s.campaign.coins+=job.pay;
+    return dialog(job.delivered+(late?" O atraso foi acertado.":" O trabalho melhora sua reputação local."));
+  }
+  if (["repair","return","pay","ack"].includes(action)) {
+    const issue=t.debts[key];
+    if (!issue || issue.person!==id) return dialog("Esse assunto já está resolvido.");
+    if (subject==="property") {
+      const property=parts[0], c=cases[property];
+      if (action==="repair") return dialog("A reserva tinha dono. Devolva o tônico ou acerte o preço da reposição.",
+        [[`social:return:${key}`,"Devolver um tônico"],[`social:pay:${key}`,`Pagar ${c.cost} coroas`]]);
+      if (action==="return" && (s.campaign.bag[c.item]??0)>0) s.campaign.bag[c.item]--;
+      else if (action==="pay" && s.campaign.coins>=c.cost) s.campaign.coins-=c.cost;
+      else return dialog("Ainda falta o tônico ou o dinheiro da reposição.");
+      t.property[property]="returned";
+      repair(s,key,"Reserva reposta");
+      return dialog("A reserva foi acertada. O prejuízo deixou de pesar na reputação.");
+    }
+    if (subject==="job") return dialog("A entrega ainda é útil. Traga o material ao destino, e acertamos o atraso.");
+    if (action==="ack") {
+      repair(s,key,"Compromisso urgente reconhecido em conversa");
+      return dialog("O pedido antigo já passou. Obrigado por vir explicar. Se houver outro alerta, fale com a pessoa que está esperando.");
+    }
+    return dialog("Eu estava esperando uma resposta. Se não puder atender um pedido, avise quem ficou contando com ele.",[[`social:ack:${key}`,"Assumir o atraso e pedir desculpas"]]);
+  }
+  return null;
+}
+
+export function socialView(s) {
+  const t=socialState(s.campaign);
+  return {
+    region:socialRegion(s.zone),adjustment:regionalAdjustment(s.campaign,socialRegion(s.zone)),
+    history:[...t.incidents].reverse(),
+    jobs:Object.entries(t.jobs).map(([id,record])=>({id,title:jobs[id].label,...record,
+      target:record.carrying?jobs[id].receiver:jobs[id].site}))
+  };
+}

@@ -1,3 +1,4 @@
+import { personalAdjustment } from "./social.js";
 import data from "./data/reference.json" with {type:"json"};
 
 const goods={security:["bandit_token",7,"konrad"],supplies:["wolf_pelt",6,"otto"],medicine:["silverleaf",9,"elsbeth"]};
@@ -22,7 +23,7 @@ function change(state,key,value) {
 }
 function relation(s,id) {
   const bond=data.bonds[id];
-  return Math.min(10,(bond && done(s,bond.quest)?bond.min:0)+(civicState(s).relations[id]??0));
+  return Math.max(-5,Math.min(10,(bond && done(s,bond.quest)?bond.min:0)+(civicState(s).relations[id]??0)+personalAdjustment(s.campaign,id)));
 }
 function take(s,id,n) {
   if (occupied(s,id)<n) return false;
@@ -275,13 +276,25 @@ export function communityView(s) {
 export function villageChatter(s,start=false) {
   const t=civicState(s),day=dayOf(s);
   if (s.zone!=="village" || s.hour<18.55 || s.hour>=20 || s.weather==="chuva") return null;
-  const conversation=data.chatter[day%data.chatter.length];
+  const news={
+    stores:{pair:["otto","brunna"],lines:[["otto","Alguém mexeu numa reserva. Vou conferir o que falta antes de servir."],
+      ["brunna","Separe a peça de reposição. Se acertarem hoje, ninguém precisa parar o trabalho amanhã."]]},
+    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marca de sombra perto da praça. Amanhã troco o primeiro posto."],
+      ["elsbeth","Deixe um recado para os moradores. Quem chegar pela estrada não vai saber por onde desviar."]]},
+    road:{pair:["gerda","otto"],lines:[["gerda","As rodas passaram na margem alta sem arrancar outra estaca."],
+      ["otto","Então amanhã eu consigo receber a farinha antes de pôr o caldo no fogo."]]}
+  };
+  const stories=s.campaign.social?.debts??{};
+  const variant=t.chatter?.day===day?t.chatter.variant:
+    stories["property:village_crate"]?"stores":s.campaign.flags.raidReachedSquare && Object.keys(s.campaign.flags.raidReachedSquare).length?"watch":
+    done(s,"inspect")?"road":"usual";
+  const conversation=news[variant]??data.chatter[day%data.chatter.length];
   if (t.chatter?.day!==day) {
     if (!start) return null;
     const [a,b]=conversation.pair.map(id=>s.residents[id]);
     if (!a || !b || a.inside || b.inside || Math.hypot(a.x-b.x,a.y-b.y)>115) return null;
-    t.chatter={day,started:s.seconds};
+    t.chatter={day,started:s.seconds,variant};
   }
   const line=conversation.lines[Math.floor((s.seconds-t.chatter.started)/3.4)];
-  return line?{speaker:line[0],text:line[1]}:null;
+  return line?{speaker:line[0],listener:conversation.pair.find(id=>id!==line[0]),text:line[1]}:null;
 }

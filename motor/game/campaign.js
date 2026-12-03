@@ -1,3 +1,4 @@
+import { regionalAdjustment } from "./social.js";
 import reference from "./data/reference.json" with {type:"json"};
 
 const define = (id, target, title, detail, ready, reward = {}) =>
@@ -43,8 +44,8 @@ export function createCampaign() {
 export const chapterNumber = s => s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
 export function regionalFame(s) {
   return {
-    village: (s.civic?.reputation??0) + villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0),
-    city: ["flour","caravan","audience","release","delivery","council"].filter(id => s.quests[id] === "done").length
+    village: regionalAdjustment(s,"village") + (s.civic?.reputation??0) + villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0),
+    city: regionalAdjustment(s,"city") + ["flour","caravan","audience","release","delivery","council"].filter(id => s.quests[id] === "done").length
   };
 }
 const finished = (s, id) => s.quests[id] === "done";
@@ -92,6 +93,13 @@ const lines = {
   confidence:"Nicasia conta que teme que a Coroa se lembre mais de seu sobrenome que de suas escolhas. Ao ouvir o que você viu na margem, ela pede que você volte depois da conferência para conversar em particular.",
   council:"Beatrice registra a obra como um compromisso da Coroa e da vila. Nicasia pediu que você a encontre no Arquivo."
 };
+const acknowledgments={
+  road:"Konrad vira a ficha da ronda para o lado limpo. «Vou reabrir a estrada pela manhã. Se alguém perguntar quem voltou para avisar, eu digo.»",
+  herbs:"Elsbeth pesa os ramos na mão. «Um pouco fica para os viajantes. O resto vai para quem ainda está de cama. Guarde este tônico com você.»",
+  forge:"Brunna encosta uma insígnia à luz. «O desenho não me interessa. O ferro, sim. Pegue a espada quando esfriar.»",
+  oldstone:"Gerda fica um instante em silêncio. «Você viu os riscos e não fingiu entender. Fico mais tranquila assim. Leve o amuleto, era da minha avó.»",
+  voices:"Otto fecha a conta. «Agora, quando alguém disser que a vila funciona sozinha, você sabe os nomes que a frase deixou de fora.»"
+};
 const policies = [["escorta","Escoltar as carroças"],["registro","Reunir e registrar as cargas"],["ensaio","Testar escolta e registro juntos"]];
 const works = [["abrigo","Construir um abrigo na margem alta"],["lanterna","Iluminar a passagem da margem alta"]];
 const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro seguir como seu amigo"]];
@@ -130,7 +138,14 @@ export function interactCampaign(s, target, choice) {
       s.flags[special.id] = choice;
       finish(s,special.id);
       if (special.id === "ending") return answer("Nicasia aperta sua mão. Vocês seguirão como amigos. A vila celebra a travessia e o trabalho dos dois.");
-      return answer(special.id === "work" ? "Brunna concluiu a obra na margem alta. Vá até a travessia para conferir." : "Beatrice aprova a proposta. Procure Nicasia no Arquivo.");
+      const decision={
+        escorta:"Beatrice encarrega o posto de reunir a escolta antes da feira. Henry pede que o próximo condutor assine sua chegada.",
+        registro:"Beatrice manda abrir o registro na Guilda. Julian pede que os condutores também possam apontar uma falha.",
+        ensaio:"Beatrice aceita testar escolta e registro juntos. Henry fica com as contas, Julian com o relato dos condutores."
+      };
+      return answer(special.id === "work"
+        ? (choice==="abrigo"?"Brunna escolhe duas tábuas secas para o banco e pede que você confira onde a água bate.":"Brunna leva a armação da lanterna à margem. Confira se a luz alcança o trecho onde os viajantes perdem o caminho.")
+        : decision[choice]+" Procure Nicasia no Arquivo.");
     }
     finish(s,special.id);
     if (special.id === "inspect") return answer(s.flags.work==="abrigo"
@@ -148,7 +163,7 @@ export function interactCampaign(s, target, choice) {
       s.xp += reward.xp ?? 0;
       if (reward.take) s.bag[reward.take] -= reward.count;
       if (reward.item) give(s,reward.item);
-      return answer("Grünwald reconhece seu trabalho. " + (canInvite(s) && target === "brunna" && !s.flags.invitation ? "Tenho um convite para você." : ""), canInvite(s) && target === "brunna" && !s.flags.invitation ? [["invite","Receber o convite"]] : []);
+      return answer(acknowledgments[mission.id] + " " + (canInvite(s) && target === "brunna" && !s.flags.invitation ? "Tenho um convite para você." : ""), canInvite(s) && target === "brunna" && !s.flags.invitation ? [["invite","Receber o convite"]] : []);
     }
     const choices = s.quests[mission.id] === "active" ? (mission.ready(s) ? [["turn_in","Entregar missão"]] : []) : [["accept","Aceitar missão"]];
     if (target === "brunna" && canInvite(s) && !s.flags.invitation) choices.push(["invite","Receber o convite"]);

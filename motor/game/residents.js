@@ -1,14 +1,19 @@
 import { clearSegment, route } from "./routes.js";
 
-export function residentGoal(resident, hour, seconds) {
-  if (hour >= 20 || hour < 6) return resident.home;
-  if (hour >= 18 && resident.meet) return resident.meet;
-  const shift = (resident.stops ?? []).length+1;
-  const index = Math.floor(seconds/13)%shift;
-  return index===0 ? resident.work : resident.stops[index-1];
+export function residentPlan(resident,hour,seconds,weather) {
+  if (hour>=20 || hour<6) return {point:resident.home,activity:"recolhido",inside:true};
+  if (hour>=18 && resident.meet) return {point:resident.meet,activity:"na reunião"};
+  if (weather==="chuva" && resident.shelter) return {point:resident.shelter,activity:"trabalhando sob a cobertura"};
+  const errand=resident.errands?.find(slot=>hour>=slot.from && hour<slot.to);
+  if (errand) return errand;
+  const stops=resident.stops??[];
+  const shift=Math.floor(seconds/13)%(stops.length+1);
+  return {point:shift===0?resident.work:stops[shift-1],activity:resident.job??"em serviço"};
 }
-export function stepResident(actor, def, collision, seconds, hour, dt) {
-  const [x,y]=residentGoal(def,hour,seconds);
+
+export function stepResident(actor,def,collision,seconds,hour,dt,weather) {
+  const plan=residentPlan(def,hour,seconds,weather);
+  const [x,y]=plan.point;
   const beforeX=actor.x,beforeY=actor.y;
   const distance=Math.hypot(x-actor.x,y-actor.y);
   const goal={x,y};
@@ -26,10 +31,16 @@ export function stepResident(actor, def, collision, seconds, hour, dt) {
     collision.move(actor,dx/d*speed,dy/d*speed);
     actor.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
   }
-  const outside=hour>=6 && hour<20;
+  const moving=Math.hypot(actor.x-beforeX,actor.y-beforeY)>.01;
   const arrived=distance<=3;
-  actor.inside=!outside && arrived;
-  actor.activity=Math.hypot(actor.x-beforeX,actor.y-beforeY)>.01 ? "andando" :
-    actor.inside?"recolhido":hour>=18&&def.meet?"na reunião":outside?(def.job??"em serviço"):"a caminho de casa";
-  actor.frame=actor.activity==="andando" ? 1+Math.floor(seconds*8)%4 : 0;
+  actor.inside=!!plan.inside && arrived;
+  actor.activity=actor.inside?"recolhido":moving?(plan.inside?"voltando para casa":"andando"):arrived?plan.activity:"a caminho do compromisso";
+  actor.frame=moving?1+Math.floor(seconds*8)%4:0;
+}
+
+
+export function faceTowards(actor,target) {
+  const x=target.x-actor.x,y=target.y-actor.y;
+  if (Math.hypot(x,y)<1) return;
+  actor.facing=Math.abs(x)>Math.abs(y)?(x>0?"right":"left"):(y>0?"down":"up");
 }

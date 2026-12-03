@@ -1,0 +1,152 @@
+{
+  "konrad": {
+    "name":"Konrad", "role":"Guarda de Falkenberg",
+    "work":"A roda afundou de novo perto da ponte. Se eu mudar a ronda, deixo o sul descoberto.",
+    "evening":"A forja já apagou? Então está na hora de eu conferir a estrada de baixo.",
+    "rain":"Chuva apaga pegadas. Amanhã, qualquer pista velha vai parecer nova.",
+    "trusted":"Quando você disser que a estrada está aberta, vou pedir detalhes. Mas vou acreditar no relato.",
+    "wary":"Faça o que prometeu e traga notícia verificável. É assim que começo a confiar de novo.",
+    "news":"Os lobos seguem o cheiro da água. Os bandidos preferem a curva onde a estrada deixa de ser vista da praça.",
+    "referrals":[["gerda","Sobre a pedra","Gerda conhece a margem. Procure-a onde termina o caminho do ancoradouro."],["brunna","Sobre equipamento","Brunna decide o que vale virar lâmina. Leve metal recuperado à forja."]]
+  },
+  "brunna": {
+    "name":"Brunna", "role":"Ferreira",
+    "work":"Espere a água parar de chiar. Preciso ouvir se a têmpera assentou.",
+    "evening":"O martelo fica na bancada. Por hoje, já tem gente suficiente levando ferro para casa.",
+    "rain":"É a lenha que me preocupa. Ferro molhado eu resolvo. Carvão encharcado não aquece nem uma colher.",
+    "trusted":"Separei a ferramenta boa. Você sabe devolvê-la inteira, e isso conta muito por aqui.",
+    "wary":"Se levar uma peça sem combinar, alguém fica esperando a ferramenta com a oficina aberta.",
+    "news":"A lenha da fazenda chegou úmida. Estou usando o ferro velho enquanto Henning tenta secar o resto.",
+    "referrals":[["henning","Sobre a oficina","Henning sabe onde estão os materiais e quem ficou de buscá-los."],["otto","Sobre suprimentos","Se falta alguma coisa a mais de duas casas, Otto já deve ter ouvido."]]
+  },
+  "elsbeth":{
+    "name":"Elsbeth","role":"Curandeira",
+    "work":"Ponha os ramos no pano seco. Se a folha dobrar sem quebrar, ainda serve.",
+    "evening":"Hoje eu vou até a praça. Se alguém se machucar depois, deixei a lamparina acesa na janela.",
+    "rain":"Os caminhos de terra ficam ruins na chuva. Traga o ferido devagar, mesmo que ele diga que consegue correr.",
+    "trusted":"Você lembra de quem ficou esperando. Isso me dá uma preocupação a menos.",
+    "wary":"O estoque serve toda a vila. Se estiver ferido, eu atendo. Com o que sobra, preciso ter cuidado.",
+    "news":"A margem fria dá Folha-prata. Deixe alguns ramos no chão para que a muda volte.",
+    "referrals":[["gerda","Onde colher","Gerda passa pela lavoura e conhece o trecho onde a água corre limpa."]]
+  },
+  "gerda":{
+    "name":"Gerda","role":"Camponesa",
+    "work":"Pise pelo lado das estacas. Os brotos desta fileira ainda não pegaram.",
+    "evening":"Fechei a água dos canteiros. Amanhã cedo volto antes de o sol bater na terra.",
+    "rain":"Hoje a água vai dizer onde a vala cedeu. Olhe para onde ela corre, não para onde devia correr.",
+    "trusted":"Quando você voltar da margem, me conte o que viu. Quero saber o que mudou de verdade.",
+    "wary":"Tem diferença entre examinar uma coisa e pegar para si. Aqui todo mundo aprende isso cedo.",
+    "news":"A marca velha fica perto do caminho do ancoradouro. A água desceu e deixou os entalhes à mostra.",
+    "referrals":[["elsbeth","Quem precisa de ervas","Elsbeth conhece os usos da Folha-prata. Eu só sei em que terra ela cresce."]]
+  },
+  "otto":{
+    "name":"Otto","role":"Estalajadeiro",
+    "work":"A mesa do canto está livre. Os carroceiros que costumavam sentar ali ainda não chegaram.",
+    "evening":"Ouço os relatos na praça uma vez. Se forem bons, amanhã me contam de novo na estalagem.",
+    "rain":"Botas junto à porta, por favor. Já tem lama suficiente entrando com as carroças.",
+    "trusted":"Pode deixar o recado comigo. Quando a pessoa aparecer, digo de quem veio.",
+    "wary":"Eu escrevo o nome ao lado do que sai do balcão. Quando a gente combina antes, o livro fica simples.",
+    "news":"Quem ajuda a repor os suprimentos ou recuperar um morador deixa um resultado que todo mundo consegue ver.",
+    "referrals":[["konrad","Quem cuida da estrada","Konrad muda de posto durante o dia. Ao entardecer, procure perto da praça."]]
+  },
+  "henning":{
+    "name":"Henning","role":"Ajudante da forja",
+    "work":"Brunna pediu que eu separe as tenazes boas. As outras vão para a pilha de conserto.",
+    "evening":"Fiz o inventário. Amanhã cedo volto para conferir se não esqueci nada.",
+    "rain":"Encostei as ferramentas sob a beirada do telhado. Ali o cabo de madeira seca primeiro.",
+    "trusted":"Se a Brunna estiver no mercado, eu consigo dizer o que ela deixou pronto.",
+    "wary":"As peças desta bancada já têm destino. Fale com Brunna antes de levar qualquer coisa.",
+    "news":"A forja trabalha para a vila toda. O capitão espera tanto por um reparo quanto o lavrador.",
+    "referrals":[["brunna","Falar com a ferreira","Brunna fica entre a bancada e a lenha. À tarde, costuma levar as contas ao Otto."]]
+  },
+  "eliza":{
+    "name":"Eliza","role":"Lavradora",
+    "work":"Vou contar os cestos antes de levar o último para a praça. O padeiro ficou de reservar dois.",
+    "evening":"Gerda fecha os canteiros. Eu ainda preciso lembrar quem ficou com o cesto pequeno.",
+    "rain":"Não entre pela horta. Use o caminho da cerca. Perdi sete mudas ali na semana passada.",
+    "trusted":"Você já viu como a água chega aos canteiros. Avise se encontrar a vala cheia de galhos.",
+    "wary":"Eu deixo os cestos do lado de fora. Isso não quer dizer que sejam de quem passa.",
+    "news":"As caixas junto ao caminho estão separadas para quem ficou sem reservas. Otto sabe de quantas precisa.",
+    "referrals":[["gerda","Falar com Gerda","Procure Gerda junto às estacas ou perto do poço antes de escurecer."]]
+  },
+  "signe":{
+    "name":"Signe","role":"Escrivã da Guilda",
+    "work":"Nome, origem e motivo da viagem. As outras informações podem esperar até eu fechar o registro.",
+    "evening":"Vou guardar o livro de entradas. Se for um despacho urgente, deixe o nome com o guarda.",
+    "rain":"Não apoie o papel molhado na mesa. Leve o tempo que precisar para abrir o envelope.",
+    "trusted":"Anotei que você volta com documentos completos. Isso poupa uma viagem a todos.",
+    "wary":"Adiante, mas vou conferir cada item do registro antes de pôr meu selo.",
+    "news":"Beatrice recebe relatos que a Guilda pode atribuir a alguém. Dois nomes valem mais que dez rumores.",
+    "referrals":[["mathilde","Depoimento da feira","Mathilde conhece as faltas no mercado oeste."],["rikard","Depoimento das carroças","Rikard fica perto das cargas a leste. Ele sabe quais viagens de fato saíram."]]
+  },
+  "mathilde":{
+    "name":"Mathilde","role":"Comerciante da feira",
+    "work":"Primeiro eu peso a farinha. Não posso prometer pão para amanhã enquanto só tenho o peso de hoje.",
+    "evening":"A última fornada vai para as bancas pequenas. De noite, não quero saco de farinha aqui fora.",
+    "rain":"Ajude a manter o pano sobre os sacos. Secar um lote inteiro sai mais caro que esperar a chuva.",
+    "trusted":"As contas da remessa fecharam. Abri espaço na banca para a próxima chegar.",
+    "wary":"Quem lê o peso antes de pagar me poupa uma discussão. Hoje prefiro pesar tudo de novo.",
+    "news":"Rikard tem os horários das carroças. Minha conta só diz o que faltou no dia em que deviam chegar.",
+    "referrals":[["rikard","Contas da viagem","Rikard confere os selos no pátio oriental. Aponte o lote, e ele procura o nome do condutor."]]
+  },
+  "rikard":{
+    "name":"Rikard","role":"Encarregado das cargas",
+    "work":"Essa carroça tem uma roda nova. Se o registro não mencionar, o condutor da volta vai ficar sem a peça de reserva.",
+    "evening":"Agora só ficam as cargas da madrugada. As demais precisam entrar no armazém.",
+    "rain":"Na chuva, o atraso começa no pátio. Ninguém ganha tempo acelerando uma carroça carregada em pedra lisa.",
+    "trusted":"Se trouxer um selo, eu confiro. Se trouxer um aviso, eu paro a saída para ouvir.",
+    "wary":"Antes de mexer numa carga, chame quem responde por ela. O prejuízo nunca fica só com quem levou.",
+    "news":"Boa parte do risco fica no retorno. A carroça vem mais leve e o condutor acha que pode correr.",
+    "referrals":[["signe","Registro da Guilda","Signe junta minha lista à da feira. Leve os dois relatos para ela antes de subir."]]
+  },
+  "beatrice":{
+    "name":"Beatrice","role":"Rainha regente",
+    "work":"Diga quem fica responsável pela segunda entrega. A primeira sempre ganha mais atenção do que devia.",
+    "evening":"Contas pendentes na mesa da esquerda. O que decidir hoje precisa poder ser explicado amanhã.",
+    "rain":"A chuva pesa mais em quem precisa sair com a carroça do que em quem assina o papel.",
+    "trusted":"Os moradores podiam conferir sua proposta depois que você saiu. Isso diz mais do que uma boa audiência.",
+    "wary":"Ainda posso ouvir o relato. Confiança, porém, exige que o próximo compromisso seja cumprido.",
+    "news":"A Coroa responde pelo despacho. Quero saber quem consegue conferir o resultado de volta em Grünwald.",
+    "referrals":[["nicasia","Sobre os relatórios","Nicasia está no Arquivo. Ela separa o que foi visto do que se repetiu por ouvir dizer."]]
+  },
+  "kian":{
+    "name":"Kian","role":"Príncipe de Vadronia",
+    "work":"Se a margem ainda estiver molhada, marque o limite da água, não apenas a posição da ponte.",
+    "evening":"O mapa fica aberto enquanto a tinta seca. Amanhã eu consigo medir a diferença pela escala da borda.",
+    "rain":"É uma boa hora para observar a água. Uma péssima hora para decidir que ela sempre corre assim.",
+    "trusted":"Você voltou com uma medida, não com uma promessa. Agora posso corrigir a planta.",
+    "wary":"Antes de riscar o mapa, precisamos conferir onde a marca da cheia realmente ficou.",
+    "news":"O desenho antigo mostra o caminho da época em que a margem de baixo ainda estava firme.",
+    "referrals":[["nicasia","Relatos da cheia","Nicasia guarda as versões dos moradores. Quero ver quais concordam com o mapa."]]
+  },
+  "nicasia":{
+    "name":"Nicasia","role":"Princesa de Vadronia",
+    "work":"Deixei uma coluna para quem viu e outra para quem ouviu. As duas importam. Só não podem ser a mesma.",
+    "evening":"Eu leio os relatos uma vez de manhã e outra antes de fechar o Arquivo. Às vezes descubro que fiz a pergunta errada.",
+    "rain":"Quando a chuva aperta, chega menos papel. Tento usar esse tempo para voltar aos nomes que deixei de procurar.",
+    "trusted":"Você trouxe gente de volta à conversa. Quando trabalharmos juntos de novo, quero começar por aí.",
+    "wary":"Quero ouvir a sua versão. Também vou falar com quem estava lá.",
+    "news":"Há relatos sobre a margem e relatos sobre a ruína. Serem contados pela mesma pessoa não faz deles a mesma história.",
+    "referrals":[["kian","A planta da ponte","Kian pode comparar o desenho antigo com as marcas que Gerda viu."]]
+  },
+  "henry":{
+    "name":"Henry","role":"Príncipe de Vadronia",
+    "work":"Um registro só ajuda se o condutor puder reclamar quando o número estiver errado.",
+    "evening":"Vou relevar a falta de um selo hoje. Amanhã preciso entender por que ele não chegou.",
+    "rain":"A estrada fecha por um risco concreto. Preciso que a decisão fique anotada para a próxima equipe.",
+    "trusted":"Quem deixou um registro que qualquer pessoa pode conferir fez mais do que quem me prometeu eficiência.",
+    "wary":"Dê-me um compromisso que eu possa comprovar, e teremos por onde começar.",
+    "news":"Julian e eu concordamos que a estrada precisa abrir. Discordamos sobre quem consegue fiscalizar a primeira tentativa.",
+    "referrals":[["beatrice","A proposta da Coroa","Minha mãe quer ouvir a decisão com os depoimentos juntos. Leve os dois."]]
+  },
+  "julian":{
+    "name":"Julian","role":"Príncipe de Vadronia",
+    "work":"Quem conhece a margem é quem empurra a carroça quando a roda prende. Vou chamar um condutor antes de sugerir outra regra.",
+    "evening":"O relato de amanhã pode esperar. O trabalhador que ainda precisa voltar para casa é de hoje.",
+    "rain":"Se o caminho ficar pesado, mudamos a hora da partida. Eu prefiro explicar um atraso a receber notícia de um ferido.",
+    "trusted":"Você voltou para saber como a decisão funcionou. É a parte que pouca gente se dispõe a fazer.",
+    "wary":"Se faltou com alguém na estrada, procure essa pessoa antes de prometer ajuda em outro lugar.",
+    "news":"Henry prefere registro, eu prefiro que haja alguém para ajudar no trajeto. Dá para testar os dois.",
+    "referrals":[["rikard","Quem conduz as carroças","Rikard conhece os condutores que percorreram a rota esta semana. Comece por ele."]]
+  }
+}

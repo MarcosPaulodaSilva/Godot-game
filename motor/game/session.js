@@ -4,9 +4,10 @@ import { hourAt, secondsAt } from "./clock.js";
 import { catalog, compare, equip, bonuses } from "./equipment.js";
 import { buildCollision, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, stepCombat } from "./combat.js";
-import { residentGoal, stepResident } from "./residents.js";
+import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
+import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { Laboratory } from "./laboratory.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -80,14 +81,16 @@ export class Session {
 
   view() {
     const region=regions[this.zone];
+    const tasks=socialView(this);
     const targets=[];
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
       targets.push({id,x,y,near:distance(this.player,{x,y})<=35,
-        ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {})});
+        ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {}),
+        objective:tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     for (const [id,actor] of Object.entries(this.residents)) {
-      if (!actor.inside) targets.push({id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity});
+      if (!actor.inside) targets.push({id,name:personName(id)??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,objective:tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     const bag=[];
     for (const [id,count] of Object.entries(this.campaign.bag)) {
@@ -98,7 +101,7 @@ export class Session {
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
         xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,points:this.points,bonuses:this.stats()},
       status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0},
-      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter:this.journal(),community:communityView(this),chatter:villageChatter(this),
+      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter:this.journal(),community:communityView(this),social:tasks,chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
     });
   }
@@ -117,8 +120,9 @@ export class Session {
     this.enemies=[...regions[zone].enemies,...branch].filter(([id])=>!this.cleared[id]).map(createEnemy);
     const hour=this.hour;
     this.residents=Object.fromEntries(Object.entries(regions[zone].residents).map(([id,def])=>{
-      const inside=hour>=20 || hour<6 || !!civicState(this).injuries[id];
-      return [id,{...point(residentGoal(def,hour,this.seconds)),r:6,frame:0,inside,activity:inside?"recolhido":def.job??"em serviço"}];
+      const plan=residentPlan(def,hour,this.seconds,zone==="village"||zone==="city"?this.weather:null);
+      const inside=!!plan.inside || !!civicState(this).injuries[id];
+      return [id,{...point(plan.point),r:6,frame:0,inside,activity:inside?"recolhido":plan.activity}];
     }));
     const guardFlags=this.campaign.flags;
     const post=guardFlags.konradPost;
@@ -143,7 +147,7 @@ export class Session {
     const before={ x:this.player.x,y:this.player.y };
     const day=Math.floor(this.seconds/420);
     this.seconds+=dt;
-    if (Math.floor(this.seconds*4)!==Math.floor((this.seconds-dt)*4)) {advanceCivic(this);this.updateStats();}
+    if (Math.floor(this.seconds*4)!==Math.floor((this.seconds-dt)*4)) {advanceSocial(this);advanceCivic(this);this.updateStats();}
     if (Math.floor(this.seconds/420)!==day) {
       this.resetVillageEncounters();
       if (this.zone==="village") {
@@ -168,10 +172,19 @@ export class Session {
       } else if (civicState(this).injuries[id]) {
         actor.inside=true;actor.activity="ferido";
       } else {
-        stepResident(actor,def,this.collision,this.seconds,this.hour,dt);
+        stepResident(actor,def,this.collision,this.seconds,this.hour,dt,this.zone==="village"||this.zone==="city"?this.weather:null);
       }
     }
-    villageChatter(this,true);
+    const exchange=villageChatter(this,true);
+    const speaker=exchange && this.residents[exchange.speaker];
+    if (speaker && speaker.activity==="na reunião") {
+      const listener=this.residents[exchange.listener];
+      if (listener && !listener.inside && distance(listener,speaker)<115) {
+        faceTowards(speaker,listener);
+        faceTowards(listener,speaker);
+        speaker.activity="conversando na praça";
+      }
+    }
     const exit=detectExit(this.zone,before,this.player);
     if (exit) {
       const offer=travelOffer(exit,this.campaign,this.cleared);
@@ -227,6 +240,7 @@ export class Session {
     if (offer.id==="crypt_portal") this.beginExpedition();
     this.place(offer.to,offer.arrival);
     if (offer.id==="crypt_exit" && this.campaign.expedition) this.campaign.expedition.finished=true;
+    advanceSocial(this);
     advanceCivic(this);
     return true;
   }
@@ -252,14 +266,26 @@ export class Session {
       return {text:"Folha-prata recolhida.",choices:[]};
     }
     if (id==="old_stone") recordDiscovery(this,"oldstone");
-    const result=this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice);
+    advanceSocial(this);
+    const result=actor && choice==="topics"?{text:"O que gostaria de conversar?",choices:[]}:
+      socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice);
     if (actor) {
-      const choices=[...result.choices,...communityOptions(this,id),...this.serviceOptions(id)];
+      faceTowards(actor,this.player);
+      result.context=socialGreeting(this,id,actor);
+      const primary=result.choices;
+      const privateDecision=id==="nicasia" && primary.some(o=>o.id==="casamento");
+      const secondary=[...this.serviceOptions(id),...socialOptions(this,id),...communityOptions(this,id)];
+      let choices;
+      if (privateDecision) choices=primary;
+      else if (choice==="topics") choices=secondary;
+      else choices=[...primary,...(secondary.length?[{id:"topics",label:"Outros assuntos"}]:[])];
+      if (choice==="topics") result.text="O que gostaria de conversar?";
       const personalQuests={konrad:"road",brunna:"forge",elsbeth:"herbs",otto:"voices",gerda:"oldstone"};
       if (Object.hasOwn(personalQuests,id) && this.campaign.quests[personalQuests[id]]==="done" && !choices.some(c=>c.id==="chat"))
         choices.push({id:"chat",label:"Conversar"});
       result.choices=choices.filter((o,i,a)=>a.findIndex(p=>p.id===o.id)===i);
     }
+    advanceSocial(this);
     advanceCivic(this);
     if (id==="konrad" && choice==="wait" && this.campaign.flags.konradDuty==="wait")
       this.campaign.flags.konradPost={x:where.x,y:where.y,zone:this.zone};
@@ -281,6 +307,7 @@ export class Session {
     this.seconds=dawn*420+secondsAt(7);
     if (dawn!==day) this.resetVillageEncounters();
     this.place(this.zone,[this.player.x,this.player.y]);
+    advanceSocial(this);
     advanceCivic(this);
     return {text:"Agora são sete da manhã.",choices:[]};
   }
@@ -386,18 +413,18 @@ export class Session {
   }
 
   stock(shop) {
-    return [...(catalog.shops[shop]??[]),...(shop==="brunna" && this.campaign.flags.guardian?["warden_blade"]:[])];
+    return [...(shop==="mathilde"?["red_tonic","hunter_boots"]:(catalog.shops[shop]??[])),...(shop==="brunna" && this.campaign.flags.guardian?["warden_blade"]:[])];
   }
 
-  price(id) {
+  price(id,shop="brunna") {
     const supply=civicState(this).metrics.supplies;
-    const discount=Math.min(.15,this.journal().fame.village*.03);
+    const reputation=socialPrice(this,shop);
     const factor=supply<34?1.12:supply>=82?.94:1;
-    return Math.max(1,Math.round(catalog.items[id].price*(1-discount)*factor));
+    return Math.max(1,Math.round(catalog.items[id].price*reputation*factor));
   }
 
   serviceOptions(id) {
-    const actions={brunna:[["shop","Ver mercadorias"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment","Tratamento por 12 coroas"]]};
+    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment","Tratamento por 12 coroas"]]};
     return (actions[id]??[]).map(([id,label])=>({id,label}));
   }
 
@@ -431,7 +458,7 @@ export class Session {
     const count=this.campaign.bag[id]??0;
     if (!seller || seller.inside || distance(this.player,seller)>35 || !item?.price || item.unique || item.type==="quest" || !count) return false;
     if (count===1 && Object.values(this.equipped).includes(id)) return false;
-    if (!(shop==="brunna" && item.slot || shop==="otto" && ["material","consumable"].includes(item.type))) return false;
+    if (!(shop==="brunna" && item.slot || ["otto","mathilde"].includes(shop) && ["material","consumable"].includes(item.type))) return false;
     this.campaign.bag[id]--;
     this.campaign.coins+=id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)));
     return true;
@@ -441,7 +468,7 @@ export class Session {
     const seller=this.residents[shop];
     if (!seller || seller.inside || distance(this.player,seller)>35) return false;
     if (!this.stock(shop).includes(id)) return false;
-    const item=catalog.items[id], cost=this.price(id);
+    const item=catalog.items[id], cost=this.price(id,shop);
     if (this.campaign.coins<cost || (item.unique && this.campaign.bag[id])) return false;
     this.campaign.coins-=cost;
     this.campaign.bag[id]=(this.campaign.bag[id]??0)+1;

@@ -121,6 +121,10 @@ export class MenuCanvas {
       full.label(m.title,gold);full.label(m.objective);
       full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`);
       for (const chapter of m.chapters) full.btn("Ver capítulo "+chapter,"chapter",chapter);
+      if (m.social.jobs.length) {
+        full.label("Compromissos",gold);
+        for (const job of m.social.jobs) full.label(`${job.title} · ${{promised:"em andamento",late:"atrasado",done:"concluído"}[job.status]}`);
+      }
       for (const q of m.missions) {
         full.label((m.tracked===q.id?"◆ ":"")+q.title+" · "+q.status,gold);
         full.label(q.detail,dim);
@@ -128,7 +132,12 @@ export class MenuCanvas {
         if (["em andamento","pronta para entregar"].includes(q.status)) full.btn("Rastrear","track",q.id);
       }
     } else if (m.page==="dialogue") {
-      full.label(m.speaker,gold);full.label(m.text);
+      full.label(m.context?`${m.context.name} · ${m.context.role}`:m.speaker,gold);
+      if (m.context) {
+        full.label(m.context.tone,dim);
+        if (m.context.text!==m.text) full.label(m.context.text,dim);
+      }
+      full.label(m.text);
       for (const c of m.choices) full.btn(c.label,"choose",c.id);
     } else if (m.page==="travel") {
       full.label(m.message);
@@ -156,10 +165,15 @@ export class MenuCanvas {
       for(const block of m.obstacles) ctx.fillRect(ox+(.5+block.x/ww)*mw,oy+(.5+block.y/wh)*mh,block.w*mw/ww,block.h*mh/wh);
       for (const mark of [...m.targets,{...m.player,id:"Você"}]) {
         const px=ox+(.5+mark.x/ww)*mw,py=oy+(.5+mark.y/wh)*mh;
-        text("•",px,py,mark.id==="Você"?gold:light);
+        text(mark.objective?"◆":"•",px,py,mark.id==="Você"||mark.objective?gold:light);
       }
       size=mh+45;
     } else if (m.page==="community") {
+      if (m.social.history.length) {
+        full.label("Reputação recente",gold);
+        for (const event of m.social.history.slice(0,6))
+          full.label(`Dia ${event.day} · ${event.region==="village"?"Grünwald":"Vadronia"} · ${event.amount>0?"+":""}${event.amount} · ${event.reason}`);
+      }
       for (const [id,n] of Object.entries(m.metrics)) full.label(`${metrics[id]} ${Math.round(n)}`);
       for (const p of m.projects) full.label(`${p.name} · nível ${p.level}/${p.max}`,gold);
       if (m.daily) full.label(m.daily.name+" · "+m.daily.status);

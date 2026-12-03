@@ -154,12 +154,12 @@ export class Menus {
       selected:state.bag.find(item=>item.id===this.selected)??null,
       equipment:equipmentSlots.map(slot=>({slot,id:state.equipped[slot]??null})),actions:["select","equip","unequip","use","character"]};
     if (page==="character") return {page,...state.character,actions:["invest","reset"]};
-    if (page==="journal") return {page,...s.journal(this.chapter),chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
-    if (page==="community") return {page,...state.community};
+    if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
+    if (page==="community") return {page,...state.community,social:state.social};
     if (page==="map") return {page,zone:state.zone,size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
     if (page==="slots") return {page,slot:s.slot,slots:["jornada-1","jornada-2","jornada-3","laboratorio"],actions:["start","save","load","slot"]};
     if (page==="settings") return {page,prefs:{...this.prefs},controls:{...controls}};
-    if (page==="shop") return {page,shop:this.shop,coins:state.coins,stock:s.stock(this.shop).map(id=>({id,item:catalog.items[id],price:s.price(id)})),bag:state.bag};
+    if (page==="shop") return {page,shop:this.shop,coins:state.coins,stock:s.stock(this.shop).map(id=>({id,item:catalog.items[id],price:s.price(id,this.shop)})),bag:state.bag};
     return {page:null};
   }
 }

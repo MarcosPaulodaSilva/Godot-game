@@ -1,10 +1,12 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.6.0. A pasta motor/ é a versão ativa.
+Atualizado em 03/12/2026. Motor JavaScript 0.6.1. A pasta motor/ é a versão ativa.
 
 A campanha simulada começa na vila de Grünwald. A fama abre o caminho a Vadronia, a audiência e a primeira remessa. O terceiro capítulo passa pela obra na travessia e termina após a decisão de Nicasia sobre casamento ou amizade. O casamento exige voltar à praça para os votos. O diário fornece progresso e fama por região.
 
 O motor já simula movimento, combate, equipamentos, rotinas, cinco minutos de luz e dois de noite, atravessamento de mapas com confirmação e slots de save. Konrad acompanha entre regiões, guarda o lugar onde pediu para esperar ou reassume a ronda. Sombras avançam rumo à praça e podem ferir Konrad quando ele as intercepta. O Laboratório permite avançar o relógio, visitar locais e repetir um marco.
+
+Moradores têm falas condicionadas ao trabalho, clima, confiança e resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Consulte [o guia do social](VIDA-SOCIAL.md).
 
 O controlador automatizado percorre os três capítulos a pé desde o início, passa pelos portões da cripta, conclui ambos os desfechos e testa salvar/carregar. Os testes também cobrem repouso até a manhã, retorno à vila na mesma noite e rotina dos moradores. O equilíbrio para uma pessoa jogando ainda precisa de validação.
 

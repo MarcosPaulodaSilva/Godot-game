@@ -8,6 +8,7 @@ Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiênc
 | Capítulos, fama e escolhas | [campaign.js](../motor/game/campaign.js) |
 | Mapa e viagem | [regions.js](../motor/game/regions.js) e [dados de Grünwald](../motor/game/data/grunwald.json) |
 | Combate e equipamento | [combat.js](../motor/game/combat.js) e [equipment.js](../motor/game/equipment.js) |
+| Reputação, falas e compromissos | [Vida social](project-state/VIDA-SOCIAL.md) e [social.js](../motor/game/social.js) |
 | Moradores e navegação | [residents.js](../motor/game/residents.js) e [routes.js](../motor/game/routes.js) |
 | Slots e Laboratório | [save.js](../motor/engine/save.js) e [laboratory.js](../motor/game/laboratory.js) |
 | Testes | [Comandos e limites](../motor/README.md) |
