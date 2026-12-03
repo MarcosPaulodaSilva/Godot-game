@@ -130,11 +130,12 @@
     },
     "ancient_shard": {
       "id": "ancient_shard",
-      "name": "Fragmento Rúnico",
-      "type": "material",
-      "rarity": "uncommon",
-      "price": 16,
-      "desc": "Pedra marcada com símbolos que ninguém decifra. Parece mais antiga que o reino.",
+      "name": "Fragmento do Guardião",
+      "type": "quest",
+      "rarity": "rare",
+      "price": 0,
+      "unique": true,
+      "desc": "Caiu do Guardião Sem Nome. A pedra preserva um sinal que ninguém decifra.",
       "weight": 0.2
     },
     "rune_blade": {

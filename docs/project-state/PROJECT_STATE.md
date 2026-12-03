@@ -1,6 +1,6 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.7.2. A pasta motor/ é a versão ativa.
+Atualizado em 03/12/2026. Motor JavaScript 0.7.3. A pasta motor/ é a versão ativa.
 
 A campanha simulada começa na vila de Grünwald. A fama abre o caminho a Vadronia, a audiência e a primeira remessa. O terceiro capítulo passa pela obra na travessia e termina após a decisão de Nicasia sobre casamento ou amizade. Nicasia participa da inspeção na margem e debate o tratamento dos depoimentos. O jogador pode adiar a resposta pessoal. O casamento exige voltar à praça durante o dia para os votos. O diário fornece progresso e fama por região.
 
@@ -8,7 +8,7 @@ O motor já simula movimento, combate, equipamentos, rotinas, cinco minutos de l
 
 O personagem ganha pontos de atributo e habilidade separadamente. As quatro famílias de arma têm ritmo próprio e o botão direito reage ao equipamento em uso. A carga influencia o movimento e o fôlego. Inventário, lojas e baús usam o mesmo catálogo. Consulte [progressão e inventário](PERSONAGEM.md).
 
-Novas expedições à Cripta do Marco Partido alternam entre três plantas com portões em posições diferentes. O Capitão investe em linha, e o Guardião muda o alcance da onda na segunda fase. Consulte [o guia da cripta](CRIPTA.md).
+Novas expedições à Cripta do Marco Partido alternam entre três plantas com portões em posições diferentes. A Sentinela dos Glifos e o Colosso de Basalto defendem as passagens com criaturas rúnicas. O Guardião Sem Nome alterna ondas e dois selos na segunda fase. Consulte [o guia da cripta](CRIPTA.md).
 
 Moradores têm falas condicionadas ao trabalho, clima, confiança e resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Consulte [o guia do social](VIDA-SOCIAL.md).
 

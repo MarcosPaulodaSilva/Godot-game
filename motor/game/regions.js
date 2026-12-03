@@ -86,8 +86,19 @@ export function cryptLayout(seed,version=2) {
   const gates=regions.crypt.gates.map(([id,[x,y,w,h]],i)=>[id,[x+(version===1?0:offsets[variant][i]),y,w,h]]);
   return {
     variant,name,gates,obstacles:seed===null?[]:positions[variant],
-    branch:variant===1?[["crypt-branch","hound",-254,225]]:[["crypt-branch","husk",-254,225]]
+    branch:variant===1?[["crypt-branch","rune_shard",-254,225]]:[["crypt-branch","rune_wisp",-254,225]]
   };
+}
+
+const cryptSupport=[
+  ["crypt-vestige","rune_shard",75,224],["crypt-wisp","rune_wisp",105,168],
+  ["crypt-keystone","rune_shard",103,34],["crypt-lantern","rune_wisp",-108,-22],
+  ["crypt-shard","rune_shard",-96,-190],["crypt-echo","rune_wisp",115,-217]
+];
+export function cryptEnemies(expedition) {
+  const branch=expedition ? cryptLayout(expedition.seed,expedition.layoutVersion??1).branch : [];
+  const support=expedition?.encounterVersion===2 ? cryptSupport : [];
+  return [...regions.crypt.enemies,...branch,...support];
 }
 
 export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2) {

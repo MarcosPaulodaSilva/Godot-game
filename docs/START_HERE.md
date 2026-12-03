@@ -13,7 +13,7 @@ Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiênc
 | Moradores e navegação | [residents.js](../motor/game/residents.js) e [routes.js](../motor/game/routes.js) |
 | Slots e Laboratório | [save.js](../motor/engine/save.js) e [laboratory.js](../motor/game/laboratory.js) |
 | Testes | [Comandos e limites](../motor/README.md) |
-| Cânone | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md) |
+| Cânone | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md) e [comparação com o Super Master Prompt](project-state/CAMPANHA-E-CANONE.md) |
 | Mídia | [Arte de referência](arte/README.md) e [mídia para integração](../motor/assets/README.md) |
 
 A [comparação com o protótipo HTML](COMPARACAO-HTML.md) descreve as mecânicas portadas e a validação disponível.

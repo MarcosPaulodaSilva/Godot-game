@@ -20,4 +20,6 @@ Falkenberg, Eichenwald e Silberhain são Grandes Casas com interesses distintos.
 
 A origem da ameaça noturna, a explicação completa das ruínas, as circunstâncias da morte de Heinrich e a sucessão de Vitehria permanecem em aberto.
 
+O [Super Master Prompt preservado](SUPER_MASTER_PROMPT_DEFINITIVO_PROJETO_R_BASE_0.15_CLOUD.txt) orienta o projeto. A [comparação com a campanha atual](../project-state/CAMPANHA-E-CANONE.md) registra as decisões posteriores.
+
 A [bíblia narrativa](biblia-historia-mundo-lore-projeto-r.txt) guarda o material detalhado. A [campanha implementada](../../motor/game/campaign.js) define o que aparece no jogo atual.

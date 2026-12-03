@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Session } from "../game/session.js";
-import { buildCollision, cryptLayout, regions, travelOffer } from "../game/regions.js";
+import { buildCollision, cryptEnemies, cryptLayout, regions, travelOffer } from "../game/regions.js";
 import { route } from "../game/routes.js";
 import { createEnemy } from "../game/combat.js";
 
@@ -66,7 +67,7 @@ function encounter(kind,half=false) {
   return {g,e};
 }
 
-test("investida mantém a direção do aviso e permite desvio lateral ou aparo",()=>{
+test("investida do Colosso mantém a direção do aviso e permite desvio lateral ou aparo",()=>{
   const {g,e}=encounter("captain");
   const [warning]=g.view().expedition.danger;
   assert.equal(warning.shape,"lane");
@@ -126,4 +127,68 @@ test("carregar a partida no meio do aviso preserva o tempo e a área da onda",()
   tick(g,35);
   assert.ok(g.player.hp<g.player.maxHp);
   assert.equal(g.view().expedition.danger.length,0);
+});
+
+test("as três plantas abrigam a guarnição rúnica e cada forma tem um sprite",()=>{
+  for (const seed of [1038,1039,1040]) {
+    const g=new Session({slot:"laboratorio"});
+    g.beginExpedition();
+    g.campaign.expedition.seed=seed;
+    g.lab.visit("crypt");
+    const group=g.view().expedition.actors;
+    assert.equal(group.length,10);
+    assert.deepEqual([...new Set(group.map(e=>e.sprite))].sort(),
+      ["rune_colossus","rune_guardian","rune_sentry","rune_shard","rune_wisp"]);
+    for (const actor of group) {
+      assert.equal(g.collision.blocked(actor.x,actor.y,7),false,actor.id);
+      const header=readFileSync(new URL(`../assets/actors/${actor.sprite}.png`,import.meta.url));
+      assert.equal(header.subarray(1,4).toString(),"PNG");
+    }
+    assert.equal(cryptEnemies({...g.campaign.expedition,encounterVersion:undefined}).length,4);
+  }
+});
+
+test("o Guardião marca duas posições em sequência e Konrad sai da primeira runa",()=>{
+  const {g,e}=encounter("guardian",true);
+  e.technique=null;
+  e.techniqueWait=0;
+  g.campaign.flags.konradDuty="follow";
+  g.residents.konrad={x:5,y:280,r:6,inside:false,frame:0,activity:"acompanhando"};
+  g.step(dt);
+  const [first]=g.view().expedition.danger;
+  assert.equal(first.shape,"rune");
+  assert.deepEqual([first.x,first.y],[0,280]);
+  assert.equal(g.residents.konrad.activity,"afastando-se da runa");
+  const hp=g.player.hp;
+  tick(g,22,{x:1});
+  tick(g,36);
+  const [second]=g.view().expedition.danger;
+  assert.equal(second.shape,"rune");
+  assert.equal(second.remaining,0);
+  assert.ok(second.x>first.x+first.range);
+  assert.equal(g.player.hp,hp);
+  assert.equal(g.campaign.flags.konradHp,undefined);
+  tick(g,22,{x:1});
+  tick(g,30);
+  assert.equal(g.player.hp,hp);
+  assert.equal(g.view().expedition.danger.length,0);
+});
+
+test("Sentinela dos Glifos abre um leque de orbes distinto de uma Fagulha Rúnica",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("crypt");
+  const {x,y}=s.player;
+  const sentry=createEnemy(["crypt-sentry","sentry",x,y-80]);
+  sentry.windup=dt;
+  s.enemies=[sentry];
+  s.step(dt);
+  assert.equal(s.projectiles.length,3);
+  assert.ok(s.projectiles.every(p=>p.type==="orb" && p.owner===sentry.id));
+  assert.ok(s.projectiles[0].vx>0 && s.projectiles[2].vx<0);
+  const wisp=createEnemy(["wisp-test","rune_wisp",x,y-80]);
+  wisp.windup=dt;
+  s.enemies=[wisp];
+  s.projectiles=[];
+  s.step(dt);
+  assert.equal(s.projectiles.length,1);
 });

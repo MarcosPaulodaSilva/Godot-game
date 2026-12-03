@@ -42,7 +42,7 @@ A carga que aumenta até o limite e o disparo no momento em que o botão é solt
 
 ## Equipamento e carga
 
-O catálogo tem 70 itens. São 22 armas, 41 peças de proteção ou acessórios, 3 consumíveis, 2 materiais e 2 itens de missão. Há pelo menos cinco opções por família de arma ou tipo de equipamento. As armaduras ocupam cabeça, torso, mãos, pernas e pés. Também há colar, dois espaços para anel e escudo.
+O catálogo tem 70 itens. São 22 armas, 41 peças de proteção ou acessórios, 3 consumíveis, 1 material e 3 itens de missão. Há pelo menos cinco opções por família de arma ou tipo de equipamento. As armaduras ocupam cabeça, torso, mãos, pernas e pés. Também há colar, dois espaços para anel e escudo.
 
 - A mochila pode ser filtrada por categoria e ordenada por tipo, raridade ou peso. A ficha mostra os bônus de cada peça e o efeito da troca.
 - A capacidade inicial é de 28 kg. Acima dela, você ainda pode recolher itens, mas se move mais devagar, gasta mais fôlego para correr e esquivar e demora mais a recuperá-lo.

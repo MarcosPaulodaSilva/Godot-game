@@ -11,8 +11,21 @@ const defs = {
   sentry:{hp:46, damage:12, speed:48, reach:120, windup:.60, projectile:"orb"},
   captain:{hp:95, damage:21, speed:57, reach:40, windup:.65},
   guardian:{hp:280, damage:26, speed:54, reach:49, windup:.78},
+  rune_shard:{hp:26,damage:8,speed:83,reach:27,windup:.34},
+  rune_wisp:{hp:22,damage:7,speed:38,reach:111,windup:.78,projectile:"orb"},
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
+const cryptAppearances={
+  sentry:{name:"Sentinela dos Glifos",sprite:"rune_sentry",size:38,material:"anéis de pedra flutuantes e um núcleo luminoso"},
+  captain:{name:"Colosso de Basalto",sprite:"rune_colossus",size:46,material:"braços de basalto unidos por inscrições partidas"},
+  guardian:{name:"Guardião Sem Nome",sprite:"rune_guardian",size:60,material:"uma máscara fendida sobre pedras suspensas"},
+  rune_shard:{name:"Estilhaço Desperto",sprite:"rune_shard",size:27,material:"lascas de pedra sustentadas por um glifo"},
+  rune_wisp:{name:"Fagulha Rúnica",sprite:"rune_wisp",size:26,material:"luz presa entre fragmentos de um selo"}
+};
+export function cryptActor(e) {
+  return cryptAppearances[e.kind]??cryptAppearances[e.kind==="hound"?"rune_shard":"rune_wisp"];
+}
+
 export function createFighter(x, y, hp=110) {
   return { x,y,r:7,hp,maxHp:hp, stamina:100, facing:"down", animation:"idle", frame:0, elapsed:0, swing:null, dodge:0, guard:0, invulnerable:0, weapon:"sword" };
 }
@@ -64,8 +77,10 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
     e.recovery=attack.recovery;
     const along=(line.x*attack.dx+line.y*attack.dy)*line.d;
     const lateral=Math.abs(line.x*attack.dy-line.y*attack.dx)*line.d;
-    const inZone=rush ? along>=-p.r && along<=attack.range && lateral<=attack.halfWidth : line.d<=attack.range;
-    const inReach=inZone && clearSight(col,e,line);
+    const origin=attack.shape==="rune"?{x:attack.x,y:attack.y}:e;
+    const impact=origin===e?line:direction(origin,p);
+    const inZone=rush ? along>=-p.r && along<=attack.range && lateral<=attack.halfWidth : impact.d<=attack.range;
+    const inReach=inZone && clearSight(col,origin,impact);
     const facingAttack=p.guard>0 && -line.x*facing.x-line.y*facing.y>=-.2;
     const parried=rush && inReach && p.invulnerable<=0 && facingAttack && p.guard<=kit.parry;
     if (parried) {
@@ -75,22 +90,33 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
     }
     if (inReach && p.invulnerable<=0) {
       const blocked=rush && facingAttack && spend(p,kit.blockCost);
-      hitPlayer(p,col,kit,line,attack.damage,blocked,rush?23:20);
+      hitPlayer(p,col,kit,impact,attack.damage,blocked,rush?23:attack.shape==="rune"?0:20);
     }
     if (rush) for (let step=0;step<12;step++) col.move(e,attack.dx*4,attack.dy*4);
+    const guard=session.residents.konrad;
+    if (attack.shape==="rune" && guard && !guard.inside) {
+      const guardLine=direction(origin,guard);
+      if (guardLine.d<=attack.range && clearSight(col,origin,guardLine)) woundKonrad(session,guard,14);
+    }
+    if (attack.shape==="rune" && attack.remaining>0) {
+      e.technique={...attack,x:p.x,y:p.y,duration:.84,time:.84,remaining:attack.remaining-1};
+    }
     return true;
   }
 
   if (line.d>(rush?120:112) || !clearSight(col,e,line)) return false;
   e.techniqueWait=Math.max(0,(e.techniqueWait??(rush?1.35:1.7))-dt);
   if (e.techniqueWait>0) return false;
-  const duration=rush?.82:secondPhase?.72:.98;
+  const rune=secondPhase && e.nextRune===true;
+  const duration=rush?.82:rune?.95:secondPhase?.72:.98;
+  if (secondPhase) e.nextRune=!rune;
   e.technique={
-    name:rush?"Investida do Capitão":"Onda do Guardião",
-    shape:rush?"lane":"circle",time:duration,duration,
+    name:rush?"Investida do Colosso":rune?"Runas do Guardião":"Onda do Guardião",
+    shape:rush?"lane":rune?"rune":"circle",time:duration,duration,
+    ...(rune?{x:p.x,y:p.y,remaining:1}:{}),
     dx:line.d?line.x:0,dy:line.d?line.y:1,
-    range:rush?105:secondPhase?77:63,halfWidth:rush?24:0,
-    damage:rush?25:secondPhase?29:21,recovery:rush?.95:secondPhase?.76:1.1,phase:secondPhase?2:1
+    range:rush?105:rune?36:secondPhase?77:63,halfWidth:rush?24:0,
+    damage:rush?25:rune?22:secondPhase?29:21,recovery:rush?.95:secondPhase?.76:1.1,phase:secondPhase?2:1
   };
   e.techniqueWait=rush?3.7:secondPhase?2.6:4.2;
   e.windup=0;
@@ -221,7 +247,14 @@ export function stepCombat(session, dt, input) {
       if (e.windup<=0) {
         e.recovery=enraged?.64:.9;
         if (def.projectile && line.d<=def.reach+10 && clearSight(col,e,line)) {
-          session.projectiles.push({x:e.x,y:e.y,vx:line.x*(def.projectile==="orb"?125:200),vy:line.y*(def.projectile==="orb"?125:200),life:1.5,damage:def.damage,type:def.projectile,owner:e.id,friendly:false,targetGuard:!!targetGuard});
+          const spread=e.id==="crypt-sentry"?[-.24,0,.24]:[0];
+          const speed=def.projectile==="orb"?125:200;
+          for (const angle of spread) {
+            const x=line.x*Math.cos(angle)-line.y*Math.sin(angle);
+            const y=line.x*Math.sin(angle)+line.y*Math.cos(angle);
+            session.projectiles.push({x:e.x,y:e.y,vx:x*speed,vy:y*speed,life:1.5,damage:def.damage,
+              type:def.projectile,owner:e.id,friendly:false,targetGuard:!!targetGuard});
+          }
           continue;
         }
         if (!def.projectile && targetGuard && line.d<=def.reach+5) {

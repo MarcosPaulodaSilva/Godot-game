@@ -1,6 +1,7 @@
 # Mídia do Projeto R
 
 - actors/, portraits/ e combat/ guardam sprites, retratos e poses.
+- Os cinco sprites originais da guarnição usam o prefixo rune_ em actors/. A cripta expõe o identificador de cada sprite pelo estado da expedição.
 - world/, capital/ e sources/ guardam ambiente e originais.
 - audio/ guarda as faixas e efeitos reaproveitáveis. vila corresponde a village.ogg, cidade a city.ogg, castelo a castle.ogg, cripta a crypt.ogg e Guardião a guardian.ogg. title.ogg é a faixa do título.
 

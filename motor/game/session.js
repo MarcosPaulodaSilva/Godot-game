@@ -2,8 +2,8 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
 import { hourAt, secondsAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
-import { buildCollision, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
-import { createEnemy, createFighter, stepCombat } from "./combat.js";
+import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
+import { createEnemy, createFighter, cryptActor, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
@@ -23,9 +23,9 @@ const cryptSites={
   crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
 };
 const cryptStages=[
-  ["crypt-sentry","Sentinela","O primeiro portão abre ao vencer a Sentinela."],
-  ["crypt-captain","Capitão","O Capitão guarda a passagem para o altar."],
-  ["crypt-guardian","Guardião","O Guardião protege o relicário e a saída ao norte."]
+  ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
+  ["crypt-captain","Colosso de Basalto","O Colosso de Basalto guarda a passagem para o altar."],
+  ["crypt-guardian","Guardião Sem Nome","O Guardião Sem Nome protege o relicário e a saída ao norte."]
 ];
 
 function validate(s) {
@@ -194,9 +194,8 @@ export class Session {
     Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0,bowCharge:null});
     this.pendingTravel=null;
     this.projectiles=[];
-    const expedition=this.campaign.expedition;
-    const branch=zone==="crypt" && expedition ? cryptLayout(expedition.seed,expedition.layoutVersion??1).branch : [];
-    this.enemies=[...regions[zone].enemies,...branch].filter(([id])=>!this.cleared[id]).map(createEnemy);
+    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):regions[zone].enemies;
+    this.enemies=roster.filter(([id])=>!this.cleared[id]).map(createEnemy);
     const hour=this.hour;
     this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone)).map(([id,def])=>{
       const plan=residentPlan(def,hour,this.seconds,zone==="village"||zone==="city"?this.weather:null);
@@ -283,6 +282,20 @@ export class Session {
       return;
     }
     guard.inside=false;
+    const rune=this.zone==="crypt" && this.enemies.find(e=>e.hp>0 && e.technique?.shape==="rune" &&
+      distance(guard,e.technique)<=e.technique.range+guard.r)?.technique;
+    if (rune) {
+      const away=distance(guard,rune)>1?Math.atan2(guard.y-rune.y,guard.x-rune.x):0;
+      const radius=rune.range+guard.r+14;
+      const safe=[0,Math.PI/2,-Math.PI/2,Math.PI].map(turn=>({
+        x:rune.x+Math.cos(away+turn)*radius,y:rune.y+Math.sin(away+turn)*radius
+      })).find(p=>!this.collision.blocked(p.x,p.y,guard.r));
+      if (safe) {
+        guard.activity="afastando-se da runa";
+        approach(guard,safe,this.collision,dt,158);
+        return;
+      }
+    }
     if (defendWithKonrad(this,guard,dt,duty,night)) return;
     if (duty==="wait") {
       guard.activity="de vigia";
@@ -346,7 +359,7 @@ export class Session {
       && distance(where,point(fieldNicasia.work))>82)
       return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
     if (id==="crypt_inscription") {
-      return {text:"Os sinais gravados já não podem ser lidos. Há um sulco reto na soleira e rachaduras em círculos mais ao fundo. Saia da linha quando o Capitão firmar o passo. Quando o chão tremer ao redor do Guardião, afaste-se ou esquive no impacto.",choices:[]};
+      return {text:"Os sinais gravados já não podem ser lidos. Há um sulco reto na soleira e rachaduras em círculos mais ao fundo. Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.",choices:[]};
     }
     if (id.startsWith("crypt_") && this.zone==="crypt") return this.cryptObject(id,choice);
     if (id==="crossing" && this.campaign.quests.inspect==="done" && this.campaign.flags.work==="abrigo") {
@@ -432,9 +445,10 @@ export class Session {
         this.campaign.xp+=12;
         this.campaign.flags.shadowsDefeated=(this.campaign.flags.shadowsDefeated??0)+1;
       }
-    } else if (["captain","sentry","hound","husk"].includes(enemy.kind)) {
-      this.campaign.coins+=enemy.kind==="captain"?20:9;
-      this.campaign.xp+=enemy.kind==="captain"?35:16;
+    } else if (["captain","sentry","hound","husk","rune_shard","rune_wisp"].includes(enemy.kind)) {
+      const minor=enemy.kind.startsWith("rune_") && enemy.id!=="crypt-branch";
+      this.campaign.coins+=minor?2:enemy.kind==="captain"?20:9;
+      this.campaign.xp+=minor?5:enemy.kind==="captain"?35:16;
     } else recordCampaignEvent(this.campaign,type);
     this.updateStats();
   }
@@ -477,10 +491,9 @@ export class Session {
       const number=(previous?.number??0)+1;
       let seed=1000+37*number+this.level;
       if (previous?.layoutVersion===2 && cryptLayout(seed).variant===cryptLayout(previous.seed).variant) seed++;
-      this.campaign.expedition={number,seed,layoutVersion:2,opened:{},finished:false};
+      this.campaign.expedition={number,seed,layoutVersion:2,encounterVersion:2,opened:{},finished:false};
       if (previous?.finished) {
-        for (const [id] of regions.crypt.enemies) delete this.cleared[id];
-        delete this.cleared["crypt-branch"];
+        for (const [id] of cryptEnemies(this.campaign.expedition)) delete this.cleared[id];
       }
     }
     const state=this.campaign.expedition;
@@ -494,6 +507,7 @@ export class Session {
     const stages=cryptStages.map(([id,name,objective])=>({id,name,objective,cleared:!!this.cleared[id]}));
     return {...state,variant:layout.variant,name:layout.name,stages,
       objective:stages.find(stage=>!stage.cleared)?.objective??"O relicário e a saída ao norte estão livres.",
+      actors:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,...cryptActor(e)})),
       danger:this.enemies.filter(e=>e.hp>0 && e.technique).map(e=>({id:e.id,x:e.x,y:e.y,...e.technique}))};
   }
 
@@ -650,6 +664,15 @@ export class Session {
       campaign.singleDaggers=true;
     }
     if (!offHandFits(equipped,itemFor(equipped.secondary))) delete equipped.secondary;
+    if (campaign.flags.guardian) {
+      // Older versions treated the one-time fragment as a tradeable material.
+      for (const stash of Object.values(campaign.stashes??{})) {
+        if (!stash.ancient_shard) continue;
+        campaign.bag.ancient_shard=(campaign.bag.ancient_shard??0)+stash.ancient_shard;
+        delete stash.ancient_shard;
+      }
+      campaign.bag.ancient_shard ||= 1;
+    }
     player.bowCharge=null;
     player.guard=0;
     const collision=collisionFor(copy.zone,copy.cleared,copy.campaign.expedition);

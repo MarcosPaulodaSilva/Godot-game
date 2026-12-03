@@ -11,7 +11,7 @@ export const chapters = [
     define("forge", "brunna", "Ferro recuperado", "Entregue duas insígnias à ferreira.", s => (s.bag.bandit_token ?? 0) >= 2, { xp:35, item:"iron_sword", take:"bandit_token", count:2 }),
     define("oldstone", "gerda", "Pedra que não tem nome", "Examine a pedra no caminho aberto do ancoradouro e volte a Gerda.", s => s.flags.old_stone, { xp:55, item:"old_amulet" }),
     define("voices", "otto", "Vozes da vila", "Converse com Brunna, Elsbeth e Gerda.", s => ["brunna","elsbeth","gerda"].every(id => s.talked[id]), { coins:25, xp:40 }),
-    define("guardian", "guardian", "A cripta do Marco Partido", "Atravesse o portal ao nordeste e derrote o Guardião."),
+    define("guardian", "guardian", "A cripta do Marco Partido", "Atravesse o portal ao nordeste e derrote o Guardião Sem Nome."),
     define("invitation", "brunna", "Convite dos Morigan", "Com cinco de fama, a estrada segura e o Guardião derrotado, fale com Brunna.")
   ]},
   { title: "A estrada entre dois mundos", missions: [

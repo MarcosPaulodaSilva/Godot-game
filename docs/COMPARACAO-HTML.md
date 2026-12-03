@@ -25,7 +25,7 @@ A organização da interface também foi comparada com as opções de inventári
 
 ## O que passou no Node
 
-- Jornada completa a pé com combate, baús, altar, retorno à vila e os dois finais a partir do mesmo save. Terminou no terceiro dia com 124/152 PV, 224 coroas e zero resgates.
+- Jornada completa a pé com combate, baús, altar, retorno à vila e os dois finais a partir do mesmo save. Na revisão da guarnição rúnica, terminou no terceiro dia com 74/152 PV, 228 coroas e zero resgates.
 - Inventário por I, pausa por ESC, ações de compra e venda, atributos, rastreio, save e preferências. Interações Canvas exercitadas por geometria de clique e comandos com contexto simulado.
 - Contribuições, pedido diário, necessidade urgente, memória, favor, ferimento, título, persistência e projétil refletido.
 - Repetição de expedição, variação por semente e proteção de prêmio único.
