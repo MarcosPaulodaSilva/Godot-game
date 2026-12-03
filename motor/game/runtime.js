@@ -11,7 +11,8 @@ export function createGameRuntime(canvas,{
   const controls=createGameControls({...sessionOptions,title});
   const {camera,assets}=engine;
   const listeners=[];
-  let lastCollision,cursor,disposed=false;
+  let lastCollision,cursor,disposed=false,focused=true,stopped=false;
+  const acceptsInput=()=>focused && !stopped;
 
   function watch(target,name,listener) {
     if (!target) return;
@@ -41,29 +42,38 @@ export function createGameRuntime(canvas,{
   }
 
   watch(inputTarget,"keydown",event=>{
+    if (!acceptsInput()) return;
     if ((!event.repeat && controls.key(event.code,true)) || navigationKeys.has(event.code))
       event.preventDefault();
   });
   watch(inputTarget,"keyup",event=>controls.key(event.code,false));
-  watch(inputTarget,"blur",clearInput);
+  watch(inputTarget,"blur",()=>{
+    focused=false;
+    engine.resetTiming();
+    clearInput();
+    controls.stopAudio();
+  });
+  watch(inputTarget,"focus",()=>{focused=true;engine.resetTiming();});
   watch(canvas,"pointerdown",event=>{
-    if (event.button!==0 && event.button!==2) return;
+    if (!acceptsInput() || event.button!==0 && event.button!==2) return;
     const point=pointerPosition(event);
     if (point) controls.pointer({...point,button:event.button,down:true});
   });
   watch(canvas,"pointermove",event=>{
+    if (!acceptsInput()) return;
     const point=pointerPosition(event);
     if (point) controls.aimAt(point.world);
   });
   watch(inputTarget??canvas,"pointerup",event=>{
-    if (event.button!==0 && event.button!==2) return;
+    if (!acceptsInput() || event.button!==0 && event.button!==2) return;
     controls.pointer({...pointerPosition(event),button:event.button,down:false});
   });
   watch(canvas,"pointercancel",clearInput);
-  watch(canvas,"contextmenu",event=>event.preventDefault());
+  watch(canvas,"contextmenu",event=>{if (acceptsInput()) event.preventDefault();});
 
   syncCamera(0);
   engine.onUpdate=dt=>{
+    if (!acceptsInput()) return;
     if (getGamepad) controls.gamepad(getGamepad());
     if (cursor) controls.aimAt(camera.screenToWorld(cursor.x,cursor.y));
     controls.tick(dt);
@@ -83,8 +93,13 @@ export function createGameRuntime(canvas,{
 
   const runtime={
     controls,
-    start:()=>!disposed && engine.start(),
+    start() {
+      if (disposed || !engine.start()) return false;
+      stopped=false;
+      return true;
+    },
     stop() {
+      stopped=true;
       engine.stop();
       clearInput();
       controls.stopAudio();

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { FileStorage } from "../engine/file-storage.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { hourAt, secondsAt } from "../game/clock.js";
+import { Session } from "../game/session.js";
 
 test("cinco minutos de luz e dois de noite, incluindo meia-noite", () => {
   assert.equal(hourAt(0), 6);
@@ -55,4 +56,53 @@ test("o backup conserva a última geração válida e não encobre uma versão f
   assert.throws(()=>slots.load(slot),/incompatível/);
   assert.throws(()=>slots.save(slot,{coins:4}),/incompatível/);
   assert.equal(memory.getItem(key),future);
+});
+
+test("backup também aparece no menu quando o arquivo principal sumiu",()=>{
+  const memory=new MemoryStorage(),slots=new SaveSlots(memory,()=>{});
+  const slot="jornada-1",key=slots.key(slot);
+  memory.setItem(key+"-backup",'{"version":1,"state":{"coins":64}}');
+  assert.equal(slots.has(slot),true);
+  assert.equal(slots.load(slot).coins,64);
+  assert.equal(slots.recovered,slot);
+  assert.equal(memory.getItem(key),null);
+});
+
+test("save truncado por dentro recupera outra geração e não troca a sessão ativa se faltar backup",()=>{
+  const storage=new MemoryStorage(),s=new Session({storage});
+  s.campaign.coins=58;
+  s.save();
+  s.campaign.coins=62;
+  s.save();
+  const key=s.saves.key(s.slot),damaged=JSON.parse(storage.getItem(key));
+  damaged.state.residents.konrad=null;
+  storage.setItem(key,JSON.stringify(damaged));
+  assert.ok(s.load());
+  assert.equal(s.campaign.coins,58);
+  assert.equal(s.saves.recovered,s.slot);
+  s.campaign.coins=77;
+  const live=s.snapshot(),collision=s.collision;
+  storage.setItem(key+"-backup","{");
+  assert.throws(()=>s.load(),/Morador inválido/);
+  assert.deepEqual(s.snapshot(),live);
+  assert.equal(s.collision,collision);
+  damaged.state.residents.konrad=live.residents.konrad;
+  damaged.state.enemies[0].kind="ausente";
+  storage.setItem(key,JSON.stringify(damaged));
+  assert.throws(()=>s.load(),/Inimigo inválido/);
+  assert.deepEqual(s.snapshot(),live);
+});
+
+test("restaurar dados extras preserva os serviços e o slot da jornada",()=>{
+  const s=new Session();
+  const saved=s.snapshot(),saves=s.saves;
+  saved.lab=null;
+  saved.saves=null;
+  saved.slot="laboratorio";
+  saved.seconds+=2;
+  s.restore(saved);
+  assert.equal(s.saves,saves);
+  assert.equal(s.slot,"jornada-1");
+  assert.equal(s.lab.session,s);
+  assert.equal(s.seconds,saved.seconds);
 });

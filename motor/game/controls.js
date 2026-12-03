@@ -18,31 +18,36 @@ export function createGameControls(options={}) {
   let aim;
   const sound=options.createVoice?new GameSound(options.createVoice):null;
   let padStick={x:0,y:0};
-  let padButtons=[];
+  let padButtons=[],padNeedsNeutral=false;
   const edge=(code,down)=>{
     if (down) {if (!held.has(code)) pressed.add(code);held.add(code);}
     else held.delete(code);
   };
   const any=(...keys)=>keys.some(key=>held.has(key));
+  const clearActions=()=>{
+    pressed.clear();
+    for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2"]) held.delete(key);
+    menus.session.player.bowCharge=null;
+  };
   const panelKey=code=>{
     const wasPanel=!!menus.page;
     const handled=panel.key(code);
-    if (handled && (wasPanel || menus.page)) {
-      menus.session.player.bowCharge=null;
-      pressed.clear();
-    }
+    if (handled && (wasPanel || menus.page)) clearActions();
     return handled;
   };
   const controls={
     get session(){return menus.session;},
     key(code,down) {
-      if (down && !held.has(code)) sound?.unlock();
-      if (down && !held.has(code) && panelKey(code)) {held.add(code);return true;}
-      edge(code,down);return false;
+      if (!down) {held.delete(code);return false;}
+      if (held.has(code)) return false;
+      sound?.unlock();
+      if (panelKey(code)) {held.add(code);return true;}
+      if (!menus.page) edge(code,true);
+      return false;
     },
     clear() {
-      held.clear();pressed.clear();padButtons=[];padStick={x:0,y:0};clock.reset();
-      menus.session.player.bowCharge=null;
+      clearActions();
+      held.clear();padButtons=[];padStick={x:0,y:0};padNeedsNeutral=true;clock.reset();
       aim=undefined;
     },
     gamepad(gamepad) {
@@ -50,8 +55,13 @@ export function createGameControls(options={}) {
         const value=gamepad?.axes?.[i]??0;
         return Number.isFinite(value) && Math.abs(value)>.2?value:0;
       };
-      padStick={x:axis(0),y:axis(1)};
+      const x=axis(0),y=axis(1);
       const buttons=Array.from({length:16},(_,i)=>!!gamepad?.buttons?.[i]?.pressed);
+      if (padNeedsNeutral) {
+        if (x || y || buttons.some(Boolean)) return;
+        padNeedsNeutral=false;
+      }
+      padStick={x,y};
       const rising=i=>buttons[i]&&!padButtons[i];
       const wasPanel=!!menus.page;
       const bindings=wasPanel?padMenu:[[1,"KeyE"],[8,"KeyI"],[9,"Escape"]];
@@ -70,13 +80,18 @@ export function createGameControls(options={}) {
       aim=world;
       if (!down) {edge("mouse"+button,false);return false;}
       sound?.unlock();
-      if (menus.page) return button===0 && !!screen && panel.click(screen.x,screen.y);
+      if (menus.page) {
+        const handled=button===0 && !!screen && panel.click(screen.x,screen.y);
+        if (handled) clearActions();
+        return handled;
+      }
       edge("mouse"+button,down);return false;
     },
     aimAt(point) {aim=point;},
     advance(elapsed) {return clock.advance(elapsed,dt=>controls.tick(dt));},
     tick(dt) {
       const previous=menus.session.player.hp, priorSwing=menus.session.player.swing;
+      const wasPanel=menus.page;
       menus.step(dt,{
         x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
@@ -84,6 +99,7 @@ export function createGameControls(options={}) {
         secondary:pressed.has("mouse2")||pressed.has("pad:mouse2"),secondaryHeld:any("mouse2","pad:mouse2"),
         dash:pressed.has("Space")||pressed.has("pad:Space"),swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim
       });
+      if (wasPanel!==menus.page) clearActions();
       if (sound) {
         const current=menus.session.player;
         const effects=[];

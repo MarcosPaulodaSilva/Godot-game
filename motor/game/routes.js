@@ -13,7 +13,9 @@ function routeGrid(collision) {
     points:Array.from({length:width*height},(_,i)=>({
       x:b.x+(i%width+.5)*size,y:b.y+(Math.floor(i/width)+.5)*size
     })),
-    radii:new Map()
+    radii:new Map(),
+    previous:new Int32Array(width*height),
+    queue:new Int32Array(width*height)
   };
   grids.set(collision,layout);
   return layout;
@@ -50,16 +52,17 @@ function linksAt(collision,grid,id,radius,links) {
 export function route(collision, from, to, radius) {
   if (!collision.bounds) return [];
   const grid=routeGrid(collision);
-  const {width,points,radii}=grid;
+  const {width,points,radii,previous,queue}=grid;
   const start=openNear(collision,from,grid,radius),end=openNear(collision,to,grid,radius);
   if (start<0 || end<0) return [];
   let links=radii.get(radius);
   if (!links) radii.set(radius,links=new Uint8Array(points.length).fill(unknown));
-  const previous=new Int32Array(points.length).fill(-1);
-  const queue=[start];
+  previous.fill(-1);
+  queue[0]=start;
+  let length=1;
   const directions=[-1,1,-width,width];
   previous[start]=start;
-  for (let cursor=0;cursor<queue.length && previous[end]<0;cursor++) {
+  for (let cursor=0;cursor<length && previous[end]<0;cursor++) {
     const id=queue[cursor];
     const mask=linksAt(collision,grid,id,radius,links);
     for (let direction=0;direction<directions.length;direction++) {
@@ -67,11 +70,11 @@ export function route(collision, from, to, radius) {
       const next=id+directions[direction];
       if (previous[next]>=0) continue;
       previous[next]=id;
-      queue.push(next);
+      queue[length++]=next;
     }
   }
   if (previous[end]<0) return [];
-  const steps=[to];
+  const steps=[{...to}];
   for (let id=end;;id=previous[id]) {
     steps.push({...points[id]});
     if (id===start) break;

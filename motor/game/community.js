@@ -11,11 +11,13 @@ const dayOf=s=>1+Math.floor(s.seconds/420);
 const say=(text,choices=[])=>({text,choices:choices.map(([id,label])=>({id,label}))});
 
 export function civicState(s) {
-  return s.campaign.civic??={
+  const civic=s.campaign.civic??={
     metrics:{security:68,supplies:64,medicine:60,morale:66},works:{},relations:{},
     reputation:0,contributions:0,daily:null,urgent:null,places:{},kills:{},memories:{},titles:{},title:"",
     favors:{},injuries:{},lastDay:dayOf(s),lastBreaches:s.campaign.flags.nightBreaches??0
   };
+  civic.injuries??={};
+  return civic;
 }
 
 function change(state,key,value) {

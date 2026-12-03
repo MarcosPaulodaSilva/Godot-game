@@ -16,6 +16,8 @@ const defs = {
   rune_wisp:{hp:22,damage:7,speed:38,reach:111,windup:.78,projectile:"orb"},
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
+export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
+
 const cryptAppearances={
   sentry:{name:"Sentinela dos Glifos",sprite:"rune_sentry",size:38,material:"anéis de pedra flutuantes e um núcleo luminoso"},
   captain:{name:"Colosso de Basalto",sprite:"rune_colossus",size:46,material:"braços de basalto unidos por inscrições partidas"},

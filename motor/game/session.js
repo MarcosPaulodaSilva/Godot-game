@@ -5,7 +5,7 @@ import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampai
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
-import { createEnemy, createFighter, cryptActor, stepCombat } from "./combat.js";
+import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, recordHouseSupport, villageChatter } from "./community.js";
@@ -37,6 +37,9 @@ function encounterScope(zone,day,expedition) {
   return null;
 }
 const atRisk=item=>item && !item.unique && ["material","consumable"].includes(item.type);
+const record=value=>!!value && typeof value==="object" && !Array.isArray(value);
+const validBody=body=>record(body) && [body.x,body.y,body.r].every(Number.isFinite) && body.r>0;
+const statIds=["vit","str","dex","int","vig"];
 const cryptStages=[
   ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
   ["crypt-captain","Colosso de Basalto","O Colosso de Basalto guarda a passagem para o altar."],
@@ -44,7 +47,7 @@ const cryptStages=[
 ];
 
 function validate(s) {
-  if (!s || !mapFor(s.zone) || !Number.isFinite(s.seconds) || s.seconds<0 || !s.player || !s.campaign)
+  if (!s || !mapFor(s.zone) || !Number.isFinite(s.seconds) || s.seconds<0 || !validBody(s.player) || !record(s.campaign))
     throw new Error("Jornada inválida");
   for (const key of ["x","y","hp","maxHp","stamina","elapsed","guard","dodge","invulnerable"])
     if (!Number.isFinite(s.player[key])) throw new Error("Estado do personagem inválido");
@@ -56,6 +59,13 @@ function validate(s) {
     if (!s.campaign[key] || typeof s.campaign[key]!=="object" || Array.isArray(s.campaign[key])) throw new Error("Campanha inválida");
   for (const value of Object.values(s.campaign.bag))
     if (!Number.isSafeInteger(value) || value<0) throw new Error("Quantidade inválida");
+  const attributes=s.campaign.attributes;
+  if (attributes!==undefined && (!record(attributes) ||
+      statIds.some(id=>!Number.isInteger(attributes[id]) || attributes[id]<5 || attributes[id]>25)))
+    throw new Error("Atributos de progressão inválidos");
+  if (s.campaign.civic!=null && (!record(s.campaign.civic) ||
+      s.campaign.civic.injuries!=null && !record(s.campaign.civic.injuries)))
+    throw new Error("Estado da comunidade inválido");
   if (s.campaign.skills !== undefined) {
     const {active,ranks}=s.campaign.skills??{};
     if (!ranks || typeof ranks!=="object" || Array.isArray(ranks) || !Object.hasOwn(skills,active) || !skills[active].cost ||
@@ -86,7 +96,18 @@ function validate(s) {
   const riskLoot=s.campaign.expedition?.riskLoot;
   if (riskLoot!==undefined && (!riskLoot || typeof riskLoot!=="object" || Array.isArray(riskLoot) ||
       Object.values(riskLoot).some(n=>!Number.isSafeInteger(n) || n<0))) throw new Error("Espólio inválido");
-  if (!s.equipped || !s.cleared || !Array.isArray(s.enemies) || !s.residents) throw new Error("Conteúdo do save inválido");
+  if (!record(s.equipped) || !record(s.cleared) || !Array.isArray(s.enemies) ||
+      !record(s.residents) || s.harvested!==undefined && !record(s.harvested))
+    throw new Error("Conteúdo do save inválido");
+  for (const actor of Object.values(s.residents))
+    if (!validBody(actor)) throw new Error("Morador inválido");
+  for (const enemy of s.enemies)
+    if (!validBody(enemy) || typeof enemy.id!=="string" || !isEnemyKind(enemy.kind) ||
+        ![enemy.hp,enemy.maxHp,enemy.spawnX,enemy.spawnY,enemy.windup,enemy.recovery].every(Number.isFinite))
+      throw new Error("Inimigo inválido");
+  if (s.projectiles!=null && (!Array.isArray(s.projectiles) || s.projectiles.some(shot=>
+    !record(shot) || ![shot.x,shot.y,shot.vx,shot.vy,shot.life,shot.damage].every(Number.isFinite))))
+    throw new Error("Projétil inválido");
   // A closed door or revised wall may occupy the exact coordinates of an older save.
   const [width,height]=regions[s.zone].size;
   if (Math.abs(s.player.x)>width/2 || Math.abs(s.player.y)>height/2)
@@ -199,7 +220,7 @@ export class Session {
       ? new Set(chapter.houses?.filter(house=>!house.heard).map(house=>house.id)) : new Set();
     const targets=[];
     for (const [id,[x,y]] of Object.entries(region.sites)) {
-      if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
+      if (!this.siteVisible(id)) continue;
       const name=id===stashSites[this.zone] ? "Baú da jornada" : cryptSites[id];
       targets.push({id,x,y,near:this.canReach({x,y}),
         ...(name?{name}:{}),
@@ -258,6 +279,23 @@ export class Session {
   canReach(target) {
     return !!target && !target.inside && distance(this.player,target)<=35 &&
       clearSegment(this.collision,this.player,target,1);
+  }
+
+  siteVisible(id) {
+    const flags=this.campaign.flags;
+    return id!=="wedding" || !!flags.betrothed || flags.ending==="casamento";
+  }
+
+  nearestInteraction() {
+    let nearest=null,best=Infinity;
+    const check=(id,target)=>{
+      const d=distance(this.player,target);
+      if (d<best && this.canReach(target)) {nearest=id;best=d;}
+    };
+    for (const [id,position] of Object.entries(regions[this.zone].sites))
+      if (this.siteVisible(id)) check(id,point(position));
+    for (const [id,actor] of Object.entries(this.residents)) check(id,actor);
+    return nearest;
   }
 
   rememberEncounters() {
@@ -790,11 +828,9 @@ export class Session {
     });
   }
   restore(state) {
-    const copy=structuredClone(state);
-    copy.projectiles??=[];
-    copy.encounters??={};
+    const {zone,seconds,player,campaign,equipped,cleared,harvested={},encounters={},enemies,residents,projectiles=null}=structuredClone(state);
+    const copy={zone,seconds,player,campaign,equipped,cleared,harvested,encounters,enemies,residents,projectiles:projectiles??[]};
     validate(copy);
-    const {campaign,equipped,player}=copy;
     if (!campaign.singleDaggers) {
       // Older journeys stored each pair as one item. Preserve both blades and the loadout.
       for (const bag of [campaign.bag,...Object.values(campaign.stashes??{}),campaign.expedition?.entry??{}]) {
@@ -826,23 +862,25 @@ export class Session {
     if (following && !copy.residents.konrad) {
       copy.residents.konrad={x:copy.player.x,y:copy.player.y,r:6,inside:false,frame:0,activity:"acompanhando"};
     }
-    this.collision=collision;
-    this.pendingTravel=null;
-    Object.assign(this,copy);
-    this.activeEncounter=encounterScope(this.zone,dayAt(this.seconds),this.campaign.expedition);
-    if (this.zone==="hall")
-      for (const id of Object.keys(houses)) this.residents[id]??=this.initialResident(id,regions.hall.residents[id]);
-    const definitions=this.residentDefinitions(this.zone);
-    if (definitions.nicasia && !this.residents.nicasia)
-      this.residents.nicasia=this.initialResident("nicasia",definitions.nicasia);
-    for (const [id,actor] of Object.entries(this.residents)) {
+    // Apply migrations and derived stats to the candidate before replacing the live journey.
+    const restored=Object.assign(Object.create(Session.prototype),copy,{
+      collision,pendingTravel:null,activeEncounter:encounterScope(zone,dayAt(seconds),campaign.expedition)
+    });
+    if (zone==="hall")
+      for (const id of Object.keys(houses)) residents[id]??=restored.initialResident(id,regions.hall.residents[id]);
+    const definitions=restored.residentDefinitions(zone);
+    if (definitions.nicasia && !residents.nicasia)
+      residents.nicasia=restored.initialResident("nicasia",definitions.nicasia);
+    const injuries=civicState(restored).injuries;
+    for (const [id,actor] of Object.entries(residents)) {
       const def=definitions[id];
-      if (!actor.inside || !def || !isNight(this.hour) && !civicState(this).injuries[id]) continue;
+      if (!actor.inside || !def || !isNight(restored.hour) && !injuries[id]) continue;
       // A household entrance can move without making a resident reappear during the night.
-      const position=this.initialResident(id,def);
+      const position=restored.initialResident(id,def);
       Object.assign(actor,position,{routeKey:null});
     }
-    this.updateStats();
+    restored.updateStats();
+    Object.assign(this,restored);
   }
   save() { this.saves.save(this.slot,this.snapshot()); }
   load() {

@@ -67,10 +67,8 @@ export class Menus {
     if (code==="KeyI") {this.page=this.page==="inventory"?null:"inventory";return true;}
     if (code==="KeyE" && !this.page) {
       if (this.session.pendingTravel) {this.page="travel";return true;}
-      const player=this.session.player;
-      const target=this.session.view().targets.filter(x=>x.near)
-        .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
-      return target ? this.talk(target.id) : false;
+      const id=this.session.nearestInteraction();
+      return id ? this.talk(id) : false;
     }
     return false;
   }

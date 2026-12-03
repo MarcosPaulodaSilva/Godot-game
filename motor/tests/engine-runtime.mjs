@@ -126,6 +126,7 @@ test("a entrada do motor liga título, introdução, menus, movimento, clique di
   const pausedX=game.session.player.x;
   runtime.advance(logicStep);
   assert.equal(game.session.player.x,pausedX);
+  fire(target,"focus");
   const right={button:2,clientX:12+300,clientY:34+135};
   fire(canvas,"pointerdown",right);
   runtime.advance(logicStep);
@@ -183,6 +184,82 @@ test("rotas em cache reagem imediatamente a um obstáculo novo",()=>{
   assert.ok(route(collision,from,to,4)[0].y>0);
   collision.addRect(56,70,8,50);
   assert.deepEqual(route(collision,from,to,4),[]);
+});
+
+test("abrir e fechar um menu entre quadros não dispara golpes ou esquivas de dentro do menu",()=>{
+  const {canvas,labels}=canvasFixture(),target=new EventTarget();
+  const runtime=createGameRuntime(canvas,{inputTarget:target,title:false});
+  const game=runtime.controls;
+  fire(target,"keydown",{code:"Escape"});
+  fire(target,"keyup",{code:"Escape"});
+  runtime.advance(0);
+  fire(target,"keydown",{code:"Space"});
+  fire(target,"keyup",{code:"Space"});
+  const resume=labels.find(x=>x.label==="Continuar");
+  fire(canvas,"pointerdown",{button:0,clientX:12+(resume.x+2)/2,clientY:34+(resume.y-7)/2});
+  assert.equal(game.view().page,null);
+  runtime.advance(logicStep);
+  assert.equal(game.session.player.dodge,0);
+  assert.equal(game.session.player.swing,null);
+  runtime.dispose();
+});
+
+test("perder o foco congela o jogo e exige soltar o controle antes de retomar ações",()=>{
+  const {canvas}=canvasFixture(),target=new EventTarget();
+  const pad={axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false}))};
+  const runtime=createGameRuntime(canvas,{inputTarget:target,title:false,getGamepad:()=>pad});
+  const game=runtime.controls;
+  runtime.advance(logicStep);
+  const time=game.session.seconds,x=game.session.player.x;
+  fire(target,"blur");
+  pad.buttons[0].pressed=true;
+  runtime.advance(.5);
+  assert.equal(game.session.seconds,time);
+  fire(target,"focus");
+  runtime.advance(logicStep);
+  assert.equal(game.session.player.x,x);
+  assert.equal(game.session.player.dodge,0);
+  pad.axes=[0,0];
+  pad.buttons[0].pressed=false;
+  runtime.advance(logicStep);
+  pad.buttons[0].pressed=true;
+  runtime.advance(logicStep);
+  assert.ok(game.session.player.dodge>0);
+  runtime.dispose();
+});
+
+test("retornar após uma janela em segundo plano só simula o tempo do próximo quadro",()=>{
+  const {canvas}=canvasFixture(),target=new EventTarget();
+  let now=0,frame;
+  const scheduler={now:()=>now,request(fn){frame=fn;return 1;},cancel(){}};
+  const runtime=createGameRuntime(canvas,{inputTarget:target,title:false,scheduler});
+  const initial=runtime.controls.session.seconds;
+  runtime.start();
+  fire(target,"blur");
+  now=120000;
+  fire(target,"focus");
+  now+=17;
+  frame(now);
+  assert.ok(Math.abs(runtime.controls.session.seconds-initial-logicStep)<1e-8);
+  runtime.dispose();
+});
+
+test("um erro de desenho fecha o ciclo, preserva o Canvas e permite reiniciar",()=>{
+  const {canvas}=canvasFixture(),ctx=canvas.getContext("2d");
+  let callback,depth=0;
+  ctx.save=()=>depth++;
+  ctx.restore=()=>depth--;
+  const engine=new Engine(canvas,{scheduler:{now:()=>0,request(fn){callback=fn;return 1;},cancel(){}}});
+  engine.scene={update(){},draw(){throw Error("Falha de desenho");}};
+  engine.start();
+  assert.throws(()=>callback(17),/Falha de desenho/);
+  assert.equal(engine.running,false);
+  assert.equal(depth,0);
+  engine.scene=null;
+  assert.equal(engine.start(),true);
+  callback(17);
+  engine.dispose();
+  assert.equal(engine.start(),false);
 });
 
 test("a trilha inicial espera nova interação se o host bloquear reprodução automática",()=>{

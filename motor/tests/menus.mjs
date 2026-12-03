@@ -73,6 +73,14 @@ test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   assert.ok(menu.action("sell","red_tonic"));assert.equal(s.campaign.bag.red_tonic,2);
 });
 
+test("E encontra o mesmo diálogo sem montar a visão inteira da campanha",()=>{
+  const s=new Session(),menu=new Menus(s);
+  dock(s,"konrad");
+  s.view=()=>{throw new Error("A conversa montou todos os painéis");};
+  assert.ok(menu.key("KeyE"));
+  assert.equal(menu.model().speaker,"konrad");
+});
+
 
 test("entrada do jogo liga WASD, ESC, I e seleção no Canvas",()=>{
   const game=createGameControls();

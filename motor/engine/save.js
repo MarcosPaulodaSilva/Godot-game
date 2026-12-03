@@ -45,24 +45,32 @@ export class SaveSlots {
   }
 
   has(slot) {
-    return this.storage.getItem(this.key(slot))!=null;
+    const key=this.key(slot);
+    return this.storage.getItem(key)!=null || this.storage.getItem(key+"-backup")!=null;
   }
 
   load(slot) {
     const key=this.key(slot);
     this.recovered=null;
     const raw=this.storage.getItem(key);
-    if (raw==null) return null;
+    let primaryError;
+    if (raw!=null) {
+      try {return this.decode(raw);} catch (error) {
+        if (error.code==="SAVE_VERSION") throw error;
+        primaryError=error;
+      }
+    }
+    const backup=this.storage.getItem(key+"-backup");
+    if (backup==null) {
+      if (primaryError) throw primaryError;
+      return null;
+    }
     try {
-      return this.decode(raw);
-    } catch (error) {
-      if (error.code==="SAVE_VERSION") throw error;
-      const backup=this.storage.getItem(key+"-backup");
-      if (backup==null) throw error;
-      let state;
-      try {state=this.decode(backup);} catch {throw error;}
+      const state=this.decode(backup);
       this.recovered=slot;
       return state;
+    } catch (error) {
+      throw primaryError??error;
     }
   }
 }

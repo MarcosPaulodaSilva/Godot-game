@@ -17,27 +17,36 @@ export class Engine {
     this.clock=new FrameClock(step);
     this.scheduler=scheduler??{now:()=>performance.now(),
       request:fn=>requestAnimationFrame(fn),cancel:id=>cancelAnimationFrame(id)};
-    this.frameId=null;this.generation=0;this.last=0;this.running=false;
+    this.frameId=null;this.generation=0;this.last=0;this.running=false;this.disposed=false;
     this.debug = false; this.fps = 0; this._frames = 0; this._fpsT = 0;
     this.onUpdate=null;
     this.onDraw=null;
   }
 
   start() {
-    if (this.running) return false;
-    this.running=true;
+    if (this.running || this.disposed) return false;
     this.last=this.scheduler.now();
+    this.running=true;
     this.clock.reset();
+    this._frames=0;this._fpsT=0;
     const generation=++this.generation;
     const frame=now=>{
       if (!this.running || generation!==this.generation) return;
       this.frameId=null;
-      const elapsed=Math.max(0,(now-this.last)/1000);
-      this.last=now;
-      this.advance(elapsed);
-      if (this.running && generation===this.generation) this.frameId=this.scheduler.request(frame);
+      try {
+        const elapsed=Math.max(0,(now-this.last)/1000);
+        this.last=Math.max(this.last,now);
+        this.advance(elapsed);
+        if (this.running && generation===this.generation) this.frameId=this.scheduler.request(frame);
+      } catch (error) {
+        if (generation===this.generation) this.stop();
+        throw error;
+      }
     };
-    this.frameId=this.scheduler.request(frame);
+    try {this.frameId=this.scheduler.request(frame);} catch (error) {
+      this.stop();
+      throw error;
+    }
     return true;
   }
 
@@ -50,13 +59,25 @@ export class Engine {
     this.input.clear();
   }
 
-  dispose() {this.stop();this.input.dispose();}
+  dispose() {
+    if (this.disposed) return;
+    this.disposed=true;
+    this.stop();
+    this.input.dispose();
+  }
+
+  resetTiming() {
+    this.clock.reset();
+    if (this.running) this.last=this.scheduler.now();
+  }
 
   advance(elapsed) {
+    if (this.disposed) return null;
     const generation=this.generation;
     const result=this.clock.advance(elapsed,dt=>{
       if (generation===this.generation) this._update(dt);
     });
+    if (generation!==this.generation) return result;
     this._draw();
     this.onDraw?.(this.ctx,this.canvas.width,this.canvas.height,result.alpha);
     this._frames++;this._fpsT+=elapsed;
@@ -68,10 +89,12 @@ export class Engine {
   }
 
   _update(dt) {
-    if (this.input.wasPressed("F1")) this.debug = !this.debug;
-    this.onUpdate?.(dt);
-    this.scene?.update(dt);
-    this.input.endFrame();
+    const generation=this.generation;
+    try {
+      if (this.input.wasPressed("F1")) this.debug = !this.debug;
+      this.onUpdate?.(dt);
+      if (generation===this.generation) this.scene?.update(dt);
+    } finally {this.input.endFrame();}
   }
 
   _draw() {
@@ -80,10 +103,11 @@ export class Engine {
     ctx.fillStyle = "#14201b"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!this.scene) return;
     ctx.save();
-    this.camera.apply(ctx);
-    this.scene.draw(ctx, this.assets);
-    if (this.debug) this._drawDebug(ctx);
-    ctx.restore();
+    try {
+      this.camera.apply(ctx);
+      this.scene.draw(ctx, this.assets);
+      if (this.debug) this._drawDebug(ctx);
+    } finally {ctx.restore();}
     if (this.debug) { ctx.fillStyle = "#fff"; ctx.font = "12px monospace"; ctx.fillText(`${this.fps} FPS`, 8, 16); }
   }
 

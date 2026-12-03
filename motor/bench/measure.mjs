@@ -47,6 +47,19 @@ const cases=[
     let blank=0;
     for (let i=0;i<2000;i++) if (game.view().page===null) blank++;
     return blank;
+  }),
+  measure("2 mil buscas de interação ao lado de Konrad",()=>{
+    const s=new Session();
+    Object.assign(s.player,{x:s.residents.konrad.x,y:s.residents.konrad.y});
+    return s;
+  },s=>{
+    const find=s.nearestInteraction
+      ?()=>s.nearestInteraction()
+      :()=>s.view().targets.filter(target=>target.near).sort((a,b)=>
+        Math.hypot(a.x-s.player.x,a.y-s.player.y)-Math.hypot(b.x-s.player.x,b.y-s.player.y))[0]?.id;
+    let found=0;
+    for (let i=0;i<2000;i++) if (find()==="konrad") found++;
+    return found;
   })
 ];
 
