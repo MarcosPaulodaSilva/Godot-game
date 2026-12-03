@@ -1,6 +1,0 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-OpenGL API 3.3.0 NVIDIA 617.42 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 2060
-
-nav_first_call_ms=1.859 direction=(0.0, 0.0)
-village physics_ms median=0.568 p95=2.655 max=2.655
-city physics_ms median=0.405 p95=2.294 max=2.294

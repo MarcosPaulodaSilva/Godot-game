@@ -1,9 +1,5 @@
-# Motor próprio do Projeto R
+# Arquitetura do motor
 
-JavaScript puro (ES modules + Canvas 2D), sem dependências. Roda em qualquer navegador moderno.
+O motor separa os serviços reutilizáveis em engine/ das regras em game/. A sessão em game/session.js conecta campanha, colisões, rotinas, combate e saves. JSON em game/data/ descreve dados do jogo. A apresentação será conectada a esse fluxo na etapa visual.
 
-- Rodar: `iniciar.bat` (Windows) ou `./iniciar.sh`, depois http://localhost:8000. É preciso servidor local porque os módulos e os JSON não carregam abrindo o arquivo direto.
-- Testar sem navegador: `node tests/smoke.mjs` (precisa do Node.js).
-- Controles: WASD/setas, F1 mostra colisões e FPS.
-- Camadas: `engine/` não conhece o jogo; `game/` usa a engine e guarda as regras e os dados (`game/data/*.json`).
-- Próximos passos e convenções: veja `docs/PROMPT_CHATGPT.md`.
+Use [o guia de trabalho](../README.md) para os comandos e limites da validação.

@@ -1,24 +1,12 @@
-# Godot 4+ specific ignores
-.godot/
-*.import
-
-# OS generated
-.DS_Store
-Thumbs.db
-
-# Editor backups
+node_modules/
+coverage/
+local-artifacts/
 *.tmp
 *.bak
-
-# Export
-export/
-*.pck
-*.zip
-
-# Local tooling and disposable validation output
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
 __pycache__/
 *.pyc
-.venv/
-local-artifacts/
-*.log
-!docs/reports/**/*.log

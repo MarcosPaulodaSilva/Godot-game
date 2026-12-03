@@ -20,6 +20,6 @@ npm test
 
 A campanha valida a passagem da vila para a capital, a conferência com Beatrice, a entrega da primeira remessa, a obra na travessia e a decisão com Nicasia. Os testes usam posições preparadas para isolar encontros e diálogos. Cruzamentos usam movimento e o combate usa as regras da simulação. O teste de navegação verifica a possibilidade de chegar aos pontos do cenário. O smoke original executa 36 mil passos no mapa da vila.
 
-As regiões novas têm geometria de simulação. O casamento está no desfecho narrativo da campanha. A cerimônia visível e o menu ESC dependem da interface futura. O Canvas trazido no ZIP permanece como fonte de referência para a apresentação. O fluxo histórico da Godot permanece acessível no Git.
+As regiões novas têm geometria de simulação. O casamento está no desfecho narrativo da campanha. A cerimônia visível e o menu ESC dependem da interface futura. O Canvas trazido no ZIP permanece como fonte de referência para a apresentação.
 
 Para estruturar o diário, a referência consultada foi o uso de estados de campanha como condição de acesso e conclusão em um RPG de ação aberto. [Documentação do QuestLog do Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference#questlog).
