@@ -1,3 +1,4 @@
+import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
 import { hourAt, secondsAt } from "./clock.js";
@@ -5,7 +6,7 @@ import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDag
 import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
-import { approach, defendWithKonrad, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
+import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, recordHouseSupport, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
@@ -14,8 +15,14 @@ import { houseFollowup, houses } from "./houses.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
-const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça"};
-const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],shelter:[-480,-104],job:"conferindo a margem"};
+const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça",
+  stops:[[-37,55,"conversando com quem chegou para os votos"],[-24,77,"conferindo o espaço perto do poço"]]};
+const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],shelter:[-480,-104],
+  job:"conferindo as marcas da cheia",offset:8,
+  stops:[[-504,-91,"comparando o mapa junto ao ancoradouro"],[-475,-132,"verificando o acesso da margem alta"]]};
+const settledNicasia={...fieldNicasia,meet:[18,63],errands:[
+  {from:13,to:14.5,point:[-235,-17],activity:"recebendo os relatos de quem chegou pela estrada"}
+]};
 const stashSites={village:"village_stash",city:"city_stash"};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
@@ -141,10 +148,10 @@ export class Session {
 
   view() {
     const region=regions[this.zone];
-    const tasks=socialView(this);
+    const chapter=this.journal();
+    const tasks=socialView(this,chapter.fame);
     const guard=this.residents.konrad;
     const guardHp=this.campaign.flags.konradHp??konradMaxHp;
-    const chapter=this.journal();
     const expedition=this.zone==="crypt" ? this.cryptView() : null;
     const fieldGoal=this.zone==="village" && chapter.missions.some(m=>m.id==="field_review" && m.status==="em andamento");
     const envoysToHear=this.zone==="hall" && this.campaign.quests.confidence==="done" && this.campaign.quests.council!=="done"
@@ -176,16 +183,24 @@ export class Session {
         present:!!guard && !guard.inside,activity:guard?.activity??(guardHp===0?"ferido":"em outro local")
       },
       status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0},
+      bonds:bondView(this.campaign,chapter.fame.village,nicasiaVisitsVillage(this.campaign)),
       targets,bag,weight:this.carriedWeight,capacity:this.capacity,coins:this.campaign.coins,equipped:this.equipped,chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
     });
   }
 
   residentDefinitions(zone) {
-    const visit=this.campaign.flags.betrothed?ceremonyNicasia:fieldNicasia;
-    return zone==="village" && nicasiaVisitsVillage(this.campaign)
-      ? {...regions.village.residents,nicasia:visit}
-      : regions[zone].residents;
+    const visiting=nicasiaVisitsVillage(this.campaign);
+    if (zone==="village" && visiting) {
+      const flags=this.campaign.flags;
+      const visit=flags.betrothed?ceremonyNicasia:flags.crossingVisitedTogether?settledNicasia:fieldNicasia;
+      return {...regions.village.residents,nicasia:visit};
+    }
+    if (zone==="archives" && visiting) {
+      const {nicasia,...other}=regions.archives.residents;
+      return other;
+    }
+    return regions[zone].residents;
   }
 
   initialResident(id,def) {
@@ -257,6 +272,12 @@ export class Session {
         actor.inside=true;actor.activity="ferido";
       } else if (def) {
         stepResident(actor,def,this.collision,this.seconds,this.hour,dt,this.zone==="village"||this.zone==="city"?this.weather:null);
+      } else if (id==="nicasia") {
+        const leavingArchive=this.zone==="archives";
+        const exit=leavingArchive?{x:0,y:172}:{x:-576,y:13};
+        actor.activity=leavingArchive?"a caminho de Grünwald":"voltando ao Arquivo";
+        approach(actor,exit,this.collision,dt,72);
+        if (distance(actor,exit)<=3) delete this.residents.nicasia;
       }
     }
     const exchange=villageChatter(this,true);
@@ -310,16 +331,16 @@ export class Session {
     if (duty==="follow") {
       const offset=this.player.x>=guard.x?-22:22;
       const goal={x:this.player.x+offset,y:this.player.y+9};
-      guard.activity="acompanhando";
+      guard.activity=konradCoveringRetreat(this)?"cobrindo seu recuo":"acompanhando";
       if (distance(guard,this.player)>29 && !this.collision.blocked(goal.x,goal.y,6)) {
         approach(guard,goal,this.collision,dt,166);
       } else guard.frame=0;
       return;
     }
     if (night) {
-      const [x,y]=patrol[Math.floor(this.seconds/9)%patrol.length];
-      guard.activity="na ronda";
+      const [x,y,activity]=patrol[Math.floor((this.seconds%420-300)/9)%patrol.length];
       approach(guard,{x,y},this.collision,dt,74);
+      guard.activity=distance(guard,{x,y})<=4?activity:"na ronda";
     } else if (definition) {
       stepResident(guard,definition,this.collision,this.seconds,this.hour,dt);
     }
@@ -356,10 +377,15 @@ export class Session {
         return {text:"Konrad precisa de um ferimento leve e de um Tônico Rubro disponível.",choices:[]};
       this.campaign.bag.red_tonic--;
       this.campaign.flags.konradHp=Math.min(konradMaxHp,hp+24);
+      this.campaign.flags.konradTreated=true;
       return {text:"Konrad aceita o tônico e para um instante antes de erguer o escudo de novo.",choices:[]};
     }
     if (id==="wedding" && this.campaign.flags.betrothed && (this.hour<6 || this.hour>=20))
       return {text:"A praça já se esvaziou. A cerimônia acontece durante o dia, quando a vila pode se reunir.",choices:[]};
+    if (id==="nicasia" && !this.residentDefinitions(this.zone).nicasia)
+      return {text:this.zone==="archives"
+        ?"Nicasia ajusta a bolsa. «Vou a Grünwald conferir a margem. Encontre-me junto ao ancoradouro.»"
+        :"Nicasia recolhe a régua. «Vou levar as anotações ao Arquivo. Podemos rever o que você encontrou lá.»",choices:[]};
     if (id==="nicasia" && this.zone==="village" && choice==="see_crossing"
       && distance(where,point(fieldNicasia.work))>82)
       return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
@@ -385,14 +411,14 @@ export class Session {
     const pledgeNews=actor?houseFollowup(this.campaign,id):null;
     const result=actor && choice==="topics"?{text:"O que gostaria de conversar?",choices:[]}:
       choice==="house_followup" && pledgeNews?{text:pledgeNews,choices:[]}:
-      socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice,this.zone);
+      bondAction(this.campaign,id,choice) ?? socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice,this.zone);
     if (result.housePledge) recordHouseSupport(this,result.housePledge);
     if (actor) {
       faceTowards(actor,this.player);
       result.context??=socialGreeting(this,id,actor);
       const primary=result.choices;
       const privateDecision=id==="nicasia" && primary.some(o=>o.id==="casamento");
-      const secondary=[...this.serviceOptions(id),...socialOptions(this,id),...communityOptions(this,id)];
+      const secondary=[...bondOptions(this.campaign,id),...this.serviceOptions(id),...socialOptions(this,id),...communityOptions(this,id)];
       if (pledgeNews) secondary.unshift({id:"house_followup",label:"Como chegou o apoio do salão?"});
       if (id==="konrad" && this.campaign.flags.konradHp>0 && this.campaign.flags.konradHp<konradMaxHp && this.campaign.bag.red_tonic>0)
         secondary.unshift({id:"treat_guard",label:"Oferecer um Tônico Rubro a Konrad"});
@@ -699,6 +725,8 @@ export class Session {
     Object.assign(this,copy);
     if (this.zone==="hall")
       for (const id of Object.keys(houses)) this.residents[id]??=this.initialResident(id,regions.hall.residents[id]);
+    const nicasia=this.residentDefinitions(this.zone).nicasia;
+    if (nicasia && !this.residents.nicasia) this.residents.nicasia=this.initialResident("nicasia",nicasia);
     this.updateStats();
   }
   save() { this.saves.save(this.slot,this.snapshot()); }

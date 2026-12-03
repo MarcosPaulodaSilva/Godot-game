@@ -1,4 +1,5 @@
-import { regionalAdjustment } from "./social.js";
+import { canRecruitKonrad } from "./bonds.js";
+import { personalAdjustment, regionalAdjustment } from "./social.js";
 import { councilChoices, hearHouse, houseRecord, houses, signPledge } from "./houses.js";
 import reference from "./data/reference.json" with {type:"json"};
 
@@ -108,7 +109,7 @@ const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro se
 const records=[["anonimo","Registrar os relatos sem nomes"],["consentido","Pedir autorização antes de identificar quem falou"]];
 
 export function nicasiaVisitsVillage(s) {
-  return finished(s,"survey") && !finished(s,"confidence") || s.flags.betrothed===true || s.flags.ending==="casamento";
+  return finished(s,"survey") && !finished(s,"inspect") || s.flags.betrothed===true || s.flags.ending==="casamento";
 }
 
 export function interactCampaign(s, target, choice, zone=null) {
@@ -233,6 +234,12 @@ export function interactCampaign(s, target, choice, zone=null) {
   }
   if (target === "konrad" && finished(s,"road")) {
     const duties = [["follow","Venha patrulhar comigo"],["wait","Espere aqui"],["post","Volte ao posto"]];
+    if (!canRecruitKonrad(s,regionalFame(s).village)) {
+      const line=personalAdjustment(s,"konrad")<0
+        ?"«A estrada está mais segura. Ainda preciso acertar com você o que ficou pendente antes de deixar meu posto.»"
+        :"«A estrada já aguenta uma carroça sem escolta. Antes de sair do posto com você, quero ver a vila contar com a sua ajuda. Volte com três de fama em Grünwald.»";
+      return answer(line);
+    }
     if (duties.some(([id]) => id === choice)) {
       s.flags.konradDuty = choice;
       return answer({follow:"Konrad pega o escudo e acompanha você.",wait:"Konrad fica de vigia neste ponto.",post:"Konrad volta ao posto de Grünwald."}[choice]);

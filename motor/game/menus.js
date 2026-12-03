@@ -210,7 +210,7 @@ export class Menus {
           .map(([id,count])=>({id,count,name:itemFor(id).name}))};
     }
     if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,expedition:state.expedition,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
-    if (page==="community") return {page,...state.community,social:state.social};
+    if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") return {page,zone:state.zone,size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
     if (page==="slots") return {page,slot:s.slot,slots:["jornada-1","jornada-2","jornada-3","laboratorio"],actions:["start","save","load","slot"]};
     if (page==="settings") return {page,prefs:{...this.prefs},controls:{...controls}};

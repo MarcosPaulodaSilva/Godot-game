@@ -6,7 +6,9 @@ export const nightSpawns = [
   ["shade-east","shadow",255,35], ["shade-south","shadow",16,260]
 ];
 const square = {x:2,y:84};
-export const patrol = [[119,70],[69,127],[8,103]];
+export const patrol = [
+  [119,70,"vigiando a estrada"],[69,127,"conferindo o acesso sul"],[8,103,"guardando a praça"]
+];
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
 export function approach(actor, destination, collision, dt, speed) {
@@ -86,6 +88,10 @@ export function marchShadow(shadow, session, dt) {
   }
 }
 
+export function konradCoveringRetreat(s) {
+  return !!s.campaign.flags.konradSignal && s.player.hp<=s.player.maxHp*.35;
+}
+
 export function defendWithKonrad(session, guard, dt, duty, night) {
   const active=duty==="follow" || duty==="wait" || (night && session.zone==="village");
   if (!active || guard.inside) return false;
@@ -94,7 +100,8 @@ export function defendWithKonrad(session, guard, dt, duty, night) {
       e.kind!=="shadow" && (e.engaged || e.retaliates>0 || distance(e,session.player)<=34)
         && (duty==="follow" || duty==="wait" && distance(e,guard)<=36)))
     .sort((a,b)=>distance(a,guard)-distance(b,guard))[0];
-  if (!nearest || distance(nearest,guard)>100) return false;
+  const retreat=duty==="follow" && konradCoveringRetreat(session);
+  if (!nearest || distance(nearest,guard)>(retreat?29:100)) return false;
   guard.attackDelay=Math.max(0,(guard.attackDelay??0)-dt);
   if (distance(nearest,guard)>29 || !clearSegment(session.collision,guard,nearest,1)) {
     if (duty!=="wait") approach(guard,nearest,session.collision,dt,98);
@@ -107,6 +114,7 @@ export function defendWithKonrad(session, guard, dt, duty, night) {
     guard.attackDelay=.76;
     nearest.retaliates=1.5;
     nearest.hp=Math.max(0,nearest.hp-8);
+    if (duty==="follow" && distance(session.player,guard)<=78) session.campaign.flags.konradCovered=true;
     if (!nearest.hp) session.defeated(nearest,"konrad");
   }
   return true;

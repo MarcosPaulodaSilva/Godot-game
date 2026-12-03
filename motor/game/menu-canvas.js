@@ -248,6 +248,16 @@ export class MenuCanvas {
       }
       size=mh+45;
     } else if (m.page==="community") {
+      for (const bond of m.bonds) {
+        full.label(`${bond.name} · ${bond.status}`,gold);
+        full.label(bond.detail,dim);
+        if (bond.location) full.label(bond.location,dim);
+      }
+      if (m.social.residents.length) {
+        full.label("Moradores da região",gold);
+        for (const person of m.social.residents)
+          full.label(`${person.name} · ${person.tone} · ${person.activity}`,dim);
+      }
       if (m.social.history.length) {
         full.label("Reputação recente",gold);
         for (const event of m.social.history.slice(0,6))

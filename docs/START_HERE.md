@@ -9,7 +9,7 @@ Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiênc
 | Cripta e expedições | [Rotas, encontros e retomada](project-state/CRIPTA.md) |
 | Mapa e viagem | [regions.js](../motor/game/regions.js) e [dados de Grünwald](../motor/game/data/grunwald.json) |
 | Personagem, combate e inventário | [Progressão e inventário](project-state/PERSONAGEM.md) |
-| Reputação, falas e compromissos | [Vida social](project-state/VIDA-SOCIAL.md) e [social.js](../motor/game/social.js) |
+| Reputação, falas e compromissos | [Rotinas e vínculos](project-state/VIDA-SOCIAL.md), [social.js](../motor/game/social.js) e [bonds.js](../motor/game/bonds.js) |
 | Moradores e navegação | [residents.js](../motor/game/residents.js) e [routes.js](../motor/game/routes.js) |
 | Slots e Laboratório | [save.js](../motor/engine/save.js) e [laboratory.js](../motor/game/laboratory.js) |
 | Testes | [Comandos e limites](../motor/README.md) |

@@ -7,8 +7,10 @@ export function residentPlan(resident,hour,seconds,weather) {
   const errand=resident.errands?.find(slot=>hour>=slot.from && hour<slot.to);
   if (errand) return errand;
   const stops=resident.stops??[];
-  const shift=Math.floor(seconds/13)%(stops.length+1);
-  return {point:shift===0?resident.work:stops[shift-1],activity:resident.job??"em serviço"};
+  const shift=Math.floor((seconds+(resident.offset??0))/14)%(stops.length+1);
+  if (shift===0) return {point:resident.work,activity:resident.job??"em serviço"};
+  const [x,y,activity]=stops[shift-1];
+  return {point:[x,y],activity:activity??resident.job??"em serviço"};
 }
 
 export function stepResident(actor,def,collision,seconds,hour,dt,weather) {
@@ -18,7 +20,7 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather) {
   const distance=Math.hypot(x-actor.x,y-actor.y);
   const goal={x,y};
   const key=x+","+y;
-  if (actor.routeKey!==key) {
+  if (actor.routeKey!==key || !Array.isArray(actor.route)) {
     actor.routeKey=key;
     actor.route=clearSegment(collision,actor,goal,actor.r) ? [goal] : route(collision,actor,goal,actor.r);
   }

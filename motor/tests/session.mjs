@@ -261,7 +261,7 @@ test("sombras retornam ao revisitar a vila na mesma noite e cessam ao amanhecer"
 
 test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
   const g=new Session({slot:"laboratorio"});
-  g.campaign.quests.road="done";
+  Object.assign(g.campaign.quests,{road:"done",herbs:"done",forge:"done"});
   talk(g,"konrad","follow");
   assert.ok(walkAcross(g,"y",-204,524,-1));
   assert.ok(g.residents.konrad);

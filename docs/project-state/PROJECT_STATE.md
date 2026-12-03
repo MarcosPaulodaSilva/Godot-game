@@ -1,6 +1,6 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.7.4. A pasta motor/ é a versão ativa.
+Atualizado em 03/12/2026. Motor JavaScript 0.7.5. A pasta motor/ é a versão ativa.
 
 A campanha simulada começa na vila de Grünwald. A fama abre o caminho a Vadronia, a audiência e a primeira remessa. O terceiro capítulo passa pela obra na travessia e termina após a decisão de Nicasia sobre casamento ou amizade. Nicasia participa da inspeção na margem e debate o tratamento dos depoimentos. O jogador pode adiar a resposta pessoal. O casamento exige voltar à praça durante o dia para os votos. A última conferência inclui as propostas das três Grandes Casas. O termo escolhido ajuda Grünwald e fica no diário, junto da fama por região.
 
@@ -10,7 +10,7 @@ O personagem ganha pontos de atributo e habilidade separadamente. As quatro fam�
 
 Novas expedições à Cripta do Marco Partido alternam entre três plantas com portões em posições diferentes. A Sentinela dos Glifos e o Colosso de Basalto defendem as passagens com criaturas rúnicas. O Guardião Sem Nome alterna ondas e dois selos na segunda fase. Consulte [o guia da cripta](CRIPTA.md).
 
-Moradores têm falas condicionadas ao trabalho, clima, confiança e resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Consulte [o guia do social](VIDA-SOCIAL.md).
+Dezoito moradores caminham entre paradas de trabalho, compromissos e destinos de fim de dia. As falas reagem ao trabalho, ao clima, à confiança e aos resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Konrad e Nicasia guardam lembranças próprias, consultáveis no menu Vida da vila. Consulte [o guia do social](VIDA-SOCIAL.md).
 
 O controlador automatizado percorre os três capítulos a pé desde o início, passa pelos portões da cripta, conclui ambos os desfechos e testa salvar/carregar. Os testes também cobrem repouso até a manhã, retorno à vila na mesma noite e rotina dos moradores. O equilíbrio para uma pessoa jogando ainda precisa de validação.
 

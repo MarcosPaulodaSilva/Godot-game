@@ -1,3 +1,4 @@
+import { houses } from "./houses.js";
 import people from "./data/social.json" with {type:"json"};
 
 const villageIds=["konrad","brunna","elsbeth","gerda","otto","henning","eliza"];
@@ -65,18 +66,28 @@ export function socialPrice(s,npc) {
   return 1-clamp(fame*.03,-.15,.15);
 }
 
-function standing(s,id) {
-  const local=s.journal().fame[homeRegion(id)];
+function standing(s,id,fame=s.journal().fame) {
+  const local=fame[homeRegion(id)];
   const personal=personalAdjustment(s.campaign,id);
+  const {flags,quests}=s.campaign;
+  if (id==="konrad" && personal<0) return "wary";
+  if (id==="konrad" && flags.konradDuty!=null) return "trusted";
+  if (id==="nicasia") {
+    if (personal<=-2) return "wary";
+    if (quests.confidence==="done" || flags.nicasiaMargin || flags.ending) return "trusted";
+    return local<=-2?"wary":"neutral";
+  }
   if (personal<=-2 || local<=-2) return "wary";
   if (personal>=0 && local>=5) return "trusted";
   return "neutral";
 }
+const toneFor=state=>state==="wary"?"Desconfiança":state==="trusted"?"Confiança":"Cordialidade";
+
 export function socialGreeting(s,id,actor) {
   const profile=people[id];
   if (!profile) return null;
   const state=standing(s,id);
-  const tone=state==="wary"?"Desconfiança":state==="trusted"?"Confiança":"Cordialidade";
+  const tone=toneFor(state);
   const text=state!=="neutral"?profile[state]:
     actor.activity==="na reunião"?profile.evening:s.weather==="chuva"?profile.rain:profile.work;
   return {name:profile.name,role:profile.role,tone,text};
@@ -160,6 +171,10 @@ export function socialAction(s,id,choice) {
   if (action==="ask") {
     const ref=profile.referrals.find(([target])=>target===subject);
     if (!ref) return null;
+    if (subject==="nicasia" && s.residentDefinitions("village").nicasia) {
+      return dialog(s.campaign.flags.betrothed?"Nicasia está na praça de Grünwald. Procure perto do poço durante o dia.":
+        "Nicasia está em Grünwald. Durante o dia, costuma trabalhar na margem e ouvir quem passa pela estalagem.");
+    }
     const target=s.residents[subject];
     const extra=target?.inside?" Já se recolheu ou está em recuperação.":target?.activity?` Agora está ${target.activity}.`:"";
     return dialog(ref[2]+extra);
@@ -210,9 +225,22 @@ export function socialAction(s,id,choice) {
   return null;
 }
 
-export function socialView(s) {
+export function socialView(s,fame=s.journal().fame) {
   const t=socialState(s.campaign);
+  const residents=[];
+  for (const [id,actor] of Object.entries(s.residents)) {
+    if (Object.hasOwn(people,id)) {
+      const {name,role}=people[id];
+      residents.push({id,name,role,tone:toneFor(standing(s,id,fame)),activity:actor.activity});
+    } else if (Object.hasOwn(houses,id)) {
+      const {envoy:name,role}=houses[id];
+      const flags=s.campaign.flags;
+      const tone=flags.housePledge?.id===id?"Apoio firmado":flags.houseBriefs?.[id]?"Proposta registrada":"Em serviço";
+      residents.push({id,name,role,tone,activity:actor.activity});
+    }
+  }
   return {
+    residents,
     region:socialRegion(s.zone),adjustment:regionalAdjustment(s.campaign,socialRegion(s.zone)),
     history:[...t.incidents].reverse(),
     jobs:Object.entries(t.jobs).map(([id,record])=>({id,title:jobs[id].label,...record,

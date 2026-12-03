@@ -9,7 +9,7 @@ const dock=(s,id)=>{const a=s.residents[id];s.player.x=a.x;s.player.y=a.y;};
 
 test("Konrad não inicia uma briga à distância e inimigos podem revidar",()=>{
   const s=new Session({slot:"laboratorio"});
-  s.campaign.quests.road="done";
+  Object.assign(s.campaign.quests,{road:"done",herbs:"done",forge:"done"});
   dock(s,"konrad");
   s.interact("konrad","follow");
   s.lab.visit("crypt");

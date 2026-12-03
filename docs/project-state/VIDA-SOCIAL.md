@@ -1,6 +1,6 @@
 # Vida social em Grünwald e Vadronia
 
-Na 0.6.1, os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva, a confiança e os acontecimentos da campanha. A conversa principal fica na abertura. **Outros assuntos** reúne notícias, encaminhamentos, serviços, favores e pedidos de ajuda. A resposta sobre Nicasia tem espaço próprio. Ao entardecer, moradores próximos podem conversar sobre a ronda, as reservas ou a travessia.
+Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva, a confiança e os acontecimentos da campanha. A conversa principal fica na abertura. **Outros assuntos** reúne notícias, encaminhamentos, serviços, favores e pedidos de ajuda. A resposta sobre Nicasia tem espaço próprio. Ao entardecer, moradores próximos podem conversar sobre a ronda, as reservas ou a travessia.
 
 ## Compromissos e reputação
 
@@ -9,16 +9,40 @@ Na 0.6.1, os moradores têm voz própria e mudam o que dizem conforme o trabalho
 - Deixar uma necessidade urgente sem resposta após aceitá-la gera uma conversa de reparação com a pessoa afetada. Pedidos que o jogador apenas consultou não geram penalidade.
 - A reputação é regional. Ela altera preços e o tom das conversas. A relação individual também pesa nos favores. A abertura de um capítulo já conquistado continua registrada, e o histórico mostra as causas de cada mudança.
 
-## Rotinas e testes
+## Rotinas por personagem
 
-Os deslocamentos seguem a colisão do mapa. Brunna leva as contas à estalagem, Eliza chega à praça com a colheita e os moradores mudam de posto ou trabalham sob cobertura na chuva. No castelo, Henry, Julian, Kian, Beatrice e Nicasia têm rotinas e visões próprias.
+Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro muda conforme o horário e, para quem tem abrigo previsto, conforme a chuva. Cada parada informa a atividade para a interação e para a apresentação futura. Em Grünwald, a praça reúne os moradores ao entardecer e as casas os recebem à noite. Konrad assume a ronda quando está no posto.
 
-Os testes verificam alcance dos destinos, falas reativas, problemas independentes entre as duas regiões, perda e recuperação de reputação, preços, persistência e compensação sem pagamento repetido. Há também uma jornada automatizada pelos três capítulos. A apresentação e a leitura com uma pessoa jogando permanecem para a etapa visual.
+| Região | Personagem | Paradas e ocupações |
+|---|---|---|
+| Grünwald | Konrad | Observa a praça, confere as cercas e procura rastros. À noite, alterna estrada, acesso sul e praça. |
+| Grünwald | Elsbeth | Prepara remédios, areja os panos do posto e confere as ervas. |
+| Grünwald | Brunna | Trabalha na bigorna, separa tenazes e verifica o carvão. Leva contas à estalagem à tarde. |
+| Grünwald | Gerda | Examina canteiros, limpa a vala e confere a cerca. |
+| Grünwald | Otto | Atende viajantes, prepara a entrada da estalagem e confere o estoque e os cestos da feira. |
+| Grünwald | Henning | Separa tenazes, conta ferramentas e recolhe peças para conserto ou devolução. |
+| Grünwald | Eliza | Colhe, guarda cestos junto à cerca e leva a colheita à praça. |
+| Vadronia | Signe | Confere o livro, os despachos e os comprovantes. Vai ao mercado conferir as contas. |
+| Vadronia | Mathilde | Pesa e arruma a farinha, atende a banca e recolhe os sacos ao fechar. |
+| Vadronia | Rikard | Recebe os condutores, confere as carroças e as amarras. Verifica a fila da estrada. |
+| Salão | Beatrice | Recebe relatos, revisa pedidos e prepara a audiência ou o despacho. |
+| Salão | Henry | Compara os registros, checa o peso da remessa e revê as contas. |
+| Salão | Julian | Ouve condutores, revisa a escolta e confere a escala da guarda. |
+| Salão | Kian | Confere as plantas, compara amostras e verifica a escala dos mapas. |
+| Salão | Maren | Confere os postos, a escala e o turno de Falkenberg. |
+| Salão | Tobias | Compara pesos, revisa as contas e prepara a remessa de Eichenwald. |
+| Salão | Adela | Separa cópias, confere assinaturas e guarda os relatos reservados de Silberhain. |
+| Arquivo e Grünwald | Nicasia | Compara testemunhos e consulta a planta no Arquivo. Vai à margem durante a investigação. Após o casamento, também pode ouvir viajantes e voltar à praça. |
 
-Arquivos principais em motor/game/. `data/social.json` guarda as falas contextuais, `social.js` aplica reputação e compromissos, `regions.js` define os pontos de trabalho e `residents.js` executa as rotinas. As regras de diálogo e disposição foram comparadas com as referências abertas do [OpenMW](https://github.com/OpenMW/openmw/blob/master/apps/openmw/mwdialogue/dialoguemanagerimp.cpp) e do [Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference).
+O escalonamento de destinos por horário foi comparado com a proposta de agenda e tarefas do OpenMW. Os personagens de Projeto R usam suas próprias ocupações e o mapa local. [Proposta de agendas do OpenMW](https://github.com/OpenMW/openmw/blob/master/docs/openmw-stage1.md).
 
-## Vínculos na 0.6.2
+## Vínculos com Konrad e Nicasia
 
-Nicasia vai à margem depois que a investigação começa. Ela confere os relatos com o protagonista antes de a obra ser encomendada. No Arquivo, o jogador decide com ela como tratar a identificação de testemunhas. Beatrice responde à regra escolhida. A resposta pessoal pode ser adiada. Após o casamento, Nicasia tem uma visita opcional à travessia.
+Em **ESC → Vida da vila**, consulte o estágio e a lembrança dos dois vínculos. O mesmo painel mostra a atividade e o tom dos moradores com diálogo social na região.
 
-Konrad muda a conversa conforme está acompanhando, esperando ou no posto. Ele evita iniciar confrontos distantes, pode receber a retaliação de inimigos e aceita um Tônico Rubro quando está ferido. Em caso de queda, deixa o grupo para se recuperar e retoma o posto ao amanhecer. O estado fica no save. Para o comportamento de defesa do companheiro, foi consultada a [referência do OpenMW](https://github.com/OpenMW/openmw/blob/master/files/lang/launcher_en.ts).
+- Konrad aceita o primeiro convite após a missão da estrada e três pontos de fama em Grünwald. Uma pendência pessoal com ele pede reparação antes do primeiro convite. O companheiro lembra quando conseguiu dar cobertura em combate e quando recebeu ajuda com um ferimento. Se os dois combinaram o sinal de recuo, ele fica perto do jogador ferido em vez de correr na direção de um inimigo distante. Seguir, esperar e reassumir o posto continuam disponíveis.
+- Nicasia sai do Arquivo para a vistoria em Grünwald e volta depois da inspeção. É possível ouvir como ela está ou respeitar o silêncio. Ela lembra da conversa, e suas falas distinguem amizade, noivado, casamento e pedido de tempo. A resposta pessoal continua sendo escolha dos dois.
+
+O teste de rotina acompanha um dia completo dos 18 personagens. Verifica movimento, chegada às tarefas, reunião, recolhimento e ronda. Testes focados verificam as conversas, a confiança, a saída de Nicasia para outra região e os saves. A campanha automatizada percorre os três capítulos e os dois finais. A apresentação visual das ocupações fica para a integração com a tela do mundo.
+
+Arquivos principais [pontos das rotinas](../../motor/game/regions.js), [movimento dos moradores](../../motor/game/residents.js), [vínculos](../../motor/game/bonds.js) e [testes da rotina](../../motor/tests/resident-routines.mjs).
