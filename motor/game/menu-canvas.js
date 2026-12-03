@@ -1,6 +1,6 @@
 import { secondaryLabels } from "./progression.js";
 
-const labels={skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
+const labels={intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
 const slotName={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
 const attrs={vit:"Vitalidade",str:"Força",dex:"Destreza",int:"Inteligência",vig:"Vigor"};
@@ -76,7 +76,7 @@ export class MenuCanvas {
       ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,33);ctx.clip();text(str,at+10,yPos+22);ctx.restore();
       this.hit.push({x:at,y:yPos,w:space,h:33,action,value});
     };
-    text(labels[m.page]??m.page,left,y+37,gold,25);
+    text(m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page,left,y+37,gold,25);
     ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,limit-top);ctx.clip();
     const offset=this.offsets.get(m.page)??0;
     const column=(at,space)=>{
@@ -137,6 +137,9 @@ export class MenuCanvas {
       size=Math.max(bag.height,detail.height);
     } else if (m.page==="title") {
       full.btn("Jogar","play");full.btn("Opções","settings");
+    } else if (m.page==="intro") {
+      for (const paragraph of m.paragraphs) full.label(paragraph);
+      full.btn("Entrar na vila","begin");
     } else if (m.page==="laboratory") {
       full.label(`${m.zone} · ${m.hour.toFixed(1)}h · PV ${m.resources.hp} · ${m.enemies.length} inimigos`,gold);
       full.btn("Marcar ponto de teste","mark");full.btn("Repetir ponto de teste","repeat");
@@ -223,8 +226,14 @@ export class MenuCanvas {
       if (m.allowed) full.btn("Continuar viagem","travel",true);
       full.btn("Ficar aqui","travel",false);
     } else if (m.page==="slots") {
-      full.label("Jornada atual · "+m.slot,gold);full.btn("Entrar na jornada","start");full.btn("Salvar partida","save");full.btn("Carregar partida","load");
-      for (const slot of m.slots) if (slot!==m.slot) full.btn("Abrir "+slot,"slot",slot);
+      const name=slot=>slot==="laboratorio"?"Laboratório":"Jornada "+slot.split("-")[1];
+      full.label(name(m.slot),gold);
+      if (m.error) full.label(m.error,"#efaa8b");
+      if (m.launching) full.btn(m.slot==="laboratorio"?"Entrar no Laboratório":m.hasSave?"Continuar jornada":"Começar jornada","start");
+      else {
+        full.btn("Voltar ao jogo","start");full.btn("Salvar partida","save");full.btn("Carregar partida","load");
+      }
+      for (const slot of m.slots) if (slot!==m.slot) full.btn("Selecionar "+name(slot),"slot",slot);
     } else if (m.page==="shop") {
       full.label(`${m.shop} · ${m.coins} coroas`,gold);
       for (const row of m.stock) full.btn(`Comprar ${row.item.name} · ${row.price} coroas`,"buy",row.id);
@@ -279,7 +288,9 @@ export class MenuCanvas {
     const maxOffset=Math.max(0,size-(limit-top));
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();
-    text(size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar",left,y+h-19,dim,14);
+    const footer=m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
+      size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
+    text(footer,left,y+h-19,dim,14);
     ctx.restore();
     return true;
   }

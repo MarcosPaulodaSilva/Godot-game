@@ -11,9 +11,9 @@ const dock=(s,id)=>{
   s.player.x=npc.x;s.player.y=npc.y;
 };
 function mockCanvas() {
-  const drawn=[];
+  const drawn=[],positions=[];
   const ctx={
-    drawn,fillText(text){drawn.push(text);},measureText(text){return {width:text.length*8};},
+    drawn,positions,fillText(text,x,y){drawn.push(text);positions.push({text,x,y});},measureText(text){return {width:text.length*8};},
     save(){},restore(){},fillRect(){},strokeRect(){},beginPath(){},rect(){},clip(){}
   };
   return ctx;
@@ -116,4 +116,87 @@ test("controle e áudio usam adaptadores sem depender de tela ou dispositivo",()
   assert.equal(game.view().page,"inventory");
   game.stopAudio();
   assert.equal(voices[0].paused,true);
+});
+
+test("Jogar abre a chegada apenas em jornadas novas e opções não iniciam a campanha",()=>{
+  const game=createGameControls({title:true});
+  function click(label) {
+    const ctx=mockCanvas();
+    assert.ok(game.drawPanel(ctx,720,400));
+    const spot=ctx.positions.find(p=>p.text===label);
+    assert.ok(spot,label);
+    assert.ok(game.pointer({button:0,down:true,screen:{x:spot.x+2,y:spot.y-7}}));
+    game.pointer({button:0,down:false});
+  }
+  function key(code) {game.key(code,true);game.key(code,false);}
+  assert.equal(game.view().page,"title");
+  click("Opções");
+  assert.equal(game.view().page,"settings");
+  key("KeyI");
+  assert.equal(game.view().page,"settings");
+  key("Escape");
+  click("Jogar");
+  assert.equal(game.view().page,"slots");
+  assert.equal(game.view().hasSave,false);
+  click("Começar jornada");
+  assert.equal(game.view().page,"intro");
+  assert.match(game.view().paragraphs.join(" "),/entrada da vila/);
+  assert.doesNotMatch(game.view().paragraphs.join(" "),/Grünwald|Vadronia|Konrad|Nicasia/);
+  const before=game.session.seconds;
+  key("KeyI");game.tick(1/60);
+  assert.equal(game.view().page,"intro");
+  assert.equal(game.session.seconds,before);
+  click("Entrar na vila");
+  assert.equal(game.view().page,null);
+  assert.equal(game.session.zone,"village");
+  assert.equal(game.session.seconds,before);
+  game.tick(1/60);
+  assert.ok(game.session.seconds>before);
+});
+
+test("abertura pode ser pulada, e save e Laboratório passam direto",()=>{
+  const storage=new MemoryStorage();
+  const enter=slot=>{
+    const s=new Session({storage,slot}),menu=new Menus(s);
+    menu.page="title";
+    assert.ok(menu.action("play"));
+    assert.ok(menu.action("start"));
+    return menu;
+  };
+  const fresh=enter("jornada-1");
+  assert.equal(fresh.page,"intro");
+  assert.ok(fresh.key("Escape"));
+  assert.equal(fresh.page,null);
+  const old=new Session({storage,slot:"jornada-2"});
+  old.campaign.coins=99;old.campaign.xp=156;
+  old.save();
+  const title=new Menus(new Session({storage}));
+  title.page="title";
+  title.action("play");
+  assert.equal(title.action("save"),false);
+  assert.ok(title.action("slot","jornada-2"));
+  assert.equal(title.model().hasSave,true);
+  assert.ok(title.action("start"));
+  assert.equal(title.page,null);
+  assert.equal(title.session.campaign.coins,99);
+  assert.equal(title.session.campaign.xp,156);
+  assert.equal(enter("laboratorio").page,null);
+});
+
+test("um save com erro preserva o slot, e outra jornada abre pelo mesmo menu",()=>{
+  const s=new Session(),menu=new Menus(s);
+  const storage=s.saves.storage,key=s.saves.key(s.slot);
+  storage.setItem(key,"{");
+  menu.page="title";
+  menu.action("play");
+  assert.ok(menu.action("start"));
+  assert.equal(menu.page,"slots");
+  assert.match(menu.model().error,/save não pôde/);
+  assert.equal(storage.getItem(key),"{");
+  menu.action("slot","jornada-3");
+  assert.equal(menu.model().error,null);
+  menu.action("start");
+  assert.equal(menu.page,"intro");
+  assert.ok(menu.key("Enter"));
+  assert.equal(menu.page,null);
 });

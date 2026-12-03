@@ -18,6 +18,10 @@ export class SaveSlots {
     this.storage.setItem(key, data);
   }
 
+  has(slot) {
+    return this.storage.getItem(this.key(slot))!=null;
+  }
+
   load(slot) {
     const raw = this.storage.getItem(this.key(slot));
     if (raw == null) return null;

@@ -28,6 +28,8 @@ A cripta abre a primeira passagem após a sentinela e a segunda após o capitão
 
 Na ronda noturna, as sombras avançam para a praça mesmo com o jogador longe. Konrad intercepta, pode ficar ferido até amanhecer e pode receber ordens de seguir, esperar ou voltar ao posto. A ideia de separar a ronda do estado de companheiro também aparece nesta [discussão do Flare](https://github.com/flareteam/flare-game/discussions/993). O Canvas trazido no ZIP permanece como fonte de referência para a apresentação.
 
+O menu inicial é habilitado pelo host com `createGameControls({title:true})`. Em **Jogar**, uma jornada vazia mostra a abertura, e uma jornada salva continua do ponto registrado. O Laboratório abre direto. Opções volta ao título. A separação entre a cena de introdução e a ação do jogador segue a referência de cenas acionadas por evento do Flare. [Eventos de cena](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference).
+
 Para estruturar o diário, a referência consultada foi o uso de estados de campanha como condição de acesso e conclusão em um RPG de ação aberto. [Documentação do QuestLog do Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference#questlog).
 
 O vínculo entre encontros e portões segue o mesmo princípio de eventos de mapa condicionados ao progresso, documentado pelo [Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
