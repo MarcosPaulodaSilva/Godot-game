@@ -1,10 +1,12 @@
 import { CollisionWorld } from "../engine/collision.js";
 import grunwald from "./data/grunwald.json" with { type:"json" };
 
+export const crossingSite = { x:-515,y:-115 };
+
 export const regions = {
   village: {
     size:[1280,720], spawn:[0,90],
-    sites:{ wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[-515,-115], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
+    sites:{ wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
     residents:{
       konrad:{ home:[-335,87], work:[58,45], meet:[84,52], job:"patrulhando", stops:[[110,62],[151,34]] },
       elsbeth:{ home:[218,-55], work:[260,-49], meet:[62,40], job:"preparando remédios", stops:[[236,-28],[295,-58]] },

@@ -1,3 +1,5 @@
+import { marchShadow, shadowSpeedFactor } from "./night-watch.js";
+
 const defs = {
   wolf:{hp:26, damage:9, speed:87, reach:28, windup:.34},
   bandit:{hp:42, damage:12, speed:65, reach:32, windup:.53},
@@ -77,6 +79,11 @@ export function stepCombat(session, dt, input) {
   for (const e of foes) {
     if (!e.hp) continue;
     const def=defs[e.kind], line=direction(e,p);
+    if (e.kind==="shadow" && (line.d>138 || !clearSight(col,e,line))) {
+      e.windup=0;
+      marchShadow(e,session,dt);
+      continue;
+    }
     const heavy=e.kind==="captain" || e.kind==="guardian";
     const enraged=e.kind==="guardian" && e.hp<=e.maxHp/2;
     e.recovery=Math.max(0,e.recovery-dt);
@@ -98,7 +105,10 @@ export function stepCombat(session, dt, input) {
         }
       }
     } else if (!e.recovery && line.d<=def.reach && clearSight(col,e,line)) e.windup=enraged?def.windup*.76:def.windup;
-    else if (!e.recovery && line.d<175) col.move(e,line.x*def.speed*dt,line.y*def.speed*dt);
+    else if (!e.recovery && line.d<175) {
+      const speed=def.speed*(e.kind==="shadow" ? shadowSpeedFactor(e,session.campaign) : 1);
+      col.move(e,line.x*speed*dt,line.y*speed*dt);
+    }
     else {
       const home=direction(e,{x:e.spawnX,y:e.spawnY});
       if (line.d>=175 && home.d>3) col.move(e,home.x*def.speed*.55*dt,home.y*def.speed*.55*dt);

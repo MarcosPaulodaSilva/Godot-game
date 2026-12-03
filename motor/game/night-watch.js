@@ -1,0 +1,85 @@
+import { crossingSite } from "./regions.js";
+import { clearSegment, route } from "./routes.js";
+
+export const nightSpawns = [
+  ["shade-east","shadow",255,35], ["shade-south","shadow",16,260]
+];
+const square = {x:2,y:84};
+export const patrol = [[119,70],[69,127],[8,103]];
+const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+
+export function approach(actor, destination, collision, dt, speed) {
+  const key=`${Math.round(destination.x/12)},${Math.round(destination.y/12)}`;
+  if (actor.marchKey!==key) {
+    actor.marchKey=key;
+    actor.march=clearSegment(collision,actor,destination,actor.r) ? [{...destination}] : route(collision,actor,destination,actor.r);
+  }
+  while (actor.march.length && distance(actor,actor.march[0])<1.2) actor.march.shift();
+  const point=actor.march[0];
+  if (!point) return;
+  const dx=point.x-actor.x,dy=point.y-actor.y;
+  const d=Math.hypot(dx,dy);
+  collision.move(actor,dx/d*Math.min(d,dt*speed),dy/d*Math.min(d,dt*speed));
+  actor.facing=Math.abs(dx)>Math.abs(dy) ? (dx>0?"right":"left") : (dy>0?"down":"up");
+  actor.frame=1+Math.floor((actor.travelClock=(actor.travelClock??0)+dt)*9)%4;
+}
+
+export function shadowSpeedFactor(shadow, campaign) {
+  const lit=campaign.flags.work==="lanterna" && campaign.quests.inspect==="done";
+  return lit && distance(shadow,crossingSite)<72 ? .5 : 1;
+}
+
+export function marchShadow(shadow, session, dt) {
+  const guard=session.residents.konrad;
+  const speed=54*shadowSpeedFactor(shadow,session.campaign);
+  if (guard && !guard.inside && distance(shadow,guard)<110) {
+    if (distance(shadow,guard)>23 || !clearSegment(session.collision,shadow,guard,1)) {
+      approach(shadow,guard,session.collision,dt,speed);
+    } else {
+      shadow.raidDelay=Math.max(0,(shadow.raidDelay??.5)-dt);
+      if (!shadow.raidDelay) {
+        shadow.raidDelay=1.1;
+        const flags=session.campaign.flags;
+        flags.konradHp=Math.max(0,(flags.konradHp??60)-8);
+        if (!flags.konradHp) {
+          guard.inside=true;
+          guard.activity="ferido";
+        }
+      }
+    }
+    return;
+  }
+  if (distance(shadow,square)>12) {
+    approach(shadow,square,session.collision,dt,speed);
+    return;
+  }
+  const flags=session.campaign.flags;
+  const reached=flags.raidReachedSquare??={};
+  if (!reached[shadow.id]) {
+    reached[shadow.id]=true;
+    flags.nightBreaches=(flags.nightBreaches??0)+1;
+  }
+}
+
+export function defendWithKonrad(session, guard, dt, duty, night) {
+  const active=duty==="follow" || duty==="wait" || (night && session.zone==="village");
+  if (!active || guard.inside) return false;
+  const nearest=session.enemies
+    .filter(e=>e.hp>0 && (duty==="follow" || night && e.kind==="shadow"))
+    .sort((a,b)=>distance(a,guard)-distance(b,guard))[0];
+  if (!nearest || distance(nearest,guard)>100) return false;
+  guard.attackDelay=Math.max(0,(guard.attackDelay??0)-dt);
+  if (distance(nearest,guard)>29 || !clearSegment(session.collision,guard,nearest,1)) {
+    if (duty!=="wait") approach(guard,nearest,session.collision,dt,98);
+    guard.activity=duty==="wait" ? "de vigia" : "interceptando";
+    return true;
+  }
+  guard.activity="defendendo";
+  guard.frame=0;
+  if (guard.attackDelay===0) {
+    guard.attackDelay=.76;
+    nearest.hp=Math.max(0,nearest.hp-8);
+    if (!nearest.hp) session.defeated(nearest,"konrad");
+  }
+  return true;
+}

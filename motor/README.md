@@ -22,7 +22,9 @@ A campanha automatizada parte de uma jornada vazia e usa comandos de movimento, 
 
 A cripta abre a primeira passagem após a sentinela e a segunda após o capitão. O Guardião libera a saída ao norte. A passagem de volta à vila fica atrás da entrada durante toda a expedição. Os portões reabrem corretamente ao carregar o save. Em Grünwald, Vadronia e no salão, um ponto de espera permite pular até as 7h quando os moradores se recolhem. As sombras sobreviventes voltam ao revisitar a vila na mesma noite. A navegação continua coberta pelo teste original de 36 mil passos.
 
-As regiões novas têm geometria de simulação. O casamento está no desfecho narrativo da campanha. A cerimônia visível e o menu ESC dependem da interface futura. O Canvas trazido no ZIP permanece como fonte de referência para a apresentação.
+`Session.view()` retorna uma cópia de personagem, inventário, objetos próximos, diário e confirmação de viagem para a interface. A escolha do capítulo 3 tem consequência material. O abrigo recupera fôlego e a lanterna reduz a velocidade das sombras no entorno da travessia. O casamento exige viajar de volta à praça e trocar os votos. A encenação visual e o menu ESC dependem da interface futura.
+
+Na ronda noturna, as sombras avançam para a praça mesmo com o jogador longe. Konrad intercepta, pode ficar ferido até amanhecer e pode receber ordens de seguir, esperar ou voltar ao posto. A ideia de separar a ronda do estado de companheiro também aparece nesta [discussão do Flare](https://github.com/flareteam/flare-game/discussions/993). O Canvas trazido no ZIP permanece como fonte de referência para a apresentação.
 
 Para estruturar o diário, a referência consultada foi o uso de estados de campanha como condição de acesso e conclusão em um RPG de ação aberto. [Documentação do QuestLog do Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference#questlog).
 

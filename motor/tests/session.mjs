@@ -156,6 +156,10 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   talk(g,"gerda"); talk(g,"elsbeth");
   talk(g,"brunna","abrigo");
   talk(g,"crossing");
+  g.step(STEP,{x:1,dash:true});
+  assert.ok(g.player.stamina<100);
+  talk(g,"crossing","rest");
+  assert.equal(g.player.stamina,100);
   assert.ok(walkAcross(g,"x",-609,13,-1));
   assert.ok(walkAcross(g,"y",-202,0,-1));
   assert.ok(walkAcross(g,"x",272,133,1));
@@ -166,6 +170,14 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.deepEqual(talk(g,"nicasia").choices.map(c=>c.id),["casamento","amizade"]);
   g.lab.mark();
   talk(g,"nicasia","casamento");
+  assert.equal(g.journal().ending,null,"Aceitar o pedido ainda não conclui a cerimônia");
+  assert.match(g.journal().objective,/praça/);
+  assert.ok(walkAcross(g,"y",179,0,1));
+  assert.ok(walkAcross(g,"y",179,0,1));
+  assert.ok(walkAcross(g,"y",311,0,1));
+  assert.ok(g.view().targets.some(target=>target.id==="wedding"));
+  assert.equal(talk(g,"wedding").choices[0]?.id,"vows");
+  talk(g,"wedding","vows");
   assert.equal(g.journal().ending,"casamento");
   g.save();
   g.lab.repeat();
@@ -174,7 +186,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(g.journal().ending,"amizade");
   g.load();
   assert.equal(g.journal().ending,"casamento");
-  talk(g,"nicasia","amizade");
+  talk(g,"wedding","vows");
   assert.equal(g.journal().ending,"casamento");
   assert.ok(g.journal().missions.every(m=>m.status==="concluída"));
   assert.equal(rescues,0,"A campanha deve terminar sem recorrer ao resgate");
@@ -210,4 +222,43 @@ test("sombras retornam ao revisitar a vila na mesma noite e cessam ao amanhecer"
   g.lab.advance(114);
   assert.ok(g.hour>=6 && g.hour<7);
   assert.ok(g.enemies.every(e=>e.kind!=="shadow"));
+});
+
+
+test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.campaign.quests.road="done";
+  talk(g,"konrad","follow");
+  assert.ok(walkAcross(g,"y",-204,524,-1));
+  assert.ok(g.residents.konrad);
+  talk(g,"konrad","wait");
+  const post={...g.campaign.flags.konradPost};
+  walk(g,{x:45,y:250});
+  assert.equal(g.residents.konrad.x,post.x);
+  g.lab.mark();
+  assert.ok(walkAcross(g,"y",310,0,1));
+  assert.equal(g.residents.konrad,undefined);
+  assert.ok(walkAcross(g,"y",-204,524,-1));
+  assert.equal(g.residents.konrad.x,post.x);
+  talk(g,"konrad","post");
+  assert.equal(g.residents.konrad,undefined);
+  g.lab.repeat();
+  assert.equal(g.residents.konrad.x,post.x);
+});
+
+test("ronda intercepta as sombras quando o jogador está longe",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("village","old_stone");
+  g.lab.setHour(20.1);
+  const hp=g.player.hp;
+  g.step();
+  const shadow=g.enemies.find(e=>e.id==="shade-east");
+  const start=shadow.x;
+  g.lab.advance(20);
+  assert.equal(g.player.hp,hp);
+  assert.ok(shadow.x<start-30);
+  assert.ok(g.enemies.some(e=>e.kind==="shadow" && e.hp<e.maxHp) || (g.view().status.raidBreaches>0));
+  const readOnly=g.view();
+  readOnly.character.hp=0;
+  assert.equal(g.player.hp,hp);
 });

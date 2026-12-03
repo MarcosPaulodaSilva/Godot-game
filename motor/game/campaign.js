@@ -95,6 +95,15 @@ const works = [["abrigo","Construir um abrigo na margem alta"],["lanterna","Ilum
 const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro seguir como seu amigo"]];
 
 export function interactCampaign(s, target, choice) {
+  if (target === "wedding") {
+    if (s.flags.ending === "casamento") return answer("A praça guarda a lembrança dos votos de vocês.");
+    if (!s.flags.betrothed || finished(s,"ending")) return answer("É aqui que a vila se reúne.");
+    if (choice !== "vows") return answer("Nicasia está junto ao poço. Brunna e os moradores abrem espaço na praça. Nicasia estende a mão e pergunta se você está pronto.", [["vows","Trocar os votos"]]);
+    s.flags.ending = "casamento";
+    delete s.flags.betrothed;
+    finish(s,"ending");
+    return answer("Você e Nicasia trocam votos diante dos moradores e das famílias. Quando a praça volta a se encher de conversa, ela pede que vocês visitem juntos a travessia na manhã seguinte.");
+  }
   if (target === "old_stone") {
     if (s.quests.oldstone === "active") s.flags.old_stone = true;
     return answer("O marco à margem tem três entalhes que seguem a direção da água.");
@@ -111,14 +120,20 @@ export function interactCampaign(s, target, choice) {
     if (options) {
       if (!options.some(([id]) => id === choice))
         return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?", ending:"Nicasia fecha o livro. A obra era nosso dever. O que sinto por você é uma escolha minha. Você quer construir uma vida comigo?"}[special.id], options);
+      if (special.id === "ending" && choice === "casamento") {
+        s.flags.betrothed = true;
+        return answer("Nicasia aceita. Ela prefere celebrar na praça de Grünwald, diante de quem trabalhou com vocês. Encontre-a lá para trocar os votos.");
+      }
+      if (special.id === "ending") delete s.flags.betrothed;
       s.flags[special.id] = choice;
       finish(s,special.id);
-      if (special.id === "ending") return answer(choice === "casamento"
-        ? "Na celebração em Grünwald, você e Nicasia trocam votos diante das famílias e dos moradores. A travessia continua aberta a todos."
-        : "Nicasia aperta sua mão. Vocês encerram a conversa como amigos. A vila celebra a travessia e o trabalho dos dois.");
+      if (special.id === "ending") return answer("Nicasia aperta sua mão. Vocês seguirão como amigos. A vila celebra a travessia e o trabalho dos dois.");
       return answer(special.id === "work" ? "Brunna concluiu a obra na margem alta. Vá até a travessia para conferir." : "Beatrice aprova a proposta. Procure Nicasia no Arquivo.");
     }
     finish(s,special.id);
+    if (special.id === "inspect") return answer(s.flags.work==="abrigo"
+      ? "Você conferiu o abrigo. O banco seco serve para recuperar o fôlego na travessia."
+      : "Você conferiu a lanterna. Sua luz desacelera as sombras que entram na passagem.");
     return answer(lines[special.id]);
   }
   const mission = villageMissions.find(m => m.target === target && !finished(s,m.id));
@@ -155,7 +170,7 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
   if (!chapter) throw new RangeError("Capítulo inválido");
   const current = chapterNumber(s);
   const missions = chapter.missions.map(m => ({
-    id:m.id, title:m.title, detail:m.detail,
+    id:m.id, title:m.title, detail:m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." : m.detail,
     status:finished(s,m.id) ? "concluída" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
   }));
   return {
