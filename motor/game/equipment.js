@@ -3,43 +3,68 @@ import catalog from "./data/equipment.json" with { type: "json" };
 export const slots=["main","secondary","bow","head","torso","hands","legs","boots","amulet","ring1","ring2"];
 export const rarityOrder=["common","uncommon","rare","epic","legendary"];
 export const itemFor=id=>Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
-export const shieldAvailable=(equipment,mode="sword")=>mode!=="bow" && !["greatsword","daggers"].includes(itemFor(equipment.main)?.family);
+export const isDagger=item=>item?.family==="daggers";
+export const shieldAvailable=(equipment,mode="sword")=>mode==="sword" &&
+  itemFor(equipment.main)?.family==="sword" && itemFor(equipment.secondary)?.type==="shield";
 
 function matches(item,slot) {
-  return item?.slot===slot || item?.slot==="ring" && (slot==="ring1" || slot==="ring2");
+  return !!item && (item.slot===slot || item.slot==="ring" && (slot==="ring1" || slot==="ring2") ||
+    isDagger(item) && slot==="secondary");
 }
+
+export function offHandFits(equipment,item) {
+  const main=itemFor(equipment.main);
+  return item?.type==="shield" && main?.family==="sword" || isDagger(item) && isDagger(main);
+}
+
 export function equippedCopies(equipment,id) {
   return Object.values(equipment).filter(value=>value===id).length;
 }
+
 export function targetSlot(equipment,item) {
+  if (isDagger(item) && equipment.secondary===item.id && equipment.main!==item.id) return "secondary";
   if (item?.slot!=="ring") return item?.slot??null;
   return !equipment.ring1?"ring1":!equipment.ring2?"ring2":"ring1";
 }
 
-export function equip(bag,equipped,id,slot=targetSlot(equipped,itemFor(id))) {
+export function withEquipped(equipped,id,slot=targetSlot(equipped,itemFor(id))) {
   const item=itemFor(id);
-  if (!matches(item,slot) || equipped[slot]!==id && !(bag[id]>equippedCopies(equipped,id))) return false;
-  equipped[slot]=id;
+  if (!matches(item,slot) || slot==="secondary" && !offHandFits(equipped,item)) return null;
+  const next={...equipped,[slot]:id};
+  if (slot==="main" && !offHandFits(next,itemFor(next.secondary))) delete next.secondary;
+  return next;
+}
+
+export function equip(bag,equipped,id,slot=targetSlot(equipped,itemFor(id))) {
+  const next=withEquipped(equipped,id,slot);
+  if (!next || equipped[slot]!==id && !(bag[id]>equippedCopies(equipped,id))) return false;
+  if (!next.secondary) delete equipped.secondary;
+  Object.assign(equipped,next);
   return true;
 }
 
-export function bonuses(equipped,mode="sword") {
+export function bonuses(equipped,mode="sword",hand="main") {
   const total={};
   for (const [slot,id] of Object.entries(equipped)) {
     const item=itemFor(id);
     if (!matches(item,slot)) continue;
-    if (slot==="secondary" && !shieldAvailable(equipped,mode) ||
-       slot==="main" && mode==="bow" || slot==="bow" && mode!=="bow") continue;
-    for (const [name,value] of Object.entries(item.stats??{})) total[name]=(total[name]??0)+value;
+    if (slot==="secondary" && (mode==="bow" || !offHandFits(equipped,item)) ||
+        slot==="main" && mode==="bow" || slot==="bow" && mode!=="bow") continue;
+    for (const [name,value] of Object.entries(item.stats??{})) {
+      if (isDagger(item) && slot!==hand && (name==="damage" || name==="stagger")) continue;
+      total[name]=(total[name]??0)+value;
+    }
   }
   return total;
 }
+
 export function compare(equipped,id,slot=targetSlot(equipped,itemFor(id))) {
-  const item=itemFor(id);
-  if (!matches(item,slot)) return {};
+  const next=withEquipped(equipped,id,slot);
+  if (!next) return {};
   const mode=slot==="bow"?"bow":"sword";
-  const before=bonuses(equipped,mode);
-  const after=bonuses({...equipped,[slot]:id},mode);
+  const hand=slot==="secondary" && isDagger(itemFor(id))?"secondary":"main";
+  const before=bonuses(equipped,mode,hand);
+  const after=bonuses(next,mode,hand);
   return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(after)])]
     .map(name=>[name,Math.round(((after[name]??0)-(before[name]??0))*1000)/1000]));
 }

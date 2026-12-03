@@ -396,12 +396,12 @@
     },
     "trail_knives": {
       "id": "trail_knives",
-      "name": "Adagas da Trilha",
+      "name": "Adaga da Trilha",
       "type": "weapon",
       "rarity": "common",
-      "price": 28,
-      "weight": 1.3,
-      "desc": "Um par leve que ataca duas vezes de perto.",
+      "price": 14,
+      "weight": 0.65,
+      "desc": "Lâmina leve para golpes rápidos de perto.",
       "slot": "main",
       "stats": {
         "damage": 1
@@ -410,12 +410,12 @@
     },
     "smith_knives": {
       "id": "smith_knives",
-      "name": "Adagas de Brunna",
+      "name": "Adaga de Brunna",
       "type": "weapon",
       "rarity": "uncommon",
-      "price": 58,
-      "weight": 1.5,
-      "desc": "Cabos firmes para guardar fôlego na esquiva.",
+      "price": 29,
+      "weight": 0.75,
+      "desc": "Cabo firme para guardar fôlego na esquiva.",
       "slot": "main",
       "stats": {
         "damage": 4,
@@ -429,12 +429,12 @@
     },
     "market_knives": {
       "id": "market_knives",
-      "name": "Adagas dos Carregadores",
+      "name": "Adaga dos Carregadores",
       "type": "weapon",
       "rarity": "rare",
-      "price": 98,
-      "weight": 1.5,
-      "desc": "Ajudam a retomar o passo entre ataques curtos.",
+      "price": 49,
+      "weight": 0.75,
+      "desc": "Ajuda a recuperar o fôlego entre ataques curtos.",
       "slot": "main",
       "stats": {
         "damage": 6,
@@ -444,12 +444,12 @@
     },
     "shade_knives": {
       "id": "shade_knives",
-      "name": "Adagas da Vigília",
+      "name": "Adaga da Vigília",
       "type": "weapon",
       "rarity": "epic",
-      "price": 155,
-      "weight": 1.4,
-      "desc": "O par mais leve para se afastar após atacar.",
+      "price": 78,
+      "weight": 0.7,
+      "desc": "Lâmina especialmente leve para golpear e recuar.",
       "slot": "main",
       "stats": {
         "damage": 9,
@@ -463,11 +463,11 @@
     },
     "echo_knives": {
       "id": "echo_knives",
-      "name": "Adagas do Eco",
+      "name": "Adaga do Eco",
       "type": "weapon",
       "rarity": "legendary",
-      "price": 240,
-      "weight": 1.7,
+      "price": 120,
+      "weight": 0.85,
       "desc": "O metal dispersa parte da energia da cripta.",
       "slot": "main",
       "stats": {

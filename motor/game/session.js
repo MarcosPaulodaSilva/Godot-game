@@ -1,14 +1,14 @@
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
 import { hourAt, secondsAt } from "./clock.js";
-import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, itemFor, targetSlot, weight } from "./equipment.js";
+import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
-import { activeSkill, attributeInfo, canTrain, combatStats, rank, skills } from "./progression.js";
+import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -153,6 +153,7 @@ export class Session {
     return structuredClone({
       zone:this.zone,hour:this.hour,weather:this.weather,expedition:this.zone==="crypt"?this.campaign.expedition??null:null,day:Math.floor(this.seconds/420)+1,
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
+        bowDraw:this.player.bowCharge==null?null:this.player.bowCharge/bowDrawTime,
         xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
       companion:{
         duty:this.campaign.flags.konradDuty??"post",hp:guardHp,maxHp:konradMaxHp,
@@ -178,7 +179,7 @@ export class Session {
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.zone=zone;
     this.collision=collision;
-    Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0});
+    Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0,bowCharge:null});
     this.pendingTravel=null;
     this.projectiles=[];
     const expedition=this.campaign.expedition;
@@ -444,7 +445,7 @@ export class Session {
 
   equip(id,slot=targetSlot(this.equipped,itemFor(id))) {
     const ok=equip(this.campaign.bag,this.equipped,id,slot);
-    if (ok) this.updateStats();
+    if (ok) {this.player.bowCharge=null;this.updateStats();}
     return ok;
   }
 
@@ -494,7 +495,13 @@ export class Session {
     if (!Object.hasOwn(this.equipped,slot)) return false;
     delete this.equipped[slot];
     if (slot==="bow") this.player.weapon="sword";
-    this.updateStats();return true;
+    if (slot==="main") {
+      if (isDagger(itemFor(this.equipped.secondary))) this.equipped.main=this.equipped.secondary;
+      delete this.equipped.secondary;
+    }
+    this.player.bowCharge=null;
+    this.updateStats();
+    return true;
   }
 
   stock(shop) {
@@ -605,6 +612,19 @@ export class Session {
     const copy=structuredClone(state);
     copy.projectiles??=[];
     validate(copy);
+    const {campaign,equipped,player}=copy;
+    if (!campaign.singleDaggers) {
+      // Older journeys stored each pair as one item. Preserve both blades and the loadout.
+      for (const bag of [campaign.bag,...Object.values(campaign.stashes??{}),campaign.expedition?.entry??{}]) {
+        for (const id of Object.keys(bag)) if (isDagger(itemFor(id))) bag[id]*=2;
+      }
+      if (isDagger(itemFor(equipped.main)) && campaign.bag[equipped.main]>=2) equipped.secondary=equipped.main;
+      if (player.swing?.mode==="daggers") player.swing=null;
+      campaign.singleDaggers=true;
+    }
+    if (!offHandFits(equipped,itemFor(equipped.secondary))) delete equipped.secondary;
+    player.bowCharge=null;
+    player.guard=0;
     const collision=buildCollision(copy.zone,copy.cleared,copy.campaign.expedition?.seed??null);
     // Saves from before the escort update may be missing Konrad in destination maps.
     const flags=copy.campaign.flags;
@@ -618,6 +638,7 @@ export class Session {
     this.collision=collision;
     this.pendingTravel=null;
     Object.assign(this,copy);
+    this.updateStats();
   }
   save() { this.saves.save(this.slot,this.snapshot()); }
   load() {

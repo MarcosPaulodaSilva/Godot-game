@@ -1,6 +1,8 @@
+import { secondaryLabels } from "./progression.js";
+
 const labels={skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
-const slotName={main:"Mão principal",secondary:"Secundária",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
+const slotName={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
 const attrs={vit:"Vitalidade",str:"Força",dex:"Destreza",int:"Inteligência",vig:"Vigor"};
 const stats={damage:"Dano",armor:"Armadura",block:"Bloqueio",stamina:"Fôlego",ward:"Proteção arcana",staminaRegen:"Recuperação",parry:"Aparo",dodge:"Esquiva",hp:"Vida",stagger:"Interrupção"};
 const metrics={security:"Segurança",supplies:"Reservas",medicine:"Remédios",morale:"Ânimo"};
@@ -102,13 +104,17 @@ export class MenuCanvas {
         const {item,comparison,preview}=m.selected;
         detail.label(item.name+" · "+(rarities[item.rarity]??item.rarity),gold);
         detail.label(item.desc);
-        detail.label(`${item.weight} kg · ${item.family?{sword:"Espada",greatsword:"Espadão",daggers:"Adagas",bow:"Arco"}[item.family]:item.type==="consumable"?"Consumível":slotName[item.slot]??"Material"}`,dim);
-        if (preview) {
-          detail.label(`${preview.damage} de dano por impacto · ${preview.attackCost.toFixed(1)} de fôlego`,dim);
-          detail.label(`Alcance ${preview.attack.reach} · preparação ${Math.round(preview.attack.windup*1000)} ms${preview.attack.second?" · dois golpes":""}`,dim);
+        const {equipSlot,stowed}=m.selected;
+        detail.label(`${item.weight} kg · ${item.family?{sword:"Espada",greatsword:"Espadão",daggers:"Adaga",bow:"Arco"}[item.family]:item.type==="consumable"?"Consumível":slotName[item.slot]??"Material"}`,dim);
+        if (preview && item.family) {
+          const hit=equipSlot==="secondary"?preview.secondaryAttack:{...preview.attack,damage:preview.damage,cost:preview.attackCost};
+          detail.label(`${hit.damage} de dano · ${hit.cost.toFixed(1)} de fôlego · ${Math.round(hit.windup*1000)} ms`,dim);
+          if (equipSlot!=="secondary" && preview.secondaryAttack) {
+            const alt=preview.secondaryAttack;
+            detail.label(`Direito · ${alt.maxDamage?`${alt.damage}–${alt.maxDamage}`:alt.damage} de dano · ${alt.cost.toFixed(1)} de fôlego`,dim);
+          } else if (preview.hasShield) detail.label("Direito · erguer escudo",dim);
         }
-        if (item.family==="daggers" || item.family==="greatsword" || item.family==="bow")
-          detail.label("Usa as duas mãos. O escudo fica guardado.",dim);
+        if (stowed) detail.label(`Volta à mochila · ${stowed}`,dim);
         const changes=Object.entries(comparison).filter(([,n])=>n!==0)
           .map(([s,n])=>`${stats[s]??s} ${n>0?"+":""}${format(s,n)}`).join(" · ");
         if (changes) detail.label("Bônus da troca · "+changes,dim);
@@ -117,13 +123,16 @@ export class MenuCanvas {
         if (item.effect) detail.btn("Usar","use");
         if (item.slot) {
           if (item.slot==="ring") detail.btn("Espaço · "+slotName[m.selected.equipSlot],"ringSlot",m.selected.equipSlot==="ring1"?"ring2":"ring1");
-          if (m.selected.equipped) detail.btn("Desequipar","unequip",m.selected.equipSlot);
+          if (item.family==="daggers") detail.btn("Espaço · "+slotName[equipSlot],"handSlot",equipSlot==="main"?"secondary":"main");
+          if (m.selected.equipped) detail.btn("Desequipar","unequip",equipSlot);
+          else if (!m.selected.fits) detail.label(item.type==="shield"?"Equipe uma espada na mão principal.":"Equipe uma adaga na mão principal.",dim);
           else if (m.selected.count>m.selected.copies) detail.btn("Equipar","equip");
           else detail.label("Todas as cópias já estão equipadas.",dim);
         }
       } else detail.label("Selecione um item na mochila.",dim);
       detail.btn("Atributos e estatísticas","character");
       detail.label("Equipamento",gold);
+      detail.label("Botão direito · "+secondaryLabels[m.secondaryAction],dim);
       for (const slot of m.equipment) detail.label(`${slotName[slot.slot]} · ${slot.name??"Vazio"}`);
       size=Math.max(bag.height,detail.height);
     } else if (m.page==="title") {
@@ -145,8 +154,9 @@ export class MenuCanvas {
         full.label(m.attributeInfo[id].desc,dim);
       }
       for (const [id,n] of Object.entries(m.bonuses)) full.label(`${stats[id]??id} ${format(id,n)}`);
-      full.label(`Dano por impacto ${m.derived.damage} · Defesa ${m.derived.defense} · Aparo ${Math.round(m.derived.parry*1000)} ms`);
-      full.label(`Fôlego por segundo ${m.derived.recovery.toFixed(1)} · Esquiva ${m.derived.dodgeCost.toFixed(1)} · Bloqueio ${m.derived.blockCost.toFixed(1)}`);
+      full.label(`Dano por impacto ${m.derived.damage} · Defesa ${m.derived.defense}`);
+      full.label(`Fôlego por segundo ${m.derived.recovery.toFixed(1)} · Esquiva ${m.derived.dodgeCost.toFixed(1)}`);
+      if (m.derived.hasShield) full.label(`Aparo ${Math.round(m.derived.parry*1000)} ms · Bloqueio ${m.derived.blockCost.toFixed(1)} de fôlego`);
       full.label(`Proteção arcana ${Math.round(m.derived.ward*100)}% · Cura extra ${m.derived.tonicBonus}`);
       full.btn("Redistribuir atributos e habilidades","reset");
       full.btn("Voltar ao inventário","inventory");

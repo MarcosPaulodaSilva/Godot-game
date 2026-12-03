@@ -40,7 +40,7 @@ const villageMissions = chapters[0].missions.slice(0, 5);
 const answer = (text, choices = []) => ({ text, choices: choices.map(([id,label]) => ({id,label})) });
 
 export function createCampaign() {
-  return { quests:{}, flags:{}, talked:{}, kills:{bandit:0,wolf:0}, bag:{rusty_sword:1,round_shield:1,red_tonic:2}, coins:32, xp:0 };
+  return { singleDaggers:true, quests:{}, flags:{}, talked:{}, kills:{bandit:0,wolf:0}, bag:{rusty_sword:1,round_shield:1,red_tonic:2}, coins:32, xp:0 };
 }
 export const chapterNumber = s => s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
 export function regionalFame(s) {

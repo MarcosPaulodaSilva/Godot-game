@@ -1,4 +1,4 @@
-import { activeSkill, combatStats } from "./progression.js";
+import { activeSkill, bowDrawTime, combatStats } from "./progression.js";
 import { marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
@@ -24,11 +24,25 @@ function direction(from,to) {
   const d=Math.hypot(x,y);
   return {x:x/(d||1),y:y/(d||1),d};
 }
+const face=(p,direction)=>{
+  p.facing=Math.abs(direction.x)>Math.abs(direction.y)
+    ? direction.x>0?"right":"left" : direction.y>0?"down":"up";
+};
 const spend = (p,n) => {
   if (p.stamina < n) return false;
   p.stamina -= n;
   return true;
 };
+function strike(p,mode,aim,profile,action,hand="main") {
+  if (!spend(p,profile.cost)) return false;
+  const {damage,reach,cone,windup,recovery,stagger}=profile;
+  const bonus=p.skillFollow>0?6+2*(p.skillFollowRank??1):0;
+  p.skillFollow=0;
+  face(p,aim);
+  p.swing={mode,action,hand,aim,damage:damage+bonus,reach,cone,time:windup,recovery,stagger,struck:false};
+  return true;
+}
+
 export function stepCombat(session, dt, input) {
   const p=session.player, col=session.collision, foes=session.enemies;
   const attr=session.attributes;
@@ -38,30 +52,28 @@ export function stepCombat(session, dt, input) {
   p.skillFollow=Math.max(0,(p.skillFollow??0)-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.dodge=Math.max(0,p.dodge-dt);
-  p.guard=input.block ? p.guard+dt : 0;
-  const moving=direction({x:0,y:0},{x:input.x??0,y:input.y??0});
-  if (moving.d > 0 && !p.dodge && !p.swing)
-    p.facing=Math.abs(moving.x)>Math.abs(moving.y) ? moving.x>0?"right":"left" : moving.y>0?"down":"up";
-  if (input.block && input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.y)) {
-    const aim=direction(p,input.aim);
-    if (aim.d>0) p.facing=Math.abs(aim.x)>Math.abs(aim.y) ? (aim.x>0?"right":"left") : (aim.y>0?"down":"up");
-  }
-  const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
   if (input.swap && !p.swing) {
+    p.bowCharge=null;
     p.weapon=p.weapon==="sword" && session.equipped.bow ? "bow" : "sword";
     session.updateStats();
     kit=combatStats(session);
   }
-  const aim=input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.y)
-    ? direction(p,input.aim) : facing;
+  const moving=direction({x:0,y:0},{x:input.x??0,y:input.y??0});
+  if (moving.d>0 && !p.dodge && !p.swing) face(p,moving);
+  const aimPoint=input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.y) ? direction(p,input.aim) : null;
+  p.guard=kit.hasShield && !p.dodge && !p.swing && (input.secondary || input.secondaryHeld || input.block) ? p.guard+dt : 0;
+  if ((p.guard || p.bowCharge!=null) && aimPoint?.d) face(p,aimPoint);
+  const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
+  const aim=aimPoint?.d ? aimPoint : facing;
   if (input.dash && !p.dodge && !p.swing && spend(p,kit.dodgeCost)) {
-    p.dodge=.19; p.invulnerable=.22;
+    p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null;
     p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
   }
-  if (!p.swing && !p.dodge && input.pulse && p.skillCooldown===0) {
+  if (!p.swing && !p.dodge && p.bowCharge==null && input.pulse && p.skillCooldown===0) {
     const active=activeSkill(session);
     if (spend(p,active.cost)) {
       p.skillCooldown=active.cooldown;
+      p.guard=0;
       if (active.id==="ward") {
         p.skillWard=1.8+active.rank*.45;
       } else if (active.id==="step") {
@@ -76,21 +88,39 @@ export function stepCombat(session, dt, input) {
           time:fracture?.22:.12,recovery:.28,stagger:fracture?.6:.38,struck:false};
       }
     }
-  } else if (!p.swing && !p.dodge && !p.guard && input.attack && spend(p,kit.attackCost)) {
-    const attack=kit.attack;
-    const bonus=p.skillFollow>0?6+2*(p.skillFollowRank??1):0;
-    p.skillFollow=0;
-    p.swing={mode:attack.family,aim,damage:kit.damage+bonus,reach:attack.reach,cone:attack.cone,
-      time:attack.windup,recovery:attack.recovery,second:attack.second,stagger:kit.stagger,struck:false};
+  } else if (!p.dodge && !p.guard) {
+    const action=kit.secondaryAction;
+    const alternate=kit.secondaryAttack;
+    if (action==="draw" && !p.swing &&
+        (p.bowCharge!=null || input.secondary && p.stamina>=alternate.cost)) {
+      face(p,aim);
+      if (input.secondaryHeld) p.bowCharge=Math.min(bowDrawTime,(p.bowCharge??0)+dt);
+      else {
+        const charge=(p.bowCharge??0)/bowDrawTime;
+        p.bowCharge=null;
+        strike(p,"bow",aim,{...alternate,
+          damage:Math.round(alternate.damage+(alternate.maxDamage-alternate.damage)*charge),
+          reach:kit.attack.reach+(alternate.reach-kit.attack.reach)*charge},"charged");
+      }
+    } else {
+      const useSecondary=input.secondary && alternate && action!=="draw";
+      const hand=useSecondary && action==="offhand"?"secondary":"main";
+      const canAlternate=p.swing?.mode==="daggers" && p.swing.struck && p.swing.hand!==hand && p.swing.time<=-.055;
+      if ((input.attack || useSecondary) && (!p.swing || canAlternate)) {
+        const profile=useSecondary?alternate:{...kit.attack,damage:kit.damage,cost:kit.attackCost,stagger:kit.stagger};
+        strike(p,kit.attack.family,aim,profile,useSecondary?action:"basic",hand);
+      }
+    }
   }
-  const run = input.run && moving.d && !p.swing && !p.dodge && !p.guard && spend(p,dt*(kit.heavy?14:10));
+  const drawing=p.bowCharge!=null;
+  const run = input.run && moving.d && !p.swing && !drawing && !p.dodge && !p.guard && spend(p,dt*(kit.heavy?14:10));
   const velocity = p.dodge ? p.dashVector : moving;
-  const speed = p.dodge ? 385 : p.swing ? 44 : p.guard ? 65 : run ? kit.heavy?174:220 : kit.heavy?128:152;
+  const speed = p.dodge ? 385 : p.swing ? 44 : p.guard || drawing ? 65 : run ? kit.heavy?174:220 : kit.heavy?128:152;
   col.move(p,velocity.x*speed*dt,velocity.y*speed*dt);
-  p.animation=p.dodge?"dodge":p.swing?p.swing.mode:p.guard?"block":moving.d?run?"run":"walk":"idle";
+  p.animation=p.dodge?"dodge":p.swing?p.swing.mode:drawing?"bow_draw":p.guard?"block":moving.d?run?"run":"walk":"idle";
   p.elapsed+=dt;
   p.frame=p.animation==="walk"||p.animation==="run"?1+Math.floor(p.elapsed*(run?13:9))%4:0;
-  if (!p.swing && !p.guard && !p.dodge && !run) p.stamina=Math.min(session.maxStamina(),p.stamina+(kit.recovery)*dt);
+  if (!p.swing && !drawing && !p.guard && !p.dodge && !run) p.stamina=Math.min(session.maxStamina(),p.stamina+kit.recovery*dt);
   if (p.swing) {
     const swing=p.swing;
     swing.time-=dt;
@@ -109,9 +139,6 @@ export function stepCombat(session, dt, input) {
         e.windup=0;e.recovery=Math.max(e.recovery,.23+(swing.stagger??0));
         if (!e.hp) session.defeated(e);
         if (swing.mode==="bow") break;
-      }
-      if (swing.second) {
-        swing.time=swing.second;swing.second=null;swing.struck=false;
       }
     }
     if (swing.time<-(swing.recovery??.18)) p.swing=null;

@@ -1,4 +1,4 @@
-import { catalog, compare, equippedCopies, itemFor, rarityOrder, slots, targetSlot } from "./equipment.js";
+import { catalog, compare, equippedCopies, isDagger, itemFor, rarityOrder, slots, targetSlot, withEquipped } from "./equipment.js";
 import { regions } from "./regions.js";
 import { combatStats } from "./progression.js";
 
@@ -7,7 +7,7 @@ const settingsKey="projeto-r-js-preferences-v1";
 const defaults={master:1,sfx:1,shake:1,atmosphere:true};
 const categories=["all","weapon","armor","consumable","materials"];
 const controls={
-  movement:"WASD ou setas",run:"Shift",attack:"Botão esquerdo",block:"Botão direito",dodge:"Espaço",
+  movement:"WASD ou setas",run:"Shift",attack:"Botão esquerdo · ataque básico",secondary:"Botão direito · ação da arma equipada",dodge:"Espaço",
   swap:"Q",pulse:"R · habilidade escolhida",interact:"E",inventory:"I",pause:"ESC"
 };
 
@@ -19,7 +19,7 @@ export class Menus {
     this.selected=null;
     this.category="all";
     this.sortOrder="type";
-    this.ringSlot=null;
+    this.equipSlot=null;
     this.chapter=session.journal().currentChapter;
     this.shop=null;
     this.dialogue=null;
@@ -101,10 +101,15 @@ export class Menus {
       if (name==="filter" && categories.includes(value)) {this.category=value;this.selected=null;return true;}
       if (name==="sort" && ["type","rarity","weight"].includes(value)) {this.sortOrder=value;return true;}
       if (name==="select" && s.campaign.bag[value]>0 && Object.hasOwn(catalog.items,value)) {
-        this.selected=value;this.ringSlot=null;return true;
+        this.selected=value;this.equipSlot=null;return true;
       }
-      if (name==="ringSlot" && ["ring1","ring2"].includes(value)) {this.ringSlot=value;return true;}
-      if (name==="equip" && this.selected) return s.equip(this.selected,this.ringSlot??undefined);
+      const item=itemFor(this.selected);
+      if (name==="handSlot" && isDagger(item) && ["main","secondary"].includes(value) ||
+          name==="ringSlot" && item?.slot==="ring" && ["ring1","ring2"].includes(value)) {
+        this.equipSlot=value;
+        return true;
+      }
+      if (name==="equip" && this.selected) return s.equip(this.selected,this.equipSlot??undefined);
       if (name==="unequip") return s.unequip(value);
       if (name==="use" && this.selected) return s.use(this.selected);
       if (name==="character") {this.page="character";return true;}
@@ -144,6 +149,7 @@ export class Menus {
         this.session=next;
         this.chapter=next.journal().currentChapter;
         this.selected=null;
+        this.equipSlot=null;
         return true;
       }
       if (name==="save") {s.save();return true;}
@@ -157,9 +163,9 @@ export class Menus {
     return false;
   }
   step(dt,input) {
-    if (this.page) return;
+    if (this.page) {this.session.player.bowCharge=null;return;}
     this.session.step(dt,input);
-    if (this.session.pendingTravel) this.page="travel";
+    if (this.session.pendingTravel) {this.session.player.bowCharge=null;this.page="travel";}
   }
 
   model() {
@@ -182,15 +188,17 @@ export class Menus {
         return a.item.type.localeCompare(b.item.type)||byName(a,b);
       });
       const item=bag.find(i=>i.id===this.selected)??null;
-      const equipSlot=item?(item.item.slot==="ring" && this.ringSlot ?this.ringSlot:targetSlot(state.equipped,item.item)):null;
+      const equipSlot=item?this.equipSlot??targetSlot(state.equipped,item.item):null;
+      const next=item?.item.slot?withEquipped(state.equipped,item.id,equipSlot):null;
       const weaponMode=equipSlot==="bow"?"bow":"sword";
-      const preview=item?.item.family ? combatStats(s,weaponMode,{...state.equipped,[equipSlot]:item.id}) : null;
+      const preview=next?combatStats(s,weaponMode,next):null;
       const selected=item?{...item,equipSlot,comparison:compare(state.equipped,item.id,equipSlot),
-        equipped:state.equipped[equipSlot]===item.id,copies:equippedCopies(state.equipped,item.id),preview}:null;
+        equipped:state.equipped[equipSlot]===item.id,copies:equippedCopies(state.equipped,item.id),preview,
+        fits:!!next,stowed:state.equipped.secondary && next && !next.secondary?itemFor(state.equipped.secondary)?.name:null}:null;
       return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,selected,
-        categories,category:this.category,sort:this.sortOrder,activeWeapon:s.player.weapon,
+        categories,category:this.category,sort:this.sortOrder,secondaryAction:state.character.derived.secondaryAction,
         equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),
-        actions:["select","equip","unequip","use","character","filter","sort","ringSlot"]};
+        actions:["select","equip","unequip","use","character","filter","sort","ringSlot","handSlot"]};
     }
     if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset","skills","inventory"]};
     if (page==="skills") return {page,...state.character.skills,attributes:state.character.attributes};

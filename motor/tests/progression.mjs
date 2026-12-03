@@ -75,7 +75,7 @@ test("espada, espadão, adagas e arco têm alcance, impacto e defesa distintos",
   frames(s,5);
   assert.equal(close.hp,before-daggers.damage);
   frames(s,24);
-  assert.equal(close.hp,before-2*daggers.damage);
+  assert.equal(close.hp,before-daggers.damage);
   s.campaign.bag.shortbow=1;
   assert.ok(s.equip("shortbow"));
   s.step(dt,{swap:true});
