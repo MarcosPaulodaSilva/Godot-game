@@ -17,6 +17,16 @@ const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardan
 const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],shelter:[-480,-104],job:"conferindo a margem"};
 const stashSites={village:"village_stash",city:"city_stash"};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
+const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
+const cryptSites={
+  crypt_inscription:"Pedra marcada",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
+  crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
+};
+const cryptStages=[
+  ["crypt-sentry","Sentinela","O primeiro portão abre ao vencer a Sentinela."],
+  ["crypt-captain","Capitão","O Capitão guarda a passagem para o altar."],
+  ["crypt-guardian","Guardião","O Guardião protege o relicário e a saída ao norte."]
+];
 
 function validate(s) {
   if (!s || !mapFor(s.zone) || !Number.isFinite(s.seconds) || s.seconds<0 || !s.player || !s.campaign)
@@ -134,12 +144,14 @@ export class Session {
     const guard=this.residents.konrad;
     const guardHp=this.campaign.flags.konradHp??konradMaxHp;
     const chapter=this.journal();
+    const expedition=this.zone==="crypt" ? this.cryptView() : null;
     const fieldGoal=this.zone==="village" && chapter.missions.some(m=>m.id==="field_review" && m.status==="em andamento");
     const targets=[];
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
+      const name=id===stashSites[this.zone] ? "Baú da jornada" : cryptSites[id];
       targets.push({id,x,y,near:distance(this.player,{x,y})<=35,
-        ...(id===stashSites[this.zone] ? {name:"Baú da jornada"} : {}),
+        ...(name?{name}:{}),
         ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {}),
         objective:id==="wedding" && this.campaign.flags.betrothed || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
@@ -151,7 +163,7 @@ export class Session {
       if (count>0 && Object.hasOwn(catalog.items,id)) bag.push({id,count,item:catalog.items[id],comparison:compare(this.equipped,id)});
     }
     return structuredClone({
-      zone:this.zone,hour:this.hour,weather:this.weather,expedition:this.zone==="crypt"?this.campaign.expedition??null:null,day:Math.floor(this.seconds/420)+1,
+      zone:this.zone,hour:this.hour,weather:this.weather,expedition,day:Math.floor(this.seconds/420)+1,
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
         bowDraw:this.player.bowCharge==null?null:this.player.bowCharge/bowDrawTime,
         xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
@@ -174,7 +186,7 @@ export class Session {
   }
 
   place(zone, arrival=regions[zone]?.spawn) {
-    const collision=buildCollision(zone,this.cleared,this.campaign.expedition?.seed??null);
+    const collision=collisionFor(zone,this.cleared,this.campaign.expedition);
     const p=point(arrival);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.zone=zone;
@@ -183,7 +195,7 @@ export class Session {
     this.pendingTravel=null;
     this.projectiles=[];
     const expedition=this.campaign.expedition;
-    const branch=zone==="crypt" && expedition ? cryptLayout(expedition.seed).branch : [];
+    const branch=zone==="crypt" && expedition ? cryptLayout(expedition.seed,expedition.layoutVersion??1).branch : [];
     this.enemies=[...regions[zone].enemies,...branch].filter(([id])=>!this.cleared[id]).map(createEnemy);
     const hour=this.hour;
     this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone)).map(([id,def])=>{
@@ -333,6 +345,9 @@ export class Session {
     if (id==="nicasia" && this.zone==="village" && choice==="see_crossing"
       && distance(where,point(fieldNicasia.work))>82)
       return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
+    if (id==="crypt_inscription") {
+      return {text:"Os sinais gravados já não podem ser lidos. Há um sulco reto na soleira e rachaduras em círculos mais ao fundo. Saia da linha quando o Capitão firmar o passo. Quando o chão tremer ao redor do Guardião, afaste-se ou esquive no impacto.",choices:[]};
+    }
     if (id.startsWith("crypt_") && this.zone==="crypt") return this.cryptObject(id,choice);
     if (id==="crossing" && this.campaign.quests.inspect==="done" && this.campaign.flags.work==="abrigo") {
       if (choice==="rest") {
@@ -411,7 +426,7 @@ export class Session {
     const type=["veteran","archer"].includes(enemy.kind)?"bandit":enemy.kind;
     recordCivicKill(this,enemy.kind);
     if (regions[this.zone].gates?.some(([id])=>id===enemy.id))
-      this.collision=buildCollision(this.zone,this.cleared,this.campaign.expedition?.seed??null);
+      this.collision=collisionFor(this.zone,this.cleared,this.campaign.expedition);
     if (enemy.kind==="shadow") {
       if (source==="player") {
         this.campaign.xp+=12;
@@ -460,14 +475,26 @@ export class Session {
     const previous=this.campaign.expedition;
     if (!previous || previous.finished) {
       const number=(previous?.number??0)+1;
-      this.campaign.expedition={number,seed:1000+37*number+this.level,opened:{},finished:false};
+      let seed=1000+37*number+this.level;
+      if (previous?.layoutVersion===2 && cryptLayout(seed).variant===cryptLayout(previous.seed).variant) seed++;
+      this.campaign.expedition={number,seed,layoutVersion:2,opened:{},finished:false};
       if (previous?.finished) {
         for (const [id] of regions.crypt.enemies) delete this.cleared[id];
         delete this.cleared["crypt-branch"];
       }
     }
-    this.campaign.expedition.variant=cryptLayout(this.campaign.expedition.seed).variant;
+    const state=this.campaign.expedition;
+    state.variant=cryptLayout(state.seed,state.layoutVersion??1).variant;
     this.campaign.expedition.entry={...this.campaign.bag};
+  }
+
+  cryptView() {
+    const state=this.campaign.expedition;
+    const layout=cryptLayout(state?.seed??null,state?.layoutVersion??1);
+    const stages=cryptStages.map(([id,name,objective])=>({id,name,objective,cleared:!!this.cleared[id]}));
+    return {...state,variant:layout.variant,name:layout.name,stages,
+      objective:stages.find(stage=>!stage.cleared)?.objective??"O relicário e a saída ao norte estão livres.",
+      danger:this.enemies.filter(e=>e.hp>0 && e.technique).map(e=>({id:e.id,x:e.x,y:e.y,...e.technique}))};
   }
 
   cryptObject(id,choice) {
@@ -625,7 +652,7 @@ export class Session {
     if (!offHandFits(equipped,itemFor(equipped.secondary))) delete equipped.secondary;
     player.bowCharge=null;
     player.guard=0;
-    const collision=buildCollision(copy.zone,copy.cleared,copy.campaign.expedition?.seed??null);
+    const collision=collisionFor(copy.zone,copy.cleared,copy.campaign.expedition);
     // Saves from before the escort update may be missing Konrad in destination maps.
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;

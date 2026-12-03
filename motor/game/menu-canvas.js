@@ -188,6 +188,12 @@ export class MenuCanvas {
       size=Math.max(bag.height,stored.height);
     } else if (m.page==="journal") {
       full.label(m.title,gold);full.label(m.objective);
+      if (m.expedition) {
+        full.label(m.expedition.name,gold);
+        full.label(m.expedition.objective);
+        for (const stage of m.expedition.stages)
+          full.label(`${stage.name} · ${stage.cleared?"vencido":"adiante"}`,dim);
+      }
       full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`);
       for (const chapter of m.chapters) full.btn("Ver capítulo "+chapter,"chapter",chapter);
       if (m.social.jobs.length) {

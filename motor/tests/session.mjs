@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
-import { buildCollision, regions } from "../game/regions.js";
+import { buildCollision, cryptLayout, regions } from "../game/regions.js";
 import { secondsAt } from "../game/clock.js";
 
 const STEP = 1 / 60;
@@ -76,7 +76,11 @@ function defeat(g,id) {
     const range=distance(g.player,enemy);
     const intent={aim:enemy};
     if(range>49) {intent.x=enemy.x-g.player.x;intent.y=enemy.y-g.player.y;}
-    if(range<=52 && !g.player.swing && g.player.stamina>=10) intent.attack=true;
+    if (enemy.technique && !g.player.swing) {
+      if (enemy.technique.time<.17 && !g.player.dodge) {
+        intent.x=g.player.x-enemy.x;intent.y=g.player.y-enemy.y;intent.dash=true;
+      }
+    } else if(range<=52 && !g.player.swing && g.player.stamina>=10) intent.attack=true;
     g.step(STEP,intent);
   }
   assert.equal(enemy.hp,0,id);
@@ -113,7 +117,10 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(g.equip("iron_sword"));
   assert.ok(g.equip("leather_torso"));
   assert.equal(walkAcross(g,"y",-204,524,-1),true);
-  assert.equal(g.collision.blocked(0,127,7),true);
+  const expedition=g.campaign.expedition;
+  const gateCenters=cryptLayout(expedition.seed,expedition.layoutVersion).gates
+    .map(([, [x,y,w,h]])=>[x+w/2,y+h/2]);
+  assert.equal(g.collision.blocked(...gateCenters[0],7),true);
   assert.equal(route(g.collision,g.player,{x:0,y:14},7).length,0,"O primeiro portão impede o contorno");
   assert.equal(walkAcross(g,"y",310,0,1),true);
   assert.equal(g.zone,"village");
@@ -125,15 +132,15 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   defeat(g,"crypt-branch");
   assert.equal(talk(g,"crypt_branch").choices[0]?.id,"claim");
   talk(g,"crypt_branch","claim");
-  assert.equal(g.collision.blocked(0,127,7),false);
-  assert.equal(g.collision.blocked(0,-76,7),true);
+  assert.equal(g.collision.blocked(...gateCenters[0],7),false);
+  assert.equal(g.collision.blocked(...gateCenters[1],7),true);
   defeat(g,"crypt-captain");
-  assert.equal(g.collision.blocked(0,-76,7),false);
+  assert.equal(g.collision.blocked(...gateCenters[1],7),false);
   talk(g,"crypt_altar","claim");
   g.save();
   assert.ok(g.load());
-  assert.equal(g.collision.blocked(0,127,7),false);
-  assert.equal(g.collision.blocked(0,-76,7),false);
+  assert.equal(g.collision.blocked(...gateCenters[0],7),false);
+  assert.equal(g.collision.blocked(...gateCenters[1],7),false);
   defeat(g,"crypt-guardian");
   talk(g,"crypt_reliquary","claim");
   assert.equal(walkAcross(g,"y",-297,0,-1),true);

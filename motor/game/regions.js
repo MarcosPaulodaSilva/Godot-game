@@ -47,8 +47,8 @@ export const regions = {
   },
   crypt:{
     size:[700,680],spawn:[0,280],
-    sites:{crypt_chest:[-56,183],crypt_altar:[-126,5],crypt_reliquary:[57,-242],crypt_branch:[-262,258]},
-    blocks:[[-350,112,290,30],[60,112,290,30],[-350,-92,285,30],[65,-92,285,30],[-163,143,18,68],[-163,278,18,56]],
+    sites:{crypt_inscription:[65,262],crypt_chest:[-56,183],crypt_altar:[-126,5],crypt_reliquary:[57,-242],crypt_branch:[-262,258]},
+    blocks:[[-163,143,18,68],[-163,278,18,56]],
     gates:[["crypt-sentry",[-60,112,120,30]],["crypt-captain",[-65,-92,130,30]]],
     residents:{}, enemies:[["crypt-sentry","sentry",-18,181],["crypt-captain","captain",46,5],["crypt-guardian","guardian",0,-224]]
   }
@@ -74,29 +74,38 @@ const exits = {
     {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:[524,-165]}]
 };
 
-export function cryptLayout(seed) {
+export function cryptLayout(seed,version=2) {
   const positions=[
     [[-208,202,34,26],[123,233,38,28],[150,-52,32,27],[-143,-162,34,28]],
     [[-232,167,34,24],[196,195,34,32],[-205,30,28,31],[177,-187,34,32]],
     [[-184,243,35,23],[167,175,29,34],[197,12,36,25],[-158,-151,32,30]]
   ];
   const variant=Math.abs(seed|0)%positions.length;
+  const offsets=[[0,0],[104,-104],[-84,96]];
+  const name=version===1?"Galeria antiga":["Nave do Marco","Passagens da Vigília","Claustro Partido"][variant];
+  const gates=regions.crypt.gates.map(([id,[x,y,w,h]],i)=>[id,[x+(version===1?0:offsets[variant][i]),y,w,h]]);
   return {
-    variant,obstacles:positions[variant],
+    variant,name,gates,obstacles:seed===null?[]:positions[variant],
     branch:variant===1?[["crypt-branch","hound",-254,225]]:[["crypt-branch","husk",-254,225]]
   };
 }
 
-export function buildCollision(zone, cleared = {}, seed = null) {
+export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2) {
   const region = regions[zone];
   if (!region) throw new RangeError("Região inválida");
   const c = new CollisionWorld();
   const [w,h] = region.size;
   c.bounds = {x:-w/2+6,y:-h/2+6,w:w-12,h:h-12};
   for (const block of region.blocks ?? []) c.addRect(...block);
-  if (zone==="crypt" && seed!==null) for (const block of cryptLayout(seed).obstacles) c.addRect(...block);
-  for (const gate of region.gates ?? [])
-    if (!cleared[gate[0]]) c.addRect(...gate[1]);
+  if (zone==="crypt") {
+    const layout=cryptLayout(seed,layoutVersion);
+    for (const block of layout.obstacles) c.addRect(...block);
+    for (const [id,[x,y,w,h]] of layout.gates) {
+      c.addRect(-350,y,x+350,h);
+      c.addRect(x+w,y,350-x-w,h);
+      if (!cleared[id]) c.addRect(x,y,w,h);
+    }
+  }
   if (zone === "village") {
     for (const s of grunwald.structures)
       if (s.foot) c.addRect(s.x-s.foot[0]/2,s.y-s.foot[1],...s.foot);

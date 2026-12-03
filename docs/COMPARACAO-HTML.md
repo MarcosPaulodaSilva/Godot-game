@@ -17,7 +17,7 @@ A inspeção separou as mecânicas de base das extensões declaradas na fonte. E
 | Serviços | Pousada, cuidados de Elsbeth, comércio e peles | Ações de pousada, tratamento, compra, venda e reposição do fôlego em áreas definidas |
 | Comunidade 0.25.x | Segurança, reservas, medicina, ânimo, obras, pedidos, urgências, favores, crônica, memórias, títulos e ferimentos | Sistemas integrados à progressão, com contribuições, condições, recompensas únicas, cuidados pela curandeira e persistência |
 | Combate e noite | Desvio, defesa, aparo, arqueiro, veterano, sentinela, orbes, sombras e Guardião | Comandos de ação, cinco atributos, defesa, reflexo de projéteis, patrulha, vulnerabilidade de moradores durante a retirada e dois encontros da cripta antes do Guardião |
-| Ruínas | Módulos e ramos gerados, baús, altar, prêmios e resgate | Corredor e ramo opcional com variação por semente, portões, baús, altar, repetição de expedições com recompensa única preservada e perdas de suprimentos novos. A topologia principal continua fixa. |
+| Ruínas | Módulos e ramos gerados, baús, altar, prêmios e resgate | Três plantas com posições diferentes nos portões, desvio opcional, baús, altar, repetição com recompensa única preservada e perdas de suprimentos novos. Veja [rotas e encontros](project-state/CRIPTA.md). |
 | Saves e ferramentas | Um save local, opções e painel de testes | Três jornadas, Laboratório, marco de repetição, persistência independente de preferências, diagnóstico e testes de percurso |
 | Apresentação | Mundo já renderizado, iluminação, animações, sons, clima visual e feedback | Painéis Canvas, entrada de teclado, mouse, controle e camada de áudio implementados. Clima disponível como estado e mídia preservada. Integração visual integral, efeitos e leitura em jogo ainda sem validação. |
 
@@ -25,7 +25,7 @@ A organização da interface também foi comparada com as opções de inventári
 
 ## O que passou no Node
 
-- Jornada completa a pé com combate, baús, altar, retorno à vila e os dois finais a partir do mesmo save. Terminou no segundo dia com 124/152 PV, 224 coroas e zero resgates.
+- Jornada completa a pé com combate, baús, altar, retorno à vila e os dois finais a partir do mesmo save. Terminou no terceiro dia com 124/152 PV, 224 coroas e zero resgates.
 - Inventário por I, pausa por ESC, ações de compra e venda, atributos, rastreio, save e preferências. Interações Canvas exercitadas por geometria de clique e comandos com contexto simulado.
 - Contribuições, pedido diário, necessidade urgente, memória, favor, ferimento, título, persistência e projétil refletido.
 - Repetição de expedição, variação por semente e proteção de prêmio único.

@@ -43,6 +43,61 @@ function strike(p,mode,aim,profile,action,hand="main") {
   return true;
 }
 
+function hitPlayer(p,col,kit,line,amount,blocked,knockback) {
+  const damage=Math.max(1,amount-kit.defense);
+  p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1))));
+  p.invulnerable=.32;
+  if (!blocked && knockback)
+    for (let step=0;step<6;step++) col.move(p,line.x*knockback/6,line.y*knockback/6);
+}
+
+function cryptTechnique(e,session,dt,line,kit,facing) {
+  const rush=e.id==="crypt-captain";
+  if (session.zone!=="crypt" || !rush && e.id!=="crypt-guardian") return false;
+  const {player:p,collision:col}=session;
+  const secondPhase=!rush && e.hp<=e.maxHp/2;
+  if (e.technique) {
+    const attack=e.technique;
+    attack.time-=dt;
+    if (attack.time>0) return true;
+    e.technique=null;
+    e.recovery=attack.recovery;
+    const along=(line.x*attack.dx+line.y*attack.dy)*line.d;
+    const lateral=Math.abs(line.x*attack.dy-line.y*attack.dx)*line.d;
+    const inZone=rush ? along>=-p.r && along<=attack.range && lateral<=attack.halfWidth : line.d<=attack.range;
+    const inReach=inZone && clearSight(col,e,line);
+    const facingAttack=p.guard>0 && -line.x*facing.x-line.y*facing.y>=-.2;
+    const parried=rush && inReach && p.invulnerable<=0 && facingAttack && p.guard<=kit.parry;
+    if (parried) {
+      p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
+      e.recovery=1.2;
+      return true;
+    }
+    if (inReach && p.invulnerable<=0) {
+      const blocked=rush && facingAttack && spend(p,kit.blockCost);
+      hitPlayer(p,col,kit,line,attack.damage,blocked,rush?23:20);
+    }
+    if (rush) for (let step=0;step<12;step++) col.move(e,attack.dx*4,attack.dy*4);
+    return true;
+  }
+
+  if (line.d>(rush?120:112) || !clearSight(col,e,line)) return false;
+  e.techniqueWait=Math.max(0,(e.techniqueWait??(rush?1.35:1.7))-dt);
+  if (e.techniqueWait>0) return false;
+  const duration=rush?.82:secondPhase?.72:.98;
+  e.technique={
+    name:rush?"Investida do Capitão":"Onda do Guardião",
+    shape:rush?"lane":"circle",time:duration,duration,
+    dx:line.d?line.x:0,dy:line.d?line.y:1,
+    range:rush?105:secondPhase?77:63,halfWidth:rush?24:0,
+    damage:rush?25:secondPhase?29:21,recovery:rush?.95:secondPhase?.76:1.1,phase:secondPhase?2:1
+  };
+  e.techniqueWait=rush?3.7:secondPhase?2.6:4.2;
+  e.windup=0;
+  e.engaged=true;
+  return true;
+}
+
 export function stepCombat(session, dt, input) {
   const p=session.player, col=session.collision, foes=session.enemies;
   const attr=session.attributes;
@@ -160,6 +215,7 @@ export function stepCombat(session, dt, input) {
     const heavy=e.kind==="captain" || e.kind==="guardian";
     const enraged=e.kind==="guardian" && e.hp<=e.maxHp/2;
     e.recovery=Math.max(0,e.recovery-dt);
+    if (cryptTechnique(e,session,dt,playerLine,kit,facing)) continue;
     if (e.windup>0) {
       e.windup-=dt;
       if (e.windup<=0) {
@@ -177,12 +233,7 @@ export function stepCombat(session, dt, input) {
           const parry=protectedSide && p.guard<=kit.parry;
           if (parry) {e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);continue;}
           const blocked=protectedSide && spend(p,kit.blockCost);
-          const damage=Math.max(1,def.damage-kit.defense);
-          p.hp=Math.max(0,p.hp-(Math.max(1,Math.ceil(damage*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1)))));
-          p.invulnerable=.32;
-          if (heavy && !blocked) {
-            for (let step=0;step<6;step++) col.move(p,line.x*3.7,line.y*3.7);
-          }
+          hitPlayer(p,col,kit,line,def.damage,blocked,heavy?22.2:0);
         }
       }
     } else if (!e.recovery && line.d<=def.reach && clearSight(col,e,line)) {
