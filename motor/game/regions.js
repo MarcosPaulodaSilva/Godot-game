@@ -38,7 +38,10 @@ export const regions = {
       beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",errands:[{from:13,to:15,point:[-92,-48],activity:"conferindo o despacho"}]},
       kian:{home:[119,-70],work:[133,-54],job:"checando as plantas",stops:[[148,-36],[116,-84]]},
       henry:{home:[-158,-107],work:[-115,-61],job:"comparando os registros",stops:[[-142,-52],[-104,-30]]},
-      julian:{home:[152,-110],work:[108,33],job:"ouvindo os condutores",stops:[[129,53],[89,21]]}
+      julian:{home:[152,-110],work:[108,33],job:"ouvindo os condutores",stops:[[129,53],[89,21]]},
+      falkenberg:{home:[172,104],work:[146,72],job:"conferindo a escala da estrada",stops:[[166,66],[144,88]]},
+      eichenwald:{home:[-172,104],work:[-140,64],job:"revisando as contas da remessa",stops:[[-158,54],[-143,83]]},
+      silberhain:{home:[-69,125],work:[-57,42],job:"separando as cópias do relatório",stops:[[-79,34],[-47,58]]}
     },enemies:[]
   },
   archives:{

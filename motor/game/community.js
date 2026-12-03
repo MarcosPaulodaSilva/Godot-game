@@ -21,6 +21,10 @@ export function civicState(s) {
 function change(state,key,value) {
   state.metrics[key]=Math.max(0,Math.min(100,state.metrics[key]+value));
 }
+export function recordHouseSupport(s,pledge) {
+  change(civicState(s),pledge.metric,pledge.amount);
+}
+
 function relation(s,id) {
   const bond=data.bonds[id];
   return Math.max(-5,Math.min(10,(bond && done(s,bond.quest)?bond.min:0)+(civicState(s).relations[id]??0)+personalAdjustment(s.campaign,id)));

@@ -188,6 +188,10 @@ export class MenuCanvas {
       size=Math.max(bag.height,stored.height);
     } else if (m.page==="journal") {
       full.label(m.title,gold);full.label(m.objective);
+      if (m.housePledge) {
+        const house=m.houses.find(h=>h.pledged);
+        if (house) full.label(`Termo de ${house.name} · ${house.purpose}`,gold);
+      }
       if (m.expedition) {
         full.label(m.expedition.name,gold);
         full.label(m.expedition.objective);
@@ -209,8 +213,8 @@ export class MenuCanvas {
     } else if (m.page==="dialogue") {
       full.label(m.context?`${m.context.name} · ${m.context.role}`:m.speaker,gold);
       if (m.context) {
-        full.label(m.context.tone,dim);
-        if (m.context.text!==m.text) full.label(m.context.text,dim);
+        if (m.context.tone) full.label(m.context.tone,dim);
+        if (m.context.text && m.context.text!==m.text) full.label(m.context.text,dim);
       }
       full.label(m.text);
       for (const c of m.choices) full.btn(c.label,"choose",c.id);

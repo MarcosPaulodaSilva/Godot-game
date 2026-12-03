@@ -1,8 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.7.3. A pasta motor/ é a versão ativa.
+Atualizado em 03/12/2026. Motor JavaScript 0.7.4. A pasta motor/ é a versão ativa.
 
-A campanha simulada começa na vila de Grünwald. A fama abre o caminho a Vadronia, a audiência e a primeira remessa. O terceiro capítulo passa pela obra na travessia e termina após a decisão de Nicasia sobre casamento ou amizade. Nicasia participa da inspeção na margem e debate o tratamento dos depoimentos. O jogador pode adiar a resposta pessoal. O casamento exige voltar à praça durante o dia para os votos. O diário fornece progresso e fama por região.
+A campanha simulada começa na vila de Grünwald. A fama abre o caminho a Vadronia, a audiência e a primeira remessa. O terceiro capítulo passa pela obra na travessia e termina após a decisão de Nicasia sobre casamento ou amizade. Nicasia participa da inspeção na margem e debate o tratamento dos depoimentos. O jogador pode adiar a resposta pessoal. O casamento exige voltar à praça durante o dia para os votos. A última conferência inclui as propostas das três Grandes Casas. O termo escolhido ajuda Grünwald e fica no diário, junto da fama por região.
 
 O motor já simula movimento, combate, equipamentos, rotinas, cinco minutos de luz e dois de noite, atravessamento de mapas com confirmação e slots de save. Konrad acompanha entre regiões, guarda o lugar onde pediu para esperar ou reassume a ronda. Ele entra numa luta quando há ameaça, pode receber ataques e pode aceitar um tônico se ainda consegue acompanhar. Sombras avançam rumo à praça e podem ferir Konrad quando ele as intercepta. O Laboratório permite avançar o relógio, visitar locais e repetir um marco.
 

@@ -183,7 +183,14 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   talk(g,"nicasia","anonimo");
   assert.equal(g.campaign.flags.reportWitnesses,"anonimo");
   assert.ok(walkAcross(g,"y",179,0,1));
-  talk(g,"beatrice");
+  assert.match(talk(g,"beatrice").text,/enviados/);
+  for (const id of ["falkenberg","eichenwald","silberhain"]) {
+    assert.ok(talk(g,id).choices.some(c=>c.id==="hear_house"));
+    talk(g,id,"hear_house");
+  }
+  assert.ok(talk(g,"beatrice").choices.some(c=>c.id==="eichenwald"));
+  talk(g,"beatrice","eichenwald");
+  assert.equal(g.journal().housePledge.id,"eichenwald");
   assert.ok(walkAcross(g,"x",272,133,1));
   assert.deepEqual(talk(g,"nicasia").choices.map(c=>c.id),["casamento","amizade","tempo"]);
   g.lab.mark();

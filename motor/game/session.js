@@ -6,10 +6,11 @@ import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelO
 import { createEnemy, createFighter, cryptActor, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
-import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
+import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, recordHouseSupport, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
+import { houseFollowup, houses } from "./houses.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
@@ -146,6 +147,8 @@ export class Session {
     const chapter=this.journal();
     const expedition=this.zone==="crypt" ? this.cryptView() : null;
     const fieldGoal=this.zone==="village" && chapter.missions.some(m=>m.id==="field_review" && m.status==="em andamento");
+    const envoysToHear=this.zone==="hall" && this.campaign.quests.confidence==="done" && this.campaign.quests.council!=="done"
+      ? new Set(chapter.houses?.filter(house=>!house.heard).map(house=>house.id)) : new Set();
     const targets=[];
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
@@ -156,7 +159,7 @@ export class Session {
         objective:id==="wedding" && this.campaign.flags.betrothed || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     for (const [id,actor] of Object.entries(this.residents)) {
-      if (!actor.inside) targets.push({id,name:personName(id)??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,objective:id==="nicasia" && fieldGoal || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
+      if (!actor.inside) targets.push({id,name:personName(id)??houses[id]?.envoy??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,objective:id==="nicasia" && fieldGoal || envoysToHear.has(id) || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     const bag=[];
     for (const [id,count] of Object.entries(this.campaign.bag)) {
@@ -185,6 +188,12 @@ export class Session {
       : regions[zone].residents;
   }
 
+  initialResident(id,def) {
+    const plan=residentPlan(def,this.hour,this.seconds,this.zone==="village"||this.zone==="city"?this.weather:null);
+    const inside=!!plan.inside || !!civicState(this).injuries[id];
+    return {...point(plan.point),r:6,frame:0,inside,activity:inside?"recolhido":plan.activity};
+  }
+
   place(zone, arrival=regions[zone]?.spawn) {
     const collision=collisionFor(zone,this.cleared,this.campaign.expedition);
     const p=point(arrival);
@@ -196,12 +205,8 @@ export class Session {
     this.projectiles=[];
     const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):regions[zone].enemies;
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(createEnemy);
-    const hour=this.hour;
-    this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone)).map(([id,def])=>{
-      const plan=residentPlan(def,hour,this.seconds,zone==="village"||zone==="city"?this.weather:null);
-      const inside=!!plan.inside || !!civicState(this).injuries[id];
-      return [id,{...point(plan.point),r:6,frame:0,inside,activity:inside?"recolhido":plan.activity}];
-    }));
+    this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone))
+      .map(([id,def])=>[id,this.initialResident(id,def)]));
     const guardFlags=this.campaign.flags;
     const post=guardFlags.konradPost;
     let guardPosition;
@@ -377,14 +382,18 @@ export class Session {
     }
     if (id==="old_stone") recordDiscovery(this,"oldstone");
     advanceSocial(this);
+    const pledgeNews=actor?houseFollowup(this.campaign,id):null;
     const result=actor && choice==="topics"?{text:"O que gostaria de conversar?",choices:[]}:
+      choice==="house_followup" && pledgeNews?{text:pledgeNews,choices:[]}:
       socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice,this.zone);
+    if (result.housePledge) recordHouseSupport(this,result.housePledge);
     if (actor) {
       faceTowards(actor,this.player);
-      result.context=socialGreeting(this,id,actor);
+      result.context??=socialGreeting(this,id,actor);
       const primary=result.choices;
       const privateDecision=id==="nicasia" && primary.some(o=>o.id==="casamento");
       const secondary=[...this.serviceOptions(id),...socialOptions(this,id),...communityOptions(this,id)];
+      if (pledgeNews) secondary.unshift({id:"house_followup",label:"Como chegou o apoio do salão?"});
       if (id==="konrad" && this.campaign.flags.konradHp>0 && this.campaign.flags.konradHp<konradMaxHp && this.campaign.bag.red_tonic>0)
         secondary.unshift({id:"treat_guard",label:"Oferecer um Tônico Rubro a Konrad"});
       let choices;
@@ -688,6 +697,8 @@ export class Session {
     this.collision=collision;
     this.pendingTravel=null;
     Object.assign(this,copy);
+    if (this.zone==="hall")
+      for (const id of Object.keys(houses)) this.residents[id]??=this.initialResident(id,regions.hall.residents[id]);
     this.updateStats();
   }
   save() { this.saves.save(this.slot,this.snapshot()); }

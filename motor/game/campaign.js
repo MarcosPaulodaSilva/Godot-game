@@ -1,4 +1,5 @@
 import { regionalAdjustment } from "./social.js";
+import { councilChoices, hearHouse, houseRecord, houses, signPledge } from "./houses.js";
 import reference from "./data/reference.json" with {type:"json"};
 
 const define = (id, target, title, detail, ready, reward = {}) =>
@@ -32,7 +33,8 @@ export const chapters = [
     define("work","brunna","Uma obra para a margem","Escolha entre abrigo e iluminação com Brunna."),
     define("inspect","crossing","Inspeção da travessia","Confira a obra no caminho do ancoradouro."),
     define("confidence","nicasia","O que ficou sem registro","Conte a Nicasia o que viu na margem antes da conferência."),
-    define("council","beatrice","A última conferência","Apresente o resultado a Beatrice."),
+    define("delegations",null,"As propostas das Grandes Casas","No salão, fale com Maren, Tobias e Adela e registre os termos das três casas."),
+    define("council","beatrice","A última conferência","Apresente as propostas a Beatrice e assine um termo de apoio para Grünwald."),
     define("ending","nicasia","Uma escolha pessoal","Converse com Nicasia no Arquivo depois da conferência.")
   ]}
 ];
@@ -49,7 +51,7 @@ export function regionalFame(s) {
     city: regionalAdjustment(s,"city") + ["flour","caravan","audience","release","delivery","council"].filter(id => s.quests[id] === "done").length
   };
 }
-const finished = (s, id) => s.quests[id] === "done";
+const finished = (s, id) => s.quests[id] === "done" || id==="delegations" && s.quests.council==="done";
 export function canInvite(s) {
   return regionalFame(s).village >= 5 && s.flags.guardian && finished(s, "road");
 }
@@ -57,7 +59,7 @@ function unlocked(s, id) {
   const requires = {
     flour:["register"], caravan:["register"], audience:["flour","caravan"], dispatch:["audience"],
     release:["dispatch"], delivery:["release"], plans:["survey"], flood:["survey"], relief:["survey"],
-    field_review:["plans","flood","relief"], work:["field_review"], inspect:["work"], confidence:["inspect"], council:["confidence"], ending:["council"]
+    field_review:["plans","flood","relief"], work:["field_review"], inspect:["work"], confidence:["inspect"], delegations:["confidence"], council:["delegations"], ending:["council"]
   };
   if (id === "invitation") return canInvite(s);
 
@@ -91,8 +93,7 @@ const lines = {
   plans:"O desenho antigo põe a passagem em terreno baixo. Leve este mapa com a margem alta demarcada.",
   flood:"Vejo a água chegar ao pé da figueira. Só a margem alta continuou seca.",
   relief:"À noite encontro caminhantes exaustos. Um abrigo ou uma luz no caminho faria diferença.",
-  inspect:"Você percorreu a margem e confirmou que a obra está acessível.",
-  council:"Beatrice registra a obra como um compromisso da Coroa e da vila. Nicasia pediu que você a encontre no Arquivo."
+  inspect:"Você percorreu a margem e confirmou que a obra está acessível."
 };
 const acknowledgments={
   road:"Konrad vira a ficha da ronda para o lado limpo. «Vou reabrir a estrada pela manhã. Se alguém perguntar quem voltou para avisar, eu digo.»",
@@ -139,6 +140,9 @@ export function interactCampaign(s, target, choice, zone=null) {
     return answer("O marco à margem tem três entalhes que seguem a direção da água.");
   }
   s.talked[target] = true;
+  if (Object.hasOwn(houses,target)) return hearHouse(s,target,choice);
+  if (target==="beatrice" && finished(s,"confidence") && !finished(s,"delegations"))
+    return answer("Beatrice confere o relatório. «Os enviados de Falkenberg, Eichenwald e Silberhain estão no salão. Ouça os três e traga os termos para a mesa.»");
   if (target === "brunna" && chapterNumber(s) === 1 && canInvite(s) && choice === "invite") {
     finish(s,"invitation"); s.flags.invitation = true;
     return answer("Brunna entregou o convite dos Morigan. Siga a Estrada Real a oeste.");
@@ -158,6 +162,18 @@ export function interactCampaign(s, target, choice, zone=null) {
       return answer(choice==="anonimo"
         ?"Nicasia retira os nomes da cópia pública e guarda os originais. «Quero que a vila possa ler o resultado. Ninguém deve pagar por ter contado o que viu.»"
         :"Nicasia separa as versões. «Quem quiser assinar assina. Quem preferir ficar de fora ainda precisa ser ouvido.»");
+    }
+    if (special.id==="council") {
+      const choices=councilChoices(s);
+      if (!choices.some(option=>option.id===choice))
+        return {text:"Beatrice abre o livro da Coroa. «A travessia está de pé. Temos condições para firmar um primeiro termo. Qual desses compromissos atende melhor a vila?»",choices};
+      const pledge=signPledge(s,choice);
+      finish(s,"council");
+      const witnesses=s.flags.reportWitnesses==="consentido"
+        ?"A Guilda só publica os nomes autorizados."
+        :"A cópia da Guilda fica sem nomes.";
+      return {...answer(houses[choice].enacted+" "+witnesses+
+        " Beatrice registra seu serviço a Grünwald. «Nicasia espera no Arquivo. A conversa de vocês pertence aos dois.»"),housePledge:pledge};
     }
     const options = {audience:policies, work:works, ending:endings}[special.id];
     if (options) {
@@ -188,12 +204,6 @@ export function interactCampaign(s, target, choice, zone=null) {
     if (special.id === "inspect") return answer(s.flags.work==="abrigo"
       ? "Você conferiu o abrigo. O banco seco serve para recuperar o fôlego na travessia."
       : "Você conferiu a lanterna. Sua luz desacelera as sombras que entram na passagem.");
-    if (special.id==="council" && s.flags.reportWitnesses) {
-      const record=s.flags.reportWitnesses==="anonimo"
-        ?"Beatrice manda afixar uma cópia sem nomes na Guilda e conservar os depoimentos no Arquivo."
-        :"Beatrice pede à Guilda que só publique nomes autorizados e preserve os relatos que ficaram reservados.";
-      return answer(record+" Nicasia pediu que você a encontre no Arquivo.");
-    }
     return answer(lines[special.id]);
   }
   const mission = villageMissions.find(m => m.target === target && !finished(s,m.id));
@@ -232,6 +242,8 @@ export function interactCampaign(s, target, choice, zone=null) {
     if (duty==="wait") return answer("«Este trecho continua livre. Quer que eu siga com você ou reassuma a ronda?»",duties.filter(([id])=>id!=="wait"));
     return answer("«Resolvi a troca da ronda. Posso sair com você por um trecho se precisar de outro escudo.»",duties.filter(([id])=>id==="follow"));
   }
+  if (target==="beatrice" && Object.hasOwn(houses,s.flags.housePledge?.id))
+    return answer("Beatrice passa o dedo pelo termo de "+houses[s.flags.housePledge.id].name+". «Peça que a vila me diga se o acordo chegou à estrada.»");
   if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia lembra dos votos na praça." : "Nicasia recebe você como um velho amigo.");
   if (Object.hasOwn(reference.chat,target)) return answer(reference.chat[target][0],[["chat","Conversar"]]);
   return answer("Ainda há trabalho adiante. Consulte o diário.");
@@ -242,7 +254,8 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
   if (!chapter) throw new RangeError("Capítulo inválido");
   const current = chapterNumber(s);
   const missions = chapter.missions.map(m => ({
-    id:m.id, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
+    id:m.id, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="delegations" && finished(s,"council") && !s.flags.housePledge
+      ? "Esta jornada já registrou a conferência." : m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
       m.id==="ending" && s.flags.endingDeferred ? "Quando quiser, retome a conversa com Nicasia no Arquivo." : m.detail,
     status:(finished(s,m.id) || m.id==="field_review" && finished(s,"work")) ? "concluída" : s.quests[m.id]==="active" && m.ready?.(s) ? "pronta para entregar" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
   }));
@@ -250,12 +263,14 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
     currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,
     objective: number > current ? "Conclua o capítulo anterior." :
       (missions.find(m => m.id===s.trackedQuest && m.status!=="concluída")?.detail ?? missions.find(m => m.status === "em andamento" || m.status === "pronta para entregar" || m.status === "disponível")?.detail ?? "Capítulo concluído."),
-    missions
+    missions, ...(number===3?{houses:houseRecord(s),housePledge:s.flags.housePledge??null}:{})
   };
 }
 
 
 function missionProgress(s,id) {
+  if (id==="delegations") return finished(s,"council") && !s.flags.housePledge ? [] :
+    houseRecord(s).map(house=>({label:`${house.envoy} de ${house.name}`,have:Number(house.heard),need:1}));
   const q=reference.quests[id];
   if (!q) return [];
   return q.objectives.map(goal=>{
