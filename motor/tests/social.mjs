@@ -97,7 +97,7 @@ test("todos os compromissos de rotina têm um caminho no mapa",()=>{
     const c=buildCollision(zone);
     const [sx,sy]=map.spawn;
     for(const [id,def] of Object.entries(map.residents))
-      for(const [x,y] of [def.home,def.work,def.shelter,def.meet,...(def.stops??[]),...(def.errands??[]).map(slot=>slot.point)].filter(Boolean))
+      for(const [x,y] of [def.home,def.work,def.shelter,def.meet,def.rainMeet,...(def.stops??[]),...(def.errands??[]).map(slot=>slot.point)].filter(Boolean))
         assert.ok(route(c,{x:sx,y:sy},{x,y},6).length,`${zone} ${id} ${x},${y}`);
   }
 });

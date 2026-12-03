@@ -19,7 +19,7 @@ export function approach(actor, destination, collision, dt, speed) {
   }
   while (actor.march.length && distance(actor,actor.march[0])<1.2) actor.march.shift();
   const point=actor.march[0];
-  if (!point) return;
+  if (!point) {actor.frame=0;return;}
   const dx=point.x-actor.x,dy=point.y-actor.y;
   const d=Math.hypot(dx,dy);
   collision.move(actor,dx/d*Math.min(d,dt*speed),dy/d*Math.min(d,dt*speed));
@@ -62,7 +62,9 @@ export function marchShadow(shadow, session, dt) {
     }
     return;
   }
-  const patrolTarget=Object.entries(session.residents).find(([id,actor])=>id!=="konrad" && !actor.inside && distance(shadow,actor)<42);
+  const injuries=civicState(session).injuries;
+  const patrolTarget=Object.entries(session.residents).find(([id,actor])=>
+    id!=="konrad" && !actor.inside && !injuries[id] && distance(shadow,actor)<42);
   if (patrolTarget) {
     const [id,actor]=patrolTarget;
     if (distance(shadow,actor)>18 || !clearSegment(session.collision,shadow,actor,1))
@@ -71,8 +73,7 @@ export function marchShadow(shadow, session, dt) {
       const civic=civicState(session);
       civic.injuries[id]??={severity:2,day:1+Math.floor(session.seconds/420),cause:"Ataque durante a retirada para casa"};
       civic.metrics.medicine=Math.max(0,civic.metrics.medicine-2);
-      actor.inside=true;
-      actor.activity="ferido";
+      actor.activity="voltando ferido para casa";
     }
     return;
   }
@@ -96,7 +97,7 @@ export function defendWithKonrad(session, guard, dt, duty, night) {
   const active=duty==="follow" || duty==="wait" || (night && session.zone==="village");
   if (!active || guard.inside) return false;
   const nearest=session.enemies
-    .filter(e=>e.hp>0 && (night && e.kind==="shadow" ||
+    .filter(e=>e.hp>0 && !e.fading && (night && e.kind==="shadow" ||
       e.kind!=="shadow" && (e.engaged || e.retaliates>0 || distance(e,session.player)<=34)
         && (duty==="follow" || duty==="wait" && distance(e,guard)<=36)))
     .sort((a,b)=>distance(a,guard)-distance(b,guard))[0];

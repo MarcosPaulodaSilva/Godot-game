@@ -11,7 +11,7 @@ Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva,
 
 ## Rotinas por personagem
 
-Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro muda conforme o horário e, para quem tem abrigo previsto, conforme a chuva. Cada parada informa a atividade para a interação e para a apresentação futura. Em Grünwald, a praça reúne os moradores ao entardecer e as casas os recebem à noite. Konrad assume a ronda quando está no posto.
+Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro muda conforme o horário e, para quem tem abrigo previsto, conforme a chuva. Cada parada informa a atividade para a interação e para a apresentação futura. Em Grünwald, os moradores se reúnem na praça ao entardecer ou junto à estalagem se estiver chovendo. À noite eles caminham até a porta e se recolhem. Konrad assume a ronda quando está no posto.
 
 | Região | Personagem | Paradas e ocupações |
 |---|---|---|
@@ -35,6 +35,16 @@ Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro 
 | Arquivo e Grünwald | Nicasia | Compara testemunhos e consulta a planta no Arquivo. Vai à margem durante a investigação. Após o casamento, também pode ouvir viajantes e voltar à praça. |
 
 O escalonamento de destinos por horário foi comparado com a proposta de agenda e tarefas do OpenMW. Os personagens de Projeto R usam suas próprias ocupações e o mapa local. [Proposta de agendas do OpenMW](https://github.com/OpenMW/openmw/blob/master/docs/openmw-stage1.md).
+
+## Ciclo do dia, clima e casas
+
+O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde começa às 18h. Às 20h, os moradores caminham até os pontos de entrada das casas e saem do mapa ao chegar. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
+
+O céu alterna entre limpo, chuva e névoa de acordo com o relógio da jornada. O clima externo é compartilhado por Grünwald e Vadronia. As rotinas da rua podem passar para pontos protegidos durante a chuva. No salão, no Arquivo e na cripta, o estado local é interior. A reunião de Grünwald passa para pontos abrigados junto à estalagem e pode continuar na chuva. ESC → Mapa mostra dia, hora, período e clima local.
+
+As sombras continuam ativas na madrugada. Nos últimos cinco segundos antes das 06h, param de atacar e somem na virada do dia. O guarda derrubado volta ao serviço ao amanhecer, com sua recuperação registrada no mesmo estado usado para interação. A passagem da meia-noite mantém a mesma noite. A espera e a viagem que passam das 06h aplicam a virada do dia.
+
+Os testes acompanharam a reunião com chuva, a retirada saudável e ferida até a porta, a retomada ao amanhecer e um save real da versão 0.7.5. A chuva, a névoa e a entrada nas casas foram avaliadas pelas regras de simulação. A animação e os efeitos ambientais em partida visível dependem da apresentação do mundo. [Relógio](../../motor/game/clock.js) · [Testes do ambiente](../../motor/tests/environment.mjs).
 
 ## Vínculos com Konrad e Nicasia
 

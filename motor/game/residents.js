@@ -1,9 +1,17 @@
+import { isNight } from "./clock.js";
 import { clearSegment, route } from "./routes.js";
 
-export function residentPlan(resident,hour,seconds,weather) {
-  if (hour>=20 || hour<6) return {point:resident.home,activity:"recolhido",inside:true};
-  if (hour>=18 && resident.meet) return {point:resident.meet,activity:"na reunião"};
-  if (weather==="chuva" && resident.shelter) return {point:resident.shelter,activity:"trabalhando sob a cobertura"};
+export function residentPlan(resident,hour,seconds,weather,injured=false) {
+  if (injured || isNight(hour)) return {
+    point:resident.home,activity:injured?"ferido":"recolhido",inside:true
+  };
+  const raining=weather==="chuva";
+  if (hour>=18 && resident.meet) {
+    const cover=raining && resident.rainMeet;
+    return {point:cover||resident.meet,activity:"na reunião",covered:!!cover};
+  }
+  if (raining && resident.shelter)
+    return {point:resident.shelter,activity:"trabalhando sob a cobertura",covered:true};
   const errand=resident.errands?.find(slot=>hour>=slot.from && hour<slot.to);
   if (errand) return errand;
   const stops=resident.stops??[];
@@ -13,11 +21,10 @@ export function residentPlan(resident,hour,seconds,weather) {
   return {point:[x,y],activity:activity??resident.job??"em serviço"};
 }
 
-export function stepResident(actor,def,collision,seconds,hour,dt,weather) {
-  const plan=residentPlan(def,hour,seconds,weather);
+export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured=false) {
+  const plan=residentPlan(def,hour,seconds,weather,injured);
   const [x,y]=plan.point;
   const beforeX=actor.x,beforeY=actor.y;
-  const distance=Math.hypot(x-actor.x,y-actor.y);
   const goal={x,y};
   const key=x+","+y;
   if (actor.routeKey!==key || !Array.isArray(actor.route)) {
@@ -34,9 +41,13 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather) {
     actor.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
   }
   const moving=Math.hypot(actor.x-beforeX,actor.y-beforeY)>.01;
-  const arrived=distance<=3;
+  const remaining=Math.hypot(x-actor.x,y-actor.y);
+  const arrived=remaining<=1.2;
   actor.inside=!!plan.inside && arrived;
-  actor.activity=actor.inside?"recolhido":moving?(plan.inside?"voltando para casa":"andando"):arrived?plan.activity:"a caminho do compromisso";
+  actor.covered=!!plan.covered && arrived;
+  if (arrived) actor.activity=plan.activity;
+  else if (plan.inside) actor.activity=injured?"voltando ferido para casa":"voltando para casa";
+  else actor.activity=moving?"andando":"a caminho do compromisso";
   actor.frame=moving?1+Math.floor(seconds*8)%4:0;
 }
 

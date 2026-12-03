@@ -238,7 +238,10 @@ export class MenuCanvas {
       for (const value of Object.values(m.controls)) full.label(value,dim);
     } else if (m.page==="map") {
       full.label(m.zone,gold);
-      const [ww,wh]=m.size, mw=Math.min(right-left-16,ww*.61), mh=Math.min(300,wh*.61), ox=left+8,oy=top+42-offset;
+      const env=m.environment, minutes=Math.floor(env.hour*60+1e-7);
+      const time=`${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}`;
+      full.label(`Dia ${env.day} · ${time} · ${env.period} · ${env.weather??"interior"}`,dim);
+      const [ww,wh]=m.size, mw=Math.min(right-left-16,ww*.61), mh=Math.min(300,wh*.61), ox=left+8,oy=top+full.height+12-offset;
       ctx.fillStyle="#253d35"; ctx.fillRect(ox,oy,mw,mh);
       ctx.fillStyle="#637065";
       for(const block of m.obstacles) ctx.fillRect(ox+(.5+block.x/ww)*mw,oy+(.5+block.y/wh)*mh,block.w*mw/ww,block.h*mh/wh);
@@ -246,7 +249,7 @@ export class MenuCanvas {
         const px=ox+(.5+mark.x/ww)*mw,py=oy+(.5+mark.y/wh)*mh;
         text(mark.objective?"◆":"•",px,py,mark.id==="Você"||mark.objective?gold:light);
       }
-      size=mh+45;
+      size=full.height+mh+12;
     } else if (m.page==="community") {
       for (const bond of m.bonds) {
         full.label(`${bond.name} · ${bond.status}`,gold);

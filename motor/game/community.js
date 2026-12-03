@@ -279,7 +279,7 @@ export function communityView(s) {
 
 export function villageChatter(s,start=false) {
   const t=civicState(s),day=dayOf(s);
-  if (s.zone!=="village" || s.hour<18.55 || s.hour>=20 || s.weather==="chuva") return null;
+  if (s.zone!=="village" || s.hour<18.55 || s.hour>=20) return null;
   const news={
     stores:{pair:["otto","brunna"],lines:[["otto","Alguém mexeu numa reserva. Vou conferir o que falta antes de servir."],
       ["brunna","Separe a peça de reposição. Se acertarem hoje, ninguém precisa parar o trabalho amanhã."]]},
@@ -296,7 +296,8 @@ export function villageChatter(s,start=false) {
   if (t.chatter?.day!==day) {
     if (!start) return null;
     const [a,b]=conversation.pair.map(id=>s.residents[id]);
-    if (!a || !b || a.inside || b.inside || Math.hypot(a.x-b.x,a.y-b.y)>115) return null;
+    if (!a || !b || a.inside || b.inside || a.activity!=="na reunião" || b.activity!=="na reunião" ||
+        Math.hypot(a.x-b.x,a.y-b.y)>115) return null;
     t.chatter={day,started:s.seconds,variant};
   }
   const line=conversation.lines[Math.floor((s.seconds-t.chatter.started)/3.4)];

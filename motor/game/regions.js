@@ -8,14 +8,14 @@ export const regions = {
     size:[1280,720], spawn:[0,90],
     sites:{ village_stash:[-268,-18],village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
     residents:{
-      konrad:{ home:[-335,87], work:[58,45], errands:[{from:9,to:11,point:[152,38],activity:"conferindo a estrada"}], meet:[84,52], job:"observando a praça", offset:2, stops:[[110,62,"conferindo as cercas da estrada"],[151,34,"procurando rastros na estrada"]] },
-      elsbeth:{ home:[218,-55], work:[260,-49], shelter:[224,-38], errands:[{from:8,to:9.5,point:[237,-20],activity:"separando ervas no posto"}], meet:[62,40], job:"preparando remédios", offset:9, stops:[[236,-28,"arejando os panos do posto"],[295,-58,"conferindo as ervas da margem"]] },
-      brunna:{ home:[-188,-9], work:[-150,12], shelter:[-171,17], errands:[{from:14,to:15.5,point:[-247,-7],activity:"levando contas à estalagem"}], meet:[-35,64], job:"trabalhando na bigorna", offset:5, stops:[[-169,14,"separando tenazes no cavalete"],[-129,10,"conferindo o carvão da forja"]] },
-      gerda:{ home:[369,176], work:[318,183], shelter:[365,183], errands:[{from:10,to:12,point:[293,167],activity:"desobstruindo a vala"}], meet:[49,68], job:"examinando os canteiros", offset:11, stops:[[284,183,"limpando a vala da horta"],[312,203,"conferindo a cerca dos canteiros"]] },
-      otto:{ home:[-290,-48], work:[-247,-27], shelter:[-276,-39], errands:[{from:11,to:14,point:[-24,63],activity:"conferindo os cestos da feira"}], meet:[-17,82], job:"atendendo viajantes", offset:12, stops:[[-253,3,"checando o estoque no pátio"],[-289,-22,"preparando a entrada da estalagem"]] },
-      henning:{home:[-208,177],work:[-196,17],shelter:[-171,24],meet:[-62,76],job:"separando ferramentas",
+      konrad:{ home:[-355,77], work:[58,45], errands:[{from:9,to:11,point:[152,38],activity:"conferindo a estrada"}], meet:[84,52], rainMeet:[-211,5], job:"observando a praça", offset:2, stops:[[110,62,"conferindo as cercas da estrada"],[151,34,"procurando rastros na estrada"]] },
+      elsbeth:{ home:[218,-67], work:[260,-49], shelter:[224,-38], errands:[{from:8,to:9.5,point:[237,-20],activity:"separando ervas no posto"}], meet:[62,40], rainMeet:[-224,-2], job:"preparando remédios", offset:9, stops:[[236,-28,"arejando os panos do posto"],[295,-58,"conferindo as ervas da margem"]] },
+      brunna:{ home:[-187,-20], work:[-150,12], shelter:[-171,17], errands:[{from:14,to:15.5,point:[-247,-7],activity:"levando contas à estalagem"}], meet:[-35,64], rainMeet:[-234,-13], job:"trabalhando na bigorna", offset:5, stops:[[-169,14,"separando tenazes no cavalete"],[-129,10,"conferindo o carvão da forja"]] },
+      gerda:{ home:[372,163], work:[318,183], shelter:[365,183], errands:[{from:10,to:12,point:[293,167],activity:"desobstruindo a vala"}], meet:[49,68], rainMeet:[-245,4], job:"examinando os canteiros", offset:11, stops:[[284,183,"limpando a vala da horta"],[312,203,"conferindo a cerca dos canteiros"]] },
+      otto:{ home:[-291,-61], work:[-247,-27], shelter:[-276,-39], errands:[{from:11,to:14,point:[-24,63],activity:"conferindo os cestos da feira"}], meet:[-17,82], rainMeet:[-251,-15], job:"atendendo viajantes", offset:12, stops:[[-253,3,"checando o estoque no pátio"],[-289,-22,"preparando a entrada da estalagem"]] },
+      henning:{home:[-219,164],work:[-196,17],shelter:[-171,24],meet:[-62,76],rainMeet:[-234,12],job:"separando ferramentas",
         offset:0,stops:[[-162,35,"contando as ferramentas no banco"],[-181,18,"recolhendo peças para conserto"]],errands:[{from:13,to:14,point:[-25,100],activity:"recolhendo ferramentas emprestadas"}]},
-      eliza:{home:[392,184],work:[286,174],shelter:[385,187],meet:[30,99],job:"preparando os cestos",
+      eliza:{home:[390,163],work:[286,174],shelter:[385,187],meet:[30,99],rainMeet:[-260,3],job:"preparando os cestos",
         offset:7,stops:[[307,157,"guardando os cestos junto à cerca"],[316,213,"colhendo nos canteiros do sul"]],errands:[{from:12,to:14,point:[35,99],activity:"levando a colheita à praça"}]}
     },
     enemies:[

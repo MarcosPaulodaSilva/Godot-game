@@ -1,10 +1,38 @@
-// One in-game day lasts seven real minutes, starting at sunrise.
+// Each day starts at sunrise. The outdoor sky is shared by both towns.
+export const dayLength=420;
+const daylightLength=300;
+export const dayAt=seconds=>1+Math.floor(seconds/dayLength);
+
 export function hourAt(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError("Tempo inválido");
-  const cycle = seconds % 420;
-  return cycle < 300 ? 6 + cycle * 14 / 300 : (20 + (cycle - 300) * 10 / 120) % 24;
+  const cycle = seconds % dayLength;
+  return cycle < daylightLength ? 6 + cycle * 14 / daylightLength : (20 + (cycle - daylightLength) * 10 / (dayLength-daylightLength)) % 24;
 }
 export function secondsAt(hour) {
   if (!Number.isFinite(hour) || hour < 0 || hour >= 24) throw new RangeError("Hora inválida");
-  return hour >= 6 && hour < 20 ? (hour - 6) * 300 / 14 : 300 + ((hour + 4) % 24) * 12;
+  return hour >= 6 && hour < 20 ? (hour - 6) * daylightLength / 14 : daylightLength + ((hour + 4) % 24) * 12;
 }
+
+
+export const isNight=hour=>hour>=20 || hour<6;
+
+export function periodAt(hour) {
+  if (hour<6) return "madrugada";
+  if (hour<7) return "amanhecer";
+  if (hour<18) return "dia";
+  return hour<20?"entardecer":"noite";
+}
+
+export function skyAt(seconds) {
+  const part=Math.floor((seconds%dayLength)/105);
+  const pattern=(dayAt(seconds)*11+part*7)%17;
+  return pattern<3?"chuva":pattern<6?"névoa":"limpo";
+}
+
+export function hoursLater(seconds,hours) {
+  const hoursSinceSunrise=(hourAt(seconds)+18)%24+hours;
+  const day=dayAt(seconds)-1+Math.floor(hoursSinceSunrise/24);
+  return day*dayLength+secondsAt((hoursSinceSunrise+6)%24);
+}
+
+export const nearSunrise=seconds=>seconds%dayLength>=dayLength-5;

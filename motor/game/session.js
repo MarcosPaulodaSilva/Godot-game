@@ -1,7 +1,7 @@
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
-import { hourAt, secondsAt } from "./clock.js";
+import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, stepCombat } from "./combat.js";
@@ -17,10 +17,10 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
 const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça",
   stops:[[-37,55,"conversando com quem chegou para os votos"],[-24,77,"conferindo o espaço perto do poço"]]};
-const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],shelter:[-480,-104],
+const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],rainMeet:[-480,-104],shelter:[-480,-104],
   job:"conferindo as marcas da cheia",offset:8,
   stops:[[-504,-91,"comparando o mapa junto ao ancoradouro"],[-475,-132,"verificando o acesso da margem alta"]]};
-const settledNicasia={...fieldNicasia,meet:[18,63],errands:[
+const settledNicasia={...fieldNicasia,meet:[18,63],rainMeet:[-241,14],errands:[
   {from:13,to:14.5,point:[-235,-17],activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
 const stashSites={village:"village_stash",city:"city_stash"};
@@ -89,11 +89,13 @@ export class Session {
     advanceCivic(this);
   }
   get hour() { return hourAt(this.seconds); }
-  get weather() {
-    const day=Math.floor(this.seconds/420)+1;
-    const period=Math.floor((this.seconds%420)/105);
-    const pattern=(day*11+period*7)%17;
-    return pattern<3?"chuva":pattern<6?"névoa":"limpo";
+  get outdoors() {return this.zone==="village" || this.zone==="city";}
+  get weather() {return skyAt(this.seconds);}
+  get localWeather() {return this.outdoors?this.weather:null;}
+  get environment() {
+    const hour=this.hour;
+    return {day:dayAt(this.seconds),hour,period:periodAt(hour),night:isNight(hour),
+      outdoors:this.outdoors,weather:this.localWeather};
   }
   get level() {return 1+Math.floor(this.campaign.xp/100);}
   get attributes() {return this.campaign.attributes??={vit:5,str:5,dex:5,int:5,vig:5};}
@@ -166,14 +168,14 @@ export class Session {
         objective:id==="wedding" && this.campaign.flags.betrothed || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     for (const [id,actor] of Object.entries(this.residents)) {
-      if (!actor.inside) targets.push({id,name:personName(id)??houses[id]?.envoy??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,objective:id==="nicasia" && fieldGoal || envoysToHear.has(id) || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
+      if (!actor.inside) targets.push({id,name:personName(id)??houses[id]?.envoy??id,x:actor.x,y:actor.y,near:distance(this.player,actor)<=35,activity:actor.activity,covered:!!actor.covered,objective:id==="nicasia" && fieldGoal || envoysToHear.has(id) || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
     const bag=[];
     for (const [id,count] of Object.entries(this.campaign.bag)) {
       if (count>0 && Object.hasOwn(catalog.items,id)) bag.push({id,count,item:catalog.items[id],comparison:compare(this.equipped,id)});
     }
     return structuredClone({
-      zone:this.zone,hour:this.hour,weather:this.weather,expedition,day:Math.floor(this.seconds/420)+1,
+      zone:this.zone,hour:this.hour,weather:this.weather,expedition,day:dayAt(this.seconds),environment:this.environment,
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
         bowDraw:this.player.bowCharge==null?null:this.player.bowCharge/bowDrawTime,
         xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
@@ -182,7 +184,8 @@ export class Session {
         region:this.campaign.flags.konradInjuryZone??this.campaign.flags.konradPost?.zone??(guard?this.zone:"village"),
         present:!!guard && !guard.inside,activity:guard?.activity??(guardHp===0?"ferido":"em outro local")
       },
-      status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0},
+      status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0,
+        shadowsDissipating:this.zone==="village" && nearSunrise(this.seconds)},
       bonds:bondView(this.campaign,chapter.fame.village,nicasiaVisitsVillage(this.campaign)),
       targets,bag,weight:this.carriedWeight,capacity:this.capacity,coins:this.campaign.coins,equipped:this.equipped,chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
@@ -204,9 +207,13 @@ export class Session {
   }
 
   initialResident(id,def) {
-    const plan=residentPlan(def,this.hour,this.seconds,this.zone==="village"||this.zone==="city"?this.weather:null);
-    const inside=!!plan.inside || !!civicState(this).injuries[id];
-    return {...point(plan.point),r:6,frame:0,inside,activity:inside?"recolhido":plan.activity};
+    const injured=civicState(this).injuries[id];
+    if (id==="konrad" && this.zone==="village" && isNight(this.hour) && this.campaign.flags.konradHp!==0) {
+      const [x,y,activity]=patrol[Math.floor((this.seconds%dayLength-secondsAt(20))/9)%patrol.length];
+      return {x,y,r:6,frame:0,inside:false,activity};
+    }
+    const plan=residentPlan(def,this.hour,this.seconds,this.localWeather,!!injured);
+    return {...point(plan.point),r:6,frame:0,inside:!!plan.inside,covered:!!plan.covered,activity:plan.activity};
   }
 
   place(zone, arrival=regions[zone]?.spawn) {
@@ -243,10 +250,10 @@ export class Session {
     if (!Number.isFinite(dt) || dt<=0 || dt>0.05) throw new RangeError("Passo de simulação inválido");
     if (this.pendingTravel?.allowed) return;
     const before={ x:this.player.x,y:this.player.y };
-    const day=Math.floor(this.seconds/420);
+    const day=dayAt(this.seconds);
     this.seconds+=dt;
-    if (Math.floor(this.seconds*4)!==Math.floor((this.seconds-dt)*4)) {advanceSocial(this);advanceCivic(this);this.updateStats();}
-    if (Math.floor(this.seconds/420)!==day) {
+    const dawn=dayAt(this.seconds)!==day;
+    if (dawn) {
       this.resetVillageEncounters();
       if (this.zone==="village") {
         for (const def of regions.village.enemies)
@@ -254,9 +261,17 @@ export class Session {
         this.enemies=this.enemies.filter(e=>e.hp>0 && e.kind!=="shadow");
       }
     }
-    const night=this.hour>=20 || this.hour<6;
+    if (dawn || Math.floor(this.seconds*4)!==Math.floor((this.seconds-dt)*4)) {
+      advanceSocial(this);advanceCivic(this);this.updateStats();
+    }
+    const hour=this.hour,night=isNight(hour),weather=this.localWeather;
     if (this.zone==="village" && night) {
-      for (const def of nightSpawns) {
+      if (nearSunrise(this.seconds)) {
+        for (const enemy of this.enemies) if (enemy.kind==="shadow") {
+          enemy.fading=true;
+          enemy.windup=0;
+        }
+      } else for (const def of nightSpawns) {
         const id=def[0];
         if (!this.cleared[id] && !this.enemies.some(e=>e.id===id)) this.enemies.push(createEnemy(def));
       }
@@ -268,11 +283,15 @@ export class Session {
       const def=definitions[id];
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
-      } else if (civicState(this).injuries[id]) {
-        actor.inside=true;actor.activity="ferido";
       } else if (def) {
-        stepResident(actor,def,this.collision,this.seconds,this.hour,dt,this.zone==="village"||this.zone==="city"?this.weather:null);
+        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,!!civicState(this).injuries[id]);
       } else if (id==="nicasia") {
+        if (night) {
+          const home=this.zone==="archives"?regions.archives.residents.nicasia:fieldNicasia;
+          stepResident(actor,home,this.collision,this.seconds,hour,dt,weather);
+          continue;
+        }
+        actor.inside=false;
         const leavingArchive=this.zone==="archives";
         const exit=leavingArchive?{x:0,y:172}:{x:-576,y:13};
         actor.activity=leavingArchive?"a caminho de Grünwald":"voltando ao Arquivo";
@@ -338,11 +357,11 @@ export class Session {
       return;
     }
     if (night) {
-      const [x,y,activity]=patrol[Math.floor((this.seconds%420-300)/9)%patrol.length];
+      const [x,y,activity]=patrol[Math.floor((this.seconds%dayLength-secondsAt(20))/9)%patrol.length];
       approach(guard,{x,y},this.collision,dt,74);
       guard.activity=distance(guard,{x,y})<=4?activity:"na ronda";
     } else if (definition) {
-      stepResident(guard,definition,this.collision,this.seconds,this.hour,dt);
+      stepResident(guard,definition,this.collision,this.seconds,this.hour,dt,this.localWeather);
     }
   }
 
@@ -350,12 +369,7 @@ export class Session {
     const offer=this.pendingTravel;
     this.pendingTravel=null;
     if (!accept || !offer?.allowed) return false;
-    if (offer.hours) {
-      const sunriseHours=(this.hour+18)%24+offer.hours;
-      const elapsedDays=Math.floor(sunriseHours/24);
-      this.seconds=(Math.floor(this.seconds/420)+elapsedDays)*420 + secondsAt((sunriseHours+6)%24);
-      if (elapsedDays) this.resetVillageEncounters();
-    }
+    if (offer.hours) this.skipTo(hoursLater(this.seconds,offer.hours));
     if (offer.id==="crypt_portal") this.beginExpedition();
     this.place(offer.to,offer.arrival);
     if (offer.id==="crypt_exit" && this.campaign.expedition) this.campaign.expedition.finished=true;
@@ -444,15 +458,19 @@ export class Session {
     return result;
   }
 
+  skipTo(seconds) {
+    const dawn=dayAt(seconds)>dayAt(this.seconds);
+    this.seconds=seconds;
+    if (dawn) this.resetVillageEncounters();
+  }
+
   waitForMorning(choice) {
     if (this.hour>=7 && this.hour<20)
       return {text:"Os moradores já estão em atividade.",choices:[]};
     if (choice!=="wait")
       return {text:"Você pode se abrigar aqui e esperar os moradores começarem o trabalho.",choices:[{id:"wait",label:"Aguardar até as 7h"}]};
-    const day=Math.floor(this.seconds/420);
-    const dawn=this.hour<7 && this.hour>=6 ? day : day+1;
-    this.seconds=dawn*420+secondsAt(7);
-    if (dawn!==day) this.resetVillageEncounters();
+    const day=dayAt(this.seconds)-1;
+    this.skipTo((day+Number(isNight(this.hour)))*dayLength+secondsAt(7));
     this.place(this.zone,[this.player.x,this.player.y]);
     advanceSocial(this);
     advanceCivic(this);
@@ -463,6 +481,7 @@ export class Session {
     this.harvested={};
     for (const [id] of regions.village.enemies) delete this.cleared[id];
     for (const [id] of nightSpawns) delete this.cleared[id];
+    if (this.campaign.flags.konradHp===0) delete civicState(this).injuries.konrad;
     delete this.campaign.flags.konradHp;
     delete this.campaign.flags.konradInjuryZone;
     delete this.campaign.flags.raidReachedSquare;
@@ -611,9 +630,7 @@ export class Session {
     if (id==="otto" && choice==="rest") {
       if (this.campaign.coins<8) return {text:"O descanso custa 8 coroas.",choices:[]};
       this.campaign.coins-=8;
-      const offset=(this.hour+18)%24+7, days=Math.floor(offset/24);
-      this.seconds=(Math.floor(this.seconds/420)+days)*420+secondsAt((offset+6)%24);
-      if (days) this.resetVillageEncounters();
+      this.skipTo(hoursLater(this.seconds,7));
       p.hp=p.maxHp;p.stamina=this.maxStamina();
       this.place(this.zone,[p.x,p.y]);
       return {text:"Você descansou sete horas na estalagem.",choices:[]};
@@ -725,8 +742,16 @@ export class Session {
     Object.assign(this,copy);
     if (this.zone==="hall")
       for (const id of Object.keys(houses)) this.residents[id]??=this.initialResident(id,regions.hall.residents[id]);
-    const nicasia=this.residentDefinitions(this.zone).nicasia;
-    if (nicasia && !this.residents.nicasia) this.residents.nicasia=this.initialResident("nicasia",nicasia);
+    const definitions=this.residentDefinitions(this.zone);
+    if (definitions.nicasia && !this.residents.nicasia)
+      this.residents.nicasia=this.initialResident("nicasia",definitions.nicasia);
+    for (const [id,actor] of Object.entries(this.residents)) {
+      const def=definitions[id];
+      if (!actor.inside || !def || !isNight(this.hour) && !civicState(this).injuries[id]) continue;
+      // A household entrance can move without making a resident reappear during the night.
+      const position=this.initialResident(id,def);
+      Object.assign(actor,position,{routeKey:null});
+    }
     this.updateStats();
   }
   save() { this.saves.save(this.slot,this.snapshot()); }

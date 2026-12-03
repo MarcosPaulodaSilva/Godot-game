@@ -210,7 +210,7 @@ export function stepCombat(session, dt, input) {
       const reach=swing.reach??(swing.mode==="bow"?225:swing.mode==="pulse"?67:55);
       const cone=swing.cone??(swing.mode==="pulse"?-1:swing.mode==="bow"?.94:.32);
       const damage=swing.damage??(swing.mode==="pulse"?25:kit.damage);
-      const targets=foes.filter(e=>e.hp>0).sort((a,b)=>direction(p,a).d-direction(p,b).d);
+      const targets=foes.filter(e=>e.hp>0 && !e.fading).sort((a,b)=>direction(p,a).d-direction(p,b).d);
       for (const e of targets) {
         const line=direction(p,e);
         if (line.d>reach || line.d>5 && line.x*swing.aim.x+line.y*swing.aim.y<cone) continue;
@@ -226,7 +226,7 @@ export function stepCombat(session, dt, input) {
   }
 
   for (const e of foes) {
-    if (!e.hp) continue;
+    if (!e.hp || e.fading) continue;
     const def=defs[e.kind], playerLine=direction(e,p);
     e.retaliates=Math.max(0,(e.retaliates??0)-dt);
     const guard=session.residents.konrad;
@@ -302,7 +302,7 @@ function updateProjectiles(session,dt,facing,kit) {
     if (col.blocked(shot.x,shot.y,2)) return false;
     if (shot.friendly) {
       for (const foe of session.enemies) {
-        if (foe.hp<=0 || direction(shot,foe).d>13) continue;
+        if (foe.hp<=0 || foe.fading || direction(shot,foe).d>13) continue;
         foe.hp=Math.max(0,foe.hp-24);
         if (!foe.hp) session.defeated(foe);
         return false;

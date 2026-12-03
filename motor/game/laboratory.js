@@ -1,5 +1,5 @@
 import { regions } from "./regions.js";
-import { secondsAt } from "./clock.js";
+import { dayAt, dayLength, secondsAt } from "./clock.js";
 
 // Test controls operate on the same snapshots and simulation ticks as a normal journey.
 export class Laboratory {
@@ -40,13 +40,13 @@ export class Laboratory {
 
   setHour(hour) {
     this.requireLab();
-    const day=Math.floor(this.session.seconds/420);
-    this.session.seconds=day*420+secondsAt(hour);
+    const day=dayAt(this.session.seconds)-1;
+    this.session.seconds=day*dayLength+secondsAt(hour);
   }
 
   advance(seconds) {
     this.requireLab();
-    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 420)
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > dayLength)
       throw new RangeError("Teste de tempo entre zero e sete minutos");
     const frames = Math.round(seconds * 60);
     for (let i = 0; i < frames; i++) this.session.step(1 / 60);

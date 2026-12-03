@@ -1,0 +1,147 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dayAt, hoursLater, hourAt, secondsAt } from "../game/clock.js";
+import { Session } from "../game/session.js";
+import { Menus } from "../game/menus.js";
+import { createEnemy } from "../game/combat.js";
+import { civicState } from "../game/community.js";
+import { regions } from "../game/regions.js";
+import { nightSpawns, woundKonrad } from "../game/night-watch.js";
+
+const moveTo=(s,id)=>Object.assign(s.player,{x:s.residents[id].x,y:s.residents[id].y});
+
+test("relógio e céu seguem a viagem à meia-noite e a pausa até o amanhecer",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(23);
+  s.pendingTravel={allowed:true,to:"city",arrival:regions.city.spawn,hours:3};
+  assert.ok(s.respondToTravel(true));
+  assert.equal(s.view().environment.period,"madrugada");
+  assert.equal(s.hour,2);
+  assert.equal(dayAt(s.seconds),1);
+  assert.ok(s.residents.signe.inside);
+  const m=new Menus(s);
+  m.key("Escape");m.action("map");
+  const before=s.seconds;
+  m.step(.04,{});
+  assert.equal(s.seconds,before);
+  assert.equal(m.model().environment.weather,s.weather);
+  s.lab.visit("city","wait_morning");
+  const next=s.interact("wait_morning","wait");
+  assert.match(next.text,/sete da manhã/);
+  assert.equal(dayAt(s.seconds),2);
+  assert.ok(Math.abs(s.hour-7)<1e-9);
+  assert.equal(s.residents.signe.inside,false);
+  assert.equal(hourAt(hoursLater(secondsAt(3),3)),6);
+  assert.equal(dayAt(hoursLater(secondsAt(3),3)),2);
+});
+
+test("chuva leva o encontro à cobertura e o castelo usa ambiente interno",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.seconds=420+secondsAt(17.8);
+  s.lab.visit("village");
+  assert.equal(s.weather,"chuva");
+  assert.equal(s.residents.brunna.covered,true);
+  assert.equal(s.residents.brunna.activity,"trabalhando sob a cobertura");
+  s.lab.advance(20);
+  assert.equal(s.view().environment.period,"entardecer");
+  for (const [id,def] of Object.entries(regions.village.residents)) {
+    const a=s.residents[id];
+    assert.ok(Math.hypot(a.x-def.rainMeet[0],a.y-def.rainMeet[1])<=1.2,id);
+    assert.equal(a.covered,true,id);
+    assert.equal(a.inside,false,id);
+  }
+  s.lab.visit("city");
+  assert.equal(s.localWeather,"chuva");
+  assert.equal(s.residents.signe.covered,true);
+  s.lab.visit("hall");
+  assert.equal(s.weather,"chuva");
+  assert.equal(s.view().environment.outdoors,false);
+  assert.equal(s.view().environment.weather,null);
+  moveTo(s,"kian");
+  assert.match(s.interact("kian").context.text,/margem ainda estiver molhada/);
+  assert.ok(Object.values(s.residents).every(a=>!a.covered));
+});
+
+test("morador ferido caminha ao portal da casa e só então fica fora do mapa",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(20.2);
+  s.lab.visit("village");
+  for (const [id] of nightSpawns) s.cleared[id]=true;
+  Object.assign(s.residents.brunna,{x:-215,y:52,inside:false});
+  s.enemies=[createEnemy(["shade-fixture","shadow",-202,52])];
+  s.step();
+  assert.ok(civicState(s).injuries.brunna);
+  assert.equal(s.residents.brunna.inside,false);
+  assert.match(s.residents.brunna.activity,/voltando ferido/);
+  assert.ok(s.view().targets.some(target=>target.id==="brunna"));
+  s.lab.advance(8);
+  const a=s.residents.brunna;
+  const [x,y]=regions.village.residents.brunna.home;
+  assert.ok(Math.hypot(a.x-x,a.y-y)<=1.2);
+  assert.equal(a.inside,true);
+  assert.equal(a.activity,"ferido");
+  assert.ok(!s.view().targets.some(target=>target.id==="brunna"));
+});
+
+test("vigia já está fora ao chegar de noite e sombras cessam antes de clarear",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(20.2);
+  s.lab.visit("village");
+  assert.equal(s.residents.konrad.inside,false);
+  assert.ok(s.view().targets.some(target=>target.id==="konrad"));
+  s.step();
+  woundKonrad(s,s.residents.konrad,100);
+  s.seconds=414.8;
+  s.lab.advance(.5);
+  assert.equal(s.view().status.shadowsDissipating,true);
+  const live=s.enemies.filter(e=>e.kind==="shadow");
+  assert.ok(live.length>0);
+  const positions=live.map(e=>({x:e.x,y:e.y}));
+  const hp=s.player.hp;
+  s.lab.advance(3.5);
+  assert.deepEqual(live.map(e=>({x:e.x,y:e.y})),positions);
+  assert.equal(s.player.hp,hp);
+  assert.ok(live.every(e=>e.fading));
+  s.lab.advance(3);
+  assert.equal(s.view().environment.period,"amanhecer");
+  assert.ok(s.enemies.every(e=>e.kind!=="shadow"));
+  assert.equal(s.view().companion.hp,60);
+  assert.equal(civicState(s).injuries.konrad,undefined);
+});
+
+test("carregar um morador recolhido de uma versão antiga não o faz reaparecer na rua",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(21);
+  s.lab.visit("village");
+  const old=s.snapshot();
+  Object.assign(old.residents.brunna,{x:-188,y:-9,inside:true});
+  s.saves.save(s.slot,old);
+  assert.ok(s.load());
+  s.step();
+  assert.equal(s.residents.brunna.inside,true);
+  assert.deepEqual([s.residents.brunna.x,s.residents.brunna.y],regions.village.residents.brunna.home);
+});
+
+
+test("moradores sadios vão à porta ao escurecer e voltam ao trabalho ao clarear",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(19.99);
+  s.lab.visit("village");
+  for (const [id] of [...regions.village.enemies,...nightSpawns]) s.cleared[id]=true;
+  const brunna=s.residents.brunna;
+  assert.equal(brunna.activity,"na reunião");
+  s.lab.advance(.4);
+  assert.equal(s.view().environment.period,"noite");
+  assert.equal(brunna.inside,false);
+  assert.equal(brunna.activity,"voltando para casa");
+  s.lab.advance(10);
+  assert.ok(brunna.inside);
+  const home=regions.village.residents.brunna.home;
+  assert.ok(Math.hypot(brunna.x-home[0],brunna.y-home[1])<=1.2);
+  s.lab.setHour(5.99);
+  s.lab.advance(.4);
+  assert.equal(s.view().environment.period,"amanhecer");
+  assert.equal(brunna.inside,false);
+  s.lab.advance(6);
+  assert.ok(Math.hypot(brunna.x-home[0],brunna.y-home[1])>20);
+});

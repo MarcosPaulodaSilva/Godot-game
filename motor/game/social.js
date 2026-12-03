@@ -89,7 +89,7 @@ export function socialGreeting(s,id,actor) {
   const state=standing(s,id);
   const tone=toneFor(state);
   const text=state!=="neutral"?profile[state]:
-    actor.activity==="na reunião"?profile.evening:s.weather==="chuva"?profile.rain:profile.work;
+    actor.activity==="na reunião"?profile.evening:s.localWeather==="chuva"?profile.rain:profile.work;
   return {name:profile.name,role:profile.role,tone,text};
 }
 
@@ -229,14 +229,15 @@ export function socialView(s,fame=s.journal().fame) {
   const t=socialState(s.campaign);
   const residents=[];
   for (const [id,actor] of Object.entries(s.residents)) {
+    const activity=actor.covered && actor.activity==="na reunião"?"na reunião sob a cobertura":actor.activity;
     if (Object.hasOwn(people,id)) {
       const {name,role}=people[id];
-      residents.push({id,name,role,tone:toneFor(standing(s,id,fame)),activity:actor.activity});
+      residents.push({id,name,role,tone:toneFor(standing(s,id,fame)),activity});
     } else if (Object.hasOwn(houses,id)) {
       const {envoy:name,role}=houses[id];
       const flags=s.campaign.flags;
       const tone=flags.housePledge?.id===id?"Apoio firmado":flags.houseBriefs?.[id]?"Proposta registrada":"Em serviço";
-      residents.push({id,name,role,tone,activity:actor.activity});
+      residents.push({id,name,role,tone,activity});
     }
   }
   return {
