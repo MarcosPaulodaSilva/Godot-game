@@ -14,15 +14,17 @@ npm test
 | Estradas, portal, colisões e pontos de interação | game/regions.js e game/data/grunwald.json |
 | Rotinas, navegação e poses lógicas | game/residents.js, game/routes.js e game/combat.js |
 | Equipamentos | game/equipment.js e game/data/equipment.json |
+| Painéis, comandos e áudio | game/menus.js, game/menu-canvas.js, game/controls.js e game/sound.js |
+| Comunidade e diálogos de referência | game/community.js e game/data/reference.json |
 | Slots e teste repetível | engine/save.js, engine/file-storage.js e game/laboratory.js |
 
 `Session.journal()` fornece capítulo, objetivo, fama de Grünwald e Vadronia e missões disponíveis, em andamento, bloqueadas ou concluídas. `Session.step()` recebe os comandos do jogo e detecta cruzamentos em movimento. `respondToTravel()` confirma a viagem pendente. `interact()` valida a proximidade e devolve texto e escolhas para a futura tela. O Laboratório usa o mesmo estado e permite visitar pontos, mudar o horário, avançar a simulação e repetir um marco sem alterar jornadas normais.
 
-A campanha automatizada parte de uma jornada vazia e usa comandos de movimento, combate, conversa, viagem e save. Percorre a vila, vence os encontros da cripta em ordem, passa pela audiência, registra a remessa e trata da travessia. O mesmo marco salvo valida casamento e amizade. A rodada de referência terminou no segundo dia com 101/134 PV, 210 coroas e nenhum resgate. O controlador usa rotas calculadas e mira automatizada. Os testes focados de combate continuam usando posições preparadas.
+A campanha automatizada parte de uma jornada vazia e usa comandos de movimento, combate, conversa, viagem e save. Percorre a vila, vence os encontros da cripta em ordem, passa pela audiência, registra a remessa e trata da travessia. O mesmo marco salvo valida casamento e amizade. A rodada de referência terminou no segundo dia com 124/152 PV, 224 coroas e nenhum resgate. O controlador usa rotas calculadas e mira automatizada. Os testes focados de combate continuam usando posições preparadas.
 
 A cripta abre a primeira passagem após a sentinela e a segunda após o capitão. O Guardião libera a saída ao norte. A passagem de volta à vila fica atrás da entrada durante toda a expedição. Os portões reabrem corretamente ao carregar o save. Em Grünwald, Vadronia e no salão, um ponto de espera permite pular até as 7h quando os moradores se recolhem. As sombras sobreviventes voltam ao revisitar a vila na mesma noite. A navegação continua coberta pelo teste original de 36 mil passos.
 
-`Session.view()` retorna uma cópia de personagem, inventário, objetos próximos, diário e confirmação de viagem para a interface. A escolha do capítulo 3 tem consequência material. O abrigo recupera fôlego e a lanterna reduz a velocidade das sombras no entorno da travessia. O casamento exige viajar de volta à praça e trocar os votos. A encenação visual e o menu ESC dependem da interface futura.
+`Session.view()` retorna uma cópia de personagem, inventário, objetos próximos, diário e confirmação de viagem para a interface. A escolha do capítulo 3 tem consequência material. O abrigo recupera fôlego e a lanterna reduz a velocidade das sombras no entorno da travessia. O casamento exige viajar de volta à praça e trocar os votos. A encenação visual depende da futura integração do mundo. Os painéis ESC e I já são desenhados pelo Canvas, com ações via controle do jogo.
 
 Na ronda noturna, as sombras avançam para a praça mesmo com o jogador longe. Konrad intercepta, pode ficar ferido até amanhecer e pode receber ordens de seguir, esperar ou voltar ao posto. A ideia de separar a ronda do estado de companheiro também aparece nesta [discussão do Flare](https://github.com/flareteam/flare-game/discussions/993). O Canvas trazido no ZIP permanece como fonte de referência para a apresentação.
 

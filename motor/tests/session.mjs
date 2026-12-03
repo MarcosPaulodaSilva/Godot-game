@@ -83,7 +83,7 @@ function defeat(g,id) {
 }
 test("geometria dos pontos de diálogo, entradas e spawns",()=>{
   for(const [zone,region] of Object.entries(regions)) {
-    const col=buildCollision(zone);
+    const col=buildCollision(zone,Object.fromEntries((region.gates??[]).map(([id])=>[id,true])));
     for(const [id,p] of Object.entries({...region.sites,spawn:region.spawn,...Object.fromEntries(region.enemies.map(([id,,x,y])=>[id,[x,y]]))}))
       assert.equal(col.blocked(...p,7),false,zone+" "+id);
     const spawn={x:region.spawn[0],y:region.spawn[1]};
@@ -119,15 +119,23 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(g.zone,"village");
   assert.equal(walkAcross(g,"y",-204,524,-1),true);
   defeat(g,"crypt-sentry");
+  assert.equal(talk(g,"crypt_chest").choices[0]?.id,"claim");
+  talk(g,"crypt_chest","claim");
+  assert.equal(talk(g,"crypt_chest","claim").choices.length,0);
+  defeat(g,"crypt-branch");
+  assert.equal(talk(g,"crypt_branch").choices[0]?.id,"claim");
+  talk(g,"crypt_branch","claim");
   assert.equal(g.collision.blocked(0,127,7),false);
   assert.equal(g.collision.blocked(0,-76,7),true);
   defeat(g,"crypt-captain");
   assert.equal(g.collision.blocked(0,-76,7),false);
+  talk(g,"crypt_altar","claim");
   g.save();
   assert.ok(g.load());
   assert.equal(g.collision.blocked(0,127,7),false);
   assert.equal(g.collision.blocked(0,-76,7),false);
   defeat(g,"crypt-guardian");
+  talk(g,"crypt_reliquary","claim");
   assert.equal(walkAcross(g,"y",-297,0,-1),true);
   talk(g,"brunna","invite");
   assert.equal(g.journal().currentChapter,2);

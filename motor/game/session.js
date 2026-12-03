@@ -2,10 +2,11 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
 import { hourAt, secondsAt } from "./clock.js";
 import { catalog, compare, equip, bonuses } from "./equipment.js";
-import { buildCollision, detectExit, regions, travelOffer } from "./regions.js";
+import { buildCollision, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, stepCombat } from "./combat.js";
 import { residentGoal, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, nightSpawns, patrol } from "./night-watch.js";
+import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
 import { Laboratory } from "./laboratory.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -46,9 +47,35 @@ export class Session {
     this.harvested={};
     this.player=createFighter(...regions.village.spawn);
     this.place("village");
+    advanceCivic(this);
   }
   get hour() { return hourAt(this.seconds); }
-  stats() { return bonuses(this.equipped); }
+  get weather() {
+    const day=Math.floor(this.seconds/420)+1;
+    const period=Math.floor((this.seconds%420)/105);
+    const pattern=(day*11+period*7)%17;
+    return pattern<3?"chuva":pattern<6?"névoa":"limpo";
+  }
+  get level() {return 1+Math.floor(this.campaign.xp/100);}
+  get attributes() {return this.campaign.attributes??={vit:5,str:5,dex:5,int:5,vig:5};}
+  get points() {return Math.max(0,(this.level-1)*2-Object.values(this.attributes).reduce((n,v)=>n+v-5,0));}
+  maxStamina() {return 90+2*this.attributes.vig+(bonuses(this.equipped).stamina??0);}
+  stats() {return bonuses(this.equipped);}
+  improveAttribute(id) {
+    if (!Object.hasOwn(this.attributes,id) || !this.points) return false;
+    this.attributes[id]++;this.updateStats();return true;
+  }
+  resetAttributes() {delete this.campaign.attributes;this.updateStats();}
+  trackQuest(id) {
+    const q=[1,2,3].flatMap(n=>this.journal(n).missions).find(m=>m.id===id);
+    if (!q || !["em andamento","pronta para entregar"].includes(q.status)) return false;
+    this.campaign.trackedQuest=id;return true;
+  }
+  selectTitle(id) {
+    const t=civicState(this);
+    if (id!=="" && !Object.hasOwn(t.titles,id)) return false;
+    t.title=t.title===id?"":id;return true;
+  }
   journal(number) { return getChapterJournal(this.campaign,number); }
 
   view() {
@@ -67,26 +94,30 @@ export class Session {
       if (count>0 && Object.hasOwn(catalog.items,id)) bag.push({id,count,item:catalog.items[id],comparison:compare(this.equipped,id)});
     }
     return structuredClone({
-      zone:this.zone,hour:this.hour,day:Math.floor(this.seconds/420)+1,
-      character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,level:1+Math.floor(this.campaign.xp/100),bonuses:this.stats()},
+      zone:this.zone,hour:this.hour,weather:this.weather,expedition:this.zone==="crypt"?this.campaign.expedition??null:null,day:Math.floor(this.seconds/420)+1,
+      character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
+        xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,points:this.points,bonuses:this.stats()},
       status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0},
-      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter:this.journal(),
+      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter:this.journal(),community:communityView(this),chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
     });
   }
 
   place(zone, arrival=regions[zone]?.spawn) {
-    const collision=buildCollision(zone,this.cleared);
+    const collision=buildCollision(zone,this.cleared,this.campaign.expedition?.seed??null);
     const p=point(arrival);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.zone=zone;
     this.collision=collision;
     Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0});
     this.pendingTravel=null;
-    this.enemies=regions[zone].enemies.filter(([id])=>!this.cleared[id]).map(createEnemy);
+    this.projectiles=[];
+    const expedition=this.campaign.expedition;
+    const branch=zone==="crypt" && expedition ? cryptLayout(expedition.seed).branch : [];
+    this.enemies=[...regions[zone].enemies,...branch].filter(([id])=>!this.cleared[id]).map(createEnemy);
     const hour=this.hour;
     this.residents=Object.fromEntries(Object.entries(regions[zone].residents).map(([id,def])=>{
-      const inside=hour>=20 || hour<6;
+      const inside=hour>=20 || hour<6 || !!civicState(this).injuries[id];
       return [id,{...point(residentGoal(def,hour,this.seconds)),r:6,frame:0,inside,activity:inside?"recolhido":def.job??"em serviço"}];
     }));
     const guardFlags=this.campaign.flags;
@@ -112,6 +143,7 @@ export class Session {
     const before={ x:this.player.x,y:this.player.y };
     const day=Math.floor(this.seconds/420);
     this.seconds+=dt;
+    if (Math.floor(this.seconds*4)!==Math.floor((this.seconds-dt)*4)) {advanceCivic(this);this.updateStats();}
     if (Math.floor(this.seconds/420)!==day) {
       this.resetVillageEncounters();
       if (this.zone==="village") {
@@ -133,13 +165,16 @@ export class Session {
       const def=regions[this.zone].residents[id];
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
+      } else if (civicState(this).injuries[id]) {
+        actor.inside=true;actor.activity="ferido";
       } else {
         stepResident(actor,def,this.collision,this.seconds,this.hour,dt);
       }
     }
+    villageChatter(this,true);
     const exit=detectExit(this.zone,before,this.player);
     if (exit) {
-      const offer=travelOffer(exit,this.campaign);
+      const offer=travelOffer(exit,this.campaign,this.cleared);
       this.pendingTravel=offer;
       // A declined or locked crossing leaves the player on the approach.
       this.player[exit.axis]=exit.at-14*exit.direction;
@@ -189,7 +224,10 @@ export class Session {
       this.seconds=(Math.floor(this.seconds/420)+elapsedDays)*420 + secondsAt((sunriseHours+6)%24);
       if (elapsedDays) this.resetVillageEncounters();
     }
+    if (offer.id==="crypt_portal") this.beginExpedition();
     this.place(offer.to,offer.arrival);
+    if (offer.id==="crypt_exit" && this.campaign.expedition) this.campaign.expedition.finished=true;
+    advanceCivic(this);
     return true;
   }
 
@@ -199,9 +237,10 @@ export class Session {
     const where=actor ?? point(regions[this.zone].sites[id]);
     if (actor?.inside || distance(this.player,where)>35) return null;
     if (id==="wait_morning") return this.waitForMorning(choice);
+    if (id.startsWith("crypt_") && this.zone==="crypt") return this.cryptObject(id,choice);
     if (id==="crossing" && this.campaign.quests.inspect==="done" && this.campaign.flags.work==="abrigo") {
       if (choice==="rest") {
-        this.player.stamina=100+(this.stats().stamina??0);
+        this.player.stamina=this.maxStamina();
         return {text:"Você recuperou o fôlego no abrigo da travessia.",choices:[]};
       }
       return {text:"O banco do abrigo está seco e fora do vento.",choices:[{id:"rest",label:"Descansar"}]};
@@ -212,7 +251,16 @@ export class Session {
       recordCampaignEvent(this.campaign,"silverleaf");
       return {text:"Folha-prata recolhida.",choices:[]};
     }
-    const result=interactCampaign(this.campaign,id,choice);
+    if (id==="old_stone") recordDiscovery(this,"oldstone");
+    const result=this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice);
+    if (actor) {
+      const choices=[...result.choices,...communityOptions(this,id),...this.serviceOptions(id)];
+      const personalQuests={konrad:"road",brunna:"forge",elsbeth:"herbs",otto:"voices",gerda:"oldstone"};
+      if (Object.hasOwn(personalQuests,id) && this.campaign.quests[personalQuests[id]]==="done" && !choices.some(c=>c.id==="chat"))
+        choices.push({id:"chat",label:"Conversar"});
+      result.choices=choices.filter((o,i,a)=>a.findIndex(p=>p.id===o.id)===i);
+    }
+    advanceCivic(this);
     if (id==="konrad" && choice==="wait" && this.campaign.flags.konradDuty==="wait")
       this.campaign.flags.konradPost={x:where.x,y:where.y,zone:this.zone};
     if (id==="konrad" && choice==="post" && this.campaign.flags.konradDuty==="post") {
@@ -233,6 +281,7 @@ export class Session {
     this.seconds=dawn*420+secondsAt(7);
     if (dawn!==day) this.resetVillageEncounters();
     this.place(this.zone,[this.player.x,this.player.y]);
+    advanceCivic(this);
     return {text:"Agora são sete da manhã.",choices:[]};
   }
 
@@ -247,17 +296,19 @@ export class Session {
   defeated(enemy,source="player") {
     if (this.cleared[enemy.id]) return;
     this.cleared[enemy.id]=true;
+    const type=["veteran","archer"].includes(enemy.kind)?"bandit":enemy.kind;
+    recordCivicKill(this,enemy.kind);
     if (regions[this.zone].gates?.some(([id])=>id===enemy.id))
-      this.collision=buildCollision(this.zone,this.cleared);
+      this.collision=buildCollision(this.zone,this.cleared,this.campaign.expedition?.seed??null);
     if (enemy.kind==="shadow") {
       if (source==="player") {
         this.campaign.xp+=12;
         this.campaign.flags.shadowsDefeated=(this.campaign.flags.shadowsDefeated??0)+1;
       }
-    } else if (enemy.kind==="captain" || enemy.kind==="sentry") {
+    } else if (["captain","sentry","hound","husk"].includes(enemy.kind)) {
       this.campaign.coins+=enemy.kind==="captain"?20:9;
       this.campaign.xp+=enemy.kind==="captain"?35:16;
-    } else recordCampaignEvent(this.campaign,enemy.kind);
+    } else recordCampaignEvent(this.campaign,type);
     this.updateStats();
   }
 
@@ -265,9 +316,18 @@ export class Session {
     const coins=this.campaign.coins;
     const crypt=this.zone==="crypt";
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
-    this.campaign.xp=Math.max(0,this.campaign.xp-(crypt?14:8));
+    this.campaign.xp=Math.max(0,this.campaign.xp-(crypt?10:8));
+    if (crypt) {
+      const entry=this.campaign.expedition?.entry??{};
+      for (const [id,count] of Object.entries(this.campaign.bag)) {
+        const item=catalog.items[id];
+        if (!this.campaign.expedition || !item || !["material","consumable"].includes(item.type) || item.unique) continue;
+        const found=Math.max(0,count-(entry[id]??0));
+        this.campaign.bag[id]-=Math.floor(found/2);
+      }
+    }
     this.updateStats();
-    this.player.hp=this.player.maxHp; this.player.stamina=100;
+    this.player.hp=this.player.maxHp; this.player.stamina=this.maxStamina();
     this.place("village");
   }
 
@@ -279,16 +339,109 @@ export class Session {
 
   updateStats() {
     const stats=this.stats();
-    this.player.maxHp=110+(stats.hp??0)+6*Math.floor(this.campaign.xp/100);
+    this.player.maxHp=100+2*this.attributes.vit+(stats.hp??0)+6*(this.level-1);
+    this.player.stamina=Math.min(this.player.stamina,this.maxStamina());
     this.player.hp=Math.min(this.player.hp,this.player.maxHp);
+  }
+
+  beginExpedition() {
+    const previous=this.campaign.expedition;
+    if (!previous || previous.finished) {
+      const number=(previous?.number??0)+1;
+      this.campaign.expedition={number,seed:1000+37*number+this.level,opened:{},finished:false};
+      if (previous?.finished) {
+        for (const [id] of regions.crypt.enemies) delete this.cleared[id];
+        delete this.cleared["crypt-branch"];
+      }
+    }
+    this.campaign.expedition.variant=cryptLayout(this.campaign.expedition.seed).variant;
+    this.campaign.expedition.entry={...this.campaign.bag};
+  }
+
+  cryptObject(id,choice) {
+    const state=this.campaign.expedition??={number:1,seed:1038,opened:{},finished:false,entry:{...this.campaign.bag}};
+    const gate={crypt_chest:"crypt-sentry",crypt_altar:"crypt-captain",crypt_reliquary:"crypt-guardian",crypt_branch:"crypt-branch"}[id];
+    if (!this.cleared[gate]) return {text:"O encontro nesta sala ainda está ativo.",choices:[]};
+    if (state.opened[id]) return {text:"Já usado nesta expedição.",choices:[]};
+    const altar=id==="crypt_altar";
+    if (choice!=="claim") return {text:altar?"Um altar oferece um breve descanso.":"Você encontrou um baú nas ruínas.",choices:[{id:"claim",label:altar?"Descansar":"Abrir baú"}]};
+    state.opened[id]=true;
+    if (altar) {
+      this.player.hp=Math.min(this.player.maxHp,this.player.hp+Math.ceil(this.player.maxHp*.35));
+      this.player.stamina=this.maxStamina();
+      return {text:"O altar recuperou parte da sua vida e todo o fôlego.",choices:[]};
+    }
+    const items=["rune_blade","crypt_coif","grave_gloves","stone_leggings"];
+    const offset=(state.seed+({crypt_reliquary:1,crypt_branch:2}[id]??0))%items.length;
+    const item=items.map((_,i)=>items[(offset+i)%items.length]).find(id=>!(this.campaign.bag[id]>0))??"red_tonic";
+    this.campaign.bag[item]=(this.campaign.bag[item]??0)+1;
+    return {text:`Você encontrou ${catalog.items[item].name}.`,choices:[]};
+  }
+
+  unequip(slot) {
+    if (!Object.hasOwn(this.equipped,slot)) return false;
+    delete this.equipped[slot];
+    if (slot==="bow") this.player.weapon="sword";
+    this.updateStats();return true;
+  }
+
+  stock(shop) {
+    return [...(catalog.shops[shop]??[]),...(shop==="brunna" && this.campaign.flags.guardian?["warden_blade"]:[])];
+  }
+
+  price(id) {
+    const supply=civicState(this).metrics.supplies;
+    const discount=Math.min(.15,this.journal().fame.village*.03);
+    const factor=supply<34?1.12:supply>=82?.94:1;
+    return Math.max(1,Math.round(catalog.items[id].price*(1-discount)*factor));
+  }
+
+  serviceOptions(id) {
+    const actions={brunna:[["shop","Ver mercadorias"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment","Tratamento por 12 coroas"]]};
+    return (actions[id]??[]).map(([id,label])=>({id,label}));
+  }
+
+  service(id,choice) {
+    const p=this.player, bag=this.campaign.bag;
+    if (choice==="shop" && this.stock(id).length) return {text:"Mercadorias disponíveis.",choices:[],shop:id};
+    if (id==="elsbeth" && choice==="treatment") {
+      if (this.campaign.coins<12 || p.hp>=p.maxHp) return {text:"O tratamento requer um ferimento e 12 coroas.",choices:[]};
+      this.campaign.coins-=12;p.hp=p.maxHp;
+      return {text:"Elsbeth tratou seus ferimentos.",choices:[]};
+    }
+    if (id==="otto" && choice==="pelts") {
+      const n=bag.wolf_pelt??0;bag.wolf_pelt=0;this.campaign.coins+=n*7;
+      return {text:n?`Otto comprou ${n} peles.`:"Você ainda não tem peles para vender.",choices:[]};
+    }
+    if (id==="otto" && choice==="rest") {
+      if (this.campaign.coins<8) return {text:"O descanso custa 8 coroas.",choices:[]};
+      this.campaign.coins-=8;
+      const offset=(this.hour+18)%24+7, days=Math.floor(offset/24);
+      this.seconds=(Math.floor(this.seconds/420)+days)*420+secondsAt((offset+6)%24);
+      if (days) this.resetVillageEncounters();
+      p.hp=p.maxHp;p.stamina=this.maxStamina();
+      this.place(this.zone,[p.x,p.y]);
+      return {text:"Você descansou sete horas na estalagem.",choices:[]};
+    }
+    return null;
+  }
+
+  sell(id,shop) {
+    const seller=this.residents[shop], item=Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
+    const count=this.campaign.bag[id]??0;
+    if (!seller || seller.inside || distance(this.player,seller)>35 || !item?.price || item.unique || item.type==="quest" || !count) return false;
+    if (count===1 && Object.values(this.equipped).includes(id)) return false;
+    if (!(shop==="brunna" && item.slot || shop==="otto" && ["material","consumable"].includes(item.type))) return false;
+    this.campaign.bag[id]--;
+    this.campaign.coins+=id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)));
+    return true;
   }
 
   buy(id, shop) {
     const seller=this.residents[shop];
     if (!seller || seller.inside || distance(this.player,seller)>35) return false;
-    const special=shop==="brunna" && id==="warden_blade" && this.campaign.flags.guardian;
-    if (!special && !catalog.shops[shop]?.includes(id)) return false;
-    const item=catalog.items[id], cost=item.price;
+    if (!this.stock(shop).includes(id)) return false;
+    const item=catalog.items[id], cost=this.price(id);
     if (this.campaign.coins<cost || (item.unique && this.campaign.bag[id])) return false;
     this.campaign.coins-=cost;
     this.campaign.bag[id]=(this.campaign.bag[id]??0)+1;
@@ -299,20 +452,21 @@ export class Session {
     const heal=catalog.items[id]?.effect?.heal;
     if (!heal || !this.campaign.bag[id] || this.player.hp>=this.player.maxHp) return false;
     this.campaign.bag[id]--;
-    this.player.hp=Math.min(this.player.maxHp,this.player.hp+heal);
+    this.player.hp=Math.min(this.player.maxHp,this.player.hp+heal+2*(this.attributes.int-5));
     return true;
   }
 
   snapshot() {
     return structuredClone({
       zone:this.zone,seconds:this.seconds,player:this.player,campaign:this.campaign,
-      equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,enemies:this.enemies,residents:this.residents
+      equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,enemies:this.enemies,residents:this.residents,projectiles:this.projectiles
     });
   }
   restore(state) {
     const copy=structuredClone(state);
+    copy.projectiles??=[];
     validate(copy);
-    const collision=buildCollision(copy.zone,copy.cleared);
+    const collision=buildCollision(copy.zone,copy.cleared,copy.campaign.expedition?.seed??null);
     // Saves from before the escort update may be missing Konrad in destination maps.
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;

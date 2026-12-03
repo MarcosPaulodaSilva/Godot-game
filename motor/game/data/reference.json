@@ -1,0 +1,507 @@
+{
+  "chat": {
+    "konrad": [
+      "A estrada nunca fica segura para sempre. Mas agora os viajantes têm uma chance melhor.",
+      "Falkenberg nos ensina a observar primeiro e sacar a espada depois. Funciona na maior parte dos dias.",
+      "Se ouvir o sino durante a noite, volte para perto das casas. Não é hora de provar coragem."
+    ],
+    "brunna": [
+      "Ferro bom não precisa ser bonito. Precisa aguentar o golpe que você não viu chegando.",
+      "Sua lâmina está ficando marcada. Isso é melhor que uma lâmina limpa que nunca saiu da bainha.",
+      "Quando a estrada fica movimentada, minha forja trabalha até tarde. É um bom tipo de problema."
+    ],
+    "elsbeth": [
+      "As Folhas-prata voltam a crescer depois de algum tempo. A margem do rio é generosa quando ninguém exagera.",
+      "Ferimento pequeno ignorado vira problema grande. Se precisar, eu continuo cuidando dos viajantes.",
+      "Grünwald parece calmo de longe. Quem mora aqui aprende a notar mudanças pequenas."
+    ],
+    "otto": [
+      "Uma estalagem escuta mais histórias que uma corte. A diferença é que aqui ninguém escreve metade delas.",
+      "Quando a estrada está aberta, chegam mercadores. Quando fecha, chegam rumores.",
+      "Pode descansar quando precisar. Só não espere que eu carregue você até a cama."
+    ],
+    "gerda": [
+      "Ainda não gosto daquela pedra. Saber que ela é antiga não torna os riscos nela menos estranhos.",
+      "Meu avô dizia que algumas ruínas são melhores quando continuam sendo apenas ruínas.",
+      "A plantação ensina paciência. A floresta ensina outra coisa: quando voltar para casa."
+    ]
+  },
+  "quests": {
+    "road": {
+      "id": "road",
+      "title": "A Estrada de Grünwald",
+      "description": "Konrad quer uma demonstração de que a rota a leste pode voltar a ser usada.",
+      "giver": "konrad",
+      "state": "available",
+      "objectives": [
+        {
+          "type": "kill",
+          "enemy": "bandit",
+          "need": 3,
+          "have": 0,
+          "label": "Derrotar bandidos"
+        },
+        {
+          "type": "kill",
+          "enemy": "wolf",
+          "need": 2,
+          "have": 0,
+          "label": "Afastar lobos"
+        }
+      ],
+      "rewards": {
+        "xp": 70,
+        "gold": 45,
+        "item": "leather_torso"
+      }
+    },
+    "herbs": {
+      "id": "herbs",
+      "title": "Folhas para Elsbeth",
+      "description": "A curandeira precisa de Folha-prata, encontrada nas margens do rio.",
+      "giver": "elsbeth",
+      "state": "available",
+      "objectives": [
+        {
+          "type": "collect",
+          "item": "silverleaf",
+          "need": 3,
+          "have": 0,
+          "label": "Coletar Folha-prata"
+        }
+      ],
+      "rewards": {
+        "xp": 45,
+        "gold": 20,
+        "item": "red_tonic"
+      }
+    },
+    "forge": {
+      "id": "forge",
+      "title": "Ferro Recuperado",
+      "description": "Brunna reaproveita o ferro das insígnias dos bandidos. Leve duas para a forja.",
+      "giver": "brunna",
+      "state": "available",
+      "objectives": [
+        {
+          "type": "collect",
+          "item": "bandit_token",
+          "need": 2,
+          "have": 0,
+          "label": "Entregar insígnias de bandido"
+        }
+      ],
+      "rewards": {
+        "xp": 35,
+        "gold": 0,
+        "item": "iron_sword"
+      }
+    },
+    "oldstone": {
+      "id": "oldstone",
+      "title": "Pedra que Não Tem Nome",
+      "description": "Uma marca antiga foi encontrada perto do rio. Ninguém em Grünwald sabe lê-la.",
+      "giver": "gerda",
+      "state": "available",
+      "objectives": [
+        {
+          "type": "visit",
+          "flag": "oldStone",
+          "need": 1,
+          "have": 0,
+          "label": "Examinar a pedra antiga"
+        }
+      ],
+      "rewards": {
+        "xp": 55,
+        "gold": 0,
+        "item": "old_amulet"
+      }
+    },
+    "voices": {
+      "id": "voices",
+      "title": "Vozes de Grünwald",
+      "description": "Otto quer que você conheça quem mantém o vilarejo funcionando antes de partir de novo para a estrada.",
+      "giver": "otto",
+      "state": "available",
+      "objectives": [
+        {
+          "type": "talk",
+          "npc": "brunna",
+          "need": 1,
+          "have": 0,
+          "label": "Falar com Brunna"
+        },
+        {
+          "type": "talk",
+          "npc": "elsbeth",
+          "need": 1,
+          "have": 0,
+          "label": "Falar com Elsbeth"
+        },
+        {
+          "type": "talk",
+          "npc": "gerda",
+          "need": 1,
+          "have": 0,
+          "label": "Falar com Gerda"
+        }
+      ],
+      "rewards": {
+        "xp": 40,
+        "gold": 25
+      }
+    }
+  },
+  "works": {
+    "palisade": {
+      "id": "palisade",
+      "name": "Paliçada da Estrada",
+      "npc": "konrad",
+      "level": 0,
+      "max": 3,
+      "progress": 0,
+      "need": [
+        0,
+        30,
+        55,
+        85
+      ],
+      "desc": "Reforços simples nos acessos de Grünwald."
+    },
+    "infirmary": {
+      "id": "infirmary",
+      "name": "Posto de Elsbeth",
+      "npc": "elsbeth",
+      "level": 0,
+      "max": 3,
+      "progress": 0,
+      "need": [
+        0,
+        28,
+        52,
+        80
+      ],
+      "desc": "Macas, ervas secas e espaço para tratar feridos."
+    },
+    "storehouse": {
+      "id": "storehouse",
+      "name": "Armazém Comunal",
+      "npc": "otto",
+      "level": 0,
+      "max": 3,
+      "progress": 0,
+      "need": [
+        0,
+        26,
+        50,
+        76
+      ],
+      "desc": "Estoque protegido para comida, couro e ferramentas."
+    }
+  },
+  "daily": {
+    "roadwatch": {
+      "name": "Vigília da Estrada",
+      "desc": "Konrad pediu uma ronda curta: derrote 2 bandidos e 1 lobo.",
+      "gold": 18,
+      "xp": 24
+    },
+    "supplies": {
+      "name": "Reservas para o Armazém",
+      "desc": "Otto precisa de 2 peles de lobo para reforçar as reservas.",
+      "gold": 15,
+      "xp": 18
+    },
+    "medicine": {
+      "name": "Ervas para a Enfermaria",
+      "desc": "Elsbeth separou espaço para 2 ramos de Folha-prata.",
+      "gold": 12,
+      "xp": 20
+    },
+    "works": {
+      "name": "Mãos para Grünwald",
+      "desc": "Ajude qualquer obra comunitária com pelo menos 20 pontos de progresso.",
+      "gold": 20,
+      "xp": 22
+    }
+  },
+  "needs": {
+    "security": {
+      "name": "Alerta na Estrada",
+      "desc": "A guarda precisa reduzir a pressão além da ponte.",
+      "need": 3,
+      "reward": 28,
+      "xp": 30
+    },
+    "supplies": {
+      "name": "Despensa Baixa",
+      "desc": "As reservas precisam de 3 peles de lobo.",
+      "need": 3,
+      "reward": 24,
+      "xp": 24
+    },
+    "medicine": {
+      "name": "Estoque de Remédios",
+      "desc": "Elsbeth precisa de 3 ramos de Folha-prata.",
+      "need": 3,
+      "reward": 22,
+      "xp": 28
+    },
+    "morale": {
+      "name": "Fundo Comunitário",
+      "desc": "Otto está reunindo 25 coroas para pequenos reparos e refeições.",
+      "need": 25,
+      "reward": 0,
+      "xp": 34
+    }
+  },
+  "places": {
+    "village": {
+      "name": "Grünwald",
+      "hint": "O vilarejo que guarda a passagem.",
+      "xp": 0
+    },
+    "bridge": {
+      "name": "Ponte do Leste",
+      "hint": "A travessia entre a vila e a estrada perigosa.",
+      "xp": 8
+    },
+    "danger": {
+      "name": "Estrada Perigosa",
+      "hint": "Além da ponte, a proteção de Grünwald enfraquece.",
+      "xp": 10
+    },
+    "oldstone": {
+      "name": "Pedra Antiga",
+      "hint": "Símbolos que ninguém da vila reconhece.",
+      "xp": 12
+    },
+    "gate": {
+      "name": "Portal de Pedra-Muda",
+      "hint": "Uma entrada antiga nas ruínas.",
+      "xp": 14
+    },
+    "ruins": {
+      "name": "Ruínas de Pedra-Muda",
+      "hint": "Corredores abaixo da velha passagem.",
+      "xp": 18
+    },
+    "warden": {
+      "name": "Câmara do Guardião",
+      "hint": "O coração hostil das ruínas.",
+      "xp": 25
+    },
+    "dawn": {
+      "name": "Uma Noite em Grünwald",
+      "hint": "Ver a vila atravessar a escuridão também é conhecimento.",
+      "xp": 10
+    }
+  },
+  "memories": {
+    "otto_village": {
+      "name": "A Vila na Passagem",
+      "speaker": "otto",
+      "xp": 8,
+      "text": "Otto explica que Grünwald cresceu porque a ponte é estreita demais para caravanas ignorarem e importante demais para Vadronia abandonar."
+    },
+    "konrad_road": {
+      "name": "Marcas na Estrada",
+      "speaker": "konrad",
+      "xp": 10,
+      "text": "Konrad reconhece sinais deixados por patrulhas antigas. Alguns ainda apontam rotas seguras; outros foram alterados por bandidos."
+    },
+    "elsbeth_leaf": {
+      "name": "Folha-prata",
+      "speaker": "elsbeth",
+      "xp": 10,
+      "text": "Elsbeth conta que a Folha-prata prospera onde a água corre sobre pedra fria e que colher tudo de uma vez mata o próximo broto."
+    },
+    "brunna_iron": {
+      "name": "Ferro de Segunda Vida",
+      "speaker": "brunna",
+      "xp": 10,
+      "text": "Brunna reaproveita fivelas, pregos e insígnias. Em Grünwald, metal bom raramente é jogado fora só porque teve um dono ruim."
+    },
+    "gerda_stone": {
+      "name": "O Aviso de Gerda",
+      "speaker": "gerda",
+      "xp": 12,
+      "text": "Gerda lembra que os mais velhos evitavam a Pedra Antiga muito antes de alguém voltar a falar das ruínas."
+    },
+    "ruins_echo": {
+      "name": "Eco de Pedra-Muda",
+      "speaker": "gerda",
+      "xp": 14,
+      "text": "Depois de ouvir sobre Pedra-Muda, Gerda liga os símbolos das ruínas aos riscos da pedra perto do rio — sem fingir saber traduzi-los."
+    },
+    "night_watch": {
+      "name": "Quando as Portas Fecham",
+      "speaker": "konrad",
+      "xp": 12,
+      "text": "Konrad descreve a vigília noturna: luz baixa, portas fechadas e atenção à estrada. Sobreviver também é uma disciplina."
+    },
+    "common_work": {
+      "name": "Mãos de Grünwald",
+      "speaker": "otto",
+      "xp": 12,
+      "text": "Otto registra que paliçada, remédios e armazém só melhoram quando moradores e viajantes tratam a vila como algo que merece continuar existindo."
+    }
+  },
+  "bonds": {
+    "konrad": {
+      "name": "Briefing de patrulha",
+      "min": 2,
+      "quest": "road",
+      "desc": "Konrad repassa pontos frágeis da estrada e melhora a prontidão local."
+    },
+    "elsbeth": {
+      "name": "Cuidado de confiança",
+      "min": 3,
+      "quest": "herbs",
+      "desc": "Elsbeth faz um tratamento sem cobrar quando você realmente precisa."
+    },
+    "brunna": {
+      "name": "Reserva da forja",
+      "min": 2,
+      "quest": "forge",
+      "desc": "Brunna separa um Tônico Rubro das reservas de campo."
+    },
+    "otto": {
+      "name": "Refeição da casa",
+      "min": 2,
+      "quest": "voices",
+      "desc": "Otto oferece comida quente para recuperar forças sem avançar o dia."
+    },
+    "gerda": {
+      "name": "Colheita cuidadosa",
+      "min": 2,
+      "quest": "oldstone",
+      "desc": "Gerda indica um ramo de Folha-prata que pode ser colhido sem esgotar a margem."
+    }
+  },
+  "titles": {
+    "first_help": {
+      "name": "Mão Estendida",
+      "title": "Amigo de Grünwald",
+      "desc": "Concluir sua primeira missão para um morador.",
+      "xp": 15
+    },
+    "road_guard": {
+      "name": "Estrada Mais Segura",
+      "title": "Guardião da Passagem",
+      "desc": "Concluir o problema da estrada e alcançar 60 de Segurança.",
+      "xp": 20
+    },
+    "chronicler": {
+      "name": "Olhos Abertos",
+      "title": "Cronista da Fronteira",
+      "desc": "Registrar pelo menos 6 lugares nas Crônicas.",
+      "xp": 20
+    },
+    "bestiary": {
+      "name": "Conhecer o Perigo",
+      "title": "Caçador Prudente",
+      "desc": "Registrar 4 tipos de criatura no bestiário.",
+      "xp": 25
+    },
+    "builder": {
+      "name": "Pedra Sobre Pedra",
+      "title": "Benfeitor de Grünwald",
+      "desc": "Somar 5 níveis nas Obras Comunitárias.",
+      "xp": 30
+    },
+    "storyteller": {
+      "name": "Memória da Vila",
+      "title": "Guardião de Histórias",
+      "desc": "Organizar o Arquivo de Grünwald.",
+      "xp": 30
+    },
+    "trusted": {
+      "name": "Gente da Casa",
+      "title": "Companheiro de Grünwald",
+      "desc": "Conquistar pelo menos 3 Laços Comunitários.",
+      "xp": 30
+    },
+    "warden": {
+      "name": "Pedra-Muda",
+      "title": "Vencedor de Pedra-Muda",
+      "desc": "Superar o guardião das ruínas.",
+      "xp": 45
+    }
+  },
+  "opening": {
+    "konrad": "Bandidos e lobos estão fechando nossa rota. Não preciso de herói; preciso de alguém que volte vivo e traga resultado.",
+    "brunna": "Konrad disse que você limpou a estrada. Traga duas insígnias desses bandidos; eu reaproveito o ferro e você fica com uma lâmina melhor.",
+    "elsbeth": "Minhas reservas acabaram. Folha-prata cresce perto do rio; três ramos bastam.",
+    "otto": "Estrada nenhuma vive só de pedra. Conheça Brunna, Elsbeth e Gerda; depois volte e eu conto o que viajante nenhum nota de primeira.",
+    "gerda": "Perto do rio há uma pedra que meu avô mandava evitar. Não é túmulo, não é marco e ninguém lê os riscos nela."
+  },
+  "ready": {
+    "konrad": "Vejo pela poeira na roupa que a estrada respondeu. E você respondeu mais alto.",
+    "otto": "Agora você já sabe: Grünwald é pequeno porque cada pessoa segura uma parte dele.",
+    "gerda": "Então você também viu? Melhor não inventar tradução para coisa que ninguém entende."
+  },
+  "chatter": [
+    {
+      "pair": [
+        "brunna",
+        "gerda"
+      ],
+      "lines": [
+        [
+          "brunna",
+          "O ferro esfriou cedo hoje."
+        ],
+        [
+          "gerda",
+          "O campo também sentiu o vento."
+        ],
+        [
+          "brunna",
+          "Amanhã melhora. Sempre melhora."
+        ]
+      ]
+    },
+    {
+      "pair": [
+        "elsbeth",
+        "otto"
+      ],
+      "lines": [
+        [
+          "otto",
+          "A estalagem ficou cheia ontem."
+        ],
+        [
+          "elsbeth",
+          "Melhor cheia que silenciosa."
+        ],
+        [
+          "otto",
+          "Nisso eu concordo."
+        ]
+      ]
+    },
+    {
+      "pair": [
+        "brunna",
+        "elsbeth"
+      ],
+      "lines": [
+        [
+          "elsbeth",
+          "Você dormiu alguma coisa?"
+        ],
+        [
+          "brunna",
+          "O bastante para levantar o martelo."
+        ],
+        [
+          "elsbeth",
+          "Isso não foi uma resposta."
+        ]
+      ]
+    }
+  ]
+}

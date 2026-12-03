@@ -1,0 +1,287 @@
+import data from "./data/reference.json" with {type:"json"};
+
+const goods={security:["bandit_token",7,"konrad"],supplies:["wolf_pelt",6,"otto"],medicine:["silverleaf",9,"elsbeth"]};
+const works={palisade:["security",11],infirmary:["medicine",10],storehouse:["supplies",9]};
+const keys=["security","supplies","medicine","morale"];
+const done=(s,id)=>s.campaign.quests[id]==="done";
+const occupied=(s,id)=>s.campaign.bag[id]??0;
+const gift=(s,id,n=1)=>{s.campaign.bag[id]=occupied(s,id)+n;};
+const dayOf=s=>1+Math.floor(s.seconds/420);
+const say=(text,choices=[])=>({text,choices:choices.map(([id,label])=>({id,label}))});
+
+export function civicState(s) {
+  return s.campaign.civic??={
+    metrics:{security:68,supplies:64,medicine:60,morale:66},works:{},relations:{},
+    reputation:0,contributions:0,daily:null,urgent:null,places:{},kills:{},memories:{},titles:{},title:"",
+    favors:{},injuries:{},lastDay:dayOf(s),lastBreaches:s.campaign.flags.nightBreaches??0
+  };
+}
+
+function change(state,key,value) {
+  state.metrics[key]=Math.max(0,Math.min(100,state.metrics[key]+value));
+}
+function relation(s,id) {
+  const bond=data.bonds[id];
+  return Math.min(10,(bond && done(s,bond.quest)?bond.min:0)+(civicState(s).relations[id]??0));
+}
+function take(s,id,n) {
+  if (occupied(s,id)<n) return false;
+  s.campaign.bag[id]-=n;
+  return true;
+}
+function crowns(s,n) {
+  if (s.campaign.coins<n) return false;
+  s.campaign.coins-=n;
+  return true;
+}
+function reward(s,xp,coins=0) {
+  s.campaign.xp+=xp;
+  s.campaign.coins+=coins;
+}
+function donate(state) {
+  state.contributions++;
+  if (state.contributions%4===0) state.reputation++;
+}
+function project(state,id) {return state.works[id]??={progress:0,level:0};}
+function levelSum(state) {return Object.values(state.works).reduce((n,w)=>n+w.level,0);}
+function currentDaily(s,state) {
+  const day=dayOf(s);
+  if (state.daily?.day!==day) state.daily={day,id:Object.keys(data.daily)[(day*17+5)%4],status:"available",bandit:0,wolf:0,project:0};
+  return state.daily;
+}
+function currentUrgent(s,state) {
+  const day=dayOf(s);
+  if (state.urgent?.day!==day) {
+    const id=keys.reduce((a,b)=>state.metrics[a]<=state.metrics[b]?a:b);
+    state.urgent={day,id,status:state.metrics[id]<48?"available":"none",progress:0};
+  }
+  return state.urgent;
+}
+function ready(s,task,urgent=false) {
+  if (urgent) {
+    if (task.id==="security" || task.id==="morale") return task.progress>=data.needs[task.id].need;
+    return occupied(s,goods[task.id][0])>=data.needs[task.id].need;
+  }
+  switch(task.id) {
+    case "roadwatch":return task.bandit>=2 && task.wolf>=1;
+    case "supplies":return occupied(s,"wolf_pelt")>=2;
+    case "medicine":return occupied(s,"silverleaf")>=2;
+    case "works":return task.project>=20;
+  }
+}
+function taskAction(s,state,task,action,urgent=false) {
+  if (!done(s,"road") || task.status==="none") return say("O quadro ainda não tem esse pedido.");
+  const def=(urgent?data.needs:data.daily)[task.id];
+  if (action==="accept" && task.status==="available") task.status="active";
+  if (action==="donate" && urgent && task.id==="morale" && task.status==="active") {
+    if (task.progress>=def.need || !crowns(s,def.need)) return say("O fundo precisa de 25 coroas disponíveis.");
+    task.progress=def.need;
+  }
+  if (action==="complete" && task.status==="active" && ready(s,task,urgent)) {
+    if (["medicine","supplies"].includes(task.id)) take(s,goods[task.id][0],urgent?def.need:2);
+    task.status="done";
+    reward(s,def.xp,def.gold??def.reward);
+    if (urgent) {change(state,task.id,12);change(state,"morale",3);state.reputation++;}
+    return say("Pedido concluído. Grünwald recebeu sua ajuda.");
+  }
+  if (task.status==="done") return say("Pedido concluído hoje.");
+  const choice=task.status==="available"?"accept":ready(s,task,urgent)?"complete":urgent&&task.id==="morale"?"donate":null;
+  return say(def.desc,choice?[[`${urgent?"urgent":"daily"}:${choice}`,{accept:"Aceitar pedido",complete:"Entregar pedido",donate:"Contribuir com 25 coroas"}[choice]]]:[]);
+}
+
+export function recordDiscovery(s,id) {
+  const state=civicState(s);
+  if (Object.hasOwn(data.places,id) && !state.places[id]) {
+    state.places[id]={day:dayOf(s),hour:s.hour};
+    reward(s,data.places[id].xp);
+  }
+}
+export function recordCivicKill(s,kind) {
+  const state=civicState(s);
+  state.kills[kind]=(state.kills[kind]??0)+1;
+  const daily=currentDaily(s,state);
+  if (daily.id==="roadwatch" && daily.status==="active" && ["bandit","wolf"].includes(kind)) daily[kind]++;
+  const urgent=currentUrgent(s,state);
+  if (urgent.id==="security" && urgent.status==="active" && ["bandit","wolf","shadow"].includes(kind)) urgent.progress++;
+}
+
+export function advanceCivic(s) {
+  const state=civicState(s),day=dayOf(s),breaches=s.campaign.flags.nightBreaches??0;
+  if (s.zone==="village") {
+    recordDiscovery(s,"village");
+    if (s.player.x>306) recordDiscovery(s,"bridge");
+    if (s.player.x>410) recordDiscovery(s,"danger");
+    if (s.player.x>460 && s.player.y< -151) recordDiscovery(s,"gate");
+  }
+  if (s.zone==="crypt") {
+    recordDiscovery(s,"ruins");
+    if (s.player.y< -127) recordDiscovery(s,"warden");
+  }
+  if (breaches>state.lastBreaches) {
+    const count=breaches-state.lastBreaches;
+    change(state,"security",-count*2);
+    change(state,"supplies",-count);
+    change(state,"morale",-count*2);
+    state.lastBreaches=breaches;
+  }
+  if (s.campaign.flags.konradHp===0 && !state.injuries.konrad)
+    state.injuries.konrad={severity:2,day,cause:"Ronda noturna"};
+  if (day>state.lastDay) {
+    const days=day-state.lastDay;
+    if (state.urgent?.status==="active") change(state,state.urgent.id,-3);
+    change(state,"security",days*(done(s,"road")?2:0.5));
+    change(state,"supplies",days*2);
+    change(state,"medicine",days*(done(s,"herbs")?2.5:1));
+    change(state,"morale",days);
+    state.metrics.security=Math.max(state.metrics.security,34+8*project(state,"palisade").level);
+    state.metrics.supplies=Math.max(state.metrics.supplies,32+8*project(state,"storehouse").level);
+    state.metrics.medicine=Math.max(state.metrics.medicine,30+8*project(state,"infirmary").level);
+    for (const id of Object.keys(state.injuries)) {
+      if ((state.injuries[id].severity-=days)<=0) delete state.injuries[id];
+    }
+    state.lastDay=day;
+    recordDiscovery(s,"dawn");
+  }
+  const tests={
+    first_help:Object.keys(data.quests).some(id=>done(s,id)),road_guard:done(s,"road")&&state.metrics.security>=60,
+    chronicler:Object.keys(state.places).length>=6,bestiary:Object.keys(state.kills).length>=4,
+    builder:levelSum(state)>=5,storyteller:state.compiled,
+    trusted:Object.keys(data.bonds).filter(id=>relation(s,id)>=data.bonds[id].min).length>=3,warden:s.campaign.flags.guardian
+  };
+  for (const id of Object.keys(tests)) if (tests[id] && !state.titles[id]) {
+    state.titles[id]={day};
+    reward(s,data.titles[id].xp);
+  }
+}
+
+function eligible(s,state,id) {
+  return {otto_village:true,konrad_road:done(s,"road")||state.places.danger,
+    elsbeth_leaf:done(s,"herbs")||occupied(s,"silverleaf"),brunna_iron:done(s,"forge")||occupied(s,"bandit_token"),
+    gerda_stone:done(s,"oldstone")||state.places.oldstone,ruins_echo:state.places.ruins,
+    night_watch:state.places.dawn,common_work:levelSum(state)>0}[id];
+}
+
+export function communityOptions(s,npc) {
+  const t=civicState(s),options=[];
+  if (npc==="otto" && done(s,"road")) {
+    options.push(["daily:show","Pedido do dia"]);
+    if (currentUrgent(s,t).status!=="none") options.push(["urgent:show","Necessidade urgente"]);
+  }
+  for (const [id,def] of Object.entries(data.works))
+    if (def.npc===npc) options.push([`work:${id}`,def.name]);
+  for (const [key,[,,giver]] of Object.entries(goods))
+    if (giver===npc) options.push([`support:${key}`,"Doar material à vila"]);
+  for (const [id,d] of Object.entries(data.memories))
+    if (d.speaker===npc && eligible(s,t,id) && !t.memories[id]) options.push([`memory:${id}`,d.name]);
+  if (npc==="gerda") {
+    if (Object.keys(t.places).length>=4 && !t.notes) options.push(["notes","Compartilhar crônicas"]);
+    if (Object.keys(t.memories).length>=6 && !t.compiled) options.push(["compile","Organizar o arquivo"]);
+  }
+  const bond=data.bonds[npc];
+  if (bond && relation(s,npc)>=bond.min && t.favors[npc]!==dayOf(s)) options.push(["favor",bond.name]);
+  if (t.injuries[npc]) options.push(["care:show","Cuidar do ferimento"]);
+  if (npc==="elsbeth") for (const id of Object.keys(t.injuries))
+    if (id!=="elsbeth") options.push([`clinic:${id}:show`,`Cuidado para ${id[0].toUpperCase()+id.slice(1)}`]);
+  return options.map(([id,label])=>({id,label}));
+}
+
+export function communityAction(s,npc,choice) {
+  if (typeof choice!=="string") return null;
+  const t=civicState(s);
+  const [group,id,method]=choice.split(":");
+  if (group==="daily" && npc==="otto") return taskAction(s,t,currentDaily(s,t),id);
+  if (group==="urgent" && npc==="otto") return taskAction(s,t,currentUrgent(s,t),id,true);
+  if (group==="work" && Object.hasOwn(data.works,id) && data.works[id].npc===npc) {
+    const [key,gain]=works[id];
+    const p=project(t,id), def=data.works[id];
+    if (p.level===def.max) return say("A obra está concluída.");
+    if (method==="gold" || method==="material") {
+      const paid=method==="gold" ? crowns(s,12):take(s,goods[key][0],1);
+      if (!paid) return say("Essa contribuição ainda não está disponível na sua bolsa.");
+      const contribution=method==="gold"?12:gain;
+      p.progress+=contribution;change(t,"morale",.5);donate(t);
+      const task=currentDaily(s,t);
+      if (task.id==="works" && task.status==="active") task.project+=contribution;
+      if (p.progress>=def.need[p.level+1]) {p.level++;t.reputation++;change(t,"morale",4);}
+    }
+    return say(`${def.desc} · nível ${p.level}/${def.max} · ${p.progress}/${def.need[Math.min(def.max,p.level+1)]}`,p.level<def.max?[[`work:${id}:gold`,"Contribuir 12 coroas"],[`work:${id}:material`,"Contribuir com material"]]:[]);
+  }
+  if (group==="support" && Object.hasOwn(goods,id) && goods[id][2]===npc) {
+    const [item,value]=goods[id];
+    if (!take(s,item,1)) return say("Você ainda precisa desse material na bolsa.");
+    change(t,id,value);change(t,"morale",1);donate(t);t.relations[npc]=(t.relations[npc]??0)+.25;
+    return say("Material entregue às reservas de Grünwald.");
+  }
+  if (group==="memory" && Object.hasOwn(data.memories,id)) {
+    const memory=data.memories[id];
+    if (memory.speaker!==npc || !eligible(s,t,id)) return say("Essa conversa ainda não está disponível.");
+    if (!t.memories[id]) {t.memories[id]={day:dayOf(s)};reward(s,memory.xp);}
+    return say(memory.text);
+  }
+  if (npc==="gerda" && group==="notes" && !t.notes && Object.keys(t.places).length>=4) {
+    t.notes=true;reward(s,30);return say("Gerda acrescentou suas descobertas ao relato de Grünwald.");
+  }
+  if (npc==="gerda" && group==="compile" && !t.compiled && Object.keys(t.memories).length>=6) {
+    t.compiled=true;t.reputation++;reward(s,45,35);return say("As memórias agora fazem parte do Arquivo de Grünwald.");
+  }
+  if (group==="favor" && Object.hasOwn(data.bonds,npc)) {
+    const d=data.bonds[npc];
+    if (relation(s,npc)<d.min || t.favors[npc]===dayOf(s)) return say("Este favor ainda não está disponível.");
+    const p=s.player;
+    if (npc==="elsbeth" && p.hp>=p.maxHp || npc==="otto" && p.hp>=p.maxHp && p.stamina>=s.maxStamina()) return say("Guarde esse cuidado para quando precisar.");
+    if (npc==="konrad") change(t,"security",3);
+    if (npc==="elsbeth") p.hp=p.maxHp;
+    if (npc==="brunna") gift(s,"red_tonic");
+    if (npc==="otto") {p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.stamina=s.maxStamina();change(t,"morale",1);}
+    if (npc==="gerda") gift(s,"silverleaf");
+    t.favors[npc]=dayOf(s);return say(d.desc);
+  }
+  if (group==="care" || group==="clinic" && npc==="elsbeth") {
+    const patient=group==="care"?npc:id;
+    const operation=group==="care"?id:method;
+    const injury=t.injuries[patient];
+    if (!injury) return say("Esse morador está recuperado.");
+    if (injury.cared===dayOf(s)) return say("O morador já recebeu cuidados hoje.");
+    if (operation==="herb" || operation==="gold") {
+      if (!(operation==="herb"?take(s,"silverleaf",1):crowns(s,8+injury.severity*4))) return say("Faltam recursos para o cuidado.");
+      injury.cared=dayOf(s);injury.severity--;
+      if (injury.severity===0) delete t.injuries[patient];
+      change(t,"morale",2);t.relations[patient]=(t.relations[patient]??0)+1;
+      return say("O morador recebeu cuidados.");
+    }
+    const prefix=group==="clinic"?`clinic:${patient}`:"care";
+    return say(injury.cause,[[prefix+":herb","Cuidar com Folha-prata"],[prefix+":gold",`Cuidar com ${8+injury.severity*4} coroas`]]);
+  }
+  return null;
+}
+
+export function communityView(s) {
+  const t=civicState(s);
+  const daily=currentDaily(s,t),urgent=currentUrgent(s,t);
+  const status=(task,isUrgent)=>task.status==="active" && ready(s,task,isUrgent)?"ready":task.status;
+  return {
+    metrics:t.metrics,projects:Object.entries(data.works).map(([id,info])=>({...info,...project(t,id)})),
+    daily:done(s,"road")?{...data.daily[daily.id],...daily,status:status(daily,false)}:null,
+    urgent:done(s,"road")&&urgent.status!=="none"?{...data.needs[urgent.id],...urgent,status:status(urgent,true)}:null,
+    relations:Object.fromEntries(Object.keys(data.bonds).map(id=>[id,relation(s,id)])),
+    places:Object.entries(t.places).map(([id,info])=>({id,...data.places[id],...info})),
+    bestiary:t.kills,memories:Object.entries(t.memories).map(([id,info])=>({id,...data.memories[id],...info})),
+    titles:Object.entries(data.titles).map(([id,def])=>({id,...def,unlocked:!!t.titles[id]})),
+    activeTitle:t.title,injuries:t.injuries
+  };
+}
+
+
+export function villageChatter(s,start=false) {
+  const t=civicState(s),day=dayOf(s);
+  if (s.zone!=="village" || s.hour<18.55 || s.hour>=20 || s.weather==="chuva") return null;
+  const conversation=data.chatter[day%data.chatter.length];
+  if (t.chatter?.day!==day) {
+    if (!start) return null;
+    const [a,b]=conversation.pair.map(id=>s.residents[id]);
+    if (!a || !b || a.inside || b.inside || Math.hypot(a.x-b.x,a.y-b.y)>115) return null;
+    t.chatter={day,started:s.seconds};
+  }
+  const line=conversation.lines[Math.floor((s.seconds-t.chatter.started)/3.4)];
+  return line?{speaker:line[0],text:line[1]}:null;
+}

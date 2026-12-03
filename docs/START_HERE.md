@@ -14,6 +14,8 @@ Use [o estado atual](project-state/PROJECT_STATE.md) para saber quais experiênc
 | Cânone | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md) |
 | Mídia | [Arte de referência](arte/README.md) e [mídia para integração](../motor/assets/README.md) |
 
+A [comparação com o protótipo HTML](COMPARACAO-HTML.md) descreve as mecânicas portadas e a validação disponível.
+
 As duas origens históricas guardam materiais de referência. O desenvolvimento acontece neste repositório.
 
 - [Origem do Projeto R](https://github.com/MarcosPaulodaSilva/Projeto-R)

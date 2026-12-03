@@ -16,7 +16,7 @@ export const regions = {
     },
     enemies:[
       ["wolf-1","wolf",370,75],["wolf-2","wolf",412,93],
-      ["bandit-1","bandit",513,110],["bandit-2","bandit",572,123],["bandit-3","bandit",556,230]
+      ["bandit-1","bandit",513,110],["bandit-2","bandit",572,123],["bandit-3","veteran",556,230],["road-archer","archer",555,-15]
     ]
   },
   city:{
@@ -38,8 +38,8 @@ export const regions = {
   },
   crypt:{
     size:[700,680],spawn:[0,280],
-    sites:{},
-    blocks:[[-350,112,290,30],[60,112,290,30],[-350,-92,285,30],[65,-92,285,30]],
+    sites:{crypt_chest:[-56,183],crypt_altar:[-126,5],crypt_reliquary:[57,-242],crypt_branch:[-262,258]},
+    blocks:[[-350,112,290,30],[60,112,290,30],[-350,-92,285,30],[65,-92,285,30],[-163,143,18,68],[-163,278,18,56]],
     gates:[["crypt-sentry",[-60,112,120,30]],["crypt-captain",[-65,-92,130,30]]],
     residents:{}, enemies:[["crypt-sentry","sentry",-18,181],["crypt-captain","captain",46,5],["crypt-guardian","guardian",0,-224]]
   }
@@ -65,13 +65,27 @@ const exits = {
     {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:[524,-165]}]
 };
 
-export function buildCollision(zone, cleared = {}) {
+export function cryptLayout(seed) {
+  const positions=[
+    [[-208,202,34,26],[123,233,38,28],[150,-52,32,27],[-143,-162,34,28]],
+    [[-232,167,34,24],[196,195,34,32],[-205,30,28,31],[177,-187,34,32]],
+    [[-184,243,35,23],[167,175,29,34],[197,12,36,25],[-158,-151,32,30]]
+  ];
+  const variant=Math.abs(seed|0)%positions.length;
+  return {
+    variant,obstacles:positions[variant],
+    branch:variant===1?[["crypt-branch","hound",-254,225]]:[["crypt-branch","husk",-254,225]]
+  };
+}
+
+export function buildCollision(zone, cleared = {}, seed = null) {
   const region = regions[zone];
   if (!region) throw new RangeError("Região inválida");
   const c = new CollisionWorld();
   const [w,h] = region.size;
   c.bounds = {x:-w/2+6,y:-h/2+6,w:w-12,h:h-12};
   for (const block of region.blocks ?? []) c.addRect(...block);
+  if (zone==="crypt" && seed!==null) for (const block of cryptLayout(seed).obstacles) c.addRect(...block);
   for (const gate of region.gates ?? [])
     if (!cleared[gate[0]]) c.addRect(...gate[1]);
   if (zone === "village") {
@@ -94,13 +108,13 @@ export function detectExit(zone, before, after) {
   }
   return null;
 }
-export function travelOffer(exit, campaign) {
+export function travelOffer(exit, campaign, cleared = {}) {
   const done = id => campaign.quests[id] === "done";
   const conditions = {
     west_road:[done("invitation"),"A Estrada Real recebe viajantes com convite dos Morigan."],
     castle_gate:[done("flour") && done("caravan"),"Traga os dois relatos registrados na Guilda."],
     archive_door:[done("audience"),"A Sala dos Relatórios abre após a audiência."],
-    crypt_exit:[done("guardian"),"O Guardião ainda protege a saída."]
+    crypt_exit:[!!(campaign.expedition ? cleared["crypt-guardian"] : done("guardian")),"O Guardião ainda protege a saída."]
   };
   const [allowed, reason] = conditions[exit.id] ?? [true, ""];
   const name = { village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido" }[exit.to];

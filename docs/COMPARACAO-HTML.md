@@ -1,0 +1,34 @@
+# Comparação com Projeto R HTML 0.25.9 Cloud Base 0.14
+
+A versão 0.6.0 cobre mais campanha e persistência. A experiência completa ainda não pode ser classificada acima do HTML, que já apresenta um jogo em tela. Nesta entrega, os painéis foram escritos em JavaScript Canvas e exercitados num contexto de teste. A tela do mundo inteiro e a avaliação humana continuam em outra etapa.
+
+## O que foi comparado
+
+A fonte é `projeto-r-v0.25.9-cloud-base-0.14.html`, em Downloads/Projeto R/Projeto R GPT. SHA-256 `9D5E835145BB8F768AE407056ABD1418BE9194BC63BF78BD54DB5A6259F29B0C`. O original foi lido e o hash permaneceu igual.
+
+A inspeção separou as mecânicas de base das extensões declaradas na fonte. Em execução isolada com DOM simulado, a extensão 0.25.3 tenta acessar `showDialogue` fora do escopo privado e interrompe as extensões seguintes. Os dados dessas extensões foram lidos no arquivo e implementados no motor atual. Esse teste foi de código, sem uma nova campanha no navegador.
+
+| Área | Referência HTML | Motor atual depois da revisão |
+|---|---|---|
+| Campanha | Cinco missões em Grünwald e Guardião | Cinco missões originais, fama por região, viagem a Vadronia, audiência, travessia e dois finais com Nicasia |
+| Falas | Aberturas, falas de entrega, três conversas por morador, memórias e conversas coletivas | Falas extraídas para reference.json, conversas em rotação, textos de memória e três cenas de conversa ao entardecer; falas dos capítulos seguintes preservadas |
+| Inventário e estatísticas | Bolsa, seleção, comparação, equipamento, tônicos, atributos e redistribuição | Painéis Canvas com esses fluxos e dados testados; mochila e equipamento lado a lado, personagem, lojas e economia com descontos |
+| Diário | Objetivos, progresso e rastreio | Objetivos contáveis e rastreio dentro do diário dos três capítulos, com estados e fama |
+| Serviços | Pousada, cuidados de Elsbeth, comércio e peles | Ações de pousada, tratamento, compra, venda e reposição do fôlego em áreas definidas |
+| Comunidade 0.25.x | Segurança, reservas, medicina, ânimo, obras, pedidos, urgências, favores, crônica, memórias, títulos e ferimentos | Sistemas integrados à progressão, com contribuições, condições, recompensas únicas, cuidados pela curandeira e persistência |
+| Combate e noite | Desvio, defesa, aparo, arqueiro, veterano, sentinela, orbes, sombras e Guardião | Comandos de ação, cinco atributos, defesa, reflexo de projéteis, patrulha, vulnerabilidade de moradores durante a retirada e dois encontros da cripta antes do Guardião |
+| Ruínas | Módulos e ramos gerados, baús, altar, prêmios e resgate | Corredor e ramo opcional com variação por semente, portões, baús, altar, repetição de expedições com recompensa única preservada e perdas de suprimentos novos. A topologia principal continua fixa. |
+| Saves e ferramentas | Um save local, opções e painel de testes | Três jornadas, Laboratório, marco de repetição, persistência independente de preferências, diagnóstico e testes de percurso |
+| Apresentação | Mundo já renderizado, iluminação, animações, sons, clima visual e feedback | Painéis Canvas, entrada de teclado, mouse, controle e camada de áudio implementados. Clima disponível como estado e mídia preservada. Integração visual integral, efeitos e leitura em jogo ainda sem validação. |
+
+A organização da interface também foi comparada com as opções de inventário, diário e save do RPG de ação aberto [Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference).
+
+## O que passou no Node
+
+- Jornada completa a pé com combate, baús, altar, retorno à vila e os dois finais a partir do mesmo save. Terminou no segundo dia com 124/152 PV, 224 coroas e zero resgates.
+- Inventário por I, pausa por ESC, ações de compra e venda, atributos, rastreio, save e preferências. Interações Canvas exercitadas por geometria de clique e comandos com contexto simulado.
+- Contribuições, pedido diário, necessidade urgente, memória, favor, ferimento, título, persistência e projétil refletido.
+- Repetição de expedição, variação por semente e proteção de prêmio único.
+- Controle e áudio exercitados com dispositivos simulados.
+
+Os testes comprovam comportamento e persistência. As animações, o áudio em hardware e o conforto visual dos menus ainda exigem uma partida com a apresentação conectada.

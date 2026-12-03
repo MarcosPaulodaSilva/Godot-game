@@ -1,3 +1,4 @@
+import { civicState } from "./community.js";
 import { crossingSite } from "./regions.js";
 import { clearSegment, route } from "./routes.js";
 
@@ -46,6 +47,20 @@ export function marchShadow(shadow, session, dt) {
           guard.activity="ferido";
         }
       }
+    }
+    return;
+  }
+  const patrolTarget=Object.entries(session.residents).find(([id,actor])=>id!=="konrad" && !actor.inside && distance(shadow,actor)<42);
+  if (patrolTarget) {
+    const [id,actor]=patrolTarget;
+    if (distance(shadow,actor)>18 || !clearSegment(session.collision,shadow,actor,1))
+      approach(shadow,actor,session.collision,dt,speed);
+    else {
+      const civic=civicState(session);
+      civic.injuries[id]??={severity:2,day:1+Math.floor(session.seconds/420),cause:"Ataque durante a retirada para casa"};
+      civic.metrics.medicine=Math.max(0,civic.metrics.medicine-2);
+      actor.inside=true;
+      actor.activity="ferido";
     }
     return;
   }

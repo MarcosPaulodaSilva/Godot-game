@@ -1,3 +1,5 @@
+import reference from "./data/reference.json" with {type:"json"};
+
 const define = (id, target, title, detail, ready, reward = {}) =>
   ({ id, target, title, detail, ready, reward });
 
@@ -41,7 +43,7 @@ export function createCampaign() {
 export const chapterNumber = s => s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
 export function regionalFame(s) {
   return {
-    village: villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0),
+    village: (s.civic?.reputation??0) + villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0),
     city: ["flour","caravan","audience","release","delivery","council"].filter(id => s.quests[id] === "done").length
   };
 }
@@ -150,9 +152,17 @@ export function interactCampaign(s, target, choice) {
     }
     const choices = s.quests[mission.id] === "active" ? (mission.ready(s) ? [["turn_in","Entregar missão"]] : []) : [["accept","Aceitar missão"]];
     if (target === "brunna" && canInvite(s) && !s.flags.invitation) choices.push(["invite","Receber o convite"]);
-    return answer(mission.detail, choices);
+    const line=s.quests[mission.id]==="active" ? mission.ready(s) ? (reference.ready[target]??mission.detail) : mission.detail : reference.opening[target];
+    return answer(line,choices);
   }
   if (target === "brunna" && canInvite(s) && !s.flags.invitation) return answer("Chegou um convite selado pelos Morigan.", [["invite","Receber o convite"]]);
+  if (choice==="chat" && Object.hasOwn(reference.chat,target)) {
+    const lines=reference.chat[target];
+    const cursor=s.chatCursor??={};
+    const line=lines[(cursor[target]??0)%lines.length];
+    cursor[target]=(cursor[target]??0)+1;
+    return answer(line,[["chat","Conversar"]]);
+  }
   if (target === "konrad" && finished(s,"road")) {
     const duties = [["follow","Venha patrulhar comigo"],["wait","Espere aqui"],["post","Volte ao posto"]];
     if (duties.some(([id]) => id === choice)) {
@@ -162,6 +172,7 @@ export function interactCampaign(s, target, choice) {
     return answer("A estrada está mais segura. Quer companhia?", duties);
   }
   if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia lembra dos votos na praça." : "Nicasia recebe você como um velho amigo.");
+  if (Object.hasOwn(reference.chat,target)) return answer(reference.chat[target][0],[["chat","Conversar"]]);
   return answer("Ainda há trabalho adiante. Consulte o diário.");
 }
 
@@ -170,13 +181,24 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
   if (!chapter) throw new RangeError("Capítulo inválido");
   const current = chapterNumber(s);
   const missions = chapter.missions.map(m => ({
-    id:m.id, title:m.title, detail:m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." : m.detail,
-    status:finished(s,m.id) ? "concluída" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
+    id:m.id, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." : m.detail,
+    status:finished(s,m.id) ? "concluída" : s.quests[m.id]==="active" && m.ready?.(s) ? "pronta para entregar" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
   }));
   return {
     currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,
     objective: number > current ? "Conclua o capítulo anterior." :
-      (missions.find(m => m.status === "em andamento" || m.status === "disponível")?.detail ?? "Capítulo concluído."),
+      (missions.find(m => m.id===s.trackedQuest && m.status!=="concluída")?.detail ?? missions.find(m => m.status === "em andamento" || m.status === "pronta para entregar" || m.status === "disponível")?.detail ?? "Capítulo concluído."),
     missions
   };
+}
+
+
+function missionProgress(s,id) {
+  const q=reference.quests[id];
+  if (!q) return [];
+  return q.objectives.map(goal=>{
+    const amount=goal.type==="kill"?s.kills[goal.enemy]:goal.type==="collect"?s.bag[goal.item]:
+      goal.type==="talk"?Number(!!s.talked[goal.npc]):Number(!!s.flags.old_stone);
+    return {label:goal.label,have:finished(s,id)?goal.need:Math.min(goal.need,amount??0),need:goal.need};
+  });
 }

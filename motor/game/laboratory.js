@@ -11,6 +11,14 @@ export class Laboratory {
     if (this.session.slot !== "laboratorio") throw new Error("Escolha o Laboratório");
   }
 
+  inspect() {
+    this.requireLab();
+    const s=this.session;
+    return {zone:s.zone,hour:s.hour,blocked:s.collision.blocked(s.player.x,s.player.y,s.player.r),
+      enemies:s.enemies.filter(enemy=>enemy.hp>0).map(enemy=>({id:enemy.id,kind:enemy.kind,hp:enemy.hp})),
+      chapter:s.journal(),resources:{hp:s.player.hp,coins:s.campaign.coins},view:s.view()};
+  }
+
   mark() {
     this.requireLab();
     this.session.saves.save("laboratorio-marco", this.session.snapshot());
