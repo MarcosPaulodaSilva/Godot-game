@@ -1,13 +1,14 @@
-import { catalog } from "./equipment.js";
+import { catalog, compare, equippedCopies, itemFor, rarityOrder, slots, targetSlot } from "./equipment.js";
 import { regions } from "./regions.js";
+import { combatStats } from "./progression.js";
 
 const tabs=["resume","inventory","character","journal","map","community","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
 const defaults={master:1,sfx:1,shake:1,atmosphere:true};
-const equipmentSlots=["main","secondary","bow","head","torso","hands","legs","boots","amulet"];
+const categories=["all","weapon","armor","consumable","materials"];
 const controls={
   movement:"WASD ou setas",run:"Shift",attack:"Botão esquerdo",block:"Botão direito",dodge:"Espaço",
-  swap:"Q",pulse:"R",interact:"E",inventory:"I",pause:"ESC"
+  swap:"Q",pulse:"R · habilidade escolhida",interact:"E",inventory:"I",pause:"ESC"
 };
 
 export class Menus {
@@ -16,6 +17,9 @@ export class Menus {
     this.storage=storage;
     this.page=null;
     this.selected=null;
+    this.category="all";
+    this.sortOrder="type";
+    this.ringSlot=null;
     this.chapter=session.journal().currentChapter;
     this.shop=null;
     this.dialogue=null;
@@ -58,6 +62,7 @@ export class Menus {
     this.speaker=id;
     this.page="dialogue";
     if (dialogue.shop) this.openShop(dialogue.shop);
+    if (dialogue.stash) this.page="stash";
     return true;
   }
 
@@ -78,7 +83,7 @@ export class Menus {
       return true;
     }
     if (name==="back") {
-      this.page=this.page==="shop"?"dialogue":this.page==="dialogue"||this.page==="travel"?null:"pause";
+      this.page=["shop","stash"].includes(this.page)?"dialogue":this.page==="dialogue"||this.page==="travel"?null:"pause";
       return true;
     }
     if (this.page==="dialogue" && name==="choose" && this.dialogue.choices.some(c=>c.id===value))
@@ -93,15 +98,31 @@ export class Menus {
       if (name==="visit" && Object.hasOwn(regions,value)) {s.lab.visit(value);return true;}
     }
     if (this.page==="inventory") {
-      if (name==="select" && s.campaign.bag[value]>0 && Object.hasOwn(catalog.items,value)) {this.selected=value;return true;}
-      if (name==="equip" && this.selected) return s.equip(this.selected);
+      if (name==="filter" && categories.includes(value)) {this.category=value;this.selected=null;return true;}
+      if (name==="sort" && ["type","rarity","weight"].includes(value)) {this.sortOrder=value;return true;}
+      if (name==="select" && s.campaign.bag[value]>0 && Object.hasOwn(catalog.items,value)) {
+        this.selected=value;this.ringSlot=null;return true;
+      }
+      if (name==="ringSlot" && ["ring1","ring2"].includes(value)) {this.ringSlot=value;return true;}
+      if (name==="equip" && this.selected) return s.equip(this.selected,this.ringSlot??undefined);
       if (name==="unequip") return s.unequip(value);
       if (name==="use" && this.selected) return s.use(this.selected);
       if (name==="character") {this.page="character";return true;}
     }
     if (this.page==="character") {
+      if (name==="inventory") {this.page="inventory";return true;}
       if (name==="invest") return s.improveAttribute(value);
-      if (name==="reset") {s.resetAttributes();return true;}
+      if (name==="skills") {this.page="skills";return true;}
+      if (name==="reset") {s.resetBuild();return true;}
+    }
+    if (this.page==="skills") {
+      if (name==="train") return s.trainSkill(value);
+      if (name==="bind") return s.bindSkill(value);
+      if (name==="resetBuild") {s.resetBuild();return true;}
+      if (name==="character") {this.page="character";return true;}
+    }
+    if (this.page==="stash" && (name==="deposit" || name==="withdraw")) {
+      return s.transfer(value?.id,value?.count??1,name==="deposit");
     }
     if (this.page==="journal") {
       if (name==="chapter" && [1,2,3].includes(value)) {this.chapter=value;return true;}
@@ -150,10 +171,36 @@ export class Menus {
     if (page==="title") return {page};
     if (page==="pause") return {page,options:s.slot==="laboratorio"?[...tabs,"laboratory"]:[...tabs]};
     if (page==="laboratory" && s.slot==="laboratorio") return {page,...s.lab.inspect()};
-    if (page==="inventory") return {page,coins:state.coins,bag:state.bag,
-      selected:state.bag.find(item=>item.id===this.selected)??null,
-      equipment:equipmentSlots.map(slot=>({slot,id:state.equipped[slot]??null})),actions:["select","equip","unequip","use","character"]};
-    if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset"]};
+    if (page==="inventory") {
+      const matches=row=>this.category==="all" ||
+        (this.category==="armor"?["armor","shield","amulet"].includes(row.item.type):
+          this.category==="materials"?["material","quest"].includes(row.item.type):row.item.type===this.category);
+      const byName=(a,b)=>a.item.name.localeCompare(b.item.name,"pt-BR");
+      const bag=state.bag.filter(matches).sort((a,b)=>{
+        if (this.sortOrder==="rarity") return rarityOrder.indexOf(b.item.rarity)-rarityOrder.indexOf(a.item.rarity)||byName(a,b);
+        if (this.sortOrder==="weight") return b.item.weight*b.count-a.item.weight*a.count||byName(a,b);
+        return a.item.type.localeCompare(b.item.type)||byName(a,b);
+      });
+      const item=bag.find(i=>i.id===this.selected)??null;
+      const equipSlot=item?(item.item.slot==="ring" && this.ringSlot ?this.ringSlot:targetSlot(state.equipped,item.item)):null;
+      const weaponMode=equipSlot==="bow"?"bow":"sword";
+      const preview=item?.item.family ? combatStats(s,weaponMode,{...state.equipped,[equipSlot]:item.id}) : null;
+      const selected=item?{...item,equipSlot,comparison:compare(state.equipped,item.id,equipSlot),
+        equipped:state.equipped[equipSlot]===item.id,copies:equippedCopies(state.equipped,item.id),preview}:null;
+      return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,selected,
+        categories,category:this.category,sort:this.sortOrder,activeWeapon:s.player.weapon,
+        equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),
+        actions:["select","equip","unequip","use","character","filter","sort","ringSlot"]};
+    }
+    if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset","skills","inventory"]};
+    if (page==="skills") return {page,...state.character.skills,attributes:state.character.attributes};
+    if (page==="stash") {
+      const stash=s.availableStash()??{};
+      return {page,weight:state.weight,capacity:state.capacity,bag:state.bag.filter(row=>row.item.type!=="quest")
+        .map(row=>({...row,free:row.count-equippedCopies(state.equipped,row.id)})),
+        stored:Object.entries(stash).filter(([id,count])=>count>0&&itemFor(id))
+          .map(([id,count])=>({id,count,name:itemFor(id).name}))};
+    }
     if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
     if (page==="community") return {page,...state.community,social:state.social};
     if (page==="map") return {page,zone:state.zone,size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};

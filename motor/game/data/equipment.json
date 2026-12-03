@@ -10,7 +10,9 @@
       "stats": {
         "damage": 2
       },
-      "desc": "Lâmina simples, equilibrada e confiável."
+      "desc": "Lâmina simples, equilibrada e confiável.",
+      "weight": 3,
+      "family": "sword"
     },
     "iron_sword": {
       "id": "iron_sword",
@@ -22,7 +24,9 @@
       "stats": {
         "damage": 5
       },
-      "desc": "Forjada em Grünwald; segura melhor o fio."
+      "desc": "Forjada em Grünwald; segura melhor o fio.",
+      "weight": 3,
+      "family": "sword"
     },
     "round_shield": {
       "id": "round_shield",
@@ -34,7 +38,12 @@
       "stats": {
         "block": 4
       },
-      "desc": "Madeira reforçada com aro de ferro."
+      "desc": "Madeira reforçada com aro de ferro.",
+      "weight": 2.8,
+      "loot": [
+        "chest",
+        "branch"
+      ]
     },
     "leather_torso": {
       "id": "leather_torso",
@@ -46,7 +55,8 @@
       "stats": {
         "armor": 2
       },
-      "desc": "Proteção leve sem atrapalhar a esquiva."
+      "desc": "Proteção leve sem atrapalhar a esquiva.",
+      "weight": 3.5
     },
     "hunter_boots": {
       "id": "hunter_boots",
@@ -59,7 +69,12 @@
         "armor": 1,
         "stamina": 8
       },
-      "desc": "Passos firmes nas trilhas úmidas."
+      "desc": "Passos firmes nas trilhas úmidas.",
+      "weight": 1.2,
+      "loot": [
+        "chest",
+        "branch"
+      ]
     },
     "old_amulet": {
       "id": "old_amulet",
@@ -71,7 +86,8 @@
       "stats": {
         "stamina": 6
       },
-      "desc": "Pedra fria marcada por um símbolo indecifrável. Não parece obra de Vadronia."
+      "desc": "Pedra fria marcada por um símbolo indecifrável. Não parece obra de Vadronia.",
+      "weight": 0.2
     },
     "red_tonic": {
       "id": "red_tonic",
@@ -82,7 +98,8 @@
       "effect": {
         "heal": 40
       },
-      "desc": "Recupera 40 PV."
+      "desc": "Recupera 40 PV.",
+      "weight": 0.35
     },
     "wolf_pelt": {
       "id": "wolf_pelt",
@@ -90,7 +107,8 @@
       "type": "material",
       "rarity": "common",
       "price": 9,
-      "desc": "Mercadoria simples das matas de Grünwald."
+      "desc": "Mercadoria simples das matas de Grünwald.",
+      "weight": 0.2
     },
     "bandit_token": {
       "id": "bandit_token",
@@ -98,7 +116,8 @@
       "type": "quest",
       "rarity": "common",
       "price": 2,
-      "desc": "Prova de que a estrada foi defendida."
+      "desc": "Prova de que a estrada foi defendida.",
+      "weight": 0.2
     },
     "silverleaf": {
       "id": "silverleaf",
@@ -106,7 +125,8 @@
       "type": "quest",
       "rarity": "uncommon",
       "price": 4,
-      "desc": "Erva medicinal que cresce perto da água."
+      "desc": "Erva medicinal que cresce perto da água.",
+      "weight": 0.2
     },
     "ancient_shard": {
       "id": "ancient_shard",
@@ -114,7 +134,8 @@
       "type": "material",
       "rarity": "uncommon",
       "price": 16,
-      "desc": "Pedra marcada com símbolos que ninguém decifra. Parece mais antiga que o reino."
+      "desc": "Pedra marcada com símbolos que ninguém decifra. Parece mais antiga que o reino.",
+      "weight": 0.2
     },
     "rune_blade": {
       "id": "rune_blade",
@@ -126,7 +147,14 @@
       "stats": {
         "damage": 9
       },
-      "desc": "Aço escuro com runas que pulsam devagar. Ninguém sabe quem a forjou."
+      "desc": "Aço escuro com runas que pulsam devagar. Ninguém sabe quem a forjou.",
+      "weight": 3,
+      "family": "sword",
+      "loot": [
+        "chest",
+        "branch",
+        "reliquary"
+      ]
     },
     "crypt_coif": {
       "id": "crypt_coif",
@@ -139,7 +167,13 @@
         "armor": 1,
         "ward": 0.05
       },
-      "desc": "Malha escurecida encontrada em ruínas antigas. Amortece parte do impacto de sombras e energia antiga."
+      "desc": "Malha escurecida encontrada em ruínas antigas. Amortece parte do impacto de sombras e energia antiga.",
+      "weight": 1.2,
+      "loot": [
+        "chest",
+        "branch",
+        "reliquary"
+      ]
     },
     "grave_gloves": {
       "id": "grave_gloves",
@@ -152,7 +186,13 @@
         "damage": 1,
         "block": 1
       },
-      "desc": "Luvas de couro duro com placas pequenas. Melhoram firmeza da arma e da guarda."
+      "desc": "Luvas de couro duro com placas pequenas. Melhoram firmeza da arma e da guarda.",
+      "weight": 0.8,
+      "loot": [
+        "chest",
+        "branch",
+        "reliquary"
+      ]
     },
     "stone_leggings": {
       "id": "stone_leggings",
@@ -165,7 +205,13 @@
         "armor": 2,
         "stamina": 4
       },
-      "desc": "Placas leves presas a tecido grosso. Pesadas na mão, equilibradas ao vestir."
+      "desc": "Placas leves presas a tecido grosso. Pesadas na mão, equilibradas ao vestir.",
+      "weight": 1.8,
+      "loot": [
+        "chest",
+        "branch",
+        "reliquary"
+      ]
     },
     "guardian_clasp": {
       "id": "guardian_clasp",
@@ -179,7 +225,8 @@
         "hp": 12,
         "ward": 0.12
       },
-      "desc": "Um fecho retirado do Guardião Sem Nome. A pedra vibra quando algo antigo se aproxima."
+      "desc": "Um fecho retirado do Guardião Sem Nome. A pedra vibra quando algo antigo se aproxima.",
+      "weight": 0.2
     },
     "warden_blade": {
       "id": "warden_blade",
@@ -193,7 +240,9 @@
         "damage": 8,
         "parry": 0.025
       },
-      "desc": "Brunna refez uma lâmina usando o que aprendeu com material encontrado nas ruínas. Leve, rígida e precisa na guarda."
+      "desc": "Brunna refez uma lâmina usando o que aprendeu com material encontrado nas ruínas. Leve, rígida e precisa na guarda.",
+      "weight": 3,
+      "family": "sword"
     },
     "shortbow": {
       "id": "shortbow",
@@ -202,8 +251,871 @@
       "slot": "bow",
       "rarity": "common",
       "price": 40,
-      "stats": {},
-      "desc": "Alterna com a espada. Cada disparo exige uma linha livre."
+      "stats": {
+        "staminaRegen": 1
+      },
+      "desc": "Leve para recuperar o fôlego entre disparos. Exige uma linha livre.",
+      "weight": 2.5,
+      "family": "bow"
+    },
+    "road_sabre": {
+      "id": "road_sabre",
+      "name": "Sabre da Ronda",
+      "type": "weapon",
+      "rarity": "rare",
+      "price": 90,
+      "weight": 2.7,
+      "desc": "Lâmina leve para reagir entre os golpes.",
+      "slot": "main",
+      "stats": {
+        "damage": 6,
+        "parry": 0.025
+      },
+      "family": "sword"
+    },
+    "morigan_blade": {
+      "id": "morigan_blade",
+      "name": "Espada do Selo Morigan",
+      "type": "weapon",
+      "rarity": "epic",
+      "price": 180,
+      "weight": 3.6,
+      "desc": "Guarda larga, feita para aguentar o primeiro impacto.",
+      "slot": "main",
+      "stats": {
+        "damage": 9,
+        "block": 3
+      },
+      "family": "sword",
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "river_oath": {
+      "id": "river_oath",
+      "name": "Espada do Juramento do Rio",
+      "type": "weapon",
+      "rarity": "legendary",
+      "price": 290,
+      "weight": 3.7,
+      "desc": "O fio pesado favorece Vitalidade e bloqueio firme.",
+      "slot": "main",
+      "stats": {
+        "damage": 12,
+        "hp": 14,
+        "block": 2
+      },
+      "family": "sword",
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "woodland_claymore": {
+      "id": "woodland_claymore",
+      "name": "Espadão de Freixo",
+      "type": "weapon",
+      "rarity": "common",
+      "price": 32,
+      "weight": 5.5,
+      "desc": "Duas mãos, alcance amplo e preparação demorada.",
+      "slot": "main",
+      "stats": {
+        "damage": 2
+      },
+      "family": "greatsword"
+    },
+    "forge_claymore": {
+      "id": "forge_claymore",
+      "name": "Espadão da Forja",
+      "type": "weapon",
+      "rarity": "uncommon",
+      "price": 64,
+      "weight": 6.4,
+      "desc": "O peso interrompe a preparação dos golpes adversários.",
+      "slot": "main",
+      "stats": {
+        "damage": 5,
+        "stagger": 0.09
+      },
+      "family": "greatsword",
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "watch_claymore": {
+      "id": "watch_claymore",
+      "name": "Espadão da Vigília",
+      "type": "weapon",
+      "rarity": "rare",
+      "price": 102,
+      "weight": 6,
+      "desc": "O pomo equilibra a lâmina e poupa fôlego.",
+      "slot": "main",
+      "stats": {
+        "damage": 7,
+        "stamina": 6
+      },
+      "family": "greatsword"
+    },
+    "gatebreaker": {
+      "id": "gatebreaker",
+      "name": "Espadão da Porta Partida",
+      "type": "weapon",
+      "rarity": "epic",
+      "price": 190,
+      "weight": 7.2,
+      "desc": "A lâmina grossa pune quem fica preso no alcance.",
+      "slot": "main",
+      "stats": {
+        "damage": 11,
+        "stagger": 0.12
+      },
+      "family": "greatsword",
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "stonewake": {
+      "id": "stonewake",
+      "name": "Espadão do Marco Partido",
+      "type": "weapon",
+      "rarity": "legendary",
+      "price": 310,
+      "weight": 7.8,
+      "desc": "O metal absorve parte da força arcana das ruínas.",
+      "slot": "main",
+      "stats": {
+        "damage": 14,
+        "ward": 0.12
+      },
+      "family": "greatsword",
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "trail_knives": {
+      "id": "trail_knives",
+      "name": "Adagas da Trilha",
+      "type": "weapon",
+      "rarity": "common",
+      "price": 28,
+      "weight": 1.3,
+      "desc": "Um par leve que ataca duas vezes de perto.",
+      "slot": "main",
+      "stats": {
+        "damage": 1
+      },
+      "family": "daggers"
+    },
+    "smith_knives": {
+      "id": "smith_knives",
+      "name": "Adagas de Brunna",
+      "type": "weapon",
+      "rarity": "uncommon",
+      "price": 58,
+      "weight": 1.5,
+      "desc": "Cabos firmes para guardar fôlego na esquiva.",
+      "slot": "main",
+      "stats": {
+        "damage": 4,
+        "dodge": 1.5
+      },
+      "family": "daggers",
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "market_knives": {
+      "id": "market_knives",
+      "name": "Adagas dos Carregadores",
+      "type": "weapon",
+      "rarity": "rare",
+      "price": 98,
+      "weight": 1.5,
+      "desc": "Ajudam a retomar o passo entre ataques curtos.",
+      "slot": "main",
+      "stats": {
+        "damage": 6,
+        "staminaRegen": 2
+      },
+      "family": "daggers"
+    },
+    "shade_knives": {
+      "id": "shade_knives",
+      "name": "Adagas da Vigília",
+      "type": "weapon",
+      "rarity": "epic",
+      "price": 155,
+      "weight": 1.4,
+      "desc": "O par mais leve para se afastar após atacar.",
+      "slot": "main",
+      "stats": {
+        "damage": 9,
+        "dodge": 3
+      },
+      "family": "daggers",
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "echo_knives": {
+      "id": "echo_knives",
+      "name": "Adagas do Eco",
+      "type": "weapon",
+      "rarity": "legendary",
+      "price": 240,
+      "weight": 1.7,
+      "desc": "O metal dispersa parte da energia da cripta.",
+      "slot": "main",
+      "stats": {
+        "damage": 12,
+        "ward": 0.09
+      },
+      "family": "daggers",
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "yew_bow": {
+      "id": "yew_bow",
+      "name": "Arco de Teixo",
+      "type": "weapon",
+      "rarity": "uncommon",
+      "price": 67,
+      "weight": 2.8,
+      "desc": "Um arco de caça com puxada firme.",
+      "slot": "bow",
+      "stats": {
+        "damage": 3
+      },
+      "family": "bow",
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "cargo_bow": {
+      "id": "cargo_bow",
+      "name": "Arco dos Caminhos",
+      "type": "weapon",
+      "rarity": "rare",
+      "price": 108,
+      "weight": 2.3,
+      "desc": "A empunhadura leve favorece uma retirada rápida.",
+      "slot": "bow",
+      "stats": {
+        "damage": 5,
+        "dodge": 1.5
+      },
+      "family": "bow"
+    },
+    "blackwood_bow": {
+      "id": "blackwood_bow",
+      "name": "Arco de Madeira Escura",
+      "type": "weapon",
+      "rarity": "epic",
+      "price": 168,
+      "weight": 3.3,
+      "desc": "A madeira rígida aumenta o impacto do disparo.",
+      "slot": "bow",
+      "stats": {
+        "damage": 8,
+        "stagger": 0.06
+      },
+      "family": "bow",
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "dawn_bow": {
+      "id": "dawn_bow",
+      "name": "Arco do Amanhecer",
+      "type": "weapon",
+      "rarity": "legendary",
+      "price": 256,
+      "weight": 2.8,
+      "desc": "A corda leve deixa fôlego para a próxima puxada.",
+      "slot": "bow",
+      "stats": {
+        "damage": 11,
+        "staminaRegen": 2
+      },
+      "family": "bow",
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "hood": {
+      "id": "hood",
+      "name": "Capuz do Caminhante",
+      "type": "armor",
+      "rarity": "common",
+      "price": 20,
+      "weight": 1.0,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "head",
+      "stats": {
+        "stamina": 3
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "watch_helm": {
+      "id": "watch_helm",
+      "name": "Elmo da Ronda",
+      "type": "armor",
+      "rarity": "uncommon",
+      "price": 47,
+      "weight": 2.3,
+      "desc": "O forro grosso reduz o impacto sem dificultar a visão.",
+      "slot": "head",
+      "stats": {
+        "armor": 2,
+        "hp": 4
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "sentry_helm": {
+      "id": "sentry_helm",
+      "name": "Elmo da Sentinela",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 124,
+      "weight": 2.6,
+      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "slot": "head",
+      "stats": {
+        "armor": 3,
+        "ward": 0.08
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "warden_helm": {
+      "id": "warden_helm",
+      "name": "Elmo do Marco",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 220,
+      "weight": 2.8,
+      "desc": "Marcas de proteção desviam parte dos orbes das ruínas.",
+      "slot": "head",
+      "stats": {
+        "armor": 4,
+        "ward": 0.13
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "linen_vest": {
+      "id": "linen_vest",
+      "name": "Gibão de Linho",
+      "type": "armor",
+      "rarity": "common",
+      "price": 22,
+      "weight": 2.1,
+      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "slot": "torso",
+      "stats": {
+        "armor": 1,
+        "stamina": 4
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "road_mail": {
+      "id": "road_mail",
+      "name": "Cota da Estrada",
+      "type": "armor",
+      "rarity": "rare",
+      "price": 98,
+      "weight": 6.3,
+      "desc": "As argolas de ferro seguram golpes próximos, mas pesam na mochila.",
+      "slot": "torso",
+      "stats": {
+        "armor": 4,
+        "hp": 8
+      }
+    },
+    "tide_coat": {
+      "id": "tide_coat",
+      "name": "Casaco da Cheia",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 147,
+      "weight": 3.8,
+      "desc": "O corte curto deixa as pernas livres para esquivar.",
+      "slot": "torso",
+      "stats": {
+        "armor": 3,
+        "dodge": 2.5
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "morigan_mail": {
+      "id": "morigan_mail",
+      "name": "Cota da Casa Morigan",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 260,
+      "weight": 7.3,
+      "desc": "Argolas sobrepostas protegem contra lâminas e energia arcana.",
+      "slot": "torso",
+      "stats": {
+        "armor": 6,
+        "ward": 0.1
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "work_gloves": {
+      "id": "work_gloves",
+      "name": "Luvas da Oficina",
+      "type": "armor",
+      "rarity": "common",
+      "price": 16,
+      "weight": 0.6,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "hands",
+      "stats": {
+        "block": 1
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "reinforced_gloves": {
+      "id": "reinforced_gloves",
+      "name": "Luvas Reforçadas",
+      "type": "armor",
+      "rarity": "uncommon",
+      "price": 36,
+      "weight": 1.3,
+      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "slot": "hands",
+      "stats": {
+        "armor": 1,
+        "block": 2
+      }
+    },
+    "rune_gloves": {
+      "id": "rune_gloves",
+      "name": "Manoplas das Runas",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 124,
+      "weight": 1.5,
+      "desc": "Os dedos livres ajudam a acertar o momento do aparo.",
+      "slot": "hands",
+      "stats": {
+        "parry": 0.035,
+        "ward": 0.06
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "keeper_gloves": {
+      "id": "keeper_gloves",
+      "name": "Manoplas do Guardião",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 210,
+      "weight": 2.2,
+      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "slot": "hands",
+      "stats": {
+        "armor": 3,
+        "stagger": 0.06
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "linen_legs": {
+      "id": "linen_legs",
+      "name": "Calças de Linho",
+      "type": "armor",
+      "rarity": "common",
+      "price": 18,
+      "weight": 0.9,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "legs",
+      "stats": {
+        "stamina": 3
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "travel_legs": {
+      "id": "travel_legs",
+      "name": "Calças da Travessia",
+      "type": "armor",
+      "rarity": "uncommon",
+      "price": 34,
+      "weight": 1.4,
+      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "slot": "legs",
+      "stats": {
+        "armor": 1,
+        "dodge": 1
+      }
+    },
+    "captain_legs": {
+      "id": "captain_legs",
+      "name": "Perneiras do Capitão",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 134,
+      "weight": 4.1,
+      "desc": "Placas pesadas protegem a perna nos corredores da cripta.",
+      "slot": "legs",
+      "stats": {
+        "armor": 4,
+        "hp": 8
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "warden_legs": {
+      "id": "warden_legs",
+      "name": "Perneiras do Marco",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 224,
+      "weight": 4.8,
+      "desc": "Tiras espessas reforçam a defesa sem prender o joelho.",
+      "slot": "legs",
+      "stats": {
+        "armor": 5,
+        "ward": 0.07
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "worn_boots": {
+      "id": "worn_boots",
+      "name": "Botas de Caminhada",
+      "type": "armor",
+      "rarity": "common",
+      "price": 16,
+      "weight": 0.8,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "boots",
+      "stats": {
+        "dodge": 0.75
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "caravan_boots": {
+      "id": "caravan_boots",
+      "name": "Botas dos Condutores",
+      "type": "armor",
+      "rarity": "rare",
+      "price": 78,
+      "weight": 1.5,
+      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "slot": "boots",
+      "stats": {
+        "armor": 1,
+        "staminaRegen": 3
+      }
+    },
+    "shadow_boots": {
+      "id": "shadow_boots",
+      "name": "Botas de Vigília",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 138,
+      "weight": 1.2,
+      "desc": "A sola macia facilita a esquiva e poupa fôlego.",
+      "slot": "boots",
+      "stats": {
+        "dodge": 4,
+        "stamina": 6
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "royal_boots": {
+      "id": "royal_boots",
+      "name": "Botas da Travessia Real",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 212,
+      "weight": 2.3,
+      "desc": "Couro grosso e amarração firme para carregar peso na estrada.",
+      "slot": "boots",
+      "stats": {
+        "armor": 3,
+        "hp": 8
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "traveller_charm": {
+      "id": "traveller_charm",
+      "name": "Colar do Viajante",
+      "type": "armor",
+      "rarity": "common",
+      "price": 18,
+      "weight": 0.2,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "amulet",
+      "stats": {
+        "hp": 5
+      }
+    },
+    "river_pendant": {
+      "id": "river_pendant",
+      "name": "Colar da Margem",
+      "type": "armor",
+      "rarity": "rare",
+      "price": 82,
+      "weight": 0.3,
+      "desc": "O metal frio lembra a respiração medida dos condutores.",
+      "slot": "amulet",
+      "stats": {
+        "staminaRegen": 2,
+        "ward": 0.05
+      }
+    },
+    "stone_necklace": {
+      "id": "stone_necklace",
+      "name": "Colar de Pedra Lisa",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 146,
+      "weight": 0.3,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "amulet",
+      "stats": {
+        "hp": 12,
+        "ward": 0.08
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "morigan_pendant": {
+      "id": "morigan_pendant",
+      "name": "Colar do Arquivo",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 230,
+      "weight": 0.3,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "amulet",
+      "stats": {
+        "ward": 0.15,
+        "staminaRegen": 3
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "copper_ring": {
+      "id": "copper_ring",
+      "name": "Anel de Cobre",
+      "type": "armor",
+      "rarity": "common",
+      "price": 16,
+      "weight": 0.1,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "ring",
+      "stats": {
+        "hp": 4
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "trail_ring": {
+      "id": "trail_ring",
+      "name": "Anel da Estrada",
+      "type": "armor",
+      "rarity": "uncommon",
+      "price": 37,
+      "weight": 0.1,
+      "desc": "Peça leve para jornadas longas.",
+      "slot": "ring",
+      "stats": {
+        "stamina": 7
+      },
+      "loot": [
+        "chest",
+        "branch"
+      ]
+    },
+    "forge_ring": {
+      "id": "forge_ring",
+      "name": "Anel da Forja",
+      "type": "armor",
+      "rarity": "rare",
+      "price": 78,
+      "weight": 0.1,
+      "desc": "Anel de ferro grosso que firma a empunhadura da arma.",
+      "slot": "ring",
+      "stats": {
+        "damage": 2,
+        "block": 1
+      }
+    },
+    "sentry_ring": {
+      "id": "sentry_ring",
+      "name": "Anel da Vigília",
+      "type": "armor",
+      "rarity": "epic",
+      "price": 138,
+      "weight": 0.1,
+      "desc": "O aro marcado ajuda a sustentar a guarda contra orbes.",
+      "slot": "ring",
+      "stats": {
+        "parry": 0.02,
+        "ward": 0.06
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "river_ring": {
+      "id": "river_ring",
+      "name": "Anel da Travessia",
+      "type": "armor",
+      "rarity": "legendary",
+      "price": 215,
+      "weight": 0.1,
+      "desc": "A pedra polida lembra o ritmo seguro de atravessar a margem.",
+      "slot": "ring",
+      "stats": {
+        "staminaRegen": 4,
+        "dodge": 2
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "tower_shield": {
+      "id": "tower_shield",
+      "name": "Escudo da Paliçada",
+      "type": "shield",
+      "rarity": "uncommon",
+      "price": 54,
+      "weight": 4.5,
+      "desc": "A madeira espessa reduz o esforço de segurar um ataque.",
+      "slot": "secondary",
+      "stats": {
+        "block": 7
+      }
+    },
+    "scout_shield": {
+      "id": "scout_shield",
+      "name": "Broquel da Ronda",
+      "type": "shield",
+      "rarity": "rare",
+      "price": 93,
+      "weight": 2,
+      "desc": "O broquel leve é feito para aparar, com menos área de proteção.",
+      "slot": "secondary",
+      "stats": {
+        "block": 3,
+        "parry": 0.04
+      }
+    },
+    "castle_shield": {
+      "id": "castle_shield",
+      "name": "Escudo dos Morigan",
+      "type": "shield",
+      "rarity": "epic",
+      "price": 152,
+      "weight": 4.9,
+      "desc": "A borda reforçada absorve parte da energia dos projéteis.",
+      "slot": "secondary",
+      "stats": {
+        "block": 8,
+        "ward": 0.08
+      },
+      "loot": [
+        "branch",
+        "reliquary"
+      ]
+    },
+    "stone_shield": {
+      "id": "stone_shield",
+      "name": "Escudo do Marco",
+      "type": "shield",
+      "rarity": "legendary",
+      "price": 250,
+      "weight": 5.8,
+      "desc": "Uma peça pesada para montar guarda diante do Guardião.",
+      "slot": "secondary",
+      "stats": {
+        "block": 10,
+        "armor": 2,
+        "ward": 0.12
+      },
+      "loot": [
+        "reliquary"
+      ]
+    },
+    "stamina_tonic": {
+      "id": "stamina_tonic",
+      "name": "Tônico da Ronda",
+      "type": "consumable",
+      "rarity": "common",
+      "price": 12,
+      "weight": 0.35,
+      "desc": "Recupera 42 pontos de fôlego.",
+      "effect": {
+        "stamina": 42
+      }
+    },
+    "herbal_draught": {
+      "id": "herbal_draught",
+      "name": "Infusão de Folha-prata",
+      "type": "consumable",
+      "rarity": "uncommon",
+      "price": 26,
+      "weight": 0.45,
+      "desc": "Recupera 26 PV e 24 de fôlego.",
+      "effect": {
+        "heal": 26,
+        "stamina": 24
+      }
     }
   },
   "shops": {
@@ -211,10 +1123,42 @@
       "iron_sword",
       "leather_torso",
       "hunter_boots",
-      "shortbow"
+      "shortbow",
+      "road_sabre",
+      "woodland_claymore",
+      "forge_claymore",
+      "trail_knives",
+      "smith_knives",
+      "yew_bow",
+      "hood",
+      "watch_helm",
+      "linen_vest",
+      "work_gloves",
+      "reinforced_gloves",
+      "linen_legs",
+      "travel_legs",
+      "worn_boots",
+      "trail_ring",
+      "tower_shield"
     ],
     "otto": [
-      "red_tonic"
+      "red_tonic",
+      "traveller_charm",
+      "copper_ring",
+      "stamina_tonic"
+    ],
+    "mathilde": [
+      "red_tonic",
+      "hunter_boots",
+      "watch_claymore",
+      "market_knives",
+      "cargo_bow",
+      "road_mail",
+      "caravan_boots",
+      "river_pendant",
+      "forge_ring",
+      "scout_shield",
+      "herbal_draught"
     ]
   }
 }

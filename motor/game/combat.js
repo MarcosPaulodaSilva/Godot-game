@@ -1,3 +1,4 @@
+import { activeSkill, combatStats } from "./progression.js";
 import { marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
@@ -30,7 +31,11 @@ const spend = (p,n) => {
 };
 export function stepCombat(session, dt, input) {
   const p=session.player, col=session.collision, foes=session.enemies;
-  const skill=session.stats(),attr=session.attributes;
+  const attr=session.attributes;
+  let kit=combatStats(session);
+  p.skillCooldown=Math.max(0,(p.skillCooldown??0)-dt);
+  p.skillWard=Math.max(0,(p.skillWard??0)-dt);
+  p.skillFollow=Math.max(0,(p.skillFollow??0)-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.dodge=Math.max(0,p.dodge-dt);
   p.guard=input.block ? p.guard+dt : 0;
@@ -42,45 +47,76 @@ export function stepCombat(session, dt, input) {
     if (aim.d>0) p.facing=Math.abs(aim.x)>Math.abs(aim.y) ? (aim.x>0?"right":"left") : (aim.y>0?"down":"up");
   }
   const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
-  if (input.swap && !p.swing) p.weapon=p.weapon==="sword" && session.equipped.bow ? "bow" : "sword";
-  if (input.dash && !p.dodge && !p.swing && spend(p,Math.max(8,22-(skill.dodge??0)-(attr.dex-5)*.4))) {
-    p.dodge=.19; p.invulnerable=.22; p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
+  if (input.swap && !p.swing) {
+    p.weapon=p.weapon==="sword" && session.equipped.bow ? "bow" : "sword";
+    session.updateStats();
+    kit=combatStats(session);
   }
-  if (!p.swing && !p.dodge && !p.guard && (input.attack || input.pulse)) {
-    const mode=input.pulse ? "pulse" : p.weapon;
-    if (spend(p,Math.max(7,(mode==="pulse"?26:mode==="bow"?14:10)-(attr.dex-5)*.12))) {
-      const aim=input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.y) ? direction(p,input.aim) : facing;
-      p.swing={ mode, aim, time:mode==="bow"?.23:.12, struck:false };
+  const aim=input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.y)
+    ? direction(p,input.aim) : facing;
+  if (input.dash && !p.dodge && !p.swing && spend(p,kit.dodgeCost)) {
+    p.dodge=.19; p.invulnerable=.22;
+    p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
+  }
+  if (!p.swing && !p.dodge && input.pulse && p.skillCooldown===0) {
+    const active=activeSkill(session);
+    if (spend(p,active.cost)) {
+      p.skillCooldown=active.cooldown;
+      if (active.id==="ward") {
+        p.skillWard=1.8+active.rank*.45;
+      } else if (active.id==="step") {
+        p.dodge=.19; p.invulnerable=.24;
+        p.dashVector=moving.d ? {x:moving.x,y:moving.y} : (aim.d===0?facing:aim);
+        p.skillFollow=2.5+active.rank*.35;
+        p.skillFollowRank=active.rank;
+      } else {
+        const fracture=active.id==="rupture";
+        const damage=fracture?Math.round(kit.damage*.9)+12+active.rank*5:25+(active.rank-1)*7+(attr.int-5)*2;
+        p.swing={mode:active.id,aim,damage,reach:fracture?78:67+(active.rank-1)*6,cone:fracture?.64:-1,
+          time:fracture?.22:.12,recovery:.28,stagger:fracture?.6:.38,struck:false};
+      }
     }
+  } else if (!p.swing && !p.dodge && !p.guard && input.attack && spend(p,kit.attackCost)) {
+    const attack=kit.attack;
+    const bonus=p.skillFollow>0?6+2*(p.skillFollowRank??1):0;
+    p.skillFollow=0;
+    p.swing={mode:attack.family,aim,damage:kit.damage+bonus,reach:attack.reach,cone:attack.cone,
+      time:attack.windup,recovery:attack.recovery,second:attack.second,stagger:kit.stagger,struck:false};
   }
-  const run = input.run && moving.d && !p.swing && !p.dodge && !p.guard && spend(p,dt*10);
+  const run = input.run && moving.d && !p.swing && !p.dodge && !p.guard && spend(p,dt*(kit.heavy?14:10));
   const velocity = p.dodge ? p.dashVector : moving;
-  const speed = p.dodge ? 385 : p.swing ? 44 : p.guard ? 65 : run ? 220 : 152;
+  const speed = p.dodge ? 385 : p.swing ? 44 : p.guard ? 65 : run ? kit.heavy?174:220 : kit.heavy?128:152;
   col.move(p,velocity.x*speed*dt,velocity.y*speed*dt);
   p.animation=p.dodge?"dodge":p.swing?p.swing.mode:p.guard?"block":moving.d?run?"run":"walk":"idle";
   p.elapsed+=dt;
   p.frame=p.animation==="walk"||p.animation==="run"?1+Math.floor(p.elapsed*(run?13:9))%4:0;
-  if (!p.swing && !p.guard && !p.dodge && !run) p.stamina=Math.min(session.maxStamina(),p.stamina+(27+(skill.staminaRegen??0))*dt);
+  if (!p.swing && !p.guard && !p.dodge && !run) p.stamina=Math.min(session.maxStamina(),p.stamina+(kit.recovery)*dt);
   if (p.swing) {
     const swing=p.swing;
     swing.time-=dt;
     if (!swing.struck && swing.time<=0) {
       swing.struck=true;
-      const reach={sword:55,bow:225,pulse:67}[swing.mode];
+      const reach=swing.reach??(swing.mode==="bow"?225:swing.mode==="pulse"?67:55);
+      const cone=swing.cone??(swing.mode==="pulse"?-1:swing.mode==="bow"?.94:.32);
+      const damage=swing.damage??(swing.mode==="pulse"?25:kit.damage);
       const targets=foes.filter(e=>e.hp>0).sort((a,b)=>direction(p,a).d-direction(p,b).d);
       for (const e of targets) {
         const line=direction(p,e);
-        if (line.d>reach || (swing.mode!=="pulse" && line.d>5 && line.x*swing.aim.x+line.y*swing.aim.y < (swing.mode==="bow"?.94:.32))) continue;
+        if (line.d>reach || line.d>5 && line.x*swing.aim.x+line.y*swing.aim.y<cone) continue;
         if (!clearSight(col,p,line)) continue;
-        e.hp=Math.max(0,e.hp-(swing.mode==="pulse"?25:swing.mode==="bow"?19:17+(skill.damage??0)+Math.round((attr.str-5)*.55)));
+        e.hp=Math.max(0,e.hp-damage);
         e.engaged=true;
-        e.windup=0; e.recovery=Math.max(e.recovery,.23);
+        e.windup=0;e.recovery=Math.max(e.recovery,.23+(swing.stagger??0));
         if (!e.hp) session.defeated(e);
         if (swing.mode==="bow") break;
       }
+      if (swing.second) {
+        swing.time=swing.second;swing.second=null;swing.struck=false;
+      }
     }
-    if (swing.time<-.18) p.swing=null;
+    if (swing.time<-(swing.recovery??.18)) p.swing=null;
   }
+
   for (const e of foes) {
     if (!e.hp) continue;
     const def=defs[e.kind], playerLine=direction(e,p);
@@ -111,11 +147,11 @@ export function stepCombat(session, dt, input) {
         }
         if (!def.projectile && line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
           const protectedSide=p.guard>0 && -line.x*facing.x-line.y*facing.y>=-.2;
-          const parry=protectedSide && p.guard<=.17+(skill.parry??0);
-          if (parry) { e.recovery=.95; continue; }
-          const blocked=protectedSide && spend(p, Math.max(6,18-(skill.block??0)-(attr.vig-5)*.3));
-          const damage=Math.max(1,def.damage-(skill.armor??0));
-          p.hp=Math.max(0,p.hp-(blocked?Math.ceil(damage*.25):damage));
+          const parry=protectedSide && p.guard<=kit.parry;
+          if (parry) {e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);continue;}
+          const blocked=protectedSide && spend(p,kit.blockCost);
+          const damage=Math.max(1,def.damage-kit.defense);
+          p.hp=Math.max(0,p.hp-(Math.max(1,Math.ceil(damage*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1)))));
           p.invulnerable=.32;
           if (heavy && !blocked) {
             for (let step=0;step<6;step++) col.move(p,line.x*3.7,line.y*3.7);
@@ -135,7 +171,7 @@ export function stepCombat(session, dt, input) {
       if (line.d>=175 && home.d>3) col.move(e,home.x*def.speed*.55*dt,home.y*def.speed*.55*dt);
     }
   }
-  updateProjectiles(session,dt,facing,skill);
+  updateProjectiles(session,dt,facing,kit);
 
 }
 function clearSight(c,p,line) {
@@ -145,7 +181,7 @@ function clearSight(c,p,line) {
 }
 
 
-function updateProjectiles(session,dt,facing,skill) {
+function updateProjectiles(session,dt,facing,kit) {
   const p=session.player,col=session.collision;
   session.projectiles=session.projectiles.filter(shot=>{
     const before={x:shot.x,y:shot.y};
@@ -170,14 +206,15 @@ function updateProjectiles(session,dt,facing,skill) {
     if (direction(shot,p).d>13) return true;
     if (p.invulnerable>0) return false;
     const guarded=p.guard>0 && shot.vx*facing.x+shot.vy*facing.y<0;
-    if (guarded && p.guard<=.17+(skill.parry??0)) {
+    if (guarded && p.guard<=kit.parry) {
+      p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
       shot.vx*=-1;shot.vy*=-1;shot.life=1.5;shot.friendly=true;
       return true;
     }
-    const blocked=guarded && spend(p,Math.max(6,18-(skill.block??0)));
-    const ward=shot.type==="orb" ? skill.ward??0 : 0;
-    const damage=shot.damage*(1-ward)*(blocked?.25:1);
-    p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage-(skill.armor??0))));
+    const blocked=guarded && spend(p,kit.blockCost);
+    const ward=shot.type==="orb" ? kit.ward : 0;
+    const damage=shot.damage*(1-ward)*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1);
+    p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage-kit.defense)));
     p.invulnerable=.32;
     return false;
   });

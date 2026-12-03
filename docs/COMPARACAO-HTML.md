@@ -12,7 +12,7 @@ A inspeção separou as mecânicas de base das extensões declaradas na fonte. E
 |---|---|---|
 | Campanha | Cinco missões em Grünwald e Guardião | Cinco missões originais, fama por região, viagem a Vadronia, audiência, travessia e dois finais com Nicasia |
 | Falas | Aberturas, falas de entrega, três conversas por morador, memórias e conversas coletivas | Falas extraídas para reference.json, conversas em rotação, textos de memória e três cenas de conversa ao entardecer; falas dos capítulos seguintes preservadas |
-| Inventário e estatísticas | Bolsa, seleção, comparação, equipamento, tônicos, atributos e redistribuição | Painéis Canvas com esses fluxos e dados testados; mochila e equipamento lado a lado, personagem, lojas e economia com descontos |
+| Inventário e estatísticas | Bolsa, seleção, comparação, equipamento, tônicos, atributos e redistribuição | Painéis Canvas com esses fluxos e dados testados; mochila e equipamento lado a lado, personagem, lojas e economia com descontos. O motor atual também tem peso, baús, quatro estilos de arma e uma habilidade configurável no R. Veja [progressão e inventário](project-state/PERSONAGEM.md) |
 | Diário | Objetivos, progresso e rastreio | Objetivos contáveis e rastreio dentro do diário dos três capítulos, com estados e fama |
 | Serviços | Pousada, cuidados de Elsbeth, comércio e peles | Ações de pousada, tratamento, compra, venda e reposição do fôlego em áreas definidas |
 | Comunidade 0.25.x | Segurança, reservas, medicina, ânimo, obras, pedidos, urgências, favores, crônica, memórias, títulos e ferimentos | Sistemas integrados à progressão, com contribuições, condições, recompensas únicas, cuidados pela curandeira e persistência |

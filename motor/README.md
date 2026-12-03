@@ -13,7 +13,7 @@ npm test
 | Missões, fama, diálogos e desfechos | game/campaign.js |
 | Estradas, portal, colisões e pontos de interação | game/regions.js e game/data/grunwald.json |
 | Rotinas, navegação e poses lógicas | game/residents.js, game/routes.js e game/combat.js |
-| Equipamentos | game/equipment.js e game/data/equipment.json |
+| Personagem, habilidades e equipamentos | [Guia de progressão](../docs/project-state/PERSONAGEM.md) |
 | Painéis, comandos e áudio | game/menus.js, game/menu-canvas.js, game/controls.js e game/sound.js |
 | Comunidade e diálogos de referência | game/community.js e game/data/reference.json |
 | Slots e teste repetível | engine/save.js, engine/file-storage.js e game/laboratory.js |

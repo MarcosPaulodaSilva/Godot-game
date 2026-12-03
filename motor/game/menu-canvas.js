@@ -1,8 +1,8 @@
-const labels={title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
+const labels={skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
-const slotName={main:"Mão principal",secondary:"Secundária",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Amuleto"};
+const slotName={main:"Mão principal",secondary:"Secundária",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
 const attrs={vit:"Vitalidade",str:"Força",dex:"Destreza",int:"Inteligência",vig:"Vigor"};
-const stats={damage:"Dano",armor:"Armadura",block:"Bloqueio",stamina:"Fôlego",ward:"Proteção arcana",staminaRegen:"Recuperação",parry:"Aparo",dodge:"Esquiva"};
+const stats={damage:"Dano",armor:"Armadura",block:"Bloqueio",stamina:"Fôlego",ward:"Proteção arcana",staminaRegen:"Recuperação",parry:"Aparo",dodge:"Esquiva",hp:"Vida",stagger:"Interrupção"};
 const metrics={security:"Segurança",supplies:"Reservas",medicine:"Remédios",morale:"Ânimo"};
 const rarities={common:"Comum",uncommon:"Incomum",rare:"Raro",epic:"Épico",legendary:"Lendário"};
 const gold="#e8bf78",light="#e7e3d4",dim="#aebbb7";
@@ -31,7 +31,12 @@ export class MenuCanvas {
   click(x,y) {
     const target=this.hit.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
     if (!target) return false;
-    return this.menus.action(target.action,target.value);
+    return this.activate(target);
+  }
+  activate({action,value}) {
+    const handled=this.menus.action(action,value);
+    if (handled && action==="select") this.offsets.set("inventory",0);
+    return handled;
   }
   key(code) {
     if (this.menus.key(code)) return true;
@@ -42,7 +47,7 @@ export class MenuCanvas {
       return true;
     }
     if (code==="Enter" && this.hit[this.focus]) {
-      const h=this.hit[this.focus];return this.menus.action(h.action,h.value);
+      return this.activate(this.hit[this.focus]);
     }
     return false;
   }
@@ -86,21 +91,40 @@ export class MenuCanvas {
       const split=Math.floor((right-left)*.46);
       const bag=column(left,split-10), detail=column(left+split+10,right-left-split-10);
       bag.label(`Mochila · ${m.coins} coroas`,gold);
+      bag.label(`${m.weight}/${m.capacity} kg${m.weight>m.capacity?" · Sobrecarga":""}`,m.weight>m.capacity?"#efaa8b":dim);
+      const categoryNames={all:"Todos",weapon:"Armas",armor:"Trajes e acessórios",consumable:"Consumíveis",materials:"Materiais"};
+      const next=m.categories[(m.categories.indexOf(m.category)+1)%m.categories.length];
+      bag.btn("Categoria · "+categoryNames[m.category],"filter",next);
+      const sorts=["type","rarity","weight"];
+      bag.btn("Ordenar · "+{type:"tipo",rarity:"raridade",weight:"peso"}[m.sort],"sort",sorts[(sorts.indexOf(m.sort)+1)%3]);
       for (const row of m.bag) bag.btn(`${row.item.name} ×${row.count}`,"select",row.id);
       if (m.selected) {
-        const {id,item,comparison}=m.selected;
+        const {item,comparison,preview}=m.selected;
         detail.label(item.name+" · "+(rarities[item.rarity]??item.rarity),gold);
         detail.label(item.desc);
-        detail.label(Object.entries(comparison).filter(([,n])=>n).map(([s,n])=>`${stats[s]??s} ${n>0?"+":""}${format(s,n)}`).join(" · "),dim);
-        if (item.effect?.heal) detail.btn("Usar","use");
+        detail.label(`${item.weight} kg · ${item.family?{sword:"Espada",greatsword:"Espadão",daggers:"Adagas",bow:"Arco"}[item.family]:item.type==="consumable"?"Consumível":slotName[item.slot]??"Material"}`,dim);
+        if (preview) {
+          detail.label(`${preview.damage} de dano por impacto · ${preview.attackCost.toFixed(1)} de fôlego`,dim);
+          detail.label(`Alcance ${preview.attack.reach} · preparação ${Math.round(preview.attack.windup*1000)} ms${preview.attack.second?" · dois golpes":""}`,dim);
+        }
+        if (item.family==="daggers" || item.family==="greatsword" || item.family==="bow")
+          detail.label("Usa as duas mãos. O escudo fica guardado.",dim);
+        const changes=Object.entries(comparison).filter(([,n])=>n!==0)
+          .map(([s,n])=>`${stats[s]??s} ${n>0?"+":""}${format(s,n)}`).join(" · ");
+        if (changes) detail.label("Bônus da troca · "+changes,dim);
+        const values=Object.entries(item.stats??{}).map(([s,n])=>`${stats[s]??s} ${format(s,n)}`).join(" · ");
+        if (values) detail.label("Atributos da peça · "+values,dim);
+        if (item.effect) detail.btn("Usar","use");
         if (item.slot) {
-          if (m.equipment.some(slot=>slot.id===id)) detail.btn("Desequipar","unequip",item.slot);
-          else detail.btn("Equipar","equip");
+          if (item.slot==="ring") detail.btn("Espaço · "+slotName[m.selected.equipSlot],"ringSlot",m.selected.equipSlot==="ring1"?"ring2":"ring1");
+          if (m.selected.equipped) detail.btn("Desequipar","unequip",m.selected.equipSlot);
+          else if (m.selected.count>m.selected.copies) detail.btn("Equipar","equip");
+          else detail.label("Todas as cópias já estão equipadas.",dim);
         }
       } else detail.label("Selecione um item na mochila.",dim);
-      detail.label("Equipamento",gold);
-      for (const slot of m.equipment) detail.label(`${slotName[slot.slot]} · ${m.bag.find(row=>row.id===slot.id)?.item.name??"Vazio"}`);
       detail.btn("Atributos e estatísticas","character");
+      detail.label("Equipamento",gold);
+      for (const slot of m.equipment) detail.label(`${slotName[slot.slot]} · ${slot.name??"Vazio"}`);
       size=Math.max(bag.height,detail.height);
     } else if (m.page==="title") {
       full.btn("Jogar","play");full.btn("Opções","settings");
@@ -114,11 +138,44 @@ export class MenuCanvas {
     } else if (m.page==="character") {
       full.label(`Nível ${m.level} · XP ${m.xp}/${m.nextXp} · Pontos disponíveis ${m.points}`,gold);
       full.label(`PV ${m.hp}/${m.maxHp} · Fôlego ${Math.floor(m.stamina)}/${m.maxStamina}`);
-      for (const [id,n] of Object.entries(m.attributes)) m.points?full.btn(`${attrs[id]} ${n} · +1`,"invest",id):full.label(`${attrs[id]} ${n}`);
+      full.btn("Habilidades no R","skills");
+      for (const [id,n] of Object.entries(m.attributes)) {
+        if (m.points && n<25) full.btn(`${attrs[id]} ${n} · +1`,"invest",id);
+        else full.label(`${attrs[id]} ${n}${n===25?" · máximo":""}`);
+        full.label(m.attributeInfo[id].desc,dim);
+      }
       for (const [id,n] of Object.entries(m.bonuses)) full.label(`${stats[id]??id} ${format(id,n)}`);
-      full.btn("Redistribuir pontos","reset");
+      full.label(`Dano por impacto ${m.derived.damage} · Defesa ${m.derived.defense} · Aparo ${Math.round(m.derived.parry*1000)} ms`);
+      full.label(`Fôlego por segundo ${m.derived.recovery.toFixed(1)} · Esquiva ${m.derived.dodgeCost.toFixed(1)} · Bloqueio ${m.derived.blockCost.toFixed(1)}`);
+      full.label(`Proteção arcana ${Math.round(m.derived.ward*100)}% · Cura extra ${m.derived.tonicBonus}`);
+      full.btn("Redistribuir atributos e habilidades","reset");
+      full.btn("Voltar ao inventário","inventory");
       const guard=m.companion;
       if (guard && (guard.duty!=="post" || guard.hp===0)) full.label(`Konrad · ${guard.activity} · ${guard.hp}/${guard.maxHp} PV`,gold);
+    } else if (m.page==="skills") {
+      full.label(`Pontos de habilidade · ${m.points}`,gold);
+      if (m.cooldown>0) full.label(`Próximo uso do R em ${m.cooldown.toFixed(1)} s`,dim);
+      for (const skill of m.list) {
+        full.label(`${skill.name} · ${skill.rank}/${skill.max}${m.active===skill.id?" · no R":""}`,gold);
+        full.label(skill.desc,dim);
+        if (skill.cost) full.label(`${skill.cost} de fôlego · intervalo ${Math.max(2,skill.cooldown-(Math.max(1,skill.rank)-1)*.5)} s`,dim);
+        if (skill.canTrain) full.btn("Treinar "+skill.name,"train",skill.id);
+        else if (!skill.rank) full.label(`Requer nível ${skill.level}${skill.attr?" · "+attrs[skill.attr]+" "+skill.need:""}`,dim);
+        if (skill.cost && skill.rank && m.active!==skill.id) full.btn("Usar no R","bind",skill.id);
+      }
+      full.btn("Redistribuir atributos e habilidades","resetBuild");
+      full.btn("Voltar a personagem","character");
+    } else if (m.page==="stash") {
+      const split=Math.floor((right-left)/2);
+      const bag=column(left,split-10), stored=column(left+split+10,right-left-split-10);
+      bag.label(`Mochila · ${m.weight}/${m.capacity} kg`,gold);
+      for (const row of m.bag) {
+        if (row.free>0) bag.btn(`Guardar ${row.item.name} · ${row.free}`,"deposit",{id:row.id,count:1});
+        else bag.label(row.item.name+" · equipado",dim);
+      }
+      stored.label("Guardado neste local",gold);
+      for (const row of m.stored) stored.btn(`Retirar ${row.name} · ${row.count}`,"withdraw",{id:row.id,count:1});
+      size=Math.max(bag.height,stored.height);
     } else if (m.page==="journal") {
       full.label(m.title,gold);full.label(m.objective);
       full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`);

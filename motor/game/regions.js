@@ -6,7 +6,7 @@ export const crossingSite = { x:-515,y:-115 };
 export const regions = {
   village: {
     size:[1280,720], spawn:[0,90],
-    sites:{ village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
+    sites:{ village_stash:[-268,-18],village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
     residents:{
       konrad:{ home:[-335,87], work:[58,45], errands:[{from:9,to:11,point:[152,38],activity:"conferindo a estrada"}], meet:[84,52], job:"patrulhando", stops:[[110,62],[151,34]] },
       elsbeth:{ home:[218,-55], work:[260,-49], shelter:[224,-38], errands:[{from:8,to:9.5,point:[237,-20],activity:"separando ervas no posto"}], meet:[62,40], job:"preparando remédios", stops:[[236,-28],[295,-58]] },
@@ -24,7 +24,7 @@ export const regions = {
     ]
   },
   city:{
-    size:[1024,680],spawn:[0,275],sites:{wait_morning:[-274,190],market_crate:[-232,139],market_manifest:[201,160]},
+    size:[1024,680],spawn:[0,275],sites:{wait_morning:[-274,190],city_stash:[-258,181],market_crate:[-232,139],market_manifest:[201,160]},
     blocks:[[-482,-249,330,89],[152,-249,330,89],[-126,-300,252,72],[-470,76,104,114],[360,65,110,129],[-471,-139,108,83],[360,-126,110,94]],
     residents:{
       signe:{home:[-295,-146],work:[-298,-68],shelter:[-295,-112],job:"conferindo o livro da Guilda",stops:[[-284,-49],[-255,-53]]},

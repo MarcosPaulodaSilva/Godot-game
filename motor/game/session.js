@@ -1,19 +1,21 @@
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent } from "./campaign.js";
 import { hourAt, secondsAt } from "./clock.js";
-import { catalog, compare, equip, bonuses } from "./equipment.js";
+import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, itemFor, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
+import { activeSkill, attributeInfo, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
 const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça"};
 const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],shelter:[-480,-104],job:"conferindo a margem"};
+const stashSites={village:"village_stash",city:"city_stash"};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 
 function validate(s) {
@@ -29,6 +31,22 @@ function validate(s) {
     if (!s.campaign[key] || typeof s.campaign[key]!=="object" || Array.isArray(s.campaign[key])) throw new Error("Campanha inválida");
   for (const value of Object.values(s.campaign.bag))
     if (!Number.isSafeInteger(value) || value<0) throw new Error("Quantidade inválida");
+  if (s.campaign.skills !== undefined) {
+    const {active,ranks}=s.campaign.skills??{};
+    if (!ranks || typeof ranks!=="object" || Array.isArray(ranks) || !Object.hasOwn(skills,active) || !skills[active].cost ||
+        active!=="pulse" && !ranks[active]) throw new Error("Habilidades inválidas");
+    for (const [id,n] of Object.entries(ranks))
+      if (!Object.hasOwn(skills,id) || !Number.isInteger(n) || n<1 || n>skills[id].max)
+        throw new Error("Graduação inválida");
+  }
+  if (s.campaign.stashes !== undefined) {
+    const storage=s.campaign.stashes;
+    if (!storage || typeof storage!=="object" || Array.isArray(storage)) throw new Error("Baús inválidos");
+    for (const [zone,bag] of Object.entries(storage)) {
+      if (!Object.hasOwn(stashSites,zone) || !bag || typeof bag!=="object" || Array.isArray(bag) ||
+          Object.values(bag).some(n=>!Number.isSafeInteger(n) || n<0)) throw new Error("Conteúdo de baú inválido");
+    }
+  }
   if (!s.equipped || !s.cleared || !Array.isArray(s.enemies) || !s.residents) throw new Error("Conteúdo do save inválido");
   // A closed door or revised wall may occupy the exact coordinates of an older save.
   const [width,height]=regions[s.zone].size;
@@ -62,13 +80,42 @@ export class Session {
   get level() {return 1+Math.floor(this.campaign.xp/100);}
   get attributes() {return this.campaign.attributes??={vit:5,str:5,dex:5,int:5,vig:5};}
   get points() {return Math.max(0,(this.level-1)*2-Object.values(this.attributes).reduce((n,v)=>n+v-5,0));}
-  maxStamina() {return 90+2*this.attributes.vig+(bonuses(this.equipped).stamina??0);}
-  stats() {return bonuses(this.equipped);}
+  maxStamina() {return 90+2*this.attributes.vig+(this.stats().stamina??0);}
+  stats() {return bonuses(this.equipped,this.player.weapon);}
+  get carriedWeight() {return weight(this.campaign.bag);}
+  get capacity() {
+    return Math.round((28+(this.attributes.str-5)*2+(this.attributes.vig-5)*.75)*100)/100;
+  }
+  get skillPoints() {
+    const spent=Object.values(this.campaign.skills?.ranks??{}).reduce((n,k)=>n+k,0);
+    return Math.max(0,this.level-1-spent+(this.campaign.skills?.ranks?.pulse?1:0));
+  }
+  trainSkill(id) {
+    if (!canTrain(this,id)) return false;
+    const record=this.campaign.skills??={active:"pulse",ranks:{}};
+    record.ranks[id]=rank(this.campaign,id)+1;
+    return true;
+  }
+  bindSkill(id) {
+    if (!Object.hasOwn(skills,id) || !skills[id].cost || !rank(this.campaign,id)) return false;
+    (this.campaign.skills??={active:"pulse",ranks:{}}).active=id;
+    return true;
+  }
+  resetBuild() {
+    delete this.campaign.attributes;
+    delete this.campaign.skills;
+    this.updateStats();
+    this.player.skillWard=0;
+    this.player.skillFollow=0;
+  }
+  skillView() {
+    return {points:this.skillPoints,active:activeSkill(this).id,cooldown:this.player.skillCooldown??0,
+      list:Object.entries(skills).map(([id,skill])=>({id,...skill,rank:rank(this.campaign,id),canTrain:canTrain(this,id)}))};
+  }
   improveAttribute(id) {
-    if (!Object.hasOwn(this.attributes,id) || !this.points) return false;
+    if (!Object.hasOwn(attributeInfo,id) || !this.points || this.attributes[id]>=25) return false;
     this.attributes[id]++;this.updateStats();return true;
   }
-  resetAttributes() {delete this.campaign.attributes;this.updateStats();}
   trackQuest(id) {
     const q=[1,2,3].flatMap(n=>this.journal(n).missions).find(m=>m.id===id);
     if (!q || !["em andamento","pronta para entregar"].includes(q.status)) return false;
@@ -92,6 +139,7 @@ export class Session {
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (id==="wedding" && !this.campaign.flags.betrothed && this.campaign.flags.ending!=="casamento") continue;
       targets.push({id,x,y,near:distance(this.player,{x,y})<=35,
+        ...(id===stashSites[this.zone] ? {name:"Baú da jornada"} : {}),
         ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {}),
         objective:id==="wedding" && this.campaign.flags.betrothed || tasks.jobs.some(j=>j.target===id && j.status!=="done")});
     }
@@ -105,14 +153,14 @@ export class Session {
     return structuredClone({
       zone:this.zone,hour:this.hour,weather:this.weather,expedition:this.zone==="crypt"?this.campaign.expedition??null:null,day:Math.floor(this.seconds/420)+1,
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
-        xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,points:this.points,bonuses:this.stats()},
+        xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
       companion:{
         duty:this.campaign.flags.konradDuty??"post",hp:guardHp,maxHp:konradMaxHp,
         region:this.campaign.flags.konradInjuryZone??this.campaign.flags.konradPost?.zone??(guard?this.zone:"village"),
         present:!!guard && !guard.inside,activity:guard?.activity??(guardHp===0?"ferido":"em outro local")
       },
       status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0},
-      targets,bag,coins:this.campaign.coins,equipped:this.equipped,chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
+      targets,bag,weight:this.carriedWeight,capacity:this.capacity,coins:this.campaign.coins,equipped:this.equipped,chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
     });
   }
@@ -270,6 +318,7 @@ export class Session {
     const where=actor ?? point(regions[this.zone].sites[id]);
     if (actor?.inside || distance(this.player,where)>35) return null;
     if (id==="wait_morning") return this.waitForMorning(choice);
+    if (id===stashSites[this.zone]) return {text:"Este baú guarda o equipamento desta jornada.",choices:[],stash:true};
     if (id==="konrad" && choice==="treat_guard") {
       const hp=this.campaign.flags.konradHp??konradMaxHp;
       if (hp===0 || hp>=konradMaxHp || !(this.campaign.bag.red_tonic>0))
@@ -378,7 +427,7 @@ export class Session {
     const coins=this.campaign.coins;
     const crypt=this.zone==="crypt";
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
-    this.campaign.xp=Math.max(0,this.campaign.xp-(crypt?10:8));
+    this.campaign.xp-=Math.min(this.campaign.xp%100,crypt?10:8);
     if (crypt) {
       const entry=this.campaign.expedition?.entry??{};
       for (const [id,count] of Object.entries(this.campaign.bag)) {
@@ -393,8 +442,8 @@ export class Session {
     this.place("village");
   }
 
-  equip(id) {
-    const ok=equip(this.campaign.bag,this.equipped,id);
+  equip(id,slot=targetSlot(this.equipped,itemFor(id))) {
+    const ok=equip(this.campaign.bag,this.equipped,id,slot);
     if (ok) this.updateStats();
     return ok;
   }
@@ -433,9 +482,10 @@ export class Session {
       this.player.stamina=this.maxStamina();
       return {text:"O altar recuperou parte da sua vida e todo o fôlego.",choices:[]};
     }
-    const items=["rune_blade","crypt_coif","grave_gloves","stone_leggings"];
-    const offset=(state.seed+({crypt_reliquary:1,crypt_branch:2}[id]??0))%items.length;
-    const item=items.map((_,i)=>items[(offset+i)%items.length]).find(id=>!(this.campaign.bag[id]>0))??"red_tonic";
+    const owned={...this.campaign.bag};
+    for (const stash of Object.values(this.campaign.stashes??{}))
+      for (const [id,count] of Object.entries(stash)) owned[id]=(owned[id]??0)+count;
+    const item=expeditionLoot(owned,state.seed,id,this.level);
     this.campaign.bag[item]=(this.campaign.bag[item]??0)+1;
     return {text:`Você encontrou ${catalog.items[item].name}.`,choices:[]};
   }
@@ -448,7 +498,7 @@ export class Session {
   }
 
   stock(shop) {
-    return [...(shop==="mathilde"?["red_tonic","hunter_boots"]:(catalog.shops[shop]??[])),...(shop==="brunna" && this.campaign.flags.guardian?["warden_blade"]:[])];
+    return [...(Object.hasOwn(catalog.shops,shop)?catalog.shops[shop]:[]),...(shop==="brunna" && this.campaign.flags.guardian?["warden_blade"]:[])];
   }
 
   price(id,shop="brunna") {
@@ -492,7 +542,7 @@ export class Session {
     const seller=this.residents[shop], item=Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
     const count=this.campaign.bag[id]??0;
     if (!seller || seller.inside || distance(this.player,seller)>35 || !item?.price || item.unique || item.type==="quest" || !count) return false;
-    if (count===1 && Object.values(this.equipped).includes(id)) return false;
+    if (count<=equippedCopies(this.equipped,id)) return false;
     if (!(shop==="brunna" && item.slot || ["otto","mathilde"].includes(shop) && ["material","consumable"].includes(item.type))) return false;
     this.campaign.bag[id]--;
     this.campaign.coins+=id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)));
@@ -504,17 +554,44 @@ export class Session {
     if (!seller || seller.inside || distance(this.player,seller)>35) return false;
     if (!this.stock(shop).includes(id)) return false;
     const item=catalog.items[id], cost=this.price(id,shop);
-    if (this.campaign.coins<cost || (item.unique && this.campaign.bag[id])) return false;
+    const held=(this.campaign.bag[id]??0)+Object.values(this.campaign.stashes??{}).reduce((n,bag)=>n+(bag[id]??0),0);
+    if (this.campaign.coins<cost || item.unique && held) return false;
     this.campaign.coins-=cost;
     this.campaign.bag[id]=(this.campaign.bag[id]??0)+1;
     return true;
   }
 
+  availableStash() {
+    const key=stashSites[this.zone];
+    const coords=key && regions[this.zone].sites[key];
+    if (!coords || distance(this.player,point(coords))>35) return null;
+    const storage=this.campaign.stashes??={};
+    return storage[this.zone]??={};
+  }
+
+  transfer(id,count,toStash) {
+    const stash=this.availableStash();
+    const item=itemFor(id);
+    if (!stash || !item || item.type==="quest" || !Number.isSafeInteger(count) || count<=0) return false;
+    const bag=this.campaign.bag;
+    const from=toStash?bag:stash, to=toStash?stash:bag;
+    const reserved=toStash?equippedCopies(this.equipped,id):0;
+    if ((from[id]??0)-reserved<count) return false;
+    from[id]-=count;
+    to[id]=(to[id]??0)+count;
+    return true;
+  }
+
   use(id) {
-    const heal=catalog.items[id]?.effect?.heal;
-    if (!heal || !this.campaign.bag[id] || this.player.hp>=this.player.maxHp) return false;
+    const effect=itemFor(id)?.effect;
+    if (!effect || !(this.campaign.bag[id]>0)) return false;
+    const p=this.player;
+    const heal=effect.heal && p.hp<p.maxHp ? effect.heal+combatStats(this).tonicBonus : 0;
+    const energy=effect.stamina && p.stamina<this.maxStamina() ? effect.stamina : 0;
+    if (!heal && !energy) return false;
     this.campaign.bag[id]--;
-    this.player.hp=Math.min(this.player.maxHp,this.player.hp+heal+2*(this.attributes.int-5));
+    p.hp=Math.min(p.maxHp,p.hp+heal);
+    p.stamina=Math.min(this.maxStamina(),p.stamina+energy);
     return true;
   }
 
