@@ -1,0 +1,53 @@
+import { performance } from "node:perf_hooks";
+import { buildCollision } from "../game/regions.js";
+import { route } from "../game/routes.js";
+import { Session } from "../game/session.js";
+import { createGameControls } from "../game/controls.js";
+
+const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+const round=n=>Math.round(n*100)/100;
+let seed=47691;
+function random() {
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+  return seed/4294967296;
+}
+
+function measure(label,prepare,run) {
+  const values=[];
+  let result;
+  for (let i=0;i<4;i++) {
+    const state=prepare(),start=performance.now();
+    result=run(state);
+    if (i) values.push(performance.now()-start);
+  }
+  return {label,ms:round(median(values)),result};
+}
+
+const points=Array.from({length:80000},()=>[random()*1100-550,random()*620-310,2+Math.floor(random()*9)]);
+const destinations=[
+  [[-510,-25],[410,105]],[[-268,-18],[518,-171]],[[360,188],[-566,13]],
+  [[-159,30],[380,22]],[[262,161],[-214,-45]],[[0,90],[-491,-114]],
+  [[-566,13],[315,-48]],[[357,237],[-498,-67]],[[525,-178],[-351,100]],
+  [[400,-195],[-334,73]],[[-18,101],[480,146]],[[-445,-273],[513,191]]
+].map(pair=>pair.map(([x,y])=>({x,y})));
+
+const cases=[
+  measure("80 mil consultas de colisão",()=>buildCollision("village"),col=>
+    points.reduce((count,[x,y,r])=>count+Number(col.blocked(x,y,r)),0)),
+  measure("96 buscas de rota em Grünwald",()=>buildCollision("village"),col=>{
+    let steps=0;
+    for (let i=0;i<8;i++) for (const [a,b] of destinations) steps+=route(col,a,b,6).length;
+    return steps;
+  }),
+  measure("2 minutos de simulação em Grünwald",()=>new Session(),s=>{
+    for (let i=0;i<7200;i++) s.step(1/60);
+    return {day:s.view().day,zone:s.zone,hp:s.player.hp};
+  }),
+  measure("2 mil leituras sem painel aberto",()=>createGameControls(),game=>{
+    let blank=0;
+    for (let i=0;i<2000;i++) if (game.view().page===null) blank++;
+    return blank;
+  })
+];
+
+console.log(JSON.stringify({node:process.version,cases},null,2));

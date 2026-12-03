@@ -1,15 +1,26 @@
 // Teclado: estado continuo (down) e eventos de um quadro (pressed).
 export class Input {
-  constructor(target = window) {
-    this.down = new Set();
-    this._pressed = new Set();
-    target.addEventListener("keydown", (e) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
-      if (!e.repeat) this._pressed.add(e.code);
-      this.down.add(e.code);
-    });
-    target.addEventListener("keyup", (e) => this.down.delete(e.code));
-    target.addEventListener("blur", () => this.down.clear());
+  constructor(target=globalThis.window) {
+    this.target=target;
+    this.down=new Set();
+    this._pressed=new Set();
+    this.listeners={
+      keydown:e=>{
+        if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+        if (!this.down.has(e.code) && !e.repeat) this._pressed.add(e.code);
+        this.down.add(e.code);
+      },
+      keyup:e=>this.down.delete(e.code),
+      blur:()=>this.clear()
+    };
+    for (const [name,fn] of Object.entries(this.listeners)) target?.addEventListener(name,fn);
+  }
+
+  clear() {this.down.clear();this._pressed.clear();}
+
+  dispose() {
+    for (const [name,fn] of Object.entries(this.listeners)) this.target?.removeEventListener(name,fn);
+    this.clear();
   }
 
   isDown(...codes) { return codes.some((c) => this.down.has(c)); }

@@ -3,6 +3,7 @@ export class SaveSlots {
   constructor(storage, validate) {
     this.storage = storage;
     this.validate = validate;
+    this.recovered = null;
   }
 
   key(slot) {
@@ -11,11 +12,36 @@ export class SaveSlots {
     return "projeto-r-js-v1-" + slot;
   }
 
-  save(slot, state) {
-    const key = this.key(slot);
+  decode(raw) {
+    const data=JSON.parse(raw);
+    if (data?.version===undefined) throw new Error("Save incompleto");
+    if (data?.version!==1) {
+      const error=new Error("Versão de save incompatível");
+      error.code="SAVE_VERSION";
+      throw error;
+    }
+    this.validate(data.state);
+    return data.state;
+  }
+
+  save(slot,state) {
+    const key=this.key(slot);
     this.validate(state);
-    const data = JSON.stringify({ version: 1, state });
-    this.storage.setItem(key, data);
+    const data=JSON.stringify({version:1,state});
+    const previous=this.storage.getItem(key);
+    if (previous===data) {this.recovered=null;return;}
+    if (previous!=null) {
+      let valid=true;
+      try {
+        this.decode(previous);
+      } catch (error) {
+        if (error.code==="SAVE_VERSION") throw error;
+        valid=false;
+      }
+      if (valid) this.storage.setItem(key+"-backup",previous);
+    }
+    this.storage.setItem(key,data);
+    this.recovered=null;
   }
 
   has(slot) {
@@ -23,12 +49,21 @@ export class SaveSlots {
   }
 
   load(slot) {
-    const raw = this.storage.getItem(this.key(slot));
-    if (raw == null) return null;
-    const data = JSON.parse(raw);
-    if (data?.version !== 1) throw new Error("Versão de save incompatível");
-    this.validate(data.state);
-    return data.state;
+    const key=this.key(slot);
+    this.recovered=null;
+    const raw=this.storage.getItem(key);
+    if (raw==null) return null;
+    try {
+      return this.decode(raw);
+    } catch (error) {
+      if (error.code==="SAVE_VERSION") throw error;
+      const backup=this.storage.getItem(key+"-backup");
+      if (backup==null) throw error;
+      let state;
+      try {state=this.decode(backup);} catch {throw error;}
+      this.recovered=slot;
+      return state;
+    }
   }
 }
 

@@ -26,7 +26,7 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured
   const [x,y]=plan.point;
   const beforeX=actor.x,beforeY=actor.y;
   const goal={x,y};
-  const key=x+","+y;
+  const key=x+","+y+"@"+collision.revision;
   if (actor.routeKey!==key || !Array.isArray(actor.route)) {
     actor.routeKey=key;
     actor.route=clearSegment(collision,actor,goal,actor.r) ? [goal] : route(collision,actor,goal,actor.r);

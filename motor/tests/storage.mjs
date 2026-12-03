@@ -30,3 +30,29 @@ test("restauração independente e saves persistentes", () => {
     assert.throws(() => new SaveSlots(memory, check).load("laboratorio"));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("o backup conserva a última geração válida e não encobre uma versão futura",()=>{
+  const memory=new MemoryStorage();
+  const check=state=>{if (!Number.isInteger(state?.coins)) throw Error("Saldo inválido");};
+  const slots=new SaveSlots(memory,check);
+  const slot="jornada-1",key=slots.key(slot);
+  slots.save(slot,{coins:32});
+  const first=memory.getItem(key);
+  slots.save(slot,{coins:84});
+  assert.equal(memory.getItem(key+"-backup"),first);
+  for (const broken of ["{","{}",'{"version":1,"state":null}']) {
+    memory.setItem(key,broken);
+    assert.equal(slots.load(slot).coins,32);
+    assert.equal(slots.recovered,slot);
+    assert.equal(memory.getItem(key),broken);
+  }
+  slots.save(slot,{coins:61});
+  assert.equal(slots.load(slot).coins,61);
+  assert.equal(slots.recovered,null);
+  assert.equal(memory.getItem(key+"-backup"),first);
+  const future='{"version":2,"state":{"coins":92}}';
+  memory.setItem(key,future);
+  assert.throws(()=>slots.load(slot),/incompatível/);
+  assert.throws(()=>slots.save(slot,{coins:4}),/incompatível/);
+  assert.equal(memory.getItem(key),future);
+});

@@ -97,6 +97,33 @@ test("entrada do jogo liga WASD, ESC, I e seleção no Canvas",()=>{
   assert.equal(game.session.player.x,pausedX);
 });
 
+test("escolha de jornada mantém a partida ativa e pede confirmação ao recuperar um save",()=>{
+  const storage=new MemoryStorage(),s=new Session({storage});
+  const old=new Session({storage,slot:"jornada-2"});
+  old.campaign.coins=55;
+  old.save();
+  old.campaign.coins=68;
+  old.save();
+  storage.setItem(old.saves.key(old.slot),"{");
+  storage.setItem(old.saves.key("jornada-3"),"{");
+
+  const menu=new Menus(s);
+  assert.ok(menu.key("Escape"));
+  assert.ok(menu.action("slots"));
+  assert.ok(menu.action("slot","jornada-3"));
+  assert.equal(menu.session,s);
+  assert.match(menu.model().error,/não pôde/);
+  menu.page="title";
+  assert.ok(menu.action("play"));
+  assert.ok(menu.action("slot","jornada-2"));
+  assert.ok(menu.action("start"));
+  assert.equal(menu.model().recoveryToConfirm,true);
+  assert.equal(menu.session.campaign.coins,55);
+  assert.ok(menu.action("start"));
+  assert.equal(menu.page,null);
+  assert.equal(storage.getItem(old.saves.key(old.slot)),"{");
+});
+
 
 test("controle e áudio usam adaptadores sem depender de tela ou dispositivo",()=>{
   const voices=[];

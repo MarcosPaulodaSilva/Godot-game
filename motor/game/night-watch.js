@@ -12,7 +12,7 @@ export const patrol = [
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
 export function approach(actor, destination, collision, dt, speed) {
-  const key=`${Math.round(destination.x/12)},${Math.round(destination.y/12)}`;
+  const key=`${Math.round(destination.x/12)},${Math.round(destination.y/12)}@${collision.revision}`;
   if (actor.marchKey!==key) {
     actor.marchKey=key;
     actor.march=clearSegment(collision,actor,destination,actor.r) ? [{...destination}] : route(collision,actor,destination,actor.r);

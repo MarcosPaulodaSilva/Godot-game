@@ -5,6 +5,7 @@ Confira [o estado atual](project-state/PROJECT_STATE.md) antes de mudar o jogo. 
 | Assunto | Caminho |
 |---|---|
 | Código, execução e testes | [Motor JavaScript](../motor/README.md) |
+| Desempenho, integração da tela e recuperação de saves | [Guia do motor](project-state/MOTOR-E-VALIDACAO.md) |
 | Sessão e simulação | [Regras do mundo](project-state/LOGICA-DO-MUNDO.md) e [session.js](../motor/game/session.js) |
 | Capítulos, fama e escolhas | [Campanha e cânone](project-state/CAMPANHA-E-CANONE.md) e [campaign.js](../motor/game/campaign.js) |
 | Cripta e expedições | [Rotas, encontros e retomada](project-state/CRIPTA.md) |

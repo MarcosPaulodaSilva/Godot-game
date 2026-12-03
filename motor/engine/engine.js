@@ -1,40 +1,71 @@
 // Motor: canvas, passo fixo de 60 Hz para a logica, desenho a cada quadro.
 import { Assets } from "./assets.js";
 import { Input } from "./input.js";
+import { FrameClock, logicStep } from "./frame-clock.js";
 import { Camera } from "./camera.js";
 
 export class Engine {
-  constructor(canvas, { width = 960, height = 540, step = 1 / 60 } = {}) {
+  constructor(canvas, {width=960,height=540,step=logicStep,inputTarget,scheduler}={}) {
     this.canvas = canvas;
     canvas.width = width; canvas.height = height;
     this.ctx = canvas.getContext("2d");
     this.ctx.imageSmoothingEnabled = false;
     this.assets = new Assets();
-    this.input = new Input();
+    this.input = new Input(inputTarget);
     this.camera = new Camera(width, height);
     this.scene = null;
-    this.step = step; this.acc = 0; this.last = 0; this.running = false;
+    this.clock=new FrameClock(step);
+    this.scheduler=scheduler??{now:()=>performance.now(),
+      request:fn=>requestAnimationFrame(fn),cancel:id=>cancelAnimationFrame(id)};
+    this.frameId=null;this.generation=0;this.last=0;this.running=false;
     this.debug = false; this.fps = 0; this._frames = 0; this._fpsT = 0;
-    this.onUpdate = null;
+    this.onUpdate=null;
+    this.onDraw=null;
   }
 
   start() {
-    this.running = true;
-    this.last = performance.now();
-    const frame = (now) => {
-      if (!this.running) return;
-      const elapsed = Math.min((now - this.last) / 1000, 0.1); // evita salto apos aba em segundo plano
-      this.last = now; this.acc += elapsed;
-      while (this.acc >= this.step) { this._update(this.step); this.acc -= this.step; }
-      this._draw();
-      this._frames++; this._fpsT += elapsed;
-      if (this._fpsT >= 0.5) { this.fps = Math.round(this._frames / this._fpsT); this._frames = 0; this._fpsT = 0; }
-      requestAnimationFrame(frame);
+    if (this.running) return false;
+    this.running=true;
+    this.last=this.scheduler.now();
+    this.clock.reset();
+    const generation=++this.generation;
+    const frame=now=>{
+      if (!this.running || generation!==this.generation) return;
+      this.frameId=null;
+      const elapsed=Math.max(0,(now-this.last)/1000);
+      this.last=now;
+      this.advance(elapsed);
+      if (this.running && generation===this.generation) this.frameId=this.scheduler.request(frame);
     };
-    requestAnimationFrame(frame);
+    this.frameId=this.scheduler.request(frame);
+    return true;
   }
 
-  stop() { this.running = false; }
+  stop() {
+    this.running=false;
+    this.generation++;
+    if (this.frameId!==null) this.scheduler.cancel(this.frameId);
+    this.frameId=null;
+    this.clock.reset();
+    this.input.clear();
+  }
+
+  dispose() {this.stop();this.input.dispose();}
+
+  advance(elapsed) {
+    const generation=this.generation;
+    const result=this.clock.advance(elapsed,dt=>{
+      if (generation===this.generation) this._update(dt);
+    });
+    this._draw();
+    this.onDraw?.(this.ctx,this.canvas.width,this.canvas.height,result.alpha);
+    this._frames++;this._fpsT+=elapsed;
+    if (this._fpsT>=.5) {
+      this.fps=Math.round(this._frames/this._fpsT);
+      this._frames=0;this._fpsT=0;
+    }
+    return result;
+  }
 
   _update(dt) {
     if (this.input.wasPressed("F1")) this.debug = !this.debug;

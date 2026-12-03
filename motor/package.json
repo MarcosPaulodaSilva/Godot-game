@@ -1,8 +1,11 @@
 {
   "name": "projeto-r-motor",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
   "engines": {"node": ">=22"},
-  "scripts": {"test": "node --test tests/*.mjs"}
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "bench": "node bench/measure.mjs"
+  }
 }

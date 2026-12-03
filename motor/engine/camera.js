@@ -18,4 +18,11 @@ export class Camera {
   apply(ctx) {
     ctx.translate(Math.round(this.viewW / 2 - this.x), Math.round(this.viewH / 2 - this.y));
   }
+
+  screenToWorld(x,y) {
+    return {
+      x:x-Math.round(this.viewW/2-this.x),
+      y:y-Math.round(this.viewH/2-this.y)
+    };
+  }
 }

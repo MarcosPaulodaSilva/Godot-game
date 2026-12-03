@@ -34,11 +34,18 @@ export class Menus {
     this.returnSettings="pause";
     this.returnSlots="pause";
     this.slotError=null;
+    this.recoveryToConfirm=null;
     try {
       const stored=JSON.parse(this.storage.getItem(settingsKey));
       for (const key of Object.keys(defaults)) if (this.validPreference(key,stored?.[key])) this.prefs[key]=stored[key];
     } catch { /* A damaged preference file does not prevent opening a journey. */ }
   }
+  atTitle() {
+    return this.page==="title" || this.page==="intro" ||
+      this.page==="slots" && this.returnSlots==="title" ||
+      this.page==="settings" && this.returnSettings==="title";
+  }
+
   validPreference(key,value) {
     if (!Object.hasOwn(defaults,key)) return false;
     return key==="atmosphere" ? typeof value==="boolean" : Number.isFinite(value) && value>=0 && value<=1;
@@ -87,7 +94,7 @@ export class Menus {
   action(name,value) {
     const s=this.session;
     if (this.page==="title" && name==="play") {
-      this.returnSlots="title";this.slotError=null;this.page="slots";return true;
+      this.returnSlots="title";this.slotError=null;this.recoveryToConfirm=null;this.page="slots";return true;
     }
     if (this.page==="intro" && name==="begin") {this.page=null;return true;}
     if (this.page==="title" && name==="settings") {this.returnSettings="title";this.page="settings";return true;}
@@ -157,11 +164,17 @@ export class Menus {
     if (this.page==="slots") {
       const launching=this.returnSlots==="title";
       if (name==="start") {
-        if (!launching) {this.page=null;return true;}
+        if (!launching || this.recoveryToConfirm===s.slot) {
+          this.recoveryToConfirm=null;
+          this.page=null;
+          return true;
+        }
+        this.slotError=null;
         try {
           const saved=s.load();
           this.chapter=s.journal().currentChapter;
-          this.page=saved || s.slot==="laboratorio"?null:"intro";
+          if (s.saves.recovered===s.slot) this.recoveryToConfirm=s.slot;
+          else this.page=saved || s.slot==="laboratorio"?null:"intro";
         } catch {
           this.slotError="Este save não pôde ser carregado. Selecione outra jornada.";
         }
@@ -171,16 +184,30 @@ export class Menus {
         if (!slotsList.includes(value)) return false;
         if (value===s.slot) return true;
         const next=new s.constructor({slot:value,storage:this.storage});
-        if (!launching) next.load();
+        if (!launching) {
+          try {next.load();} catch {
+            this.slotError="A jornada selecionada não pôde ser carregada.";
+            return true;
+          }
+        }
         this.session=next;
         this.chapter=next.journal().currentChapter;
         this.selected=null;
         this.equipSlot=null;
         this.slotError=null;
+        this.recoveryToConfirm=null;
         return true;
       }
-      if (!launching && name==="save") {s.save();return true;}
-      if (!launching && name==="load") return s.load();
+      if (!launching && (name==="save" || name==="load")) {
+        try {
+          this.slotError=null;
+          if (name==="load") return s.load();
+          s.save();
+        } catch {
+          this.slotError=name==="save"?"Não foi possível registrar a partida.":"Este save não pôde ser carregado.";
+        }
+        return true;
+      }
     }
     if (this.page==="settings" && name==="set" && this.validPreference(value?.key,value?.setting)) {
       this.prefs[value.key]=value.setting;
@@ -198,13 +225,24 @@ export class Menus {
   model() {
     const s=this.session;
     const page=this.page;
+    if (!page || page==="title") return {page};
     if (page==="intro") return {page,paragraphs:[...introduction]};
-    const state=s.view();
     if (page==="dialogue") return {page,speaker:this.speaker,...this.dialogue};
-    if (page==="travel") return {page,...state.travel};
-    if (page==="title") return {page};
+    if (page==="travel") {
+      const offer=s.pendingTravel;
+      return {page,allowed:!!offer?.allowed,message:offer?.message};
+    }
     if (page==="pause") return {page,options:s.slot==="laboratorio"?[...tabs,"laboratory"]:[...tabs]};
+    if (page==="settings") return {page,prefs:{...this.prefs},controls:{...controls}};
     if (page==="laboratory" && s.slot==="laboratorio") return {page,...s.lab.inspect()};
+    if (page==="slots") {
+      const launching=this.returnSlots==="title";
+      return {page,slot:s.slot,slots:[...slotsList],launching,hasSave:s.saves.has(s.slot),error:this.slotError,
+        recoveryToConfirm:this.recoveryToConfirm===s.slot,
+        recovered:s.saves.recovered===s.slot,
+        actions:launching?["start","slot"]:["start","save","load","slot"]};
+    }
+    const state=s.view();
     if (page==="inventory") {
       const matches=row=>this.category==="all" ||
         (this.category==="armor"?["armor","shield","amulet"].includes(row.item.type):
@@ -240,12 +278,6 @@ export class Menus {
     if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,expedition:state.expedition,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") return {page,zone:state.zone,environment:state.environment,tracked:questMarkers(s),size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
-    if (page==="slots") {
-      const launching=this.returnSlots==="title";
-      return {page,slot:s.slot,slots:[...slotsList],launching,hasSave:s.saves.has(s.slot),error:this.slotError,
-        actions:launching?["start","slot"]:["start","save","load","slot"]};
-    }
-    if (page==="settings") return {page,prefs:{...this.prefs},controls:{...controls}};
     if (page==="shop") return {page,shop:this.shop,coins:state.coins,stock:s.stock(this.shop).map(id=>({id,item:catalog.items[id],price:s.price(id,this.shop)})),bag:state.bag};
     return {page:null};
   }

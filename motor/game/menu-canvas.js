@@ -32,6 +32,7 @@ export class MenuCanvas {
     this.focus=0;
   }
   click(x,y) {
+    if (this.lastPage!==this.menus.page) return false;
     const target=this.hit.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
     if (!target) return false;
     return this.activate(target);
@@ -43,7 +44,12 @@ export class MenuCanvas {
   }
   key(code) {
     if (this.menus.key(code)) return true;
-    if (code==="Tab" && this.hit.length) {this.focus=(this.focus+1)%this.hit.length;return true;}
+    if (this.lastPage!==this.menus.page) return false;
+    if ((code==="Tab" || code==="FocusPrevious") && this.hit.length) {
+      const increment=code==="Tab"?1:-1;
+      this.focus=(this.focus+this.hit.length+increment)%this.hit.length;
+      return true;
+    }
     if (code==="ArrowDown" || code==="ArrowUp") {
       const offset=this.offsets.get(this.lastPage)??0;
       this.offsets.set(this.lastPage,Math.max(0,offset+(code==="ArrowDown"?120:-120)));
@@ -230,7 +236,12 @@ export class MenuCanvas {
       const name=slot=>slot==="laboratorio"?"Laboratório":"Jornada "+slot.split("-")[1];
       full.label(name(m.slot),gold);
       if (m.error) full.label(m.error,"#efaa8b");
-      if (m.launching) full.btn(m.slot==="laboratorio"?"Entrar no Laboratório":m.hasSave?"Continuar jornada":"Começar jornada","start");
+      if (m.recovered) full.label("A cópia principal apresentou falha. A versão anterior foi recuperada.",gold);
+      if (m.launching) {
+        const start=m.recoveryToConfirm?"Continuar com a cópia recuperada":
+          m.slot==="laboratorio"?"Entrar no Laboratório":m.hasSave?"Continuar jornada":"Começar jornada";
+        full.btn(start,"start");
+      }
       else {
         full.btn("Voltar ao jogo","start");full.btn("Salvar partida","save");full.btn("Carregar partida","load");
       }

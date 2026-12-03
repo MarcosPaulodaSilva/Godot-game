@@ -1,0 +1,212 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Engine } from "../engine/engine.js";
+import { FrameClock, logicStep } from "../engine/frame-clock.js";
+import { Input } from "../engine/input.js";
+import { CollisionWorld, circleHitsCircle, circleHitsRect } from "../engine/collision.js";
+import { route } from "../game/routes.js";
+import { createGameControls } from "../game/controls.js";
+import { createGameRuntime } from "../game/runtime.js";
+
+function canvasFixture() {
+  const canvas=new EventTarget();
+  const labels=[];
+  const context={
+    setTransform(){},fillRect(){},strokeRect(){},translate(){},save(){},restore(){},beginPath(){},rect(){},clip(){},
+    fillText(label,x,y){labels.push({label,x,y});},
+    measureText(label){return {width:label.length*8};}
+  };
+  canvas.getContext=()=>context;
+  canvas.getBoundingClientRect=()=>({left:12,top:34,width:480,height:270});
+  return {canvas,labels};
+}
+
+function fire(target,type,properties={}) {
+  const event=Object.assign(new Event(type,{cancelable:true}),properties);
+  target.dispatchEvent(event);
+  return event;
+}
+
+test("cadências de 144 Hz e 60 Hz percorrem a mesma distância, mesmo após uma entrada entre quadros",()=>{
+  const play=rate=>{
+    const game=createGameControls();
+    game.key("KeyD",true);
+    game.key("Space",true);
+    const start=game.session.player.x;
+    const first=game.advance(1/rate);
+    if (rate>60) {
+      assert.equal(first.steps,0);
+      assert.equal(game.session.player.x,start);
+    }
+    for (let frame=1;frame<rate;frame++) game.advance(1/rate);
+    return [game.session.player.x,game.session.player.stamina,game.session.seconds];
+  };
+  assert.deepEqual(play(144),play(60));
+  const clock=new FrameClock();
+  const ticks=[];
+  assert.equal(clock.advance(logicStep/2,dt=>ticks.push(dt)).steps,0);
+  const afterWait=clock.advance(5,dt=>ticks.push(dt));
+  assert.deepEqual(ticks,Array(6).fill(logicStep));
+  assert.equal(afterWait.dropped,4.9);
+  assert.ok(Math.abs(afterWait.alpha-.5)<1e-9);
+  assert.equal(clock.advance(logicStep/2,()=>{}).steps,1);
+});
+
+test("pausar e retomar o motor cancela quadros antigos e perder o foco limpa entradas",()=>{
+  const {canvas}=canvasFixture(),target=new EventTarget();
+  const requests=new Map(),canceled=[];
+  let id=0,seconds=0;
+  const scheduler={
+    now:()=>10,
+    request(cb){requests.set(++id,cb);return id;},
+    cancel(frame){canceled.push(frame);}
+  };
+  const engine=new Engine(canvas,{inputTarget:target,scheduler});
+  engine.onUpdate=dt=>seconds+=dt;
+  assert.equal(engine.start(),true);
+  assert.equal(engine.start(),false);
+  engine.stop();
+  assert.deepEqual(canceled,[1]);
+  engine.start();
+  requests.get(1)(28);
+  assert.equal(seconds,0);
+  requests.get(2)(28);
+  assert.equal(seconds,logicStep);
+  engine.dispose();
+  assert.deepEqual(canceled,[1,3]);
+  fire(target,"keydown",{code:"KeyW"});
+  assert.equal(engine.input.isDown("KeyW"),false);
+
+  const input=new Input(target);
+  fire(target,"keydown",{code:"KeyW"});
+  assert.equal(input.wasPressed("KeyW"),true);
+  fire(target,"blur");
+  assert.equal(input.wasPressed("KeyW")||input.isDown("KeyW"),false);
+  input.dispose();
+});
+
+test("a entrada do motor liga título, introdução, menus, movimento, clique dimensionado e pausa",()=>{
+  const {canvas,labels}=canvasFixture(),target=new EventTarget();
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  let world;
+  const runtime=createGameRuntime(canvas,{inputTarget:target,getGamepad:()=>({buttons,axes:[0,0]}),
+    drawWorld(_context,view){world=view;}});
+  const game=runtime.controls;
+  const draw=()=>{labels.length=0;runtime.advance(0);};
+  const click=label=>{
+    const item=labels.find(item=>item.label===label);
+    assert.ok(item,label);
+    const properties={button:0,clientX:12+(item.x+2)/2,clientY:34+(item.y-7)/2};
+    fire(canvas,"pointerdown",properties);
+    fire(target,"pointerup",properties);
+  };
+  const button=(id,pressed)=>{buttons[id].pressed=pressed;runtime.advance(logicStep);};
+  draw();
+  button(0,true);
+  assert.equal(game.view().page,"slots");
+  button(0,false);
+  draw();
+  click("Começar jornada");
+  assert.equal(game.view().page,"intro");
+  draw();
+  button(0,true);
+  assert.equal(game.view().page,null);
+  button(0,true);
+  assert.equal(game.session.player.dodge,0);
+  button(0,false);
+  const start=game.session.player.x;
+  fire(target,"keydown",{code:"KeyD"});
+  runtime.advance(logicStep);
+  assert.ok(game.session.player.x>start);
+  assert.equal(world.player.x,game.session.player.x);
+  world.player.x=-999;
+  assert.ok(game.session.player.x>start);
+  assert.equal("inventory" in world,false);
+  fire(target,"blur");
+  const pausedX=game.session.player.x;
+  runtime.advance(logicStep);
+  assert.equal(game.session.player.x,pausedX);
+  const right={button:2,clientX:12+300,clientY:34+135};
+  fire(canvas,"pointerdown",right);
+  runtime.advance(logicStep);
+  assert.ok(game.session.player.guard>0);
+  fire(target,"pointerup",right);
+  runtime.advance(logicStep);
+  assert.equal(game.session.player.guard,0);
+  const left={button:0,clientX:12+300,clientY:34+135};
+  fire(canvas,"pointerdown",left);
+  fire(target,"pointerup",left);
+  runtime.advance(logicStep);
+  assert.ok(world.player.attack.aim.x>0);
+  fire(target,"keydown",{code:"Escape"});
+  draw();
+  click("Salvar e carregar");
+  assert.equal(game.view().page,"slots");
+  runtime.dispose();
+  fire(target,"keydown",{code:"KeyI"});
+  assert.equal(game.view().page,"slots");
+  assert.equal(runtime.advance(logicStep),null);
+});
+
+test("a grade espacial conserva as colisões exatas, incluindo células negativas e obstáculos grandes",()=>{
+  const collision=new CollisionWorld();
+  collision.bounds={x:-2048,y:-2048,w:4096,h:4096};
+  let seed=1161;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for (let i=0;i<90;i++) {
+    const x=rand()*680-340,y=rand()*680-340;
+    if (i%2) collision.addRect(x,y,5+rand()*95,5+rand()*95);
+    else collision.addCircle(x,y,3+rand()*40);
+  }
+  collision.addRect(-1800,350,3600,310);
+  for (let i=0;i<2000;i++) {
+    const x=rand()*1150-575,y=rand()*1150-575,r=i%11===0?270:rand()*36;
+    const expected=collision.rects.some(shape=>circleHitsRect(x,y,r,shape)) ||
+      collision.circles.some(shape=>circleHitsCircle(x,y,r,shape));
+    assert.equal(collision.blocked(x,y,r),expected);
+  }
+  assert.equal(collision.blocked(-2046,-5,4),true);
+  assert.equal(collision.blocked(1600,0,4),false);
+  collision.addCircle(1600,0,10);
+  assert.equal(collision.blocked(1600,0,4),true);
+});
+
+test("rotas em cache reagem imediatamente a um obstáculo novo",()=>{
+  const collision=new CollisionWorld();
+  collision.bounds={x:0,y:0,w:120,h:120};
+  const from={x:15,y:36},to={x:105,y:36};
+  collision.addRect(56,0,8,70);
+  const first=route(collision,from,to,4);
+  assert.ok(first.length>2 && first.some(p=>p.y>74));
+  assert.deepEqual(route(collision,from,to,4),first);
+  first[0].y=-10;
+  assert.ok(route(collision,from,to,4)[0].y>0);
+  collision.addRect(56,70,8,50);
+  assert.deepEqual(route(collision,from,to,4),[]);
+});
+
+test("a trilha inicial espera nova interação se o host bloquear reprodução automática",()=>{
+  let gesture=false;
+  const voices=[];
+  const game=createGameControls({title:true,createVoice:path=>{
+    const voice={path,paused:true,attempts:0,
+      play(){
+        this.attempts++;
+        if (gesture) this.paused=false;
+        else return Promise.reject(new Error("Interação necessária"));
+      },
+      pause(){this.paused=true;}
+    };
+    voices.push(voice);
+    return voice;
+  }});
+  for (let frame=0;frame<60;frame++) game.advance(logicStep);
+  assert.match(voices[0].path,/title\.ogg$/);
+  assert.equal(voices[0].attempts,1);
+  gesture=true;
+  game.key("Enter",true);
+  assert.equal(voices[0].attempts,2);
+  assert.equal(voices[0].paused,false);
+  game.stopAudio();
+  assert.equal(voices[0].paused,true);
+});

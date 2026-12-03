@@ -170,6 +170,23 @@ export class Session {
   }
   journal(number) { return getChapterJournal(this.campaign,number); }
 
+  // Read the active scene without rebuilding inventory, journal or dialogue data.
+  worldView() {
+    const p=this.player,swing=p.swing;
+    return {
+      zone:this.zone,environment:this.environment,
+      player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
+        hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,weapon:p.weapon,
+        bowCharge:p.bowCharge,attack:swing?{mode:swing.mode,hand:swing.hand,aim:{...swing.aim}}:null},
+      residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
+        .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
+      enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
+        sprite:this.zone==="crypt"?cryptActor(e).sprite:e.kind,facing:e.facing,frame:e.frame,
+        hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,technique:e.technique?{...e.technique}:null})),
+      projectiles:this.projectiles.map(shot=>({...shot}))
+    };
+  }
+
   view() {
     const region=regions[this.zone];
     const chapter=this.journal();
@@ -330,12 +347,13 @@ export class Session {
     stepCombat(this,dt,input);
     if (!this.player.hp) { this.rescue(); return; }
     const definitions=this.residentDefinitions(this.zone);
+    const injuries=civicState(this).injuries;
     for (const [id,actor] of Object.entries(this.residents)) {
       const def=definitions[id];
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
       } else if (def) {
-        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,!!civicState(this).injuries[id]);
+        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,!!injuries[id]);
       } else if (id==="nicasia") {
         if (night) {
           const home=this.zone==="archives"?regions.archives.residents.nicasia:fieldNicasia;
