@@ -1,9 +1,11 @@
-// Jogar Projeto R: abre o jogo numa janela própria, a partir dos arquivos desta pasta.
+// Jogar Projeto R: abre o jogo numa janela própria.
 //
-// O executável fica na raiz de "Projeto R Motor". Ele serve motor/ direto do disco,
-// então qualquer mudança feita na pasta aparece ao recarregar (F5). Ao abrir, e a cada
-// poucos minutos, ele traz o que foi publicado no GitHub com "git pull --ff-only" quando
-// isso não apaga nenhum trabalho local. Os saves ficam em %APPDATA%\Projeto R\saves.
+// O executável fica na raiz de "Projeto R Motor". Ele mantém uma cópia própria do
+// main do GitHub em local-artifacts/jogo (um worktree do mesmo repositório) e serve o
+// jogo dali. Ao abrir, e a cada poucos minutos, ele atualiza essa cópia; a pasta de
+// trabalho do Codex e do Claude nunca é tocada. Sem Git ou sem acesso ao GitHub na
+// primeira vez, serve os arquivos da própria pasta. Os saves ficam em
+// %APPDATA%\Projeto R\saves.
 package main
 
 import (
@@ -41,6 +43,8 @@ var saveKey = regexp.MustCompile(`^[a-z0-9-]+$`)
 type state struct {
 	mu        sync.Mutex
 	root      string
+	game      string
+	source    string
 	saves     string
 	version   int
 	commit    string
@@ -54,14 +58,15 @@ type state struct {
 func main() {
 	data := dataDir()
 	_ = os.MkdirAll(data, 0o755)
-	if f, err := os.OpenFile(filepath.Join(data, "jogar.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644); err == nil {
-		log.SetOutput(f)
-		defer f.Close()
-	}
 	root, err := findRoot()
 	if err != nil {
 		fail("Não encontrei a pasta do jogo.\n\nColoque \"Jogar Projeto R.exe\" dentro da pasta \"Projeto R Motor\", ao lado de motor\\.")
 		return
+	}
+	_ = os.MkdirAll(filepath.Join(root, "local-artifacts"), 0o755)
+	if f, err := os.OpenFile(filepath.Join(root, "local-artifacts", "jogar.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644); err == nil {
+		log.SetOutput(f)
+		defer f.Close()
 	}
 	url := "http://" + address + "/"
 	listener, err := net.Listen("tcp", address)
@@ -74,13 +79,18 @@ func main() {
 		fail("A porta 47615 está ocupada por outro programa.\n\n" + err.Error())
 		return
 	}
-	s := &state{root: root, saves: filepath.Join(appDir(), "saves"), listeners: map[chan string]bool{}, lastBeat: time.Now()}
+	s := &state{root: root, game: root, source: "pasta local", saves: filepath.Join(appDir(), "saves"),
+		listeners: map[chan string]bool{}, lastBeat: time.Now()}
 	_ = os.MkdirAll(s.saves, 0o755)
-	s.readCommit()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.index)
-	mux.Handle("/motor/", http.StripPrefix("/motor/", noCache(http.FileServer(http.Dir(filepath.Join(root, "motor"))))))
+	mux.Handle("/motor/", http.StripPrefix("/motor/", noCache(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		dir := filepath.Join(s.game, "motor")
+		s.mu.Unlock()
+		http.FileServer(http.Dir(dir)).ServeHTTP(w, r)
+	}))))
 	mux.HandleFunc("/api/ping", s.ping)
 	mux.HandleFunc("/api/status", s.status)
 	mux.HandleFunc("/api/events", s.events)
@@ -199,7 +209,8 @@ func (s *state) ping(w http.ResponseWriter, r *http.Request) {
 func (s *state) snapshot() map[string]any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return map[string]any{"version": s.version, "commit": s.commit, "subject": s.subject, "update": s.update, "ready": s.ready}
+	return map[string]any{"version": s.version, "commit": s.commit, "subject": s.subject, "update": s.update,
+		"ready": s.ready, "source": s.source}
 }
 
 func (s *state) status(w http.ResponseWriter, r *http.Request) {
@@ -285,6 +296,7 @@ func (s *state) oneSave(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		_ = os.MkdirAll(s.saves, 0o755)
 		tmp := target + ".tmp"
 		if err := os.WriteFile(tmp, data, 0o644); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -306,10 +318,11 @@ func (s *state) oneSave(w http.ResponseWriter, r *http.Request) {
 
 // Watch motor/ by polling: a change in size or date of any file bumps the version.
 func (s *state) watch() {
-	last := signature(filepath.Join(s.root, "motor"))
+	dir := func() string { s.mu.Lock(); defer s.mu.Unlock(); return filepath.Join(s.game, "motor") }
+	last := signature(dir())
 	for {
 		time.Sleep(watchInterval)
-		now := signature(filepath.Join(s.root, "motor"))
+		now := signature(dir())
 		if now != last {
 			last = now
 			s.readCommit()
@@ -367,14 +380,16 @@ func gitPath() string {
 	return ""
 }
 
-func (s *state) git(args ...string) (string, error) {
+func (s *state) git(args ...string) (string, error) { return gitIn(s.root, args...) }
+
+func gitIn(dir string, args ...string) (string, error) {
 	git := gitPath()
 	if git == "" {
 		return "", errors.New("git não encontrado")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, git, append([]string{"-C", s.root}, args...)...)
+	cmd := exec.CommandContext(ctx, git, append([]string{"-C", dir}, args...)...)
 	quiet(cmd)
 	hide(cmd)
 	out, err := cmd.CombinedOutput()
@@ -389,7 +404,10 @@ func (s *state) setUpdate(text string) {
 }
 
 func (s *state) readCommit() {
-	if out, err := s.git("log", "-1", "--format=%h%x09%s"); err == nil {
+	s.mu.Lock()
+	dir := s.game
+	s.mu.Unlock()
+	if out, err := gitIn(dir, "log", "-1", "--format=%h%x09%s"); err == nil {
 		parts := strings.SplitN(out, "\t", 2)
 		s.mu.Lock()
 		s.commit = parts[0]
@@ -400,103 +418,44 @@ func (s *state) readCommit() {
 	}
 }
 
-// Bring what was published on GitHub without discarding local work. Local edits that
-// already match origin/main (work that another agent has since published) are not
-// considered pending, so they do not hold the update back.
+// The game plays the main branch of GitHub from its own worktree in local-artifacts/jogo.
+// That copy belongs to the launcher, so updating it can never touch work in progress
+// in the shared folder.
 func (s *state) pull() {
-	if _, err := os.Stat(filepath.Join(s.root, ".git")); err != nil {
-		s.setUpdate("Pasta sem Git: o jogo usa os arquivos locais.")
+	if _, err := os.Stat(filepath.Join(s.root, ".git")); err != nil || gitPath() == "" {
+		s.setUpdate("Sem Git: o jogo usa os arquivos da pasta.")
 		return
 	}
-	if _, err := s.git("fetch", "--quiet", "origin", "main"); err != nil {
-		s.setUpdate("Sem acesso ao GitHub agora: o jogo usa os arquivos locais.")
-		return
-	}
-	behind, _ := s.git("rev-list", "--count", "HEAD..origin/main")
-	if behind == "0" || behind == "" {
-		s.setUpdate("Em dia com o GitHub.")
-		return
-	}
-	if ahead, _ := s.git("rev-list", "--count", "origin/main..HEAD"); ahead != "0" {
-		s.setUpdate("Há commits locais ainda não publicados: a atualização do GitHub foi adiada.")
-		return
-	}
-	if _, err := s.git("merge", "--ff-only", "--quiet", "origin/main"); err == nil {
-		s.readCommit()
-		s.setUpdate("Atualizado pelo GitHub.")
-		return
-	}
-	dirty, _ := s.git("diff", "--name-only", "HEAD")
-	var files []string
-	for _, line := range strings.Split(dirty, "\n") {
-		if line = strings.TrimSpace(line); line != "" {
-			files = append(files, line)
-		}
-	}
-	if len(files) == 0 {
-		s.setUpdate("Não foi possível atualizar pelo GitHub agora.")
-		return
-	}
-	for _, file := range files {
-		if !s.published(file) {
-			s.setUpdate("Há mudanças locais em andamento: o jogo usa os arquivos locais e atualiza depois.")
+	game := filepath.Join(s.root, "local-artifacts", "jogo")
+	_, fetchErr := s.git("fetch", "--quiet", "origin", "main")
+	if _, err := os.Stat(filepath.Join(game, ".git")); err != nil {
+		if fetchErr != nil {
+			s.setUpdate("Sem acesso ao GitHub: o jogo usa os arquivos da pasta.")
 			return
 		}
-	}
-	// Every local edit is already part of origin/main, so moving to it loses nothing.
-	if _, err := s.git("stash", "push", "--quiet", "-m", "jogar: cópia idêntica ao GitHub"); err != nil {
-		s.setUpdate("Não foi possível atualizar pelo GitHub agora.")
-		return
-	}
-	if _, err := s.git("merge", "--ff-only", "--quiet", "origin/main"); err != nil {
-		_, _ = s.git("stash", "pop", "--quiet")
-		s.setUpdate("Não foi possível atualizar pelo GitHub agora.")
-		return
-	}
-	_, _ = s.git("stash", "drop", "--quiet")
-	s.readCommit()
-	s.setUpdate("Atualizado pelo GitHub.")
-}
-
-// A local edit is published when merging it into origin/main changes nothing: someone
-// committed the same change, possibly together with other work on the same file.
-func (s *state) published(file string) bool {
-	clean := func(b []byte) []byte { return []byte(strings.ReplaceAll(string(b), "\r\n", "\n")) }
-	ours, err := os.ReadFile(filepath.Join(s.root, file))
-	if err != nil {
-		return false
-	}
-	base, err1 := s.gitBytes("show", "HEAD:"+file)
-	theirs, err2 := s.gitBytes("show", "origin/main:"+file)
-	if err1 != nil || err2 != nil {
-		return false
-	}
-	dir, err := os.MkdirTemp("", "jogar")
-	if err != nil {
-		return false
-	}
-	defer os.RemoveAll(dir)
-	paths := map[string][]byte{"ours": clean(ours), "base": clean(base), "theirs": clean(theirs)}
-	for name, data := range paths {
-		if os.WriteFile(filepath.Join(dir, name), data, 0o644) != nil {
-			return false
+		_, _ = s.git("worktree", "prune")
+		if out, err := s.git("worktree", "add", "--detach", "--force", game, "origin/main"); err != nil {
+			s.setUpdate("Não foi possível preparar a cópia do GitHub: " + out)
+			return
+		}
+	} else if fetchErr == nil {
+		if out, err := gitIn(game, "reset", "--hard", "--quiet", "origin/main"); err != nil {
+			s.setUpdate("Não foi possível atualizar a cópia do GitHub: " + out)
 		}
 	}
-	merged, err := s.gitBytes("merge-file", "-p", filepath.Join(dir, "ours"), filepath.Join(dir, "base"), filepath.Join(dir, "theirs"))
-	return err == nil && string(clean(merged)) == string(paths["theirs"])
-}
-
-func (s *state) gitBytes(args ...string) ([]byte, error) {
-	git := gitPath()
-	if git == "" {
-		return nil, errors.New("git não encontrado")
+	s.mu.Lock()
+	changed := s.game != game
+	s.game, s.source = game, "GitHub"
+	s.mu.Unlock()
+	s.readCommit()
+	if fetchErr != nil {
+		s.setUpdate("Sem acesso ao GitHub agora: o jogo usa a última versão baixada.")
+	} else {
+		s.setUpdate("Versão do GitHub em dia.")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, git, append([]string{"-C", s.root}, args...)...)
-	quiet(cmd)
-	hide(cmd)
-	return cmd.Output()
+	if changed {
+		log.Printf("servindo a cópia do GitHub em %s", game)
+	}
 }
 
 // Git never stops to ask for a password: without access, the game keeps the local files.

@@ -610,10 +610,10 @@
    "solid",
    "rect",
    [
-    1565,
-    448,
-    1612,
-    478
+    1578,
+    436,
+    1614,
+    462
    ],
    "banquinho e caixote"
   ],
@@ -643,10 +643,10 @@
    "solid",
    "rect",
    [
-    1302,
-    192,
-    1346,
-    226
+    1316,
+    202,
+    1362,
+    228
    ],
    "entulho da ruína"
   ],
@@ -742,9 +742,9 @@
    "rect",
    [
     640,
-    815,
-    672,
-    848
+    826,
+    670,
+    852
    ],
    "pedra junto à estrada sul"
   ],
@@ -763,10 +763,10 @@
    "solid",
    "rect",
    [
-    345,
-    773,
-    385,
-    800
+    338,
+    792,
+    396,
+    812
    ],
    "pedras da clareira oeste"
   ],
@@ -989,6 +989,61 @@
    ],
    30,
    "ligação entre a faixa sul e a entrada do quintal"
+  ],
+  [
+   "walk",
+   "poly",
+   [
+    [
+     798,
+     140
+    ],
+    [
+     800,
+     104
+    ],
+    [
+     812,
+     88
+    ],
+    [
+     836,
+     86
+    ],
+    [
+     856,
+     94
+    ],
+    [
+     868,
+     104
+    ],
+    [
+     876,
+     124
+    ],
+    [
+     916,
+     130
+    ],
+    [
+     918,
+     160
+    ],
+    [
+     846,
+     168
+    ],
+    [
+     844,
+     146
+    ],
+    [
+     820,
+     142
+    ]
+   ],
+   "campo florido a leste do riacho, ao norte da ponte (entre as pedras do riacho e as copas)"
   ]
  ],
  "city": [

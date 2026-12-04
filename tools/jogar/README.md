@@ -1,12 +1,14 @@
 # Jogar Projeto R
 
-`Jogar Projeto R.exe` abre o jogo numa janela própria do Edge (ou do Chrome), servindo `motor/` direto desta pasta. Ele não é versionado. Fica na raiz de `Projeto R Motor`, ao lado de `motor/`.
+`Jogar Projeto R.exe` abre o jogo numa janela própria do Edge (ou do Chrome). Ele fica na raiz de `Projeto R Motor`, ao lado de `motor/`, e não é versionado.
 
-- **Arquivos locais.** O jogo lê os arquivos do disco a cada abertura. Quando algo em `motor/` muda com a janela aberta, aparece um aviso para salvar e recarregar (F5).
-- **GitHub.** Ao abrir, e depois a cada três minutos, o executável busca `origin/main` e avança a pasta com `git pull --ff-only`. Se houver edições locais, ele só avança quando elas já estão no GitHub. Nesse caso, guarda a cópia idêntica, avança e descarta a cópia guardada. Trabalho local ainda não publicado nunca é tocado. A atualização espera, e o jogo usa os arquivos da pasta.
+- **GitHub.** O jogo roda a partir de uma cópia própria do `main` do GitHub, em `local-artifacts/jogo`. É um worktree do mesmo repositório, então a cópia não baixa o histórico de novo. Ao abrir, e depois a cada três minutos, o executável busca `origin/main` e atualiza essa cópia. A pasta de trabalho do Codex e do Claude nunca é alterada.
+- **Mudanças com a janela aberta.** Quando a cópia muda, aparece um aviso para salvar e recarregar (F5).
+- **Sem acesso.** Sem Git ou sem acesso ao GitHub na primeira abertura, o jogo usa os arquivos da própria pasta. Depois disso, usa a última versão baixada.
+- **Versão em uso.** O título da janela e um aviso no canto inferior, ao abrir, mostram a origem e o commit em uso.
 - **Saves.** Ficam em `%APPDATA%\Projeto R\saves`, um arquivo por slot, fora do repositório.
 - **Encerramento.** O servidor local (`127.0.0.1:47615`) encerra cerca de 45 s depois que a última janela fecha. Abrir o executável de novo com o jogo aberto só abre outra janela.
-- **Registro.** O registro da última execução fica em `%LOCALAPPDATA%\Projeto R\janela\jogar.log`.
+- **Registro.** O registro da última execução fica em `local-artifacts/jogar.log`.
 
 Para gerar o executável de novo, com Go 1.22 ou superior:
 

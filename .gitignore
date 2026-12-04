@@ -13,3 +13,4 @@ Thumbs.db
 __pycache__/
 *.pyc
 /Jogar Projeto R.exe
+tools/colisao/pontos.json

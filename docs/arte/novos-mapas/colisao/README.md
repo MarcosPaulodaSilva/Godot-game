@@ -18,6 +18,7 @@ Desde a versão 0.10.14, Grünwald e Vadronia usam as pinturas aprovadas sem alt
 4. Áreas de chão sem ligação com a chegada viram sólido. O cálculo considera o raio do corpo. Isso fecha frestas sob copas, pátios cercados e vielas mais estreitas que o corpo.
 5. Degraus de 1 a 2 px são arredondados para o corpo deslizar sem travar em quinas que não aparecem na pintura.
 6. A máscara é exportada como faixas horizontais. O motor aplica a mesma transformação da pintura em `regions.js`.
+7. No motor, um passo reto que esbarra na ponta de um contorno desliza de lado até 60% do raio do corpo para contorná-lo, como a correção de quinas dos RPGs de visão de cima. Sem isso, um degrau de um pixel na máscara parava o personagem em área aberta. O teste [movement.mjs](../../../../motor/tests/movement.mjs) procura esses pontos de travar nos dois mapas. Eram 1.492 em Grünwald e 1.262 em Vadronia na varredura fina, e agora são 22 e 6, todos em pontas largas e visíveis.
 
 Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos sólidos bloqueiam pelo contorno que ocupam na tela. Baú, caixote, livro de registro e pedra marcada são desenhados sobre a pintura e também bloqueiam. O ponto de interação de cada um fica à frente do objeto.
 
@@ -29,6 +30,8 @@ Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos sólidos b
 - **Lavoura.** Os corredores pintados têm 15 a 18 px, menos que o corpo. A colisão abre três corredores de 30 px sobre os caminhos de terra. São o eixo norte, a faixa transversal e o eixo sul até a porteira. Os canteiros e a cerca continuam fechados.
 - **Fazenda.** O quintal com feno, carroça e telheiro fica cercado. A entrada pelo vão sudeste leva à porta e à faixa de grama ao sul, que liga a estrada sul à porteira da lavoura.
 - **Forja.** O telheiro com o rebolo é sólido. O chão diante da fornalha e da bigorna é transitável a partir da praça.
+- **Campo ao norte da ponte.** O gramado florido entre as pedras do riacho e as copas, a leste do riacho, é transitável a partir da cabeceira leste da ponte. A margem oeste do riacho continua fechada, porque a pintura não liga esse gramado a nenhum caminho.
+- **Sem sobreposição de telhados.** A colisão fecha todo o chão sob telhados e copas, então nenhum desenho precisa passar por cima do personagem. A sobreposição antiga do guarda-corpo da ponte cobria o personagem no tabuleiro e foi retirada, assim como as dos telhados.
 - **Acampamento.** A passagem entre o toco e a fogueira foi alargada para o corpo alcançar o centro.
 - **Vadronia.** Avenida, adro, escadaria, rua oeste, rua leste, pátio da Guilda, praça da esquina do mercado e pátio de cargas são transitáveis. Os corredores entre as bancas do mercado e os pátios internos dos quarteirões ficam fechados por serem mais estreitos que o corpo. A muralha fecha o campo fora dela, e o portão continua até a linha de viagem.
 
@@ -37,6 +40,7 @@ Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos sólidos b
 Requer Python 3 com numpy, scipy, scikit-learn, opencv-python e Pillow.
 
 ```powershell
+node tools/colisao/pontos.mjs                                 # pontos em ciano para a malha de revisão
 python tools/colisao/gerar_mascara.py                         # reclassifica e aplica os ajustes
 python tools/colisao/gerar_mascara.py --sem-classificador     # só reaplica os ajustes
 npm --prefix motor test

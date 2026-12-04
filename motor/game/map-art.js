@@ -42,8 +42,21 @@ function sprite(ctx,img,x,y,w,h){
 }
 
 function drawProp(ctx,images,p) {
-  const image=images.get("prop/"+p.sprite);
+  const image=images.get(p.key??"prop/"+p.sprite);
   if (!image) return;
+  // Quest herbs: a pulsing glow and a marker make the small leaves readable on painted grass.
+  if (p.herb!=null) {
+    ctx.save();
+    const glow=ctx.createRadialGradient(p.x,p.y-6,1,p.x,p.y-6,17);
+    glow.addColorStop(0,`rgba(255,252,214,${.55+.3*p.herb})`);
+    glow.addColorStop(1,"rgba(255,252,214,0)");
+    ctx.fillStyle=glow;
+    ctx.beginPath();ctx.ellipse(p.x,p.y-6,17,11,0,0,Math.PI*2);ctx.fill();
+    const x=p.x,y=Math.round(p.y-30-2*p.herb);
+    ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();
+    ctx.fillStyle="#bfe6a0";ctx.fill();ctx.strokeStyle="#2f3a2a";ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
   const h=p.height??p.w*image.height/image.width;
   if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
@@ -149,7 +162,7 @@ function drawHeroImpact(ctx,p) {
 export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
     "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern","prop/awning",
-    "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/ledger"]);
+    "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/ledger","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
@@ -191,7 +204,7 @@ function drawPortalLight(ctx,camera,phase) {
   ctx.restore();
 }
 
-function fixtures(view) {
+function fixtures(view,atmosphere=true) {
   const {zone,progress}=view;
   const props=[];
   const anchored=(sprite,point,w,height)=>{
@@ -207,8 +220,11 @@ function fixtures(view) {
       anchored("bench",villageAt(692,202),21);
     }
     if (progress.ceremony) for (const pt of [[661,502],[687,503],[757,506]]) anchored("plants",villageAt(...pt),16);
-    for (const id of ["herb_north","herb_east","herb_south"])
-      if (!progress.harvested.includes(id)) anchored("plants",regions.village.sites[id],14);
+    const pulse=.5+.5*Math.sin((view.environment?.seconds??0)*3.2);
+    for (const id of ["herb_north","herb_east","herb_south"]) if (!progress.harvested.includes(id)) {
+      const [x,y]=regions.village.sites[id];
+      props.push({sprite:"silverleaf",key:"icon/silverleaf",x,y:y-3,w:20,herb:atmosphere?pulse:.5,depth:0});
+    }
   } else if (zone==="city") {
     for (const [sprite,point,w] of paintedFixtures.city) anchored(sprite,cityAt(...point),w);
   } else if (castleFurniture[zone]) {
@@ -276,7 +292,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere) {
   ctx.drawImage(ground,-width/2,-height/2,width,height);
   ctx.imageSmoothingEnabled=false;
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
-  const props=fixtures(view);
+  const props=fixtures(view,atmosphere);
   if (view.zone==="crypt") {
     drawCryptFloorMarks(ctx);
     for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});

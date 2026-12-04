@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.15. A pasta motor/ é a versão ativa. Para jogar, abra `Jogar Projeto R.exe` na raiz da pasta local. [Executável](../../tools/jogar/README.md).
+Atualizado em 04/12/2026. Motor JavaScript 0.10.16. A pasta motor/ é a versão ativa. Para jogar, abra `Jogar Projeto R.exe` na raiz da pasta local. [Executável](../../tools/jogar/README.md).
+
+Andar pelos mapas ficou mais confiável. Um passo reto que esbarra na ponta de um contorno agora desliza ao redor dela, e os pontos em que o personagem travava em área aberta caíram de 2.754 para 28 nos dois mapas. A ponte não esconde mais o personagem. As ervas da missão de Elsbeth brilham e têm um marcador. O gramado florido ao norte da ponte ficou acessível, e quatro bloqueios manuais que ocupavam grama vazia foram movidos para as pedras e caixotes. [Colisão e decisões](../arte/novos-mapas/colisao/README.md).
 
 O inventário virou uma grade de ícones ao lado de uma figura com os 11 espaços de equipamento e de uma ficha que compara cada número com a peça vestida. As setas escolhem, E equipa ou usa e a roda do mouse rola cada coluna. As teclas 1, 2 e 3 bebem os tônicos do cinto sem pausar a luta, e o HUD avisa o que entrou na mochila. Cada uma das 63 peças de equipamento tem ícone próprio, e as descrições genéricas foram reescritas. [Inventário, comércio, baú e cinto na câmera do jogo](../arte/novos-mapas/inventario-no-jogo.jpg) · [Inventário e itens](PERSONAGEM.md#equipamento-e-carga).
 

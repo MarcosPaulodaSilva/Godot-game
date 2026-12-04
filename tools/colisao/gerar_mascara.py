@@ -123,6 +123,24 @@ def export_rects(zone,m):
     path.write_text(json.dumps({'fonte':[W,H],'retangulos':rects},separators=(',',':')))
     return len(rects)
 
+def review(zone,m,pocket_mask):
+    """Malha de revisão: vermelho é contorno traçado, azul é bolsão fechado, amarelo é a
+    borda do chão e ciano marca os pontos exportados por pontos.mjs."""
+    paint=np.array(Image.open(paintings[zone]).convert('RGB')).astype(float)
+    traced=m & ~pocket_mask
+    paint[traced]=paint[traced]*.55+np.array([255,40,40])*.45
+    paint[pocket_mask]=paint[pocket_mask]*.55+np.array([60,80,255])*.45
+    edge=m ^ ndi.binary_erosion(m,structure=disk(1))
+    paint[edge]=[255,235,60]
+    out=Image.fromarray(paint.astype(np.uint8))
+    points=here/'pontos.json'
+    if points.exists():
+        from PIL import ImageDraw
+        draw=ImageDraw.Draw(out)
+        for _,(x,y) in json.loads(points.read_text())[zone]:
+            draw.ellipse([x-3,y-3,x+3,y+3],fill=(80,235,235),outline=(20,40,40))
+    out.save(out_dir/f'{zone}-malha.jpg',quality=88)
+
 def disk(r):
     k=int(np.ceil(r)); y,x=np.ogrid[-k:k+1,-k:k+1]
     return x*x+y*y<=r*r
@@ -139,10 +157,13 @@ if __name__=='__main__':
             Image.fromarray((m*255).astype(np.uint8)).save(base)
         m=apply_margin(zone,m)
         m=apply_adjustments(zone,m)
+        traced=m.copy()
         m,pockets=close_pockets(zone,m)
+        pocket_mask=m & ~traced
         # Arredonda degraus de 1–2 px nas bordas: o corpo desliza sem travar
         # em quinas que não aparecem na pintura.
         m=ndi.binary_closing(ndi.binary_opening(m,structure=disk(1.5)),structure=disk(1.5),border_value=1)
         Image.fromarray((m*255).astype(np.uint8)).save(out_dir/f'{zone}-mascara.png')
+        review(zone,m,pocket_mask)
         n=export_rects(zone,m)
         print(zone,'sólido',round(m.mean()*100,1),'%  bolsões fechados',pockets,'px  retângulos',n)

@@ -97,6 +97,18 @@ export class CollisionWorld {
   }
 
   /** Move `body` ({x, y, r}) por (dx, dy), um eixo por vez. */
+  nudge(body,xStep,yStep) {
+    const reach=body.r*.6,stride=Math.abs(xStep||yStep),grain=Math.min(.5,reach/4);
+    for (let offset=grain;offset<=reach;offset+=grain) for (const side of [-1,1]) {
+      const sx=xStep?0:side*offset,sy=xStep?side*offset:0;
+      if (this.blocked(body.x+sx,body.y+sy,body.r) || this.blocked(body.x+sx+xStep,body.y+sy+yStep,body.r)) continue;
+      const k=Math.min(1,stride/offset);
+      body.x+=sx*k;body.y+=sy*k;
+      if (!this.blocked(body.x+xStep,body.y+yStep,body.r)) {body.x+=xStep;body.y+=yStep;}
+      return;
+    }
+  }
+
   move(body, dx, dy) {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new RangeError("Deslocamento inválido");
     if (!dx && !dy) return;
@@ -116,6 +128,9 @@ export class CollisionWorld {
       }
       if (xStep && !this.blocked(x+xStep,y,body.r)) body.x+=xStep;
       if (yStep && !this.blocked(body.x,y+yStep,body.r)) body.y+=yStep;
+      // Corner correction: a straight move that grazes the tip of an obstacle slides
+      // around it, so a one-pixel step in a traced outline never stops the body.
+      if (body.x===x && body.y===y && !(xStep && yStep)) this.nudge(body,xStep,yStep);
       if (body.x===x && body.y===y) break;
     }
   }

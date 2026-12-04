@@ -12,6 +12,8 @@
   #estado{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;
     background:#0b1214;z-index:3;text-align:center;padding:20px}
   #estado b{color:#e8bf78;font-size:22px;font-weight:500}
+  #versao{position:fixed;right:10px;bottom:8px;max-width:60%;background:rgba(19,34,37,.85);color:#aebbb7;
+    padding:4px 8px;font-size:12px;border-radius:3px;z-index:2;pointer-events:none}
   #estado pre{color:#efaa8b;white-space:pre-wrap;max-width:780px;text-align:left}
 </style>
 <canvas id="tela" width="960" height="540" tabindex="0"></canvas>
@@ -75,7 +77,12 @@ fetch("/api/ping").catch(()=>{});
 
 // When files in motor/ change (an agent's work or an update from GitHub), offer a reload.
 const start=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
-document.title=`Projeto R · ${start.commit||"local"}`;
+document.title=`Projeto R · ${start.source==="GitHub"?"GitHub":"pasta local"} · ${start.commit||"sem Git"}`;
+const badge=document.createElement("div");
+badge.id="versao";
+badge.textContent=`${start.update} ${start.commit?`Versão ${start.commit}: ${start.subject}`:""}`;
+document.body.append(badge);
+setTimeout(()=>badge.remove(),7000);
 const events=new EventSource("/api/events");
 events.onmessage=event=>{
   const info=JSON.parse(event.data);
