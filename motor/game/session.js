@@ -15,7 +15,7 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, s
 import { Laboratory } from "./laboratory.js";
 import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective } from "./objectives.js";
-import { settleUrgentDeadline } from "./community.js";
+import { settleUrgentRequest } from "./community.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
@@ -675,7 +675,7 @@ export class Session {
     this.seconds=seconds;
     if (dawn) {
       this.resetVillageEncounters();
-      settleUrgentDeadline(this);
+      settleUrgentRequest(this);
     }
   }
 
@@ -1107,7 +1107,7 @@ export class Session {
     const restored=Object.assign(Object.create(Session.prototype),copy,{
       collision,pendingTravel:null,activeEncounter:encounterScope(zone,dayAt(seconds),campaign.expedition)
     });
-    settleUrgentDeadline(restored);
+    settleUrgentRequest(restored);
     if (zone==="hall")
       for (const id of Object.keys(houses)) residents[id]??=restored.initialResident(id,regions.hall.residents[id]);
     const definitions=restored.residentDefinitions(zone);

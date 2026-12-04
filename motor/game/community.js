@@ -57,9 +57,15 @@ function currentDaily(s,state) {
   if (state.daily?.day!==day) state.daily={day,id:Object.keys(data.daily)[(day*17+5)%4],status:"available",bandit:0,wolf:0,project:0};
   return state.daily;
 }
-export function settleUrgentDeadline(s,state=civicState(s)) {
+export function settleUrgentRequest(s,state=civicState(s)) {
   const task=state.urgent;
-  if (task?.status!=="active" || task.day>=dayOf(s)) return;
+  if (task?.status!=="active") return;
+  // Earlier saves could record the full donation while leaving the request active.
+  if (task.day>=state.lastDay && task.id==="morale" && ready(s,task,true)) {
+    completeTask(s,state,task,data.needs.morale,true);
+    return;
+  }
+  if (task.day>=dayOf(s)) return;
   task.status="expired";
   // Saves from before expiration was recorded may already include this day's penalty.
   if (task.day<state.lastDay) return;
@@ -69,7 +75,7 @@ export function settleUrgentDeadline(s,state=civicState(s)) {
 function currentUrgent(s,state) {
   const day=dayOf(s);
   if (state.urgent?.day!==day) {
-    settleUrgentDeadline(s,state);
+    settleUrgentRequest(s,state);
     const id=keys.reduce((a,b)=>state.metrics[a]<=state.metrics[b]?a:b);
     state.urgent={day,id,status:state.metrics[id]<48?"available":"none",progress:0};
   }
@@ -87,19 +93,23 @@ function ready(s,task,urgent=false) {
     case "works":return task.project>=20;
   }
 }
+function completeTask(s,state,task,def,urgent) {
+  if (["medicine","supplies"].includes(task.id)) take(s,goods[task.id][0],urgent?def.need:2);
+  task.status="done";
+  reward(s,def.xp,def.gold??def.reward);
+  if (urgent) {change(state,task.id,12);change(state,"morale",3);state.reputation++;}
+}
 function taskAction(s,state,task,action,urgent=false) {
   if (!done(s,"road") || task.status==="none") return say("O quadro ainda não tem esse pedido.");
   const def=(urgent?data.needs:data.daily)[task.id];
   if (action==="accept" && task.status==="available") task.status="active";
   if (action==="donate" && urgent && task.id==="morale" && task.status==="active") {
-    if (task.progress>=def.need || !crowns(s,def.need)) return say("O fundo precisa de 25 coroas disponíveis.");
+    if (!ready(s,task,true) && !crowns(s,def.need)) return say(`O fundo precisa de ${def.need} coroas disponíveis.`);
     task.progress=def.need;
+    action="complete";
   }
   if (action==="complete" && task.status==="active" && ready(s,task,urgent)) {
-    if (["medicine","supplies"].includes(task.id)) take(s,goods[task.id][0],urgent?def.need:2);
-    task.status="done";
-    reward(s,def.xp,def.gold??def.reward);
-    if (urgent) {change(state,task.id,12);change(state,"morale",3);state.reputation++;}
+    completeTask(s,state,task,def,urgent);
     return say("Pedido concluído. Grünwald recebeu sua ajuda.");
   }
   if (task.status==="done") return say("Pedido concluído hoje.");
@@ -146,7 +156,7 @@ export function advanceCivic(s) {
     state.injuries.konrad={severity:2,day,cause:"Ronda noturna"};
   if (day>state.lastDay) {
     const days=day-state.lastDay;
-    settleUrgentDeadline(s,state);
+    settleUrgentRequest(s,state);
     change(state,"security",days*(done(s,"road")?2:0.5));
     change(state,"supplies",days*2);
     change(state,"medicine",days*(done(s,"herbs")?2.5:1));

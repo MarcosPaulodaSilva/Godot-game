@@ -152,6 +152,50 @@ test("um save antigo já acertado não reabre uma urgência ainda marcada como a
   assert.equal(s.journal().fame.village,1);
 });
 
+test("a contribuição ao fundo conclui o pedido no pagamento e só cobra uma vez",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  const civic=s.campaign.civic;
+  civic.metrics.morale=34;
+  s.campaign.coins=24;
+  assert.ok(talk(s,"otto","urgent:accept").choices.some(option=>option.id==="urgent:donate"));
+  const xp=s.campaign.xp;
+  assert.match(talk(s,"otto","urgent:donate").text,/25 coroas disponíveis/);
+  assert.equal(s.campaign.coins,24);
+  assert.equal(civic.urgent.status,"active");
+  s.campaign.coins=25;
+  assert.match(talk(s,"otto","urgent:donate").text,/Pedido concluído/);
+  talk(s,"otto","urgent:donate");
+  assert.equal(civic.urgent.status,"done");
+  assert.equal(s.campaign.coins,0);
+  assert.equal(s.campaign.xp,xp+34);
+  assert.equal(civic.metrics.morale,49);
+  assert.equal(civic.reputation,1);
+  s.seconds=419.99;
+  s.step();
+  assert.equal(civic.metrics.morale,50);
+  assert.ok(!s.view().social.history.some(event=>event.amount<0));
+});
+
+test("carregar um save com a contribuição antiga já paga reconhece a ajuda",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.campaign.civic.metrics.morale=34;
+  talk(s,"otto","urgent:accept");
+  s.campaign.coins-=25;
+  s.campaign.civic.urgent.progress=25;
+  const coins=s.campaign.coins,xp=s.campaign.xp;
+  s.save();
+  assert.ok(s.load());
+  assert.equal(s.campaign.civic.urgent.status,"done");
+  assert.equal(s.campaign.coins,coins);
+  assert.equal(s.campaign.xp,xp+34);
+  assert.equal(s.campaign.civic.metrics.morale,49);
+  s.save();
+  assert.ok(s.load());
+  assert.equal(s.campaign.xp,xp+34);
+});
+
 test("urgência aceita e não atendida tem uma conversa de reparação",()=>{
   const s=new Session({slot:"laboratorio"});
   s.campaign.quests.road="done";
