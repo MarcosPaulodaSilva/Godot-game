@@ -1,7 +1,8 @@
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
+import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
-import { crossingSite, regions } from "./regions.js";
+import { crossingSite, cryptBraziers, cryptScenery, regions } from "./regions.js";
 import { drawOutdoorAtmosphere } from "./atmosphere.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
@@ -207,12 +208,12 @@ function fixtures(view) {
   } else if (castleFurniture[zone]) {
     props.push(...castleFurniture[zone]);
   } else if (zone==="crypt") {
-    for (const [id,[x,y]] of Object.entries(regions.crypt.sites)) {
+    for (const {id,...placement} of cryptScenery) {
       const sprite=id==="crypt_inscription"?"stone":id==="crypt_altar"?"stoneAltar":
         progress.opened?.[id]?"chestOpen":"chest";
-      props.push({sprite,x,y,w:id==="crypt_reliquary"?40:31});
+      props.push({sprite,...placement,light:id==="crypt_altar"?26:0});
     }
-    props.push({sprite:"brazier",x:-76,y:-278,w:25},{sprite:"brazier",x:79,y:-278,w:25});
+    for (const placement of cryptBraziers) props.push({sprite:"brazier",...placement,light:39});
   }
   return props;
 }
@@ -228,7 +229,7 @@ function paintedThreshold(ctx,x,y,w,h,open,accent) {
   ctx.strokeRect(x+2,y+2,w-4,h-4);
 }
 
-function drawCastleLights(ctx,camera,props) {
+function drawWarmLights(ctx,camera,props) {
   for (const {x,y,light} of props) {
     if (!light || !insideCamera(camera,x,y,light)) continue;
     const glow=ctx.createRadialGradient(x,y-7,0,x,y-7,light);
@@ -269,13 +270,13 @@ function drawMapArt(ctx,view,camera,images) {
   ctx.drawImage(ground,-width/2,-height/2,width,height);
   ctx.imageSmoothingEnabled=false;
   if (view.zone==="village") drawPortalLight(ctx,camera,view.environment.seconds%4/4);
-  if (view.zone==="crypt") drawDanger(ctx,view.enemies);
-  if (castleFurniture[view.zone]) drawCastleLights(ctx,camera,castleFurniture[view.zone]);
   const props=fixtures(view);
-  if (!map) for (const [x,y,w,h] of view.walls??[]) {
-    const gate=view.progress.gates?.some(({span})=>span[0]===x && span[1]===y && span[2]===w);
-    if (!gate) props.push({wall:true,x:x+w/2,y:y+h,w,h});
+  if (view.zone==="crypt") {
+    drawCryptFloorMarks(ctx);
+    for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});
   }
+  if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props);
+  if (view.zone==="crypt") drawDanger(ctx,view.enemies);
   const depth=[];
   for (const {outline,y,left,top,w,h} of map?.roofs??[]) {
     if (!insideCamera(camera,left+w/2,top+h/2,Math.max(w,h))) continue;
@@ -293,9 +294,9 @@ function drawMapArt(ctx,view,camera,images) {
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawWall(ctx,p,view.zone):drawProp(ctx,images,p)});
-  for (const {span:[x,y,w,h],open} of view.progress.gates??[]) {
-    depth.push({y:y+h,draw:()=>paintedThreshold(ctx,x,y,w,h,open,open?"#978b73":"#b28ace")});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p):drawProp(ctx,images,p)});
+  for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
+    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level)});
   }
   if (view.zone==="hall") {
     const [top,bottom]=archiveDoor.span;
@@ -303,8 +304,8 @@ function drawMapArt(ctx,view,camera,images) {
       view.progress.archiveOpen,"#a68c65")});
   }
   if (view.zone==="crypt") {
-    depth.push({y:324,draw:()=>paintedThreshold(ctx,-48,311,96,16,true,"#938573")});
-    depth.push({y:-292,draw:()=>paintedThreshold(ctx,-49,-326,98,29,view.progress.guardianDefeated,"#b28ace")});
+    depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0)});
+    depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2)});
   }
   for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45)) {
     const directional=directionalResidents.has(a.id);
@@ -342,25 +343,6 @@ function drawMapArt(ctx,view,camera,images) {
     glow.addColorStop(0,"rgba(245,197,103,.31)");glow.addColorStop(1,"rgba(245,197,103,0)");
     ctx.fillStyle=glow;ctx.fillRect(x-44,y-44,88,88);
   }
-}
-
-function drawWall(ctx,p,zone) {
-  const x=p.x-p.w/2,y=p.y-p.h;
-  const crypt=zone==="crypt";
-  ctx.fillStyle=crypt?"#292633":"#3e3935";ctx.fillRect(x,y,p.w,p.h);
-  ctx.save();
-  ctx.beginPath();ctx.rect(x+1,y+1,p.w-2,p.h-2);ctx.clip();
-  const shades=crypt?["#575064","#626174","#4b4655","#675b6c"]:
-    ["#766c61","#83786c","#685d55","#8d7e70"];
-  for (let row=0;row<p.h;row+=7) for (let col=-10;col<p.w;col+=17) {
-    const left=x+col+(row%2?6:0);
-    ctx.fillStyle=shades[Math.abs(Math.round(left*37+row))%shades.length];
-    ctx.fillRect(left,y+row+1,16,6);
-    ctx.fillStyle=crypt?"rgba(157,137,174,.24)":"rgba(211,189,149,.28)";
-    ctx.fillRect(left+1,y+row+1,13,1);
-  }
-  ctx.fillStyle="rgba(18,18,24,.30)";ctx.fillRect(x,y+p.h-4,p.w,4);
-  ctx.restore();
 }
 
 export function drawMapHud(ctx,view,w,h) {

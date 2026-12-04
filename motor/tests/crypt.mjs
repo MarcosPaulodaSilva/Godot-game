@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Session } from "../game/session.js";
-import { buildCollision, cryptEnemies, cryptLayout, regions, travelOffer } from "../game/regions.js";
+import { buildCollision, cryptBraziers, cryptEnemies, cryptLayout, cryptScenery, regions, travelOffer } from "../game/regions.js";
 import { route } from "../game/routes.js";
 import { createEnemy } from "../game/combat.js";
 
@@ -54,6 +54,21 @@ test("a expedição reabre a mesma planta e saves antigos continuam usando o por
   assert.equal(g.collision.blocked(0,127,7),false);
   assert.equal(g.collision.blocked(104,127,7),true);
   assert.equal(g.view().expedition.name,"Galeria antiga");
+});
+
+test("os objetos da cripta barram o corpo e deixam as interações no piso livre",()=>{
+  const s=new Session({slot:"laboratorio"});
+  for (const seed of [1038,1039,1040]) {
+    const collision=buildCollision("crypt",{"crypt-sentry":true,"crypt-captain":true},seed);
+    for (const {x,y,depth} of [...cryptScenery,...cryptBraziers])
+      assert.equal(collision.blocked(x,y-depth/2,7),true);
+    for (const [x,y] of Object.values(regions.crypt.sites))
+      assert.equal(collision.blocked(x,y,7),false);
+  }
+  s.beginExpedition();
+  s.lab.visit("crypt","crypt_inscription");
+  assert.equal(s.worldView().interaction,"Inscrições da cripta");
+  assert.match(s.interact("crypt_inscription").text,/Colosso/);
 });
 
 function encounter(kind,half=false) {

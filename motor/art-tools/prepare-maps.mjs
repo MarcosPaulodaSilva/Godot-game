@@ -128,13 +128,24 @@ for (const zone of ["village","city"])
 
 {
   const canvas=createCanvas(350,340),ctx=canvas.getContext("2d");
-  ctx.fillStyle="#25262d";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#282631";ctx.fillRect(0,0,canvas.width,canvas.height);
   const next=makeRandom(930);
-  for (let y=3;y<338;y+=6) for (let x=3;x<348;x+=10) {
-    ctx.fillStyle="#3c3943";ctx.fillRect(x+(y%4?2:0),y,9,5);
-    ctx.fillStyle=next()<.4?"rgba(173,146,130,.13)":"rgba(34,28,36,.16)";
-    ctx.fillRect(x+3,y+1,5,2);
+  const floor=[[
+    "#514850","#50454c","#564951","#52454f"
+  ],["#424a51","#434b54","#4b5059","#4b4c54"],
+  ["#514b5b","#524b61","#554d60","#584e63"]];
+  for (let row=0;row<48;row++) {
+    const y=3+row*7,colors=floor[y>241?0:y>124?1:2];
+    for (let x=3-(row%2)*7;x<347;x+=14) {
+      ctx.fillStyle=colors[Math.floor(next()*colors.length)];ctx.fillRect(x,y,13,6);
+      ctx.fillStyle="rgba(187,167,171,.11)";ctx.fillRect(x+1,y+1,9,1);
+      ctx.fillStyle="rgba(24,23,30,.24)";ctx.fillRect(x+6,y+5,6,1);
+      if (next()<.13) {
+        ctx.fillStyle="rgba(21,21,26,.26)";ctx.fillRect(x+8,y+3,3,1);ctx.fillRect(x+10,y+4,1,1);
+      }
+    }
   }
+  ctx.strokeStyle="#34313d";ctx.lineWidth=4;ctx.strokeRect(1,1,348,338);
   await writeFile(new URL("terrain/crypt.png",output),canvas.encodeSync("png"));
 }
 

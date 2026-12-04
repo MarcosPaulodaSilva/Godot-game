@@ -5,7 +5,7 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
-import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
+import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -34,7 +34,7 @@ const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
 const cryptSites={
-  crypt_inscription:"Pedra marcada",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
+  crypt_inscription:"Inscrições da cripta",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
   crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
 };
 const siteNames={
@@ -221,6 +221,7 @@ export class Session {
       const expedition=this.campaign.expedition;
       const layout=cryptLayout(expedition?.seed??null,expedition?.layoutVersion??1);
       return {
+        masonry:cryptMasonry(layout),
         gates:layout.gates.map(([id,span])=>({span,open:!!this.cleared[id]})),
         guardianDefeated:!!this.cleared["crypt-guardian"],opened:{...expedition?.opened}
       };

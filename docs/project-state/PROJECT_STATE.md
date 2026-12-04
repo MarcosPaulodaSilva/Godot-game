@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.10. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.11. A pasta motor/ é a versão ativa.
+
+As três câmaras da cripta ganharam pisos próprios e portões com estados visuais ligados à colisão. Baús, altar, inscrições e braseiros têm bases sólidas cercadas de piso de aproximação. [Cripta na câmera de jogo](../arte/novos-mapas/crypt-interiors-in-game.jpg).
 
 O Salão Morigan e a Sala dos Relatórios ganharam pisos, móveis, heráldica e iluminação próprios. A posição dos móveis define a colisão e as passagens continuam ligadas à audiência. [Interiores na câmera de jogo](../arte/novos-mapas/castle-interiors-in-game.jpg).
 

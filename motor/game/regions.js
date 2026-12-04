@@ -167,6 +167,29 @@ const cryptSupport=[
   ["crypt-keystone","rune_shard",103,34],["crypt-lantern","rune_wisp",-108,-22],
   ["crypt-shard","rune_shard",-96,-190],["crypt-echo","rune_wisp",115,-217]
 ];
+
+export const cryptScenery=[
+  {id:"crypt_inscription",w:22,offset:16,depth:8},
+  {id:"crypt_chest",w:28,offset:17,depth:11},
+  {id:"crypt_branch",w:26,offset:8,depth:10},
+  {id:"crypt_altar",w:31,offset:20,shiftX:-12,depth:15},
+  {id:"crypt_reliquary",w:37,offset:19,depth:13},
+].map(({id,w,offset,shiftX=0,depth})=>{
+  const [x,y]=regions.crypt.sites[id];
+  return {id,x:x+shiftX,y:y-offset,w,depth};
+});
+export const cryptBraziers=[
+  {x:-304,y:194,w:21,depth:8},{x:304,y:194,w:21,depth:8},
+  {x:-302,y:-11,w:21,depth:8},{x:302,y:-11,w:21,depth:8},
+  {x:-76,y:-278,w:23,depth:8},{x:89,y:-278,w:23,depth:8}
+];
+
+export function cryptMasonry(layout) {
+  const edge=regions.crypt.size[0]/2;
+  return [...regions.crypt.blocks,...layout.obstacles,...layout.gates.flatMap(([, [x,y,w,h]])=>[
+    [-edge,y,x+edge,h],[x+w,y,edge-x-w,h]
+  ])];
+}
 export function cryptEnemies(expedition) {
   const branch=expedition ? cryptLayout(expedition.seed,expedition.layoutVersion??1).branch : [];
   const support=expedition?.encounterVersion===2 ? cryptSupport : [];
@@ -181,15 +204,11 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   c.bounds = {x:-w/2+6,y:-h/2+6,w:w-12,h:h-12};
   for (const wall of castleWalls[zone]??[]) c.addRect(...wall);
   for (const {x,y,w,depth} of castleFurniture[zone]??[]) if (depth) c.addRect(x-w/2,y-depth,w,depth);
-  for (const block of region.blocks ?? []) c.addRect(...block);
   if (zone==="crypt") {
     const layout=cryptLayout(seed,layoutVersion);
-    for (const block of layout.obstacles) c.addRect(...block);
-    for (const [id,[x,y,w,h]] of layout.gates) {
-      c.addRect(-350,y,x+350,h);
-      c.addRect(x+w,y,350-x-w,h);
-      if (!cleared[id]) c.addRect(x,y,w,h);
-    }
+    for (const block of cryptMasonry(layout)) c.addRect(...block);
+    for (const {x,y,w,depth} of [...cryptScenery,...cryptBraziers]) c.addRect(x-w/2,y-depth,w,depth);
+    for (const [id,span] of layout.gates) if (!cleared[id]) c.addRect(...span);
   }
   const district=districts[zone];
   if (district) {

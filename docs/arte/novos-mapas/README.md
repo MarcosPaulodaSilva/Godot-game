@@ -24,7 +24,7 @@ O salão tem um corredor de audiência entre o trono, as mesas de conselho e a l
 
 ## Arte e colisão
 
-O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Seis moradores usam as quatro vistas próprias descritas acima. A cripta mantém o chão, as criaturas, os objetos e as plantas de expedição.
+O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Seis moradores usam as quatro vistas próprias descritas acima. A cripta distingue as câmaras pelo piso, pelos braseiros e pelos selos. [Arte e validação da cripta](../../project-state/CRIPTA.md).
 
 Desde a versão 0.10.2, os PNGs de 1672 × 941 são os próprios cenários externos. O preparo copia os arquivos para a pasta do motor. A câmera reduz as imagens proporcionalmente, com a capital em escala menor. Trechos dos mesmos PNGs cobrem quem caminha atrás de telhados, e os personagens mantêm as folhas de sprites.
 
