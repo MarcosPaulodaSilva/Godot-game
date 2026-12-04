@@ -1,4 +1,5 @@
-import { personalAdjustment } from "./social.js";
+import { personalAdjustment, recordCareMemory } from "./social.js";
+import { dayAt } from "./clock.js";
 import data from "./data/reference.json" with {type:"json"};
 
 const goods={security:["bandit_token",7,"konrad"],supplies:["wolf_pelt",6,"otto"],medicine:["silverleaf",9,"elsbeth"]};
@@ -7,7 +8,7 @@ const keys=["security","supplies","medicine","morale"];
 const done=(s,id)=>s.campaign.quests[id]==="done";
 const occupied=(s,id)=>s.campaign.bag[id]??0;
 const gift=(s,id,n=1)=>{s.campaign.bag[id]=occupied(s,id)+n;};
-const dayOf=s=>1+Math.floor(s.seconds/420);
+const dayOf=s=>dayAt(s.seconds);
 const say=(text,choices=[])=>({text,choices:choices.map(([id,label])=>({id,label}))});
 
 export function civicState(s) {
@@ -25,6 +26,22 @@ function change(state,key,value) {
 }
 export function recordHouseSupport(s,pledge) {
   change(civicState(s),pledge.metric,pledge.amount);
+}
+
+export function recordNightDefense(s) {
+  const state=civicState(s),day=dayOf(s);
+  if (state.nightDefense?.day!==day) state.nightDefense={day,defeated:0};
+  state.nightDefense.defeated++;
+}
+
+export function finishVillageNight(s) {
+  const state=civicState(s),day=dayOf(s)-1;
+  const defeated=state.nightDefense?.day===day?state.nightDefense.defeated:0;
+  const breaches=Object.keys(s.campaign.flags.raidReachedSquare??{}).length;
+  delete state.nightDefense;
+  if (!breaches && !defeated) return;
+  state.lastNight={day,defeated,breaches};
+  if (defeated && !breaches) change(state,"morale",2);
 }
 
 function relation(s,id) {
@@ -254,6 +271,7 @@ export function communityAction(s,npc,choice) {
       injury.cared=dayOf(s);injury.severity--;
       if (injury.severity===0) delete t.injuries[patient];
       change(t,"morale",2);t.relations[patient]=(t.relations[patient]??0)+1;
+      recordCareMemory(s,patient);
       return say("O morador recebeu cuidados.");
     }
     const prefix=group==="clinic"?`clinic:${patient}`:"care";
@@ -285,15 +303,18 @@ export function villageChatter(s,start=false) {
   const news={
     stores:{pair:["otto","brunna"],lines:[["otto","Alguém mexeu numa reserva. Vou conferir o que falta antes de servir."],
       ["brunna","Separe a peça de reposição. Se acertarem hoje, ninguém precisa parar o trabalho amanhã."]]},
-    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marca de sombra perto da praça. Amanhã troco o primeiro posto."],
+    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marca de sombra perto da praça. Tem marca até junto ao poço."],
       ["elsbeth","Deixe um recado para os moradores. Quem chegar pela estrada não vai saber por onde desviar."]]},
+    defense:{pair:["konrad","elsbeth"],lines:[["konrad","O viajante enfrentou as sombras. Nenhuma chegou à praça."],
+      ["elsbeth","Bom saber. Hoje o pessoal pode ficar na praça até fechar o posto."]]},
     road:{pair:["gerda","otto"],lines:[["gerda","As rodas passaram na margem alta sem arrancar outra estaca."],
       ["otto","Então amanhã eu consigo receber a farinha antes de pôr o caldo no fogo."]]}
   };
   const stories=s.campaign.social?.debts??{};
+  const lastNight=t.lastNight?.day===day-1?t.lastNight:null;
   const variant=t.chatter?.day===day?t.chatter.variant:
-    stories["property:village_crate"]?"stores":s.campaign.flags.raidReachedSquare && Object.keys(s.campaign.flags.raidReachedSquare).length?"watch":
-    done(s,"inspect")?"road":"usual";
+    stories["property:village_crate"]?"stores":lastNight?.breaches?"watch":lastNight?.defeated?"defense":
+      done(s,"inspect")?"road":"usual";
   const conversation=news[variant]??data.chatter[day%data.chatter.length];
   if (t.chatter?.day!==day) {
     if (!start) return null;

@@ -46,11 +46,25 @@ A luz do amanhecer e do entardecer muda gradualmente. A noite ganha tons frios. 
 
 As sombras continuam ativas na madrugada. Nos últimos cinco segundos antes das 06h, param de atacar e somem na virada do dia. O guarda derrubado volta ao serviço ao amanhecer, com sua recuperação registrada no mesmo estado usado para interação. A passagem da meia-noite mantém a mesma noite. A espera e a viagem que passam das 06h aplicam a virada do dia.
 
+## Reações à defesa e aos cuidados
+
+Em Grünwald, um morador que vê uma sombra próxima corre para casa. Se estiver ferido, continua pelo caminho de volta até se recolher. Fale com Elsbeth em **Outros assuntos** para contribuir com o tratamento. O morador atendido lembra da ajuda e comenta o ferimento ou a recuperação ao voltar a conversar.
+
+Ao amanhecer, o Diário registra se sombras chegaram à praça e se o jogador derrotou alguma durante a incursão. Derrotar uma sombra sem invasão da praça naquela noite aumenta o ânimo da vila em 2. Konrad e Elsbeth comentam o resultado em **Outros assuntos**, e podem falar da noite anterior na reunião do entardecer. A última incursão registrada e os cuidados prestados aparecem em **ESC → Diário → Vida da vila → Acontecimentos em Grünwald**.
+
+Depois de derrotar o Guardião pela primeira vez, Konrad, Brunna, Elsbeth, Otto e Gerda passam a conversar sobre o que a vitória significa para seu trabalho. O assunto fica disponível em **Outros assuntos**.
+
+Os acontecimentos reaproveitam os estados de encontro e campanha. A ideia de condicionar reações a eventos persistentes também aparece no motor de RPG aberto Flare. [Eventos de mapa do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
+
+Na raiz do repositório, rode `node --test motor/tests/social.mjs motor/tests/environment.mjs`. Os testes usam encontros preparados para verificar a fuga, a incursão com e sem defesa do jogador, o tratamento, as falas após a cripta e o save durante a noite.
+
+## Validação das rotinas
+
 Os testes acompanharam a reunião com chuva, a retirada saudável e ferida até a porta, a retomada ao amanhecer e um save real da versão 0.7.5. Os testes de desenho conferem a mudança gradual de luz, a chuva ligada ao relógio e o efeito restrito aos cenários externos. As capturas foram feitas no motor com o Laboratório. [Relógio](../../motor/game/clock.js) · [Testes do ambiente](../../motor/tests/environment.mjs).
 
 ## Vínculos com Konrad e Nicasia
 
-Em **ESC → Vida da vila**, consulte o estágio e a lembrança dos dois vínculos. O mesmo painel mostra a atividade e o tom dos moradores com diálogo social na região.
+Em **ESC → Diário → Vida da vila**, consulte o estágio e a lembrança dos dois vínculos. O mesmo painel mostra a atividade e o tom dos moradores com diálogo social na região.
 
 - Konrad aceita o primeiro convite após a missão da estrada e três pontos de fama em Grünwald. Uma pendência pessoal com ele pede reparação antes do primeiro convite. O companheiro lembra quando conseguiu dar cobertura em combate e quando recebeu ajuda com um ferimento. Se os dois combinaram o sinal de recuo, ele fica perto do jogador ferido em vez de correr na direção de um inimigo distante. Seguir, esperar e reassumir o posto continuam disponíveis.
 - Nicasia sai do Arquivo para a vistoria em Grünwald e volta depois da inspeção. É possível ouvir como ela está ou respeitar o silêncio. Ela lembra da conversa, e suas falas distinguem amizade, noivado, casamento e pedido de tempo. A resposta pessoal continua sendo escolha dos dois.

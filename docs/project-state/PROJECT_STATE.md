@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. O [motor JavaScript 0.10.19](../../motor/package.json) é a versão ativa. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
+Atualizado em 04/12/2026. O [motor JavaScript 0.10.20](../../motor/package.json) é a versão ativa. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
+
+Em Grünwald, moradores correm para se abrigar ao ver uma sombra. A defesa da praça e o cuidado com feridos repercutem nas conversas e no Diário. Cinco moradores também têm falas próprias após a primeira vitória contra o Guardião. [Rotinas e reações](VIDA-SOCIAL.md#reações-à-defesa-e-aos-cuidados).
 
 A interface segue o fluxo da versão Cloud 0.16.1. Na tela de jogo aparece uma missão por vez, com o próximo passo e o progresso. Ao aceitar uma tarefa, o mapa passa a guiar até o alvo. Perto de um morador, E abre a conversa no rodapé e pode aceitar ou entregar a missão. O ESC mostra Continuar, Diário, Mapa, Salvar e carregar e Opções. O I continua abrindo o inventário, com acesso ao personagem e às habilidades. [Referência e validação da interface](../COMPARACAO-HTML.md#interface-da-0161).
 
