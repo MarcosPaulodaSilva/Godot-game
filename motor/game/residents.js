@@ -32,12 +32,13 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured
     actor.route=clearSegment(collision,actor,goal,actor.r) ? [goal] : route(collision,actor,goal,actor.r);
   }
   const path=actor.route;
-  while(path.length && Math.hypot(path[0].x-actor.x,path[0].y-actor.y)<=1) path.shift();
+  while(path.length && Math.hypot(path[0].x-actor.x,path[0].y-actor.y)<=.25) path.shift();
   const next=path[0];
   if (next) {
     const dx=next.x-actor.x,dy=next.y-actor.y,d=Math.hypot(dx,dy);
     const speed=Math.min(56*dt,d);
     collision.move(actor,dx/d*speed,dy/d*speed);
+    if (actor.x===beforeX && actor.y===beforeY) actor.routeKey=null;
     actor.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
   }
   const moving=Math.hypot(actor.x-beforeX,actor.y-beforeY)>.01;

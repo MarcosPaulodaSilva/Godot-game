@@ -1,10 +1,11 @@
 import { clearSegment } from "./routes.js";
+import { districts, villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
-import { buildCollision, crossingSite, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
+import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -16,16 +17,20 @@ import { houseFollowup, houses } from "./houses.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
-const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça",
-  stops:[[-37,55,"conversando com quem chegou para os votos"],[-24,77,"conferindo o espaço perto do poço"]]};
-const fieldNicasia={home:[-274,-25],work:[crossingSite.x-12,crossingSite.y+7],
-  meet:[-484,-122],rainMeet:[-495,-147],shelter:[-495,-147],
+const ceremonyNicasia={home:villageAt(270,500),work:villageAt(684,513),meet:villageAt(687,515),job:"aguardando na praça",
+  stops:[[...villageAt(668,510),"conversando com quem chegou para os votos"],
+    [...villageAt(685,505),"conferindo o espaço perto do poço"]]};
+const fieldNicasia={home:villageAt(270,500),work:villageAt(689,221),
+  meet:villageAt(706,217),rainMeet:villageAt(696,210),shelter:villageAt(696,210),
   job:"conferindo as marcas da cheia",offset:8,
-  stops:[[-501,-153,"comparando no mapa as marcas deixadas no barranco"],[-471,-133,"verificando a cabeceira da ponte"]]};
-const settledNicasia={...fieldNicasia,meet:[18,63],rainMeet:[-241,14],errands:[
-  {from:13,to:14.5,point:[-235,-17],activity:"recebendo os relatos de quem chegou pela estrada"}
+  stops:[[...villageAt(717,212),"comparando no mapa as marcas deixadas no barranco"],
+    [...villageAt(741,194),"verificando a cabeceira da ponte"]]};
+const settledNicasia={...fieldNicasia,meet:villageAt(736,516),rainMeet:villageAt(278,509),errands:[
+  {from:13,to:14.5,point:villageAt(255,509),activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
 const stashSites={village:"village_stash",city:"city_stash"};
+const mapEdition=1;
+const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
 const cryptSites={
@@ -118,7 +123,8 @@ function validate(s) {
     !record(shot) || ![shot.x,shot.y,shot.vx,shot.vy,shot.life,shot.damage].every(Number.isFinite))))
     throw new Error("Projétil inválido");
   // A closed door or revised wall may occupy the exact coordinates of an older save.
-  const [width,height]=regions[s.zone].size;
+  const previousSize=s.mapEdition===undefined?previousOutdoorSizes[s.zone]:null;
+  const [width,height]=previousSize??regions[s.zone].size;
   if (Math.abs(s.player.x)>width/2 || Math.abs(s.player.y)>height/2)
     throw new Error("Posição do save fora da região");
 }
@@ -360,7 +366,10 @@ export class Session {
     const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra];
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
       const e=createEnemy(def),old=living[e.id];
-      if (old && !collision.blocked(old.x,old.y,e.r)) Object.assign(e,old);
+      if (old) {
+        const location=collision.blocked(old.x,old.y,e.r)?{x:e.x,y:e.y}:{x:old.x,y:old.y};
+        Object.assign(e,old,location);
+      }
       if (e.kind==="shadow" && nearSunrise(this.seconds)) e.fading=true;
       return e;
     });
@@ -432,7 +441,7 @@ export class Session {
         }
         actor.inside=false;
         const leavingArchive=this.zone==="archives";
-        const exit=leavingArchive?{x:0,y:172}:{x:-576,y:13};
+        const exit=leavingArchive?{x:0,y:172}:point(villageAt(76,573));
         actor.activity=leavingArchive?"a caminho de Grünwald":"voltando ao Arquivo";
         approach(actor,exit,this.collision,dt,72);
         if (distance(actor,exit)<=3) delete this.residents.nicasia;
@@ -855,6 +864,7 @@ export class Session {
 
   snapshot() {
     return structuredClone({
+      mapEdition,
       zone:this.zone,seconds:this.seconds,player:this.player,campaign:this.campaign,
       equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,encounters:this.encounters,enemies:this.enemies,residents:this.residents,projectiles:this.projectiles
     });
@@ -862,7 +872,7 @@ export class Session {
   restore(state) {
     const {zone,seconds,player,campaign,equipped,cleared,harvested={},encounters={},enemies,residents,projectiles=null}=structuredClone(state);
     const copy={zone,seconds,player,campaign,equipped,cleared,harvested,encounters,enemies,residents,projectiles:projectiles??[]};
-    validate(copy);
+    validate({...copy,mapEdition:state.mapEdition});
     if (!campaign.singleDaggers) {
       // Older journeys stored each pair as one item. Preserve both blades and the loadout.
       for (const bag of [campaign.bag,...Object.values(campaign.stashes??{}),campaign.expedition?.entry??{}]) {
@@ -888,9 +898,23 @@ export class Session {
     // Saves from before the escort update may be missing Konrad in destination maps.
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;
-    if (collision.blocked(copy.player.x,copy.player.y,7)) {
+    const oldExterior=state.mapEdition===undefined && !!districts[zone];
+    if (oldExterior || collision.blocked(copy.player.x,copy.player.y,7)) {
       Object.assign(copy.player,point(regions[copy.zone].spawn),{swing:null,dodge:0,guard:0});
     }
+    if (state.mapEdition===undefined) {
+      const villageRoster=[...regions.village.enemies,...nightSpawns];
+      const starts=new Map(villageRoster.map(([id,,x,y])=>[id,{x,y}]));
+      for (const [id,enemy] of Object.entries(encounters.village?.living??{}))
+        if (starts.has(id)) Object.assign(enemy,starts.get(id));
+      if (zone==="village") for (const enemy of enemies) {
+        const position=starts.get(enemy.id);
+        if (position) Object.assign(enemy,position,{spawnX:position.x,spawnY:position.y,marchKey:null,lastSeen:null,windup:0});
+      }
+      const post=flags.konradPost;
+      if (post && districts[post.zone]) Object.assign(post,point(regions[post.zone].spawn));
+    }
+    if (oldExterior) copy.projectiles=[];
     if (following && !copy.residents.konrad) {
       copy.residents.konrad={x:copy.player.x,y:copy.player.y,r:6,inside:false,frame:0,activity:"acompanhando"};
     }
@@ -906,7 +930,16 @@ export class Session {
     const injuries=civicState(restored).injuries;
     for (const [id,actor] of Object.entries(residents)) {
       const def=definitions[id];
-      if (!actor.inside || !def || !isNight(restored.hour) && !injuries[id]) continue;
+      if (oldExterior && id==="konrad" && following) {
+        Object.assign(actor,{x:player.x,y:player.y,inside:false,marchKey:null});
+        continue;
+      }
+      if (oldExterior && id==="konrad" && flags.konradDuty==="wait" && flags.konradPost?.zone===zone) {
+        Object.assign(actor,{x:flags.konradPost.x,y:flags.konradPost.y,inside:false,marchKey:null});
+        continue;
+      }
+      if (!def || !oldExterior && !collision.blocked(actor.x,actor.y,actor.r) &&
+          (!actor.inside || !isNight(restored.hour) && !injuries[id])) continue;
       // A household entrance can move without making a resident reappear during the night.
       const position=restored.initialResident(id,def);
       Object.assign(actor,position,{routeKey:null});

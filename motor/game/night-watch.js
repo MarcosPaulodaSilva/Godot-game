@@ -1,13 +1,16 @@
 import { civicState } from "./community.js";
 import { crossingSite } from "./regions.js";
+import { villageAt } from "./data/districts.js";
 import { clearSegment, route } from "./routes.js";
 
 export const nightSpawns = [
-  ["shade-east","shadow",255,35], ["shade-south","shadow",16,260]
+  ["shade-east","shadow",...villageAt(1112,571)], ["shade-south","shadow",...villageAt(737,780)]
 ];
-const square = {x:2,y:84};
+const [squareX,squareY]=villageAt(731,527);
+const square = {x:squareX,y:squareY};
 export const patrol = [
-  [119,70,"vigiando a estrada"],[69,127,"conferindo o acesso sul"],[8,103,"guardando a praça"]
+  [...villageAt(880,555),"vigiando a estrada"],[...villageAt(737,591),"conferindo o acesso sul"],
+  [...villageAt(737,544),"guardando a praça"]
 ];
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 

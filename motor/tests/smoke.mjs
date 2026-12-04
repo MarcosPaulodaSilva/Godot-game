@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
-import { crossingSite, districts, villageArrival } from "../game/data/districts.js";
-import { buildCollision, detectExit, mapPassages } from "../game/regions.js";
+import { cityAt, crossingSite, districts, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
+import { buildCollision, detectExit, mapPassages, regions } from "../game/regions.js";
 import { clearSegment, route } from "../game/routes.js";
 import { makeRandom } from "../game/map-art.js";
 
@@ -32,30 +32,64 @@ test("os mapas novos cobrem 36 mil passos de movimento sem atravessar seus obst�
 
 test("margem do lago, ponte, saída da vila e avenida do castelo mantêm acesso livre",()=>{
   const s=new Session({slot:"laboratorio"});
-  assert.equal(s.collision.blocked(-503,-236,7),true);
-  assert.ok(clearSegment(s.collision,{x:-468,y:-134},{x:-406,y:-134},6));
-  const sites=[[-510,-25],[crossingSite.x,crossingSite.y],[-590,13],[524,-199],[320,248],villageArrival];
+  const xy=([x,y])=>({x,y});
+  assert.equal(s.collision.blocked(...villageAt(370,150),7),true);
+  assert.ok(clearSegment(s.collision,xy(villageAt(737,190)),xy(villageAt(868,190)),6));
+  const sites=[regions.village.sites.old_stone,[crossingSite.x,crossingSite.y],
+    outdoorPassages.west.arrival,outdoorPassages.portal.arrival,villageArrival];
   for (const [x,y] of sites) assert.ok(route(s.collision,s.player,{x,y},7).length,"Grünwald "+x+","+y);
   s.lab.visit("city");
-  assert.ok(clearSegment(s.collision,{x:0,y:311},{x:0,y:-202},7));
-  for (const [x,y] of [[-231,139],[201,160],[-295,-103],[341,151]])
+  assert.ok(clearSegment(s.collision,xy(outdoorPassages.city.position),xy(outdoorPassages.hall.position),7));
+  for (const [x,y] of Object.values(regions.city.sites))
     assert.ok(route(s.collision,s.player,{x,y},7).length,"Vadronia "+x+","+y);
 });
 
 test("a saída fica no vão desenhado dos arcos e o diário reconhece o bloqueio da viagem",()=>{
   const s=new Session(),col=buildCollision("city");
-  assert.equal(col.blocked(0,315,7),false);
-  assert.equal(col.blocked(40,315,7),true);
-  assert.equal(detectExit("city",{x:35,y:310},{x:35,y:312}),null);
-  assert.equal(detectExit("city",{x:0,y:310},{x:0,y:312}).id,"city_exit");
+  const [gateX,gateY]=outdoorPassages.city.position;
+  assert.equal(col.blocked(gateX,gateY,7),false);
+  assert.equal(col.blocked(...cityAt(782,881),7),true);
+  assert.equal(detectExit("city",{x:gateX-30,y:gateY-1},{x:gateX-30,y:gateY+2}),null);
+  assert.equal(detectExit("city",{x:gateX,y:gateY-1},{x:gateX,y:gateY+2}).id,"city_exit");
   const village=buildCollision("village");
-  assert.equal(village.blocked(525,-216,7),false);
-  assert.equal(village.blocked(493,-216,7),true);
-  assert.equal(detectExit("village",{x:493,y:-202},{x:493,y:-205}),null);
-  assert.equal(detectExit("village",{x:524,y:-202},{x:524,y:-205}).id,"crypt_portal");
+  const [portalX,portalY]=outdoorPassages.portal.position;
+  assert.equal(village.blocked(portalX,portalY,7),false);
+  assert.equal(village.blocked(...villageAt(1420,147),7),true);
+  assert.equal(detectExit("village",{x:portalX-26,y:portalY+2},{x:portalX-26,y:portalY-2}),null);
+  assert.equal(detectExit("village",{x:portalX,y:portalY+2},{x:portalX,y:portalY-2}).id,"crypt_portal");
   assert.equal(mapPassages("city",s.campaign,s.cleared).find(p=>p.id==="castle_gate").allowed,false);
   Object.assign(s.campaign.quests,{flour:"done",caravan:"done"});
   assert.equal(mapPassages("city",s.campaign,s.cleared).find(p=>p.id==="castle_gate").allowed,true);
+});
+
+test("a forja, o corredor do campo e o portão aberto do quintal correspondem ao desenho",()=>{
+  const world=buildCollision("village");
+  const xy=(x,y)=>{const [px,py]=villageAt(x,y);return {x:px,y:py};};
+  const walkable=(points)=>{
+    for (let i=1;i<points.length;i++)
+      assert.ok(clearSegment(world,xy(...points[i-1]),xy(...points[i]),7),points[i].join(","));
+  };
+  walkable([[621,551],[621,493],[602,484],[569,477],[552,451]]);
+  walkable([[1359,795],[1359,772],[1349,742],[1327,686],[1304,644]]);
+  walkable([[1206,679],[1469,679]]);
+  walkable([[1048,788],[1048,775],[1049,748]]);
+  for(const [x,y] of [[452,437],[457,331],[986,106],[1223,638],[1431,709],[1145,769],[322,538],[926,109],[723,489]])
+    assert.ok(world.blocked(...villageAt(x,y),7),"obstáculo em "+x+","+y);
+  const city=buildCollision("city");
+  assert.ok(city.blocked(...cityAt(488,554),7),"telhado do mercado");
+  assert.ok(city.blocked(...cityAt(1338,231),7),"copa da árvore da travessa");
+});
+
+test("moradores e inimigos visíveis começam no chão livre em todos os horários",()=>{
+  const s=new Session({slot:"laboratorio"});
+  for (const zone of ["village","city"]) for(const hour of [8,12,16,18.6,21]) {
+    s.lab.setHour(hour);
+    s.lab.visit(zone);
+    const actors=[...Object.entries(s.residents),...s.enemies.map(actor=>[actor.id,actor])];
+    for (const [id,actor] of actors) {
+      if (!actor.inside) assert.equal(s.collision.blocked(actor.x,actor.y,actor.r),false,zone+" "+id+" às "+hour);
+    }
+  }
 });
 
 test("a obra, as ervas e os portões passam à tela com o estado real da campanha",()=>{
@@ -76,4 +110,32 @@ test("a obra, as ervas e os portões passam à tela com o estado real da campanh
   sentry.hp=0;
   s.defeated(sentry);
   assert.deepEqual(s.worldView().progress.gates.map(gate=>gate.open),[true,false]);
+});
+
+test("saves com as plantas anteriores usam uma chegada segura sem perder itens ou confronto",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const old=s.snapshot();
+  delete old.mapEdition;
+  Object.assign(old.player,{x:600,y:250});
+  old.campaign.coins=126;
+  old.campaign.quests.herbs="done";
+  old.enemies[0].hp=13;
+  const enemyId=old.enemies[0].id;
+  s.restore(old);
+  assert.equal(s.campaign.coins,126);
+  assert.equal(s.campaign.quests.herbs,"done");
+  assert.equal(s.enemies.find(enemy=>enemy.id===enemyId).hp,13);
+  assert.deepEqual([s.player.x,s.player.y],regions.village.spawn);
+  assert.equal(s.collision.blocked(s.player.x,s.player.y,s.player.r),false);
+
+  s.lab.visit("city");
+  const city=s.snapshot();
+  delete city.mapEdition;
+  city.player.y=320;
+  s.restore(city);
+  assert.deepEqual([s.player.x,s.player.y],regions.city.spawn);
+  const current=s.snapshot();
+  s.player.x+=4;
+  s.restore(current);
+  assert.equal(s.player.x,current.player.x);
 });

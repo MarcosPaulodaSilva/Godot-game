@@ -1,5 +1,5 @@
 import { CollisionWorld } from "../engine/collision.js";
-import { crossingSite, districts } from "./data/districts.js";
+import { cityAt, crossingSite, districts, outdoorPassages, villageAt } from "./data/districts.js";
 
 export { crossingSite };
 
@@ -60,21 +60,67 @@ export const regions = {
 
 const exits = {
   village: [
-    {id:"west_road", axis:"x", at:-609, direction:-1, span:[-15,43], to:"city", arrival:[0,275], hours:3},
-    {id:"crypt_portal", axis:"y", at:-204, direction:-1, span:[508,540], to:"crypt", arrival:[0,280]}
+    {id:"west_road", axis:"x", at:outdoorPassages.west.position[0], direction:-1, span:outdoorPassages.west.span, to:"city", arrival:outdoorPassages.city.arrival, hours:3},
+    {id:"crypt_portal", axis:"y", at:outdoorPassages.portal.position[1], direction:-1, span:outdoorPassages.portal.span, to:"crypt", arrival:[0,280]}
   ],
   city: [
-    {id:"city_exit", axis:"y", at:311, direction:1, span:[-22,22], to:"village", arrival:[-566,13], hours:3},
-    {id:"castle_gate", axis:"y", at:-202, direction:-1, span:[-40,40], to:"hall", arrival:[0,155]}
+    {id:"city_exit", axis:"y", at:outdoorPassages.city.position[1], direction:1, span:outdoorPassages.city.span, to:"village", arrival:outdoorPassages.west.arrival, hours:3},
+    {id:"castle_gate", axis:"y", at:outdoorPassages.hall.position[1], direction:-1, span:outdoorPassages.hall.span, to:"hall", arrival:[0,155]}
   ],
   hall:[
-    {id:"palace_exit",axis:"y",at:179,direction:1,span:[-50,50],to:"city",arrival:[0,-174]},
+    {id:"palace_exit",axis:"y",at:179,direction:1,span:[-50,50],to:"city",arrival:outdoorPassages.hall.arrival},
     {id:"archive_door",axis:"x",at:272,direction:1,span:[109,161],to:"archives",arrival:[0,155]}
   ],
   archives:[{id:"archive_exit",axis:"y",at:179,direction:1,span:[-46,46],to:"hall",arrival:[238,133]}],
-  crypt:[{id:"crypt_retreat",axis:"y",at:310,direction:1,span:[-52,52],to:"village",arrival:[524,-165]},
-    {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:[524,-165]}]
+  crypt:[{id:"crypt_retreat",axis:"y",at:310,direction:1,span:[-52,52],to:"village",arrival:outdoorPassages.portal.arrival},
+    {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:outdoorPassages.portal.arrival}]
 };
+
+// Keep the original occupations and schedules, with points aligned to the painting.
+function placeResident(zone,id,at,points) {
+  const {home,work,meet,shelter,rainMeet,stops,errands}=points;
+  const resident=regions[zone].residents[id];
+  for (const [key,pos] of Object.entries({home,work,meet,shelter,rainMeet})) {
+    if (pos) resident[key]=at(...pos);
+  }
+  resident.stops=resident.stops.map(([,,text],i)=>[...at(...stops[i]),text]);
+  if (errands) resident.errands=resident.errands.map((slot,i)=>({...slot,point:at(...errands[i])}));
+}
+
+regions.village.spawn=villageAt(727,531);
+regions.village.sites=Object.fromEntries(Object.entries({
+  village_stash:[252,507],village_crate:[282,519],supply_crate:[758,543],forge_tools:[555,479],
+  wedding:[688,521],wait_morning:[257,514],old_stone:[353,298],crossing:[731,210],
+  herb_north:[650,219],herb_east:[1239,183],herb_south:[1134,736]
+}).map(([id,xy])=>[id,villageAt(...xy)]));
+regions.city.spawn=outdoorPassages.city.arrival;
+regions.city.sites=Object.fromEntries(Object.entries({
+  wait_morning:[716,643],city_stash:[710,635],market_crate:[701,653],market_manifest:[1136,674]
+}).map(([id,xy])=>[id,cityAt(...xy)]));
+
+placeResident("village","konrad",villageAt,{home:[715,394],work:[781,546],
+  meet:[761,524],rainMeet:[270,504],stops:[[973,549],[1126,558]],errands:[[927,550]]});
+placeResident("village","elsbeth",villageAt,{home:[1028,525],work:[1045,518],shelter:[1012,523],
+  meet:[847,529],rainMeet:[238,505],stops:[[1017,518],[1087,557]],errands:[[1059,517]]});
+placeResident("village","brunna",villageAt,{home:[560,486],work:[555,453],shelter:[556,461],
+  meet:[646,529],rainMeet:[253,510],stops:[[538,462],[572,475]],errands:[[263,494]]});
+placeResident("village","gerda",villageAt,{home:[1013,748],work:[1051,749],shelter:[1022,745],
+  meet:[814,535],rainMeet:[240,520],stops:[[1138,740],[1150,720]],errands:[[1043,768]]});
+placeResident("village","otto",villageAt,{home:[270,500],work:[268,505],shelter:[260,503],
+  meet:[695,541],rainMeet:[281,501],stops:[[251,508],[277,496]],errands:[[818,502]]});
+placeResident("village","henning",villageAt,{home:[656,710],work:[563,487],shelter:[570,463],
+  meet:[660,552],rainMeet:[251,522],stops:[[547,484],[569,488]],errands:[[707,552]]});
+placeResident("village","eliza",villageAt,{home:[1014,749],work:[1123,748],shelter:[1023,746],
+  meet:[796,553],rainMeet:[287,514],stops:[[1132,746],[1110,748]],errands:[[783,530]]});
+placeResident("city","signe",cityAt,{home:[488,445],work:[493,441],shelter:[484,443],
+  stops:[[490,464],[550,440]],errands:[[710,650]]});
+placeResident("city","mathilde",cityAt,{home:[724,619],work:[708,646],shelter:[714,629],
+  stops:[[701,653],[716,648]],errands:[[713,652],[705,639]]});
+placeResident("city","rikard",cityAt,{home:[1138,648],work:[1127,662],shelter:[1126,647],
+  stops:[[1136,689],[1151,644]],errands:[[936,662]]});
+
+const roadEnemies=[[1260,547],[1316,560],[1468,453],[1534,467],[1572,454],[1389,515]];
+regions.village.enemies=regions.village.enemies.map(([id,kind],i)=>[id,kind,...villageAt(...roadEnemies[i])]);
 
 export const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido"};
 const roadOrder=["crypt","village","city","hall","archives"];
@@ -143,24 +189,24 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   }
   const district=districts[zone];
   if (district) {
-    for (const prop of district.props) {
-      if (!prop.base?.[0]) continue;
-      const [width,height]=prop.base;
-      c.addRect(prop.x-width/2,prop.y-height,width,height);
-    }
-    for (const polygon of district.water) addWaterCollision(c,polygon);
-    for (const wall of district.walls??[]) c.addRect(...wall);
+    c.navigationStep=6;
+    for (const {outline} of district.solids) addOutline(c,outline);
+    for (const polygon of district.water) addOutline(c,polygon);
+    for (const tree of district.trees) c.addCircle(...tree);
   }
   return c;
 }
 
-// Match the painted shore in thin bands. Adjacent bands cover the lake
-// continuously, except where the bridge is drawn between two water sections.
-function addWaterCollision(collision,points) {
+// CollisionWorld uses rectangles and circles. Merge equal bands so a
+// straight section of a traced fence or wall stays a single rectangle.
+function addOutline(collision,points) {
   const top=Math.min(...points.map(point=>point[1]));
   const bottom=Math.max(...points.map(point=>point[1]));
-  for (let y=top;y<bottom;y+=5) {
-    const height=Math.min(5,bottom-y),center=y+height/2;
+  let previous=new Map();
+  const bands=[];
+  for (let y=top;y<bottom;y+=4) {
+    const height=Math.min(4,bottom-y),center=y+height/2;
+    const row=new Map();
     const intersections=[];
     for (let i=0;i<points.length;i++) {
       const [a,b]=points[i],[x,v]=points[(i+1)%points.length];
@@ -169,9 +215,16 @@ function addWaterCollision(collision,points) {
     intersections.sort((a,b)=>a-b);
     for (let i=0;i+1<intersections.length;i+=2) {
       const left=Math.ceil(intersections[i]),right=Math.floor(intersections[i+1]);
-      if (right>left) collision.addRect(left,y,right-left,height);
+      if (right<=left) continue;
+      const key=left+":"+right;
+      const run=previous.get(key)??[left,y,right-left,0];
+      if (!previous.has(key)) bands.push(run);
+      run[3]+=height;
+      row.set(key,run);
     }
+    previous=row;
   }
+  for (const band of bands) collision.addRect(...band);
 }
 
 export function detectExit(zone, before, after) {

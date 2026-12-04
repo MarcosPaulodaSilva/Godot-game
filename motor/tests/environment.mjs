@@ -6,6 +6,7 @@ import { Menus } from "../game/menus.js";
 import { createEnemy } from "../game/combat.js";
 import { civicState } from "../game/community.js";
 import { regions } from "../game/regions.js";
+import { villageAt } from "../game/data/districts.js";
 import { nightSpawns, woundKonrad } from "../game/night-watch.js";
 
 const moveTo=(s,id)=>Object.assign(s.player,{x:s.residents[id].x,y:s.residents[id].y});
@@ -42,7 +43,7 @@ test("chuva leva o encontro à cobertura e o castelo usa ambiente interno",()=>{
   assert.equal(s.weather,"chuva");
   assert.equal(s.residents.brunna.covered,true);
   assert.equal(s.residents.brunna.activity,"trabalhando sob a cobertura");
-  s.lab.advance(20);
+  s.lab.advance(22);
   assert.equal(s.view().environment.period,"entardecer");
   for (const [id,def] of Object.entries(regions.village.residents)) {
     const a=s.residents[id];
@@ -67,8 +68,9 @@ test("morador ferido caminha ao portal da casa e só então fica fora do mapa",(
   s.lab.setHour(20.2);
   s.lab.visit("village");
   for (const [id] of nightSpawns) s.cleared[id]=true;
-  Object.assign(s.residents.brunna,{x:-215,y:52,inside:false});
-  s.enemies=[createEnemy(["shade-fixture","shadow",-202,52])];
+  const [fixtureX,fixtureY]=villageAt(403,558);
+  Object.assign(s.residents.brunna,{x:fixtureX,y:fixtureY,inside:false});
+  s.enemies=[createEnemy(["shade-fixture","shadow",fixtureX+12,fixtureY])];
   s.step();
   assert.ok(civicState(s).injuries.brunna);
   assert.equal(s.residents.brunna.inside,false);

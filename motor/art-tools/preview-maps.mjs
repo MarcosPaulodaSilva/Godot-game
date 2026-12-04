@@ -25,6 +25,19 @@ for (const zone of ["village","city","hall","archives","crypt"]) {
   s.lab.visit(zone);
   game.advance(0);
   await writeFile(new URL(zone+".png",target),surface.encodeSync("png"));
+  if (districts[zone]) {
+    const ctx=surface.getContext("2d");
+    ctx.save();
+    ctx.translate(w/2,h/2);
+    ctx.fillStyle="rgba(204,70,88,.29)";
+    for (const {x,y,w:width,h:height} of s.collision.rects) ctx.fillRect(x,y,width,height);
+    for (const {x,y,r} of s.collision.circles) {
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+    await writeFile(new URL(zone+"-hitboxes.png",target),surface.encodeSync("png"));
+    game.advance(0);
+  }
   if (zone==="village") {
     const key=code=>{
       game.controls.key(code,true);

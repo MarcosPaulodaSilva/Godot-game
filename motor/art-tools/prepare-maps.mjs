@@ -1,8 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { districts } from "../game/data/districts.js";
-import { makeRandom, paintTerrain } from "../game/map-art.js";
+import { makeRandom } from "../game/map-art.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
@@ -118,13 +117,8 @@ await drawDetails("rampart",ctx=>{
   for (let x=0;x<152;x+=13) ctx.fillRect(x,5,7,6);
 },152,35);
 
-for (const [zone,map] of Object.entries(districts)) {
-  const canvas=createCanvas(map.size[0]/2,map.size[1]/2);
-  const ctx=canvas.getContext("2d");
-  ctx.scale(.5,.5);ctx.translate(map.size[0]/2,map.size[1]/2);
-  paintTerrain(ctx,map);
-  await writeFile(new URL("terrain/"+zone+".png",output),canvas.encodeSync("png"));
-}
+for (const zone of ["village","city"])
+  await copyFile(new URL("../"+zone+".png",sources),new URL("terrain/"+zone+".png",output));
 
 for (const [zone,w,h,base] of [["crypt",700,680,"#3c3943"],["hall",600,420,"#706865"],["archives",600,420,"#625951"]]) {
   const canvas=createCanvas(w/2,h/2),ctx=canvas.getContext("2d");

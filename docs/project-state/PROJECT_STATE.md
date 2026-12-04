@@ -1,8 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.10.1. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.2. A pasta motor/ é a versão ativa.
 
-Grünwald e Vadronia têm plantas novas. A chegada acontece pela estrada sul. A vistoria e a obra do terceiro capítulo ficam junto à ponte, enquanto a capital organiza guilda, mercados e pátio de carga em torno da avenida da Coroa. O mapa do ESC mostra as estradas, a água e o estado real das passagens. [Plantas e prévias dos mapas](../arte/novos-mapas/README.md).
+Grünwald e Vadronia usam as ilustrações aprovadas como cenário. As colisões foram traçadas sobre as imagens. A chegada, as rotinas, a forja visitável, os caminhos entre os canteiros, a ponte e os portões seguem o desenho. [Plantas e prévias dos mapas](../arte/novos-mapas/README.md).
 
 A segunda revisão do motor pausa a partida quando a janela perde foco, isola comandos dos menus e preserva a sessão ativa se um save falhar. A interação com moradores reaproveita as regras de alcance e visibilidade sem montar os painéis. [Guia do motor e medições](MOTOR-E-VALIDACAO.md).
 

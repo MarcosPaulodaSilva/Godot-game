@@ -4,19 +4,21 @@
 
 A jornada nova começa na estrada sul, de onde se chega à praça. O caminho principal se divide entre a horta e a trilha da ruína. Estalagem, forja e casa da guarda ficam a oeste. Ao leste, a curandeira tem um jardim e a fazenda tem canteiros, cercas e entradas próprias. A pedra marcada fica no caminho da margem aberta. A vistoria de Nicasia segue esse caminho até o ponto diante da ponte. O abrigo ou a lanterna aparece junto à cabeceira após a decisão do terceiro capítulo. A estrada leste termina no acampamento.
 
-[Desenho de Grünwald](village.png) · [Captura no motor](village-in-game.png)
+[Desenho de Grünwald](village.png) · [Captura no motor](village-in-game.png) · [Colisões sobre o desenho](village-hitboxes.png)
 
 ## Vadronia
 
 O portão das caravanas abre para a avenida central, que chega ao adro dos Morigan. A escrivã trabalha perto do livro da Guilda. Mathilde circula entre a padaria e o mercado coberto, e Rikard faz a ronda das cargas entre a carroça e o armazém. O vão de cada arco corresponde ao ponto de viagem. No salão, a abertura para o Arquivo acompanha a conclusão da audiência.
 
-[Desenho de Vadronia](city.png) · [Captura no motor](city-in-game.png)
+[Desenho de Vadronia](city.png) · [Captura no motor](city-in-game.png) · [Colisões sobre o desenho](city-hitboxes.png)
 
 ## Arte e colisão
 
-As imagens de conceito foram desenhadas primeiro. O terreno, as posições, os pontos de apoio e os elementos de cada fachada foram então ajustados à escala do jogo. As casas, árvores, moradores e inimigos usam sprites novos. O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Os moradores secundários usam poses base. A cripta ganhou chão, criaturas e objetos novos, aproveitando as plantas de expedição.
+O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Os moradores e inimigos conservam a arte e as poses da revisão anterior. A cripta mantém o chão, as criaturas, os objetos e as plantas de expedição.
 
-As colisões usam a base das casas e dos móveis grandes, o pé das árvores, as cercas da horta e o contorno da água. A abertura da ponte e as soleiras de viagem permanecem transitáveis. As missões, os portões e as rotinas usam os mesmos pontos, ajustados à circulação. A referência ao organizar a leitura e a colisão em camadas foi a documentação do RPG de ação aberto Flare. [Formato de mapas do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
+Desde a versão 0.10.2, os PNGs de 1672 × 941 são os próprios cenários externos. O preparo copia os arquivos para a pasta do motor. A câmera reduz as imagens proporcionalmente, com a capital em escala menor. Trechos dos mesmos PNGs cobrem quem caminha atrás de telhados, e os personagens mantêm as folhas de sprites.
+
+As colisões foram traçadas em coordenadas dos PNGs. A malha cobre bases, telhados, troncos, copas, móveis grandes, cercas, canteiros e água. Os pontos dos moradores e dos inimigos foram conferidos em diferentes horários. O motor mantém aberta a entrada lateral da forja, os dois eixos entre os canteiros, o vão da cerca do quintal e a passagem pela margem. A distinção entre arte, profundidade e colisão segue a documentação do RPG de ação aberto Flare. [Formato de mapas do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
 O mapa do ESC usa a planta do cenário para desenhar caminhos e água. Os símbolos indicam quais passagens estão abertas. A cripta mostra os portões no mesmo lugar em que bloqueiam o corpo. Os portões mudam com as vitórias. Baús abertos e avisos de área dos chefes ficam visíveis durante a expedição.
 
@@ -31,4 +33,6 @@ npm --prefix motor run art:preview
 npm --prefix motor test
 ```
 
-A prévia é gravada em `local-artifacts/novos-mapas/`. Ela usa `createMapRuntime` com Canvas e carregamento de imagens local. [Entrada do motor](../../../motor/game/runtime.js).
+A prévia é gravada em `local-artifacts/novos-mapas/`. Os arquivos com sufixo `-hitboxes.png` mostram as colisões efetivamente usadas pelo motor sobre a arte. A entrada é `createMapRuntime`. [Entrada do motor](../../../motor/game/runtime.js).
+
+Saves anteriores conservam inventário, missões e estado dos encontros. Ao carregar uma jornada antiga salva do lado de fora, o jogo usa uma chegada segura no cenário redesenhado. O controle de versões dos mapas migra coordenadas externas uma vez e mantém os dados da cripta e dos interiores.

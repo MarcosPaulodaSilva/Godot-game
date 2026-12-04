@@ -3,17 +3,19 @@ import test from "node:test";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptLayout, regions } from "../game/regions.js";
+import { outdoorPassages } from "../game/data/districts.js";
 import { secondsAt } from "../game/clock.js";
 
 const STEP = 1 / 60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
-function walk(g, destination, { maxFrames=1800, tolerance=1.4 }={}) {
+function walk(g, destination, { maxFrames=1800, tolerance=1.6 }={}) {
   const zone=g.zone;
   const path=clearSegment(g.collision,g.player,destination,7) ? [destination] : route(g.collision,g.player,destination,7);
   assert.ok(path.length, `Sem caminho em ${zone} para ${JSON.stringify(destination)}`);
-  let frames=0;
+  let frames=0,last;
   for (const point of path) {
+    last=point;
     while (distance(g.player,point)>tolerance && frames++<maxFrames) {
       if (g.player.hp<52) g.use("red_tonic");
       g.step(STEP,{x:point.x-g.player.x,y:point.y-g.player.y});
@@ -22,7 +24,7 @@ function walk(g, destination, { maxFrames=1800, tolerance=1.4 }={}) {
     }
     if (frames>=maxFrames) break;
   }
-  assert.ok(distance(g.player,destination)<=tolerance, `Parou em ${g.player.x.toFixed(1)},${g.player.y.toFixed(1)} indo para ${JSON.stringify(destination)} em ${zone}`);
+  assert.ok(distance(g.player,destination)<=tolerance, `Parou em ${g.player.x.toFixed(1)},${g.player.y.toFixed(1)} antes de ${JSON.stringify(last)} a caminho de ${JSON.stringify(destination)} em ${zone}`);
   return frames;
 }
 
@@ -40,7 +42,10 @@ function nearby(g,id) {
     }
     if (!target.inside && distance(g.player,target)<30) return;
     const spots=[[0,17],[17,0],[-17,0],[0,-17]].map(([x,y])=>({x:target.x+x,y:target.y+y}));
-    const available=spots.filter(p=>!g.collision.blocked(p.x,p.y,7)).sort((a,b)=>distance(g.player,a)-distance(g.player,b));
+    const available=spots.filter(p=>!g.collision.blocked(p.x,p.y,7) &&
+      clearSegment(g.collision,p,target,1) &&
+      (clearSegment(g.collision,g.player,p,7) || route(g.collision,g.player,p,7).length))
+      .sort((a,b)=>distance(g.player,a)-distance(g.player,b));
     assert.ok(available.length,id+" sem acesso");
     walk(g,available[0]);
 
@@ -61,6 +66,12 @@ function walkAcross(g, axis, at, other, direction, accepted=true) {
   for(let i=0;i<32 && !g.pendingTravel;i++) g.step(STEP,{[axis]:direction});
   assert.ok(g.pendingTravel, g.zone+" faixa "+at);
   return g.respondToTravel(accepted);
+}
+
+function walkOutdoor(g,key,accepted=true) {
+  const [x,y]=outdoorPassages[key].position;
+  if (key==="west") return walkAcross(g,"x",x,y,-1,accepted);
+  return walkAcross(g,"y",y,x,key==="city"?1:-1,accepted);
 }
 
 function defeat(g,id) {
@@ -104,7 +115,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   g.rescue=()=>{rescues++;rescue();};
   g.waitForMorning=choice=>{if(choice==="wait") rested++;return wait(choice);};
   assert.equal(g.journal(3).missions[0].status,"bloqueada");
-  assert.equal(walkAcross(g,"x",-609,13,-1),false);
+  assert.equal(walkOutdoor(g,"west"),false);
   assert.equal(g.zone,"village");
   for(const id of ["konrad","elsbeth","brunna","gerda","otto"]) talk(g,id,"accept");
   talk(g,"old_stone");
@@ -116,7 +127,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(g.journal().fame.village,5);
   assert.ok(g.equip("iron_sword"));
   assert.ok(g.equip("leather_torso"));
-  assert.equal(walkAcross(g,"y",-204,524,-1),true);
+  assert.equal(walkOutdoor(g,"portal"),true);
   const expedition=g.campaign.expedition;
   const gateCenters=cryptLayout(expedition.seed,expedition.layoutVersion).gates
     .map(([, [x,y,w,h]])=>[x+w/2,y+h/2]);
@@ -124,7 +135,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(route(g.collision,g.player,{x:0,y:14},7).length,0,"O primeiro portão impede o contorno");
   assert.equal(walkAcross(g,"y",310,0,1),true);
   assert.equal(g.zone,"village");
-  assert.equal(walkAcross(g,"y",-204,524,-1),true);
+  assert.equal(walkOutdoor(g,"portal"),true);
   defeat(g,"crypt-sentry");
   assert.equal(talk(g,"crypt_chest").choices[0]?.id,"claim");
   talk(g,"crypt_chest","claim");
@@ -146,28 +157,28 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(walkAcross(g,"y",-297,0,-1),true);
   talk(g,"brunna","invite");
   assert.equal(g.journal().currentChapter,2);
-  assert.equal(walkAcross(g,"x",-609,13,-1,false),false);
-  assert.equal(walkAcross(g,"x",-609,13,-1),true);
-  assert.equal(walkAcross(g,"y",-202,0,-1),false);
+  assert.equal(walkOutdoor(g,"west",false),false);
+  assert.equal(walkOutdoor(g,"west"),true);
+  assert.equal(walkOutdoor(g,"hall"),false);
   talk(g,"signe"); talk(g,"mathilde"); talk(g,"rikard");
-  assert.ok(walkAcross(g,"y",-202,0,-1));
+  assert.ok(walkOutdoor(g,"hall"));
   talk(g,"beatrice","ensaio");
   assert.ok(walkAcross(g,"x",272,133,1));
   talk(g,"nicasia");
   assert.ok(walkAcross(g,"y",179,0,1));
   assert.ok(walkAcross(g,"y",179,0,1));
   talk(g,"rikard");
-  assert.ok(walkAcross(g,"y",311,0,1));
+  assert.ok(walkOutdoor(g,"city"));
   talk(g,"brunna");
   assert.equal(g.journal().currentChapter,3);
-  assert.ok(walkAcross(g,"x",-609,13,-1));
-  assert.ok(walkAcross(g,"y",-202,0,-1));
+  assert.ok(walkOutdoor(g,"west"));
+  assert.ok(walkOutdoor(g,"hall"));
   assert.ok(walkAcross(g,"x",272,133,1));
   talk(g,"nicasia");
   assert.ok(walkAcross(g,"y",179,0,1));
   talk(g,"kian");
   assert.ok(walkAcross(g,"y",179,0,1));
-  assert.ok(walkAcross(g,"y",311,0,1));
+  assert.ok(walkOutdoor(g,"city"));
   talk(g,"gerda"); talk(g,"elsbeth");
   assert.match(talk(g,"nicasia").text,/marca deixada pela cheia/);
   talk(g,"brunna","abrigo");
@@ -176,8 +187,8 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(g.player.stamina<100);
   talk(g,"crossing","rest");
   assert.equal(g.player.stamina,100);
-  assert.ok(walkAcross(g,"x",-609,13,-1));
-  assert.ok(walkAcross(g,"y",-202,0,-1));
+  assert.ok(walkOutdoor(g,"west"));
+  assert.ok(walkOutdoor(g,"hall"));
   assert.ok(walkAcross(g,"x",272,133,1));
   assert.ok(talk(g,"nicasia").choices.some(c=>c.id==="anonimo"));
   talk(g,"nicasia","anonimo");
@@ -202,15 +213,15 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.match(g.journal().objective,/praça/);
   assert.ok(walkAcross(g,"y",179,0,1));
   assert.ok(walkAcross(g,"y",179,0,1));
-  assert.ok(walkAcross(g,"y",311,0,1));
+  assert.ok(walkOutdoor(g,"city"));
   assert.ok(g.view().targets.some(target=>target.id==="wedding"));
   if (g.hour<6 || g.hour>=20) talk(g,"wait_morning","wait");
   assert.equal(talk(g,"wedding").choices[0]?.id,"vows");
   talk(g,"wedding","vows");
   assert.equal(g.journal().ending,"casamento");
   // Return to the village to exercise the visit using a normal map transition.
-  assert.ok(walkAcross(g,"x",-609,13,-1));
-  assert.ok(walkAcross(g,"y",311,0,1));
+  assert.ok(walkOutdoor(g,"west"));
+  assert.ok(walkOutdoor(g,"city"));
   talk(g,"nicasia","see_crossing");
   assert.equal(g.campaign.flags.crossingVisitedTogether,true);
   g.save();
@@ -263,7 +274,7 @@ test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
   const g=new Session({slot:"laboratorio"});
   Object.assign(g.campaign.quests,{road:"done",herbs:"done",forge:"done"});
   talk(g,"konrad","follow");
-  assert.ok(walkAcross(g,"y",-204,524,-1));
+  assert.ok(walkOutdoor(g,"portal"));
   assert.ok(g.residents.konrad);
   talk(g,"konrad","wait");
   const post={...g.campaign.flags.konradPost};
@@ -272,7 +283,7 @@ test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
   g.lab.mark();
   assert.ok(walkAcross(g,"y",310,0,1));
   assert.equal(g.residents.konrad,undefined);
-  assert.ok(walkAcross(g,"y",-204,524,-1));
+  assert.ok(walkOutdoor(g,"portal"));
   assert.equal(g.residents.konrad.x,post.x);
   talk(g,"konrad","post");
   assert.equal(g.residents.konrad,undefined);

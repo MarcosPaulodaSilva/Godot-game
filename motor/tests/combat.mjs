@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { createEnemy } from "../game/combat.js";
-import { crossingSite } from "../game/regions.js";
+import { villageAt } from "../game/data/districts.js";
 
 test("arco equipado alterna com a espada, atinge à distância e respeita paredes",()=>{
   const g=new Session({slot:"laboratorio"});
@@ -49,11 +49,11 @@ test("a lanterna da travessia desacelera uma sombra em perseguição",()=>{
     g.lab.visit("village","crossing");
     g.campaign.flags.work=work;
     g.campaign.quests.inspect="done";
-    const shadow=createEnemy(["fixture-shadow","shadow",crossingSite.x+63,crossingSite.y]);
+    const [x,y]=villageAt(695,230);
+    const shadow=createEnemy(["fixture-shadow","shadow",x,y]);
     g.enemies=[shadow];
-    const start=shadow.x;
     g.step();
-    return start-shadow.x;
+    return Math.hypot(x-shadow.x,y-shadow.y);
   };
   const unlit=go("abrigo"), lit=go("lanterna");
   assert.ok(unlit>0);

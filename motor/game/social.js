@@ -165,7 +165,8 @@ export function socialAction(s,id,choice) {
     const latest=[...t.incidents].reverse().find(i=>i.region===homeRegion(id) && i.day>=dayFor(s)-1 && i.amount<0 && Object.values(t.debts).some(d=>d.reason===i.reason&&d.person===i.person));
     if (latest && standing(s,id)==="wary") return dialog(profile.wary+" Ainda falta resolver: "+latest.reason+".");
     const wounded=s.campaign.civic?.injuries;
-    if (id!=="elsbeth" && Object.keys(wounded??{}).length) return dialog("Tem gente em recuperação. Elsbeth sabe quem precisa de ajuda e o que ainda falta no posto.");
+    if (s.zone==="village" && id!=="elsbeth" && Object.keys(wounded??{}).length)
+      return dialog("Tem gente em recuperação. Elsbeth sabe quem precisa de ajuda e o que ainda falta no posto.");
     return dialog(profile.news);
   }
   if (action==="ask") {

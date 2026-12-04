@@ -6,6 +6,7 @@ import { createEnemy } from "../game/combat.js";
 import { catalog } from "../game/equipment.js";
 import { nextPassage, regions } from "../game/regions.js";
 import { nightSpawns } from "../game/night-watch.js";
+import { outdoorPassages } from "../game/data/districts.js";
 
 const clearNight=s=>{for (const [id] of nightSpawns) s.cleared[id]=true;};
 const step=(s,frames,commands)=>{for (let i=0;i<frames;i++) s.step(1/60,commands);};
@@ -36,7 +37,8 @@ test("retirada e save fora da cripta preservam o encontro e os baús abertos",()
   s.player.hp=0;
   s.step();
   assert.equal(s.zone,"village");
-  Object.assign(s.player,{x:524,y:-165});
+  const [x,y]=outdoorPassages.portal.arrival;
+  Object.assign(s.player,{x,y});
   cross(s,"y",-1);
   assert.equal(s.enemies.find(e=>e.id==="crypt-sentry").hp,sentry.maxHp);
   assert.equal(s.campaign.expedition.opened.crypt_branch,true);
