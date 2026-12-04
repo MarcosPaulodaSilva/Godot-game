@@ -5,6 +5,7 @@ import { Menus } from "../game/menus.js";
 import { createGameControls } from "../game/controls.js";
 import { MenuCanvas } from "../game/menu-canvas.js";
 import { MemoryStorage } from "../engine/save.js";
+import { villageArrival } from "../game/data/districts.js";
 
 const dock=(s,id)=>{
   const npc=s.residents[id];
@@ -184,6 +185,7 @@ test("Jogar abre a chegada apenas em jornadas novas e opções não iniciam a ca
   click("Entrar na vila");
   assert.equal(game.view().page,null);
   assert.equal(game.session.zone,"village");
+  assert.deepEqual([game.session.player.x,game.session.player.y],villageArrival);
   assert.equal(game.session.seconds,before);
   game.tick(1/60);
   assert.ok(game.session.seconds>before);

@@ -266,16 +266,42 @@ export class MenuCanvas {
         full.label("Rastreando · "+m.tracked.title,gold);
         if (m.tracked.note) full.label(m.tracked.note,dim);
       }
-      const [ww,wh]=m.size, mw=Math.min(right-left-16,ww*.61), mh=Math.min(300,wh*.61), ox=left+8,oy=top+full.height+12-offset;
+      const [ww,wh]=m.size,scale=Math.min(.61,(right-left-16)/ww,300/wh);
+      const mw=ww*scale,mh=wh*scale,ox=left+8,oy=top+full.height+12-offset;
+      const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
+      const line=(points)=>{
+        ctx.beginPath();
+        ctx.moveTo(...project(...points[0]));
+        for (const point of points.slice(1)) ctx.lineTo(...project(...point));
+      };
       ctx.fillStyle="#253d35"; ctx.fillRect(ox,oy,mw,mh);
+      if (m.terrain) {
+        ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
+        ctx.lineCap="round";ctx.lineJoin="round";
+        for (const path of m.terrain.paths) {
+          line(path.points);
+          ctx.lineWidth=Math.max(2,path.width*scale);ctx.strokeStyle=path.stone?"#77766c":"#746850";
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       ctx.fillStyle="#637065";
       for(const block of m.obstacles) ctx.fillRect(ox+(.5+block.x/ww)*mw,oy+(.5+block.y/wh)*mh,block.w*mw/ww,block.h*mh/wh);
+      for (const polygon of m.terrain?.water??[]) {
+        line(polygon);ctx.closePath();ctx.fillStyle="#396474";ctx.fill();
+      }
       const objectives=(m.tracked?.points??[]).map(p=>({...p,objective:true}));
       for (const mark of [...m.targets,...objectives,{...m.player,id:"Você"}]) {
-        const px=ox+(.5+mark.x/ww)*mw,py=oy+(.5+mark.y/wh)*mh;
+        const [px,py]=project(mark.x,mark.y);
         text(mark.objective?"◆":"•",px,py,mark.id==="Você"||mark.objective?gold:light);
       }
+      for (const passage of m.passages) {
+        const [px,py]=project(passage.x,passage.y);
+        text(passage.allowed?"◇":"×",px-4,py+4,passage.allowed?gold:"#edaf92");
+      }
       size=full.height+mh+12;
+      text("◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
+      size+=27;
     } else if (m.page==="community") {
       for (const bond of m.bonds) {
         full.label(`${bond.name} · ${bond.status}`,gold);

@@ -73,6 +73,40 @@ await drawDetails("bridge",ctx=>{
   ctx.fillStyle="#51392e";ctx.fillRect(0,12,48,4);ctx.fillRect(0,35,48,4);
   for (let x=1;x<48;x+=11) {ctx.fillRect(x,9,3,8);ctx.fillRect(x,33,3,7);}
 });
+await drawDetails("awning",ctx=>{
+  ctx.fillStyle="#46352b";ctx.fillRect(4,16,3,28);ctx.fillRect(69,16,3,28);
+  ctx.fillStyle="#544538";ctx.fillRect(0,0,76,25);
+  for (let x=0;x<76;x+=11) {
+    ctx.fillStyle=x%2?"#b99a69":"#94734d";ctx.fillRect(x,2,10,19);
+    ctx.fillStyle=x%2?"#88734d":"#746047";ctx.fillRect(x,21,10,5);
+  }
+},76,45);
+await drawDetails("ledger",ctx=>{
+  ctx.fillStyle="#4c3528";ctx.fillRect(3,17,42,14);ctx.fillRect(6,30,5,8);ctx.fillRect(37,30,5,8);
+  ctx.fillStyle="#88674c";ctx.fillRect(4,19,40,8);
+  ctx.fillStyle="#432d28";ctx.fillRect(12,7,24,15);
+  ctx.fillStyle="#d1b48a";ctx.fillRect(13,8,10,12);ctx.fillRect(25,8,10,12);
+  ctx.fillStyle="#ac8c69";
+  for (let y=10;y<=17;y+=2) {ctx.fillRect(14,y,7,1);ctx.fillRect(27,y,6,1);}
+});
+await drawDetails("stoneAltar",ctx=>{
+  ctx.fillStyle="#383343";ctx.fillRect(7,18,34,18);ctx.fillRect(2,11,44,11);
+  ctx.fillStyle="#736b7a";ctx.fillRect(5,9,38,5);ctx.fillRect(5,15,38,5);
+  ctx.fillStyle="#60586e";ctx.fillRect(11,22,26,10);
+  ctx.fillStyle="#b996c4";ctx.fillRect(21,10,6,7);ctx.fillRect(23,16,2,5);
+});
+await drawDetails("chestOpen",ctx=>{
+  ctx.fillStyle="#5b4636";ctx.fillRect(3,20,42,15);ctx.fillRect(7,8,34,14);
+  ctx.fillStyle="#2e2630";ctx.fillRect(8,20,32,6);
+  ctx.fillStyle="#947656";ctx.fillRect(5,25,38,7);
+  ctx.fillStyle="#ad9564";ctx.fillRect(7,6,35,3);ctx.fillRect(8,29,3,6);ctx.fillRect(37,29,3,6);
+});
+await drawDetails("dais",ctx=>{
+  ctx.fillStyle="#594448";ctx.fillRect(16,3,16,22);ctx.fillRect(12,20,24,12);
+  ctx.fillStyle="#977057";ctx.fillRect(17,3,14,4);
+  ctx.fillStyle="#714953";ctx.fillRect(18,7,12,14);
+  ctx.fillStyle="#ad906a";ctx.fillRect(12,27,24,3);ctx.fillRect(8,33,32,4);
+});
 await drawDetails("rampart",ctx=>{
   ctx.fillStyle="#635d51";ctx.fillRect(0,12,152,23);
   for (let y=14;y<35;y+=5) for (let x=-6+y%2*5;x<152;x+=11) {

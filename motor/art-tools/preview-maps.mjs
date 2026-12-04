@@ -25,5 +25,27 @@ for (const zone of ["village","city","hall","archives","crypt"]) {
   s.lab.visit(zone);
   game.advance(0);
   await writeFile(new URL(zone+".png",target),surface.encodeSync("png"));
+  if (zone==="village") {
+    const key=code=>{
+      game.controls.key(code,true);
+      game.controls.key(code,false);
+    };
+    key("Escape");
+    game.advance(0);
+    for (let i=0;i<4;i++) key("Tab");
+    key("Enter");
+    if (game.controls.view().zone!=="Grünwald") throw Error("O mapa não abriu pelo menu de pausa.");
+    game.advance(0);
+    await writeFile(new URL("village-map-menu.png",target),surface.encodeSync("png"));
+    key("Escape");key("Escape");
+    s.lab.visit("village","crossing");
+    s.campaign.quests.inspect="done";
+    s.campaign.flags.work="lanterna";
+    game.advance(0);
+    await writeFile(new URL("village-bridge-lantern.png",target),surface.encodeSync("png"));
+    s.campaign.flags.work="abrigo";
+    game.advance(0);
+    await writeFile(new URL("village-bridge-shelter.png",target),surface.encodeSync("png"));
+  }
   game.dispose();
 }

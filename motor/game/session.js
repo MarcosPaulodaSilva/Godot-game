@@ -4,7 +4,7 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
-import { buildCollision, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
+import { buildCollision, crossingSite, cryptEnemies, cryptLayout, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -18,9 +18,10 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
 const ceremonyNicasia={home:[-274,-25],work:[-27,66],meet:[-27,66],job:"aguardando na praça",
   stops:[[-37,55,"conversando com quem chegou para os votos"],[-24,77,"conferindo o espaço perto do poço"]]};
-const fieldNicasia={home:[-274,-25],work:[-491,-114],meet:[-493,-105],rainMeet:[-480,-104],shelter:[-480,-104],
+const fieldNicasia={home:[-274,-25],work:[crossingSite.x-12,crossingSite.y+7],
+  meet:[-484,-122],rainMeet:[-495,-147],shelter:[-495,-147],
   job:"conferindo as marcas da cheia",offset:8,
-  stops:[[-504,-91,"comparando o mapa junto ao ancoradouro"],[-475,-132,"verificando o acesso da margem alta"]]};
+  stops:[[-501,-153,"comparando no mapa as marcas deixadas no barranco"],[-471,-133,"verificando a cabeceira da ponte"]]};
 const settledNicasia={...fieldNicasia,meet:[18,63],rainMeet:[-241,14],errands:[
   {from:13,to:14.5,point:[-235,-17],activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
@@ -199,6 +200,24 @@ export class Session {
   }
   journal(number) { return getChapterJournal(this.campaign,number); }
 
+  sceneProgress() {
+    if (this.zone==="village") return {
+      harvested:Object.keys(this.harvested).filter(id=>this.harvested[id]),
+      bridgeWork:this.campaign.flags.work??null,bridgeSurveyed:this.campaign.quests.inspect==="done",
+      ceremony:!!this.campaign.flags.betrothed
+    };
+    if (this.zone==="crypt") {
+      const expedition=this.campaign.expedition;
+      const layout=cryptLayout(expedition?.seed??null,expedition?.layoutVersion??1);
+      return {
+        gates:layout.gates.map(([id,span])=>({span,open:!!this.cleared[id]})),
+        guardianDefeated:!!this.cleared["crypt-guardian"],opened:{...expedition?.opened}
+      };
+    }
+    if (this.zone==="hall") return {archiveOpen:this.campaign.quests.audience==="done"};
+    return {};
+  }
+
   // Read the active scene without rebuilding inventory, journal or dialogue data.
   worldView() {
     const p=this.player,swing=p.swing;
@@ -206,12 +225,8 @@ export class Session {
     const interaction=id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
     return {
       zone:this.zone,environment:this.environment,
-      interaction,
+      interaction,progress:this.sceneProgress(),
       walls:this.outdoors?[]:this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]),
-      sceneProps:this.zone==="crypt"?Object.entries(regions.crypt.sites).map(([id,[x,y]])=>({
-        x,y,w:32,sprite:id.startsWith("crypt_chest") || id==="crypt_branch"?"chest":
-          id==="crypt_inscription"?"stone":"brazier"
-      })):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         bowCharge:p.bowCharge,attack:swing?{mode:swing.mode,hand:swing.hand,time:swing.time,aim:{...swing.aim}}:null},
@@ -299,6 +314,7 @@ export class Session {
 
   siteVisible(id) {
     const flags=this.campaign.flags;
+    if (id.startsWith("herb_")) return !this.harvested[id];
     return id!=="wedding" || !!flags.betrothed || flags.ending==="casamento";
   }
 

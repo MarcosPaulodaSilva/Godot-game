@@ -67,7 +67,7 @@ export function questMarkers(s) {
     }
     const enemy=s.enemies.find(e=>e.id===id && e.hp>0);
     const spawn=regions[zone].enemies.find(def=>def[0]===id);
-    if (enemy || spawn) {points.push({x:enemy?.spawnX??spawn[2],y:enemy?.spawnY??spawn[3]});continue;}
+    if (enemy || spawn) {points.push({x:enemy?.x??spawn[2],y:enemy?.y??spawn[3]});continue;}
     const rest=regions[zone].sites.wait_morning;
     if (resident?.inside && s.environment.night && rest && !points.some(p=>p.x===rest[0] && p.y===rest[1])) {
       points.push({x:rest[0],y:rest[1]});

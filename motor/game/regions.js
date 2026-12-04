@@ -1,7 +1,7 @@
 import { CollisionWorld } from "../engine/collision.js";
-import { districts } from "./data/districts.js";
+import { crossingSite, districts } from "./data/districts.js";
 
-export const crossingSite = { x:-515,y:-115 };
+export { crossingSite };
 
 export const regions = {
   village: {
@@ -26,9 +26,9 @@ export const regions = {
   city:{
     size:districts.city.size,spawn:[0,275],sites:{wait_morning:[-274,190],city_stash:[-258,181],market_crate:[-232,139],market_manifest:[201,160]},
     residents:{
-      signe:{home:[-295,-146],work:[-298,-68],shelter:[-295,-112],job:"conferindo o livro da Guilda",offset:3,stops:[[-284,-49,"checando o quadro de despachos"],[-255,-53,"organizando os comprovantes"]],errands:[{from:10,to:11.5,point:[-188,109],activity:"conferindo as contas no mercado"}]},
-      mathilde:{home:[-330,143],work:[-210,118],shelter:[-327,119],job:"pesando farinha",offset:8,errands:[{from:12,to:14,point:[-115,159],activity:"atendendo a banca da feira"},{from:18,to:20,point:[-252,135],activity:"recolhendo os sacos da banca"}],stops:[[-238,114,"conferindo o peso dos sacos"],[-210,152,"arrumando a mercadoria"]]},
-      rikard:{home:[321,148],work:[234,111],shelter:[335,143],job:"conferindo as carroças",offset:13,stops:[[206,116,"recebendo os condutores"],[252,138,"checando as amarras da carga"]],errands:[{from:15,to:16.5,point:[186,75],activity:"conferindo a fila da estrada"}]}
+      signe:{home:[-295,-146],work:[-301,-87],shelter:[-295,-112],job:"conferindo o livro da Guilda",offset:3,stops:[[-284,-65,"checando o quadro de despachos"],[-255,-53,"organizando os comprovantes"]],errands:[{from:10,to:11.5,point:[-188,109],activity:"conferindo as contas no mercado"}]},
+      mathilde:{home:[-412,188],work:[-216,118],shelter:[-239,75],job:"pesando farinha",offset:8,errands:[{from:12,to:14,point:[-173,146],activity:"atendendo a banca da feira"},{from:18,to:20,point:[-252,135],activity:"recolhendo os sacos da banca"}],stops:[[-238,114,"conferindo o peso dos sacos"],[-210,152,"arrumando a mercadoria"]]},
+      rikard:{home:[408,137],work:[234,111],shelter:[403,132],job:"conferindo as carroças",offset:13,stops:[[206,116,"recebendo os condutores"],[252,138,"checando as amarras da carga"]],errands:[{from:15,to:16.5,point:[186,75],activity:"conferindo a fila da estrada"}]}
     },enemies:[]
   },
   hall:{
@@ -61,10 +61,10 @@ export const regions = {
 const exits = {
   village: [
     {id:"west_road", axis:"x", at:-609, direction:-1, span:[-15,43], to:"city", arrival:[0,275], hours:3},
-    {id:"crypt_portal", axis:"y", at:-204, direction:-1, span:[497,551], to:"crypt", arrival:[0,280]}
+    {id:"crypt_portal", axis:"y", at:-204, direction:-1, span:[508,540], to:"crypt", arrival:[0,280]}
   ],
   city: [
-    {id:"city_exit", axis:"y", at:311, direction:1, span:[-44,44], to:"village", arrival:[-566,13], hours:3},
+    {id:"city_exit", axis:"y", at:311, direction:1, span:[-22,22], to:"village", arrival:[-566,13], hours:3},
     {id:"castle_gate", axis:"y", at:-202, direction:-1, span:[-40,40], to:"hall", arrival:[0,155]}
   ],
   hall:[
@@ -76,16 +76,26 @@ const exits = {
     {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:[524,-165]}]
 };
 
-const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido"};
+export const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido"};
 const roadOrder=["crypt","village","city","hall","archives"];
+
+function passagePoint(exit) {
+  const across=(exit.span[0]+exit.span[1])/2;
+  const approach=exit.at-exit.direction*16;
+  return {x:exit.axis==="x"?approach:across,y:exit.axis==="y"?approach:across,name:regionNames[exit.to]};
+}
+
 export function nextPassage(from,to) {
   const here=roadOrder.indexOf(from),there=roadOrder.indexOf(to);
   const step=roadOrder[here+Math.sign(there-here)];
   const exit=(exits[from]??[]).find(path=>path.to===step);
-  if (!exit) return null;
-  const across=(exit.span[0]+exit.span[1])/2;
-  const approach=exit.at-exit.direction*16;
-  return {x:exit.axis==="x"?approach:across,y:exit.axis==="y"?approach:across,name:regionNames[step]};
+  return exit?passagePoint(exit):null;
+}
+
+export function mapPassages(zone,campaign,cleared) {
+  return (exits[zone]??[]).map(exit=>({
+    ...passagePoint(exit),id:exit.id,allowed:travelOffer(exit,campaign,cleared).allowed
+  }));
 }
 
 export function cryptLayout(seed,version=2) {
@@ -139,6 +149,7 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
       c.addRect(prop.x-width/2,prop.y-height,width,height);
     }
     for (const polygon of district.water) addWaterCollision(c,polygon);
+    for (const wall of district.walls??[]) c.addRect(...wall);
   }
   return c;
 }

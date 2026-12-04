@@ -1,6 +1,7 @@
 import { questMarkers } from "./objectives.js";
 import { catalog, compare, equippedCopies, isDagger, itemFor, rarityOrder, slots, targetSlot, withEquipped } from "./equipment.js";
-import { regions } from "./regions.js";
+import { mapPassages, regionNames, regions } from "./regions.js";
+import { districts, villageArrival } from "./data/districts.js";
 import { combatStats } from "./progression.js";
 
 const tabs=["resume","inventory","character","journal","map","community","slots","settings"];
@@ -94,7 +95,11 @@ export class Menus {
     if (this.page==="title" && name==="play") {
       this.returnSlots="title";this.slotError=null;this.recoveryToConfirm=null;this.page="slots";return true;
     }
-    if (this.page==="intro" && name==="begin") {this.page=null;return true;}
+    if (this.page==="intro" && name==="begin") {
+      s.place("village",villageArrival);
+      this.page=null;
+      return true;
+    }
     if (this.page==="title" && name==="settings") {this.returnSettings="title";this.page="settings";return true;}
     if (this.page==="pause" && (tabs.includes(name) || name==="laboratory" && s.slot==="laboratorio")) {
       this.page=name==="resume"?null:name;
@@ -275,7 +280,13 @@ export class Menus {
     }
     if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,expedition:state.expedition,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
-    if (page==="map") return {page,zone:state.zone,environment:state.environment,tracked:questMarkers(s),size:[...regions[state.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,obstacles:s.collision.rects.map(rect=>({...rect}))};
+    if (page==="map") {
+      const district=districts[s.zone];
+      return {page,zone:regionNames[s.zone],environment:state.environment,tracked:questMarkers(s),
+        size:[...regions[s.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,
+        obstacles:s.collision.rects.map(rect=>({...rect})),passages:mapPassages(s.zone,s.campaign,s.cleared),
+        terrain:district?{paths:district.paths,water:district.water}:null};
+    }
     if (page==="shop") return {page,shop:this.shop,coins:state.coins,stock:s.stock(this.shop).map(id=>({id,item:catalog.items[id],price:s.price(id,this.shop)})),bag:state.bag};
     return {page:null};
   }

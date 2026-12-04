@@ -1,4 +1,5 @@
 import { districts } from "./data/districts.js";
+import { crossingSite, regions } from "./regions.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
 const grass=["#4b6144","#516649","#52684a","#54694a","#596d4b","#607451"];
@@ -137,7 +138,8 @@ function actor(ctx,images,entity,name,height,mirror=false) {
 
 export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
-    "prop/chest","prop/stone","prop/brazier","prop/bench","prop/guild"]);
+    "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern","prop/awning",
+    "prop/stall","prop/plants","prop/chestOpen","prop/stoneAltar","prop/dais","prop/ledger"]);
   for (const map of Object.values(districts))
     for (const p of map.props) names.add("prop/"+p.sprite);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
@@ -152,20 +154,97 @@ function insideCamera(camera,x,y,w) {
   return !camera || Math.abs(camera.x-x)<camera.viewW/2+w && Math.abs(camera.y-y)<camera.viewH/2+w;
 }
 
+function fixtures(view) {
+  const {zone,progress}=view;
+  const props=[];
+  if (zone==="village") {
+    if (progress.bridgeWork==="lanterna") props.push({sprite:"lantern",x:crossingSite.x-6,y:-146,w:24});
+    if (progress.bridgeWork==="abrigo") {
+      props.push({sprite:"awning",x:-493,y:-132,w:52,height:39});
+      props.push({sprite:"bench",x:-495,y:-144,w:28});
+    } else if (view.environment.weather==="chuva") {
+      props.push({sprite:"awning",x:-495,y:-137,w:34,height:34});
+    }
+    if (progress.ceremony) {
+      props.push({sprite:"plants",x:-29,y:59,w:21});
+      props.push({sprite:"plants",x:4,y:58,w:20});
+      props.push({sprite:"bench",x:-54,y:58,w:28});
+    }
+  } else if (zone==="hall") {
+    props.push({sprite:"dais",x:0,y:-84,w:41},{sprite:"ledger",x:-143,y:-62,w:36},
+      {sprite:"ledger",x:123,y:-71,w:37},{sprite:"ledger",x:-161,y:61,w:30},
+      {sprite:"bench",x:-61,y:151,w:31});
+  } else if (zone==="archives") {
+    props.push({sprite:"ledger",x:17,y:-29,w:41},{sprite:"ledger",x:-133,y:27,w:34},
+      {sprite:"bench",x:-60,y:151,w:31});
+  } else if (zone==="crypt") {
+    for (const [id,[x,y]] of Object.entries(regions.crypt.sites)) {
+      const sprite=id==="crypt_inscription"?"stone":id==="crypt_altar"?"stoneAltar":
+        progress.opened?.[id]?"chestOpen":"chest";
+      props.push({sprite,x,y,w:id==="crypt_reliquary"?40:31});
+    }
+    props.push({sprite:"brazier",x:-76,y:-278,w:25},{sprite:"brazier",x:79,y:-278,w:25});
+  }
+  return props;
+}
+
+function paintedThreshold(ctx,x,y,w,h,open,accent) {
+  ctx.fillStyle="#514953";ctx.fillRect(x,y,w,h);
+  ctx.fillStyle="#302c35";ctx.fillRect(x+3,y+3,w-6,h-6);
+  if (!open) {
+    ctx.fillStyle="#716a77";
+    for (let i=x+6;i<x+w-4;i+=7) ctx.fillRect(i,y+3,3,h-6);
+  }
+  ctx.strokeStyle=accent;ctx.lineWidth=1;
+  ctx.strokeRect(x+2,y+2,w-4,h-4);
+}
+
+function drawDanger(ctx,enemies) {
+  for (const enemy of enemies) {
+    const attack=enemy.technique;
+    if (!attack || attack.time<=0) continue;
+    const progress=1-attack.time/attack.duration;
+    const rune=attack.shape==="rune";
+    ctx.save();
+    ctx.translate(rune?attack.x:enemy.x,rune?attack.y:enemy.y);
+    ctx.fillStyle=rune?`rgba(150,104,215,${.16+progress*.26})`:
+      `rgba(197,116,91,${.15+progress*.23})`;
+    ctx.strokeStyle=rune?"#c2a8ed":"#e3ac79";ctx.lineWidth=2;
+    ctx.beginPath();
+    if (attack.shape==="lane") {
+      ctx.rotate(Math.atan2(attack.dy,attack.dx));
+      ctx.rect(0,-attack.halfWidth,attack.range,attack.halfWidth*2);
+    } else ctx.arc(0,0,attack.range,0,Math.PI*2);
+    ctx.fill();ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawMapArt(ctx,view,camera,images) {
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(ground,-width/2,-height/2,width,height);
-  let props=map?.props??[];
-  if (!map) {
-    props=(view.walls??[]).map(([x,y,w,h])=>({wall:true,x:x+w/2,y:y+h,w,h}));
-    for (const mark of view.sceneProps??[]) props.push(mark);
+  for (const p of map?.props??[]) if (p.ground) drawProp(ctx,images,p);
+  if (view.zone==="crypt") drawDanger(ctx,view.enemies);
+  const props=[...(map?.props??[]),...fixtures(view)];
+  if (!map) for (const [x,y,w,h] of view.walls??[]) {
+    const gate=view.progress.gates?.some(({span})=>span[0]===x && span[1]===y && span[2]===w);
+    if (!gate) props.push({wall:true,x:x+w/2,y:y+h,w,h});
   }
   const depth=[];
-  for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
+  for (const p of props) if (!p.ground && !hiddenHarvest(p,view) && insideCamera(camera,p.x,p.y,p.w*1.8))
     depth.push({y:p.y,draw:()=>p.wall?drawWall(ctx,p,view.zone):drawProp(ctx,images,p)});
+  for (const {span:[x,y,w,h],open} of view.progress.gates??[]) {
+    depth.push({y:y+h,draw:()=>paintedThreshold(ctx,x,y,w,h,open,open?"#978b73":"#b28ace")});
+  }
+  if (view.zone==="hall")
+    depth.push({y:155,draw:()=>paintedThreshold(ctx,275,114,15,43,view.progress.archiveOpen,"#a68c65")});
+  if (view.zone==="crypt") {
+    depth.push({y:324,draw:()=>paintedThreshold(ctx,-48,311,96,16,true,"#938573")});
+    depth.push({y:-292,draw:()=>paintedThreshold(ctx,-49,-326,98,29,view.progress.guardianDefeated,"#b28ace")});
+  }
   for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45))
     depth.push({y:a.y,draw:()=>actor(ctx,images,a,faces[a.id]??"worker",38,a.facing==="left")});
   for (const e of view.enemies) if (insideCamera(camera,e.x,e.y,82))
@@ -195,6 +274,16 @@ function drawMapArt(ctx,view,camera,images) {
   if (view.environment?.outdoors && view.environment.night) {
     ctx.fillStyle="rgba(15,24,48,.28)";ctx.fillRect(-width/2,-height/2,width,height);
   }
+  if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
+    const glow=ctx.createRadialGradient(-474,-156,0,-474,-156,44);
+    glow.addColorStop(0,"rgba(245,197,103,.31)");glow.addColorStop(1,"rgba(245,197,103,0)");
+    ctx.fillStyle=glow;ctx.fillRect(-518,-200,88,88);
+  }
+}
+
+const herbs={"herb-bank":"herb_north","herb-road":"herb_east","herb-field":"herb_south"};
+function hiddenHarvest(prop,view) {
+  return view.progress.harvested?.includes(herbs[prop.id])??false;
 }
 
 function drawWall(ctx,p,zone) {
