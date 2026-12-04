@@ -24,14 +24,14 @@ const routes={
     ["pátio da estalagem pelo portão",[[300,582],[313,576],[313,545],[250,530],[150,484],[260,486]]],
     ["viela da estalagem até a margem",[[378,548],[378,450],[352,395],[345,320],[353,298]]],
     ["margem, ancoradouro e ponte",[[353,298],[450,280],[522,262],[522,215],[600,208],[700,200],[731,210],[760,180],[844,179],[868,190]]],
-    ["margem oeste do riacho",[[731,210],[745,185],[730,140],[700,90],[650,50]]],
+    ["margem oeste do riacho",[[731,210],[748,186],[742,160],[736,140],[728,122],[720,106],[712,94],[680,70],[650,50],[680,70],[712,94],[720,106],[728,122],[736,140],[742,160],[748,186],[731,210]]],
     ["caminho atrás das bancas do mercado",[[795,395],[900,372],[985,345],[1003,280]]],
     ["faixa a leste do trigal",[[1440,797],[1548,770],[1566,730],[1514,612]]],
     ["campo florido ao norte da ponte",[[868,190],[862,150],[840,120],[812,104],[860,110],[900,140]]],
     ["corredores da lavoura",[[1266,580],[1266,595],[1289,640],[1301,686],[1327,728],[1355,786]]],
     ["corredor transversal da lavoura",[[1301,686],[1180,686],[1450,686]]],
     ["quintal da fazenda e faixa sul",[[1355,790],[1200,790],[1080,784],[1050,768],[1030,750],[1080,784],[800,797],[712,797]]],
-    ["quintal de terra da fazenda",[[1050,768],[1000,745],[930,738],[880,766],[820,760]]],
+    ["quintal de terra da fazenda",[[1050,768],[1030,745],[1000,728],[930,728]]],
     ["acampamento",[[1480,540],[1490,472],[1506,440],[1545,412]]],
     ["clareira, ruína e portal",[[1224,543],[1230,451],[1200,363],[1219,281],[1271,243],[1370,248],[1430,222],[1471,190],[1471,165]]],
     ["estrada real",[[952,554],[629,554],[372,566],[73,572]]]
@@ -186,8 +186,11 @@ try {
       }
     };
     function walkTo(dest,track) {
-      const path=clearSegment(s.collision,s.player,dest,s.player.r)
+      let path=clearSegment(s.collision,s.player,dest,s.player.r)
         ?[dest]:route(s.collision,s.player,dest,s.player.r);
+      // Passages as narrow as the body (stepping stones) are too tight for the route grid;
+      // the player still crosses them by holding the direction, so steer straight there.
+      if (!path.length && distance(s.player,dest)<40) path=[dest];
       if (!path.length) return "sem caminho";
       for (const p of path) {
         for (let step=0;step<180 && distance(s.player,p)>1.64;step++) {

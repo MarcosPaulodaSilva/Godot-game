@@ -134,7 +134,7 @@ test("a forja, os corredores da lavoura e o pátio da estalagem correspondem ao 
   walkable([[378,540],[378,450],[352,395],[345,300]]);
   // The inn yard opens through its gate; tables and the low wall block by their base.
   walkable([[313,580],[313,545],[313,528],[262,528],[240,486],[150,486]]);
-  walkable([[1050,768],[1000,745],[930,738]]);
+  walkable([[1050,768],[1030,745],[1000,728],[930,728]]);
   for(const [x,y] of [[452,437],[457,331],[986,106],[1223,638],[1431,709],[1145,769],[926,109],[723,489],
     [522,495],[560,430],[575,472],[570,520],[195,522],[305,507],[200,546],[880,732],[1360,220],[1405,420],[1540,442],[580,250]])
     assert.ok(world.blocked(...villageAt(x,y),7),"obstáculo em "+x+","+y);

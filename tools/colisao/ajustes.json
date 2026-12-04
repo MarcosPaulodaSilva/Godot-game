@@ -450,8 +450,8 @@
    "walk",
    "rect",
    [
-    1008,
-    730,
+    1000,
+    720,
     1093,
     780
    ],
@@ -1062,39 +1062,43 @@
      712
     ],
     [
-     935,
-     722
-    ],
-    [
-     1005,
-     722
+     930,
+     714
     ],
     [
      1012,
-     740
+     714
     ],
     [
-     1008,
-     768
+     1020,
+     724
+    ],
+    [
+     1012,
+     742
     ],
     [
      920,
-     770
+     742
+    ],
+    [
+     905,
+     756
     ],
     [
      880,
-     778
+     766
     ],
     [
      835,
-     782
+     768
     ],
     [
      798,
-     782
+     766
     ]
    ],
-   "quintal de terra da fazenda, entre a casa e a cerca (a cerca bloqueia pela base, onde toca o chão)"
+   "quintal de terra da fazenda, entre a casa e a cerca"
   ],
   [
    "solid",
@@ -1109,31 +1113,54 @@
   ],
   [
    "solid",
-   "line",
+   "poly",
    [
     [
      778,
-     781
+     766
     ],
     [
      835,
-     781
+     768
     ],
     [
      880,
-     778
+     766
+    ],
+    [
+     905,
+     756
     ],
     [
      920,
-     773
+     742
     ],
     [
-     1006,
-     771
+     998,
+     740
+    ],
+    [
+     998,
+     772
+    ],
+    [
+     920,
+     775
+    ],
+    [
+     880,
+     782
+    ],
+    [
+     835,
+     786
+    ],
+    [
+     778,
+     786
     ]
    ],
-   5,
-   "base da cerca sul do quintal"
+   "cerca sul do quintal, do topo dos postes à base"
   ],
   [
    "walk",
@@ -1235,24 +1262,28 @@
    "line",
    [
     [
-     748,
+     750,
      186
     ],
     [
-     738,
-     150
+     748,
+     168
     ],
     [
-     726,
-     120
+     736,
+     140
     ],
     [
-     706,
-     96
+     724,
+     112
+    ],
+    [
+     712,
+     94
     ]
    ],
-   34,
-   "pedras da margem oeste do riacho, da cabeceira da ponte ao gramado entre o lago e o riacho"
+   24,
+   "pedras da margem oeste do riacho, da cabeceira da ponte ao gramado entre o lago e o riacho (só a fileira de pedras, sem pisar na água)"
   ],
   [
    "solid",
@@ -1304,6 +1335,17 @@
    ],
    34,
    "faixa de grama a leste da cerca do trigal, ligando a estrada leste à faixa sul"
+  ],
+  [
+   "walk",
+   "rect",
+   [
+    540,
+    260,
+    578,
+    300
+   ],
+   "cantinho de grama ao sul dos barris do ancoradouro"
   ]
  ],
  "city": [
