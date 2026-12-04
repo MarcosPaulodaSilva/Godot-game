@@ -1,4 +1,5 @@
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
+import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, regions } from "./regions.js";
 import { drawOutdoorAtmosphere } from "./atmosphere.js";
@@ -40,7 +41,7 @@ function drawProp(ctx,images,p) {
   const image=images.get("prop/"+p.sprite);
   if (!image) return;
   const h=p.height??p.w*image.height/image.width;
-  if (p.sprite!=="pier" && p.sprite!=="bridge")
+  if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
   sprite(ctx,image,p.x,p.y,p.w,h);
   if (p.clue) {
@@ -138,7 +139,8 @@ function drawHeroImpact(ctx,p) {
 export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
     "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern","prop/awning",
-    "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/dais","prop/ledger"]);
+    "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/ledger"]);
+  for (const name of palaceFurnishings) names.add("prop/"+name);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
@@ -202,13 +204,8 @@ function fixtures(view) {
     anchored("ledger",cityAt(1140,674),17);
     anchored("chest",regions.city.sites.city_stash,17);
     anchored("crate",regions.city.sites.market_crate,17);
-  } else if (zone==="hall") {
-    props.push({sprite:"dais",x:0,y:-84,w:41},{sprite:"ledger",x:-143,y:-62,w:36},
-      {sprite:"ledger",x:123,y:-71,w:37},{sprite:"ledger",x:-161,y:61,w:30},
-      {sprite:"bench",x:-61,y:151,w:31});
-  } else if (zone==="archives") {
-    props.push({sprite:"ledger",x:17,y:-29,w:41},{sprite:"ledger",x:-133,y:27,w:34},
-      {sprite:"bench",x:-60,y:151,w:31});
+  } else if (castleFurniture[zone]) {
+    props.push(...castleFurniture[zone]);
   } else if (zone==="crypt") {
     for (const [id,[x,y]] of Object.entries(regions.crypt.sites)) {
       const sprite=id==="crypt_inscription"?"stone":id==="crypt_altar"?"stoneAltar":
@@ -229,6 +226,16 @@ function paintedThreshold(ctx,x,y,w,h,open,accent) {
   }
   ctx.strokeStyle=accent;ctx.lineWidth=1;
   ctx.strokeRect(x+2,y+2,w-4,h-4);
+}
+
+function drawCastleLights(ctx,camera,props) {
+  for (const {x,y,light} of props) {
+    if (!light || !insideCamera(camera,x,y,light)) continue;
+    const glow=ctx.createRadialGradient(x,y-7,0,x,y-7,light);
+    glow.addColorStop(0,"rgba(246,176,94,.24)");
+    glow.addColorStop(1,"rgba(235,143,70,0)");
+    ctx.fillStyle=glow;ctx.fillRect(x-light,y-7-light,light*2,light*2);
+  }
 }
 
 function drawDanger(ctx,enemies) {
@@ -263,6 +270,7 @@ function drawMapArt(ctx,view,camera,images) {
   ctx.imageSmoothingEnabled=false;
   if (view.zone==="village") drawPortalLight(ctx,camera,view.environment.seconds%4/4);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
+  if (castleFurniture[view.zone]) drawCastleLights(ctx,camera,castleFurniture[view.zone]);
   const props=fixtures(view);
   if (!map) for (const [x,y,w,h] of view.walls??[]) {
     const gate=view.progress.gates?.some(({span})=>span[0]===x && span[1]===y && span[2]===w);
@@ -289,8 +297,11 @@ function drawMapArt(ctx,view,camera,images) {
   for (const {span:[x,y,w,h],open} of view.progress.gates??[]) {
     depth.push({y:y+h,draw:()=>paintedThreshold(ctx,x,y,w,h,open,open?"#978b73":"#b28ace")});
   }
-  if (view.zone==="hall")
-    depth.push({y:155,draw:()=>paintedThreshold(ctx,275,114,15,43,view.progress.archiveOpen,"#a68c65")});
+  if (view.zone==="hall") {
+    const [top,bottom]=archiveDoor.span;
+    depth.push({y:bottom,draw:()=>paintedThreshold(ctx,archiveDoor.at+5,top,17,bottom-top,
+      view.progress.archiveOpen,"#a68c65")});
+  }
   if (view.zone==="crypt") {
     depth.push({y:324,draw:()=>paintedThreshold(ctx,-48,311,96,16,true,"#938573")});
     depth.push({y:-292,draw:()=>paintedThreshold(ctx,-49,-326,98,29,view.progress.guardianDefeated,"#b28ace")});

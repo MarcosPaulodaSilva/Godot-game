@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.9. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.10. A pasta motor/ é a versão ativa.
+
+O Salão Morigan e a Sala dos Relatórios ganharam pisos, móveis, heráldica e iluminação próprios. A posição dos móveis define a colisão e as passagens continuam ligadas à audiência. [Interiores na câmera de jogo](../arte/novos-mapas/castle-interiors-in-game.jpg).
 
 Konrad, Nicasia e Beatrice têm poses próprias nas quatro direções. A paleta, as roupas e os acessórios seguem a arte original do elenco. [Capturas na vila, no Arquivo e no salão](../arte/novos-mapas/story-residents-in-game.jpg).
 

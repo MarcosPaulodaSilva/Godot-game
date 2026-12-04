@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
+import { archiveDoor, castleFurniture } from "../game/data/castle-interiors.js";
 import { buildCollision, detectExit, mapPassages, regions } from "../game/regions.js";
 import { clearSegment, route } from "../game/routes.js";
 import { makeRandom } from "../game/map-art.js";
@@ -28,6 +29,33 @@ test("os mapas novos cobrem 36 mil passos de movimento sem atravessar seus obst�
     }
   }
   assert.equal(steps,36000);
+});
+
+test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores",()=>{
+  for (const [zone,props] of Object.entries(castleFurniture)) {
+    const col=buildCollision(zone);
+    for (const {sprite,x,y,depth} of props) if (depth)
+      assert.equal(col.blocked(x,y-depth/2,7),true,zone+" "+sprite);
+    const spawn={x:0,y:155};
+    assert.ok(clearSegment(col,spawn,{x:0,y:185},7),zone+" porta sul");
+    for (const {work:[x,y]} of Object.values(regions[zone].residents)) {
+      assert.ok(route(col,spawn,{x,y},7).length,zone+" posto de trabalho");
+    }
+  }
+  const hall=buildCollision("hall");
+  const y=(archiveDoor.span[0]+archiveDoor.span[1])/2;
+  assert.ok(clearSegment(hall,{x:210,y},{x:archiveDoor.at+8,y},7));
+  assert.ok(hall.blocked(285,y-38,7));
+
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("hall");
+  const old=s.snapshot();
+  Object.assign(old.player,{x:-147,y:0});
+  old.campaign.coins=77;
+  s.restore(old);
+  assert.equal(s.zone,"hall");
+  assert.equal(s.campaign.coins,77);
+  assert.equal(s.collision.blocked(s.player.x,s.player.y,7),false);
 });
 
 test("margem do lago, ponte, saída da vila e avenida do castelo mantêm acesso livre",()=>{

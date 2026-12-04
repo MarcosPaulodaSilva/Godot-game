@@ -240,7 +240,7 @@ export class Session {
     return {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
       interaction,progress:this.sceneProgress(),
-      walls:this.outdoors?[]:this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]),
+      walls:this.zone==="crypt"?this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         main,off,bowCharge:p.bowCharge,

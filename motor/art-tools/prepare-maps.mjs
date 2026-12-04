@@ -2,6 +2,7 @@ import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { makeRandom, residentAtlases } from "../game/map-art.js";
+import { castleWalls, palaceFurnishings } from "../game/data/castle-interiors.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
@@ -52,6 +53,7 @@ for (const [name,ids] of Object.entries(residentAtlases)) {
 await atlas("hero",3,Array.from({length:12},(_,i)=>"hero-"+i),"actor");
 await atlas("wild",2,["wolf","hound","wisp","shard","guardian","colossus","shade","archer"],"actor");
 await atlas("city-detail",2,["marketHall","warehouse","gateTower","gateArch","bakery","residence","flowers","wagon"],"prop");
+await atlas("palace-furnishings",2,palaceFurnishings,"prop");
 
 function drawDetails(name,draw,width=48,height=40) {
   const canvas=createCanvas(width,height);
@@ -124,18 +126,52 @@ await drawDetails("rampart",ctx=>{
 for (const zone of ["village","city"])
   await copyFile(new URL("../"+zone+".png",sources),new URL("terrain/"+zone+".png",output));
 
-for (const [zone,w,h,base] of [["crypt",700,680,"#3c3943"],["hall",600,420,"#706865"],["archives",600,420,"#625951"]]) {
-  const canvas=createCanvas(w/2,h/2),ctx=canvas.getContext("2d");
-  ctx.fillStyle="#25262d";ctx.fillRect(0,0,w/2,h/2);
+{
+  const canvas=createCanvas(350,340),ctx=canvas.getContext("2d");
+  ctx.fillStyle="#25262d";ctx.fillRect(0,0,canvas.width,canvas.height);
   const next=makeRandom(930);
-  for (let y=3;y<h/2-2;y+=6) for (let x=3;x<w/2-2;x+=10) {
-    ctx.fillStyle=base;ctx.fillRect(x+(y%4?2:0),y,9,5);
+  for (let y=3;y<338;y+=6) for (let x=3;x<348;x+=10) {
+    ctx.fillStyle="#3c3943";ctx.fillRect(x+(y%4?2:0),y,9,5);
     ctx.fillStyle=next()<.4?"rgba(173,146,130,.13)":"rgba(34,28,36,.16)";
     ctx.fillRect(x+3,y+1,5,2);
   }
-  if (zone!=="crypt") {
-    ctx.fillStyle=zone==="hall"?"#555e6b":"#74625d";ctx.fillRect(w/4-24,50,48,h/2-58);
-    ctx.strokeStyle="#aba085";ctx.strokeRect(w/4-23,51,46,h/2-60);
+  await writeFile(new URL("terrain/crypt.png",output),canvas.encodeSync("png"));
+}
+
+for (const [zone,walls] of Object.entries(castleWalls)) {
+  const canvas=createCanvas(300,210),ctx=canvas.getContext("2d");
+  const royal=zone==="hall",next=makeRandom(royal?2026:2027);
+  ctx.translate(150,105);ctx.scale(.5,.5);
+  ctx.fillStyle=royal?"#57504a":"#55483c";ctx.fillRect(-300,-210,600,420);
+  const pavers=royal?["#8d8070","#867969","#83796c","#948674"]:["#7a6c5c","#83715e","#877767","#796959"];
+  for (let row=0;row<28;row++) {
+    const y=row*15-210;
+    for (let x=-324+(row%2)*15;x<300;x+=30) {
+      ctx.fillStyle=pavers[Math.floor(next()*pavers.length)];ctx.fillRect(x,y,29,14);
+      ctx.fillStyle="rgba(227,210,173,.14)";ctx.fillRect(x+1,y+1,27,2);
+      ctx.fillStyle="rgba(47,33,27,.18)";ctx.fillRect(x+8,y+12,11,1);
+    }
+  }
+  const runnerY=royal?-92:46,runnerWidth=royal?98:80;
+  const fabric=royal?["#634041","#744b4a","#b99a68"]:["#424c42","#4c5a4c","#a69d69"];
+  ctx.fillStyle="#443a31";ctx.fillRect(-runnerWidth/2-4,runnerY+2,runnerWidth+8,187-runnerY);
+  ctx.fillStyle=fabric[0];ctx.fillRect(-runnerWidth/2,runnerY,runnerWidth,187-runnerY);
+  ctx.fillStyle=fabric[1];ctx.fillRect(-runnerWidth/2+9,runnerY+9,runnerWidth-18,169-runnerY);
+  ctx.strokeStyle=fabric[2];ctx.lineWidth=2;
+  ctx.strokeRect(-runnerWidth/2+5,runnerY+5,runnerWidth-10,177-runnerY);
+  ctx.strokeRect(-runnerWidth/2+9,runnerY+9,runnerWidth-18,169-runnerY);
+  for (let y=runnerY+24;y<166;y+=26) {
+    ctx.beginPath();ctx.moveTo(0,y-7);ctx.lineTo(7,y);ctx.lineTo(0,y+7);ctx.lineTo(-7,y);
+    ctx.closePath();ctx.stroke();
+  }
+  for (const [x,y,w,h] of walls) {
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    ctx.fillStyle="#4e443b";ctx.fillRect(x,y,w,h);
+    for (let band=0;band<h;band+=11) for (let bx=x-(band%2)*14;bx<x+w;bx+=28) {
+      ctx.fillStyle=pavers[Math.floor(next()*pavers.length)];ctx.fillRect(bx,y+band,26,9);
+    }
+    ctx.fillStyle="rgba(31,25,25,.28)";ctx.fillRect(x,y+h-4,w,4);
+    ctx.restore();
   }
   await writeFile(new URL("terrain/"+zone+".png",output),canvas.encodeSync("png"));
 }

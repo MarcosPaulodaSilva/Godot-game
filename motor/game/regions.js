@@ -1,5 +1,6 @@
 import { CollisionWorld } from "../engine/collision.js";
 import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
+import { archiveDoor, castleFurniture, castleWalls } from "./data/castle-interiors.js";
 
 export { crossingSite };
 
@@ -32,7 +33,7 @@ export const regions = {
     },enemies:[]
   },
   hall:{
-    size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},blocks:[[-60,-120,120,35],[-270,-108,65,216],[205,-82,65,177]],
+    size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
     residents:{
       beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",offset:4,stops:[[-78,-53,"revisando os pedidos da Coroa"],[51,-64,"conferindo a lista da audiência"]],errands:[{from:13,to:15,point:[-92,-48],activity:"conferindo o despacho"}]},
       kian:{home:[119,-70],work:[133,-54],job:"checando as plantas",offset:10,stops:[[148,-36,"comparando amostras da margem"],[116,-84,"conferindo a escala dos mapas"]]},
@@ -44,7 +45,7 @@ export const regions = {
     },enemies:[]
   },
   archives:{
-    size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},blocks:[[-260,-125,100,58],[160,-125,100,58],[-100,-53,200,40]],
+    size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
     residents:{nicasia:{home:[57,-91],work:[29,17],job:"organizando os relatos",offset:6,stops:[[49,27,"comparando testemunhos na mesa"],[12,39,"separando os depoimentos reservados"]],errands:[{from:15,to:16.5,point:[-135,40],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
   },
   crypt:{
@@ -69,7 +70,7 @@ const exits = {
   ],
   hall:[
     {id:"palace_exit",axis:"y",at:179,direction:1,span:[-50,50],to:"city",arrival:outdoorPassages.hall.arrival},
-    {id:"archive_door",axis:"x",at:272,direction:1,span:[109,161],to:"archives",arrival:[0,155]}
+    {id:"archive_door",axis:"x",...archiveDoor,direction:1,to:"archives",arrival:[0,155]}
   ],
   archives:[{id:"archive_exit",axis:"y",at:179,direction:1,span:[-46,46],to:"hall",arrival:[238,133]}],
   crypt:[{id:"crypt_retreat",axis:"y",at:310,direction:1,span:[-52,52],to:"village",arrival:outdoorPassages.portal.arrival},
@@ -178,6 +179,8 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   const c = new CollisionWorld();
   const [w,h] = region.size;
   c.bounds = {x:-w/2+6,y:-h/2+6,w:w-12,h:h-12};
+  for (const wall of castleWalls[zone]??[]) c.addRect(...wall);
+  for (const {x,y,w,depth} of castleFurniture[zone]??[]) if (depth) c.addRect(x-w/2,y-depth,w,depth);
   for (const block of region.blocks ?? []) c.addRect(...block);
   if (zone==="crypt") {
     const layout=cryptLayout(seed,layoutVersion);

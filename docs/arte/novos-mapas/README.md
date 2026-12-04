@@ -18,9 +18,13 @@ Signe, Mathilde e Rikard têm frente, costas e perfis próprios nas dimensões d
 
 Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreira, o livro e as vestes da regente preservados como referência de identidade. O novo atlas foi conferido na ronda, no Arquivo e no salão. [Capturas e poses](story-residents-in-game.jpg) · [Atlas original](fontes/story-residents.png).
 
+## Interiores Morigan
+
+O salão tem um corredor de audiência entre o trono, as mesas de conselho e a lareira. A Sala dos Relatórios concentra as estantes e os pontos de leitura nas bordas, com espaço para chegar à mesa de Nicasia. O atlas de mobiliário e as bases marcadas no mapa controlam o desenho e a colisão. Testes automatizados cobriram o acesso às estações dos moradores, o bloqueio da porta lateral antes da audiência, a ida e a volta do Arquivo e a recuperação de uma posição salva que passou a ocupar um móvel. [Salão e Arquivo na câmera de jogo](castle-interiors-in-game.jpg) · [Atlas](fontes/palace-furnishings.png) · [Planta interna](../../../motor/game/data/castle-interiors.js).
+
 ## Arte e colisão
 
-O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Os moradores e inimigos conservam a arte e as poses da revisão anterior. A cripta mantém o chão, as criaturas, os objetos e as plantas de expedição.
+O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Seis moradores usam as quatro vistas próprias descritas acima. A cripta mantém o chão, as criaturas, os objetos e as plantas de expedição.
 
 Desde a versão 0.10.2, os PNGs de 1672 × 941 são os próprios cenários externos. O preparo copia os arquivos para a pasta do motor. A câmera reduz as imagens proporcionalmente, com a capital em escala menor. Trechos dos mesmos PNGs cobrem quem caminha atrás de telhados, e os personagens mantêm as folhas de sprites.
 
