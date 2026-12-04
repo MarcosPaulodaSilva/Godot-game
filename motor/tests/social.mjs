@@ -5,7 +5,7 @@ import { secondsAt } from "../game/clock.js";
 import { regions, buildCollision } from "../game/regions.js";
 import { route } from "../game/routes.js";
 import { Menus } from "../game/menus.js";
-import { marchShadow } from "../game/night-watch.js";
+import { marchShadow, woundKonrad } from "../game/night-watch.js";
 import { villageAt } from "../game/data/districts.js";
 
 function approach(s,id) {
@@ -185,7 +185,7 @@ test("o morador lembra do atendimento na clínica e comenta a recuperação",()=
   civic.injuries.brunna={day:1,severity:2,cause:"Ataque durante a retirada para casa"};
   assert.ok(talk(s,"elsbeth","topics").choices.some(option=>option.id==="clinic:brunna:show"));
   assert.match(talk(s,"elsbeth","clinic:brunna:show").text,/Ataque/);
-  talk(s,"elsbeth","clinic:brunna:gold");
+  assert.match(talk(s,"elsbeth","clinic:brunna:gold").text,/Brunna ainda precisa repousar/);
   const coins=s.campaign.coins;
   talk(s,"elsbeth","clinic:brunna:gold");
   assert.equal(s.campaign.coins,coins);
@@ -197,6 +197,39 @@ test("o morador lembra do atendimento na clínica e comenta a recuperação",()=
   s.lab.setHour(8);s.lab.visit("village");
   assert.match(talk(s,"brunna","social:care").text,/voltar ao serviço/);
   assert.equal(s.view().social.memories[0].text,"Você ajudou no tratamento de Brunna.");
+});
+
+test("Elsbeth confirma quando o último cuidado permite retomar a rotina",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.civic.injuries.brunna={day:1,severity:1,cause:"Ataque durante a retirada para casa"};
+  s.lab.visit("village");
+  assert.ok(s.residents.brunna.inside);
+  assert.match(talk(s,"elsbeth","clinic:brunna:gold").text,/Brunna já pode voltar ao trabalho/);
+  assert.equal(s.campaign.civic.injuries.brunna,undefined);
+  s.step();
+  assert.equal(s.residents.brunna.inside,false);
+  assert.ok(!talk(s,"elsbeth","topics").choices.some(option=>option.id==="clinic:brunna:show"));
+});
+
+test("Elsbeth informa o repouso de Konrad e não cobra pelo cuidado até amanhecer",()=>{
+  const s=new Session({slot:"laboratorio"});
+  woundKonrad(s,s.residents.konrad,100);
+  s.lab.advance(.3);
+  const coins=s.campaign.coins;
+  const herbs=s.campaign.bag.silverleaf=1;
+  assert.ok(talk(s,"elsbeth","topics").choices.some(option=>option.id==="clinic:konrad:show"));
+  const reply=talk(s,"elsbeth","clinic:konrad:show");
+  assert.match(reply.text,/amanhecer/);
+  assert.ok(!reply.choices.some(option=>option.id.startsWith("clinic:konrad:")));
+  talk(s,"elsbeth","clinic:konrad:gold");
+  talk(s,"elsbeth","clinic:konrad:herb");
+  assert.equal(s.campaign.coins,coins);
+  assert.equal(s.campaign.bag.silverleaf,herbs);
+  assert.ok(!s.view().social.memories.some(memory=>memory.text.includes("tratamento de Konrad")));
+  s.seconds=419.99;
+  s.step();
+  assert.ok(!s.residents.konrad.inside);
+  assert.equal(s.campaign.civic.injuries.konrad,undefined);
 });
 
 test("cinco moradores têm reações próprias à primeira vitória na cripta",()=>{

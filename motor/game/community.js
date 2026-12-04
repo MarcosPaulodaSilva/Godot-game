@@ -1,4 +1,4 @@
-import { personalAdjustment, recordCareMemory } from "./social.js";
+import { personName, personalAdjustment, recordCareMemory } from "./social.js";
 import { dayAt } from "./clock.js";
 import data from "./data/reference.json" with {type:"json"};
 
@@ -205,7 +205,7 @@ export function communityOptions(s,npc) {
   if (bond && relation(s,npc)>=bond.min && t.favors[npc]!==dayOf(s)) options.push(["favor",bond.name]);
   if (t.injuries[npc]) options.push(["care:show","Cuidar do ferimento"]);
   if (npc==="elsbeth") for (const id of Object.keys(t.injuries))
-    if (id!=="elsbeth") options.push([`clinic:${id}:show`,`Cuidado para ${id[0].toUpperCase()+id.slice(1)}`]);
+    if (id!=="elsbeth") options.push([`clinic:${id}:show`,`Perguntar pelo ferimento de ${personName(id)??id}`]);
   return options.map(([id,label])=>({id,label}));
 }
 
@@ -265,6 +265,8 @@ export function communityAction(s,npc,choice) {
     const operation=group==="care"?id:method;
     const injury=t.injuries[patient];
     if (!injury) return say("Esse morador está recuperado.");
+    if (patient==="konrad" && s.campaign.flags.konradHp===0)
+      return say("Já cuidei do ferimento de Konrad. Ele vai ficar em repouso até amanhecer.");
     if (injury.cared===dayOf(s)) return say("O morador já recebeu cuidados hoje.");
     if (operation==="herb" || operation==="gold") {
       if (!(operation==="herb"?take(s,"silverleaf",1):crowns(s,8+injury.severity*4))) return say("Faltam recursos para o cuidado.");
@@ -272,7 +274,8 @@ export function communityAction(s,npc,choice) {
       if (injury.severity===0) delete t.injuries[patient];
       change(t,"morale",2);t.relations[patient]=(t.relations[patient]??0)+1;
       recordCareMemory(s,patient);
-      return say("O morador recebeu cuidados.");
+      const name=personName(patient)??"O morador";
+      return say(injury.severity>0?`${name} ainda precisa repousar.`:`${name} já pode voltar ao trabalho.`);
     }
     const prefix=group==="clinic"?`clinic:${patient}`:"care";
     return say(injury.cause,[[prefix+":herb","Cuidar com Folha-prata"],[prefix+":gold",`Cuidar com ${8+injury.severity*4} coroas`]]);
