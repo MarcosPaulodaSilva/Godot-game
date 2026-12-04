@@ -11,7 +11,7 @@ const padMenu=[[0,"Enter"],[1,"Escape"],[8,"KeyI"],[9,"Escape"],[12,"FocusPrevio
 // Menus consume input before the simulation, including in tests without a canvas.
 export function createGameControls(options={}) {
   const menus=new Menus(new Session(options));
-  const panel=new MenuCanvas(menus);
+  const panel=new MenuCanvas(menus,options.itemIcons);
   const clock=new FrameClock();
   if (options.title) menus.page="title";
   const held=new Set(),pressed=new Set();

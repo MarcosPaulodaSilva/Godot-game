@@ -44,6 +44,8 @@ A carga que aumenta até o limite e o disparo no momento em que o botão é solt
 
 ## Equipamento e carga
 
+A mochila, os espaços equipados, o baú e o comércio mostram ícones por família de arma, tipo de armadura e itens como tônicos, folha-prata e o Fragmento do Guardião. Peças da mesma família compartilham a silhueta e usam bordas de raridade, com o nome e a raridade escritos no detalhe. A comparação, o uso e a troca de equipamento ficam no inventário. A indicação visual por tipo segue a referência de espaços equipáveis do Flare. [Captura no jogo](../arte/novos-mapas/inventory-icons-in-game.jpg) · [Espaços e ícones no Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference).
+
 O catálogo tem 70 itens. São 22 armas, 41 peças de proteção ou acessórios, 3 consumíveis, 1 material e 3 itens de missão. Há pelo menos cinco opções por família de arma ou tipo de equipamento. As armaduras ocupam cabeça, torso, mãos, pernas e pés. Também há colar, dois espaços para anel e escudo.
 
 - A mochila pode ser filtrada por categoria e ordenada por tipo, raridade ou peso. A ficha mostra os bônus de cada peça e o efeito da troca.

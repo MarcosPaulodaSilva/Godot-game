@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.12. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.13. A pasta motor/ é a versão ativa.
+
+O inventário, o baú e o comércio mostram ícones de equipamento e itens. A borda, a seleção realçada e a legenda indicam a raridade. [Inventário na câmera de jogo](../arte/novos-mapas/inventory-icons-in-game.jpg).
 
 O protagonista tem poses próprias de corrida e de esquiva nas quatro direções. A passada segue a distância percorrida e para quando uma colisão segura o personagem. [Movimento na câmera do jogo](../arte/novos-mapas/hero-motion-in-game.jpg).
 

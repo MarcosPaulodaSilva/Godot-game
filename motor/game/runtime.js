@@ -1,12 +1,18 @@
 import { Engine } from "../engine/engine.js";
 import { createGameControls } from "./controls.js";
 import { drawMapHud, loadMapArt } from "./map-art.js";
+import { loadItemIcons } from "./item-art.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 
 export async function createMapRuntime(canvas,{loadImage,...options}={}) {
-  const drawWorld=await loadMapArt(loadImage);
-  return createGameRuntime(canvas,{...options,drawWorld,drawHud:drawMapHud});
+  const images=new Map();
+  const load=url=>{
+    if (!images.has(url.href)) images.set(url.href,loadImage(url));
+    return images.get(url.href);
+  };
+  const [drawWorld,itemIcons]=await Promise.all([loadMapArt(load),loadItemIcons(load)]);
+  return createGameRuntime(canvas,{...options,drawWorld,drawHud:drawMapHud,itemIcons});
 }
 
 // Entry point for a host that already owns a canvas. Drawing the world is optional.

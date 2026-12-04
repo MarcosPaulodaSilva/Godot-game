@@ -3,10 +3,11 @@ import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { heroMotionSprites, makeRandom, residentAtlases } from "../game/map-art.js";
 import { castleWalls, palaceFurnishings } from "../game/data/castle-interiors.js";
+import { inventoryAtlas } from "../game/item-art.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
-for (const dir of ["prop","actor","terrain"]) await mkdir(new URL(dir,output),{recursive:true});
+for (const dir of ["prop","actor","terrain","icon"]) await mkdir(new URL(dir,output),{recursive:true});
 
 async function atlas(name,rows,names,subfolder) {
   const image=await loadImage(fileURLToPath(new URL(name+".png",sources)));
@@ -35,7 +36,7 @@ async function atlas(name,rows,names,subfolder) {
     }
     if (x1<=x0 || y1<=y0) throw Error("Célula vazia: "+names[i]);
     const sw=x1-x0+1,sh=y1-y0+1;
-    const resolution=subfolder==="actor"?56:names[i]==="castle"?176:100;
+    const resolution=subfolder==="actor"?56:subfolder==="icon"?48:names[i]==="castle"?176:100;
     const w=Math.round(sw*resolution/Math.max(sw,sh)),h=Math.round(sh*resolution/Math.max(sw,sh));
     const cut=createCanvas(w,h);
     cut.getContext("2d").drawImage(image,x0,y0,sw,sh,0,0,w,h);
@@ -55,6 +56,7 @@ await atlas("hero-motion",3,heroMotionSprites,"actor");
 await atlas("wild",2,["wolf","hound","wisp","shard","guardian","colossus","shade","archer"],"actor");
 await atlas("city-detail",2,["marketHall","warehouse","gateTower","gateArch","bakery","residence","flowers","wagon"],"prop");
 await atlas("palace-furnishings",2,palaceFurnishings,"prop");
+await atlas("inventory-icons",4,inventoryAtlas,"icon");
 
 function drawDetails(name,draw,width=48,height=40) {
   const canvas=createCanvas(width,height);

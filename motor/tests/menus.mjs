@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { accessSync } from "node:fs";
 import { Session } from "../game/session.js";
 import { Menus } from "../game/menus.js";
 import { createGameControls } from "../game/controls.js";
 import { MenuCanvas } from "../game/menu-canvas.js";
 import { MemoryStorage } from "../engine/save.js";
 import { villageArrival } from "../game/data/districts.js";
+import { catalog } from "../game/equipment.js";
+import { itemIcon, loadItemIcons } from "../game/item-art.js";
 
 const dock=(s,id)=>{
   const npc=s.residents[id];
@@ -48,6 +51,30 @@ test("I e ESC abrem menus operáveis com teclado, clique, pausa e save",()=>{
   canvas.key("Escape");assert.ok(menu.action("journal"));
   assert.ok(menu.action("chapter",3));
   assert.equal(menu.model().missions[0].status,"bloqueada");
+});
+
+test("inventário mostra o ícone e a raridade sem mudar a seleção do item",async()=>{
+  const icons=await loadItemIcons(url=>{
+    accessSync(url);
+    return {width:24,height:24,id:url.pathname.split("/").at(-1)};
+  });
+  for (const item of Object.values(catalog.items)) assert.ok(icons.has(itemIcon(item)),item.id);
+  const session=new Session(),menu=new Menus(session),panel=new MenuCanvas(menu,icons);
+  const ctx=mockCanvas(),iconsDrawn=[];
+  ctx.drawImage=(icon,...box)=>iconsDrawn.push({id:icon.id,box});
+  panel.key("KeyI");panel.draw(ctx,960,540);
+  const tonic=panel.hit.find(h=>h.action==="select"&&h.value==="red_tonic");
+  assert.ok(panel.click(tonic.x+10,tonic.y+10));
+  panel.draw(ctx,960,540);
+  assert.equal(menu.model().selected.id,"red_tonic");
+  assert.ok(ctx.drawn.includes("Tônico Rubro · Comum"));
+  const sizes=iconsDrawn.filter(({id})=>id==="red_tonic.png").map(({box})=>box[2]);
+  assert.ok(Math.max(...sizes)>Math.min(...sizes));
+  const ring=Object.values(catalog.items).find(item=>item.slot==="ring" && item.rarity==="rare");
+  session.campaign.bag[ring.id]=1;
+  assert.ok(menu.action("select",ring.id));
+  ctx.drawn.length=0;panel.draw(ctx,960,540);
+  assert.ok(ctx.drawn.includes(`${ring.weight} kg · Anel`));
 });
 test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   const s=new Session(),menu=new Menus(s);

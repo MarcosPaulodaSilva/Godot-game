@@ -1,17 +1,23 @@
 import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
+import { itemFor } from "./equipment.js";
+import { itemIcon } from "./item-art.js";
 
 const labels={intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
-const slotName={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
+const slotName={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring:"Anel",ring1:"Anel esquerdo",ring2:"Anel direito"};
+const gearName={sword:"Espada",greatsword:"Espadão",daggers:"Adaga",bow:"Arco"};
+const itemKind={consumable:"Consumível",shield:"Escudo",quest:"Item de missão",material:"Material"};
 const attrs={vit:"Vitalidade",str:"Força",dex:"Destreza",int:"Inteligência",vig:"Vigor"};
 const stats={damage:"Dano",armor:"Armadura",block:"Bloqueio",stamina:"Fôlego",ward:"Proteção arcana",staminaRegen:"Recuperação",parry:"Aparo",dodge:"Esquiva",hp:"Vida",stagger:"Interrupção"};
 const metrics={security:"Segurança",supplies:"Reservas",medicine:"Remédios",morale:"Ânimo"};
 const rarities={common:"Comum",uncommon:"Incomum",rare:"Raro",epic:"Épico",legendary:"Lendário"};
+const rarityColor={common:"#bfc4be",uncommon:"#93c99f",rare:"#95bce5",epic:"#c4a0e6",legendary:"#f0c484"};
 const gold="#e8bf78",light="#e7e3d4",dim="#aebbb7";
 const format = (id,n) => ["ward"].includes(id)?`${Math.round(n*100)}%`:id==="parry"?`${Math.round(n*1000)} ms`:n;
 
 function wrap(ctx,value,width) {
+  ctx.font="16px system-ui, sans-serif";
   const lines=[];
   let line="";
   for(const word of String(value??"").split(/\s+/)) {
@@ -24,8 +30,9 @@ function wrap(ctx,value,width) {
 }
 
 export class MenuCanvas {
-  constructor(menus) {
+  constructor(menus,icons) {
     this.menus=menus;
+    this.icons=icons;
     this.offsets=new Map();
     this.hit=[];
     this.lastPage=null;
@@ -77,10 +84,25 @@ export class MenuCanvas {
     const text=(str,at,yPos,color=light,size=16)=>{
       ctx.font=`${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.fillText(String(str),at,yPos);
     };
-    const button=(str,at,yPos,space,action,value)=>{
+    const itemTile=(item,at,yPos,size)=>{
+      const icon=item && this.icons?.get(itemIcon(item));
+      if (!icon) return 0;
+      ctx.fillStyle="#111c20";ctx.fillRect(at,yPos,size,size);
+      ctx.strokeStyle=rarityColor[item.rarity]??dim;ctx.strokeRect(at+.5,yPos+.5,size-1,size-1);
+      const scale=(size-6)/Math.max(icon.width,icon.height);
+      const iw=Math.round(icon.width*scale),ih=Math.round(icon.height*scale);
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(icon,Math.round(at+(size-iw)/2),Math.round(yPos+(size-ih)/2),iw,ih);
+      return size+7;
+    };
+    const button=(str,at,yPos,space,action,value,item)=>{
       if (yPos<top || yPos+33>limit) return;
-      ctx.fillStyle=this.hit.length===this.focus?"#405052":"#27383c";ctx.fillRect(at,yPos,space,33);
-      ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,33);ctx.clip();text(str,at+10,yPos+22);ctx.restore();
+      const selected=action==="select" && m.selected?.id===value;
+      ctx.fillStyle=this.hit.length===this.focus || selected?"#405052":"#27383c";ctx.fillRect(at,yPos,space,33);
+      if (selected) {ctx.fillStyle=rarityColor[item?.rarity]??gold;ctx.fillRect(at,yPos,2,33);}
+      ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,33);ctx.clip();
+      const inset=itemTile(item,at+6,yPos+4,25);
+      text(str,at+10+inset,yPos+22);ctx.restore();
       this.hit.push({x:at,y:yPos,w:space,h:33,action,value});
     };
     text(m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page,left,y+37,gold,25);
@@ -90,7 +112,13 @@ export class MenuCanvas {
       let row=top-offset;
       return {
         label:(v,color)=>{for (const line of wrap(ctx,v,space)) {text(line,at,row+18,color);row+=23;}row+=5;},
-        btn:(v,action,value)=>{button(v,at,row,space,action,value);row+=39;},
+        item:(v,item,size)=>{
+          const inset=itemTile(item,at,row+1,size);
+          const lines=wrap(ctx,v,space-inset);
+          for (const [i,line] of lines.entries()) text(line,at+inset,row+18+i*23,rarityColor[item?.rarity]??light);
+          row+=Math.max(inset?size+1:0,lines.length*23)+5;
+        },
+        btn:(v,action,value,item)=>{button(v,at,row,space,action,value,item);row+=39;},
         get height(){return row+offset-top;}
       };
     };
@@ -99,6 +127,7 @@ export class MenuCanvas {
     if (m.page==="inventory") {
       const split=Math.floor((right-left)*.46);
       const bag=column(left,split-10), detail=column(left+split+10,right-left-split-10);
+      ctx.fillStyle="#304246";ctx.fillRect(left+split,top,1,limit-top);
       bag.label(`Mochila · ${m.coins} coroas`,gold);
       bag.label(`${m.weight}/${m.capacity} kg${m.weight>m.capacity?" · Sobrecarga":""}`,m.weight>m.capacity?"#efaa8b":dim);
       const categoryNames={all:"Todos",weapon:"Armas",armor:"Trajes e acessórios",consumable:"Consumíveis",materials:"Materiais"};
@@ -106,13 +135,14 @@ export class MenuCanvas {
       bag.btn("Categoria · "+categoryNames[m.category],"filter",next);
       const sorts=["type","rarity","weight"];
       bag.btn("Ordenar · "+{type:"tipo",rarity:"raridade",weight:"peso"}[m.sort],"sort",sorts[(sorts.indexOf(m.sort)+1)%3]);
-      for (const row of m.bag) bag.btn(`${row.item.name} ×${row.count}`,"select",row.id);
+      for (const row of m.bag) bag.btn(`${row.item.name} ×${row.count}`,"select",row.id,row.item);
       if (m.selected) {
         const {item,comparison,preview}=m.selected;
-        detail.label(item.name+" · "+(rarities[item.rarity]??item.rarity),gold);
+        detail.item(item.name+" · "+(rarities[item.rarity]??item.rarity),item,38);
         detail.label(item.desc);
         const {equipSlot,stowed}=m.selected;
-        detail.label(`${item.weight} kg · ${item.family?{sword:"Espada",greatsword:"Espadão",daggers:"Adaga",bow:"Arco"}[item.family]:item.type==="consumable"?"Consumível":slotName[item.slot]??"Material"}`,dim);
+        const kind=gearName[item.family]??itemKind[item.type]??slotName[item.slot]??"Item";
+        detail.label(`${item.weight} kg · ${kind}`,dim);
         if (preview && item.family) {
           const hit=equipSlot==="secondary"?preview.secondaryAttack:{...preview.attack,damage:preview.damage,cost:preview.attackCost};
           detail.label(`${hit.damage} de dano · ${hit.cost.toFixed(1)} de fôlego · ${Math.round(hit.windup*1000)} ms`,dim);
@@ -140,7 +170,7 @@ export class MenuCanvas {
       detail.btn("Atributos e estatísticas","character");
       detail.label("Equipamento",gold);
       detail.label("Botão direito · "+secondaryLabels[m.secondaryAction],dim);
-      for (const slot of m.equipment) detail.label(`${slotName[slot.slot]} · ${slot.name??"Vazio"}`);
+      for (const slot of m.equipment) detail.item(`${slotName[slot.slot]} · ${slot.name??"Vazio"}`,itemFor(slot.id),21);
       size=Math.max(bag.height,detail.height);
     } else if (m.page==="title") {
       full.btn("Jogar","play");full.btn("Opções","settings");
@@ -190,11 +220,11 @@ export class MenuCanvas {
       const bag=column(left,split-10), stored=column(left+split+10,right-left-split-10);
       bag.label(`Mochila · ${m.weight}/${m.capacity} kg`,gold);
       for (const row of m.bag) {
-        if (row.free>0) bag.btn(`Guardar ${row.item.name} · ${row.free}`,"deposit",{id:row.id,count:1});
+        if (row.free>0) bag.btn(`Guardar ${row.item.name} · ${row.free}`,"deposit",{id:row.id,count:1},row.item);
         else bag.label(row.item.name+" · equipado",dim);
       }
       stored.label("Guardado neste local",gold);
-      for (const row of m.stored) stored.btn(`Retirar ${row.name} · ${row.count}`,"withdraw",{id:row.id,count:1});
+      for (const row of m.stored) stored.btn(`Retirar ${row.name} · ${row.count}`,"withdraw",{id:row.id,count:1},itemFor(row.id));
       size=Math.max(bag.height,stored.height);
     } else if (m.page==="journal") {
       full.label(m.title,gold);full.label(m.objective);
@@ -248,9 +278,9 @@ export class MenuCanvas {
       for (const slot of m.slots) if (slot!==m.slot) full.btn("Selecionar "+name(slot),"slot",slot);
     } else if (m.page==="shop") {
       full.label(`${m.shop} · ${m.coins} coroas`,gold);
-      for (const row of m.stock) full.btn(`Comprar ${row.item.name} · ${row.price} coroas`,"buy",row.id);
+      for (const row of m.stock) full.btn(`Comprar ${row.item.name} · ${row.price} coroas`,"buy",row.id,row.item);
       for (const row of m.bag.filter(r=>!r.item.unique && r.item.type!=="quest" && (m.shop==="brunna"?r.item.slot:["material","consumable"].includes(r.item.type))))
-        full.btn(`Vender ${row.item.name}`,"sell",row.id);
+        full.btn(`Vender ${row.item.name}`,"sell",row.id,row.item);
     } else if (m.page==="settings") {
       for (const [key,display] of Object.entries({master:"Volume geral",sfx:"Volume dos efeitos",shake:"Tremor",atmosphere:"Atmosfera"})) {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
