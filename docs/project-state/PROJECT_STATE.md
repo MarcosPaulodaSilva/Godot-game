@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.8. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.9. A pasta motor/ é a versão ativa.
+
+Konrad, Nicasia e Beatrice têm poses próprias nas quatro direções. A paleta, as roupas e os acessórios seguem a arte original do elenco. [Capturas na vila, no Arquivo e no salão](../arte/novos-mapas/story-residents-in-game.jpg).
 
 Signe, Mathilde e Rikard têm sprites próprios nas quatro direções. O livro da escrivã, o cesto da padeira e a corda do responsável pelas carroças ajudam a reconhecer cada um na capital. [Elenco de Vadronia na câmera do jogo](../arte/novos-mapas/city-residents-in-game.jpg).
 

@@ -9,10 +9,13 @@ const facings={down:0,right:1,up:2,left:3};
 const facingAngles={right:0,left:Math.PI,up:-Math.PI/2,down:Math.PI/2};
 const combatSprites=["arrow","bow","dagger","greatsword","shield","sword"];
 const weaponSprites={sword:["sword",24],greatsword:["greatsword",34],daggers:["dagger",15],bow:["bow",19]};
-export const cityResidentArt=["signe","mathilde","rikard"];
+export const residentAtlases={
+  "city-residents":["signe","mathilde","rikard"],
+  "story-residents":["konrad","nicasia","beatrice"]
+};
+const directionalResidents=new Set(Object.values(residentAtlases).flat());
 const faces={
-  konrad:"konrad",nicasia:"nicasia",beatrice:"beatrice",brunna:"brunna",elsbeth:"elsbeth",
-  gerda:"gerda",otto:"otto",henning:"worker",eliza:"carrier",
+  brunna:"brunna",elsbeth:"elsbeth",gerda:"gerda",otto:"otto",henning:"worker",eliza:"carrier",
   kian:"clerk",henry:"noble",julian:"guard",falkenberg:"guard",
   eichenwald:"noble",silberhain:"clerk"
 };
@@ -137,7 +140,7 @@ export async function loadMapArt(loadImage) {
     "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern","prop/awning",
     "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/dais","prop/ledger"]);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
-  for (const id of cityResidentArt) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
+  for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
   for (const sprite of combatSprites) names.add("combat/"+sprite);
   const images=new Map(await Promise.all([...names].map(async name=>[
@@ -293,7 +296,7 @@ function drawMapArt(ctx,view,camera,images) {
     depth.push({y:-292,draw:()=>paintedThreshold(ctx,-49,-326,98,29,view.progress.guardianDefeated,"#b28ace")});
   }
   for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45)) {
-    const directional=cityResidentArt.includes(a.id);
+    const directional=directionalResidents.has(a.id);
     const facing=Object.hasOwn(facings,a.facing)?a.facing:"down";
     const key=directional?`${a.id}-${facing}`:faces[a.id]??"worker";
     depth.push({y:a.y,draw:()=>actor(ctx,images,a,key,38*actorScale,!directional && facing==="left")});

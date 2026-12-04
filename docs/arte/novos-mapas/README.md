@@ -16,6 +16,8 @@ O portão das caravanas abre para a avenida central, que chega ao adro dos Morig
 
 Signe, Mathilde e Rikard têm frente, costas e perfis próprios nas dimensões dos moradores da capital. O motor mostrou as 12 poses nos locais de trabalho. O sprite muda conforme a direção da rotina ou da conversa. [Capturas e poses](city-residents-in-game.jpg) · [Atlas original](fontes/city-residents.png).
 
+Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreira, o livro e as vestes da regente preservados como referência de identidade. O novo atlas foi conferido na ronda, no Arquivo e no salão. [Capturas e poses](story-residents-in-game.jpg) · [Atlas original](fontes/story-residents.png).
+
 ## Arte e colisão
 
 O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Os moradores e inimigos conservam a arte e as poses da revisão anterior. A cripta mantém o chão, as criaturas, os objetos e as plantas de expedição.

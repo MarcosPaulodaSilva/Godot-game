@@ -1,7 +1,7 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { cityResidentArt, makeRandom } from "../game/map-art.js";
+import { makeRandom, residentAtlases } from "../game/map-art.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
@@ -24,6 +24,7 @@ async function atlas(name,rows,names,subfolder) {
       [0,509,1014,1324,image.width],[0,500,981,1449,image.width]
     ][row]:Array.from({length:5},(_,j)=>Math.floor(j*image.width/4));
     const heights=name==="props"?[0,337,673,image.height]:name==="city-detail"?[0,480,image.height]:
+      name==="story-residents"?[0,352,688,image.height]:
       Array.from({length:rows+1},(_,j)=>Math.floor(j*image.height/rows));
     const left=columns[col],right=columns[col+1],top=heights[row],bottom=heights[row+1];
     let x0=right,y0=bottom,x1=left,y1=top;
@@ -45,7 +46,9 @@ await atlas("props",3,["cottage","inn","forge","healer","farm","ruin","oak","pin
 await atlas("detail",3,["well","anvil","crate","chest","stone","pier","barrels","bench","tent","brazier","lantern","fence"],"prop");
 await atlas("actors",4,[null,"konrad","nicasia","beatrice","brunna","elsbeth","gerda","otto",
   "courier","carrier","clerk","guard","worker","noble","outlaw","sentinel"],"actor");
-await atlas("city-residents",3,cityResidentArt.flatMap(id=>["down","right","up","left"].map(facing=>`${id}-${facing}`)),"actor");
+for (const [name,ids] of Object.entries(residentAtlases)) {
+  await atlas(name,ids.length,ids.flatMap(id=>["down","right","up","left"].map(facing=>`${id}-${facing}`)),"actor");
+}
 await atlas("hero",3,Array.from({length:12},(_,i)=>"hero-"+i),"actor");
 await atlas("wild",2,["wolf","hound","wisp","shard","guardian","colossus","shade","archer"],"actor");
 await atlas("city-detail",2,["marketHall","warehouse","gateTower","gateArch","bakery","residence","flowers","wagon"],"prop");
