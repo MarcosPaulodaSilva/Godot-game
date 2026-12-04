@@ -14,6 +14,8 @@ O portão das caravanas abre para a avenida central, que chega ao adro dos Morig
 
 [Desenho de Vadronia](city.png) · [Captura no motor](city-in-game.png) · [Colisões sobre o desenho](city-hitboxes.png)
 
+Signe, Mathilde e Rikard têm frente, costas e perfis próprios nas dimensões dos moradores da capital. O motor mostrou as 12 poses nos locais de trabalho. O sprite muda conforme a direção da rotina ou da conversa. [Capturas e poses](city-residents-in-game.jpg) · [Atlas original](fontes/city-residents.png).
+
 ## Arte e colisão
 
 O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas poses alternadas de passo por direção. Os moradores e inimigos conservam a arte e as poses da revisão anterior. A cripta mantém o chão, as criaturas, os objetos e as plantas de expedição.

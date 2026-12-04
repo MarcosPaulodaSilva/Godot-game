@@ -1,7 +1,7 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { makeRandom } from "../game/map-art.js";
+import { cityResidentArt, makeRandom } from "../game/map-art.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
@@ -45,6 +45,7 @@ await atlas("props",3,["cottage","inn","forge","healer","farm","ruin","oak","pin
 await atlas("detail",3,["well","anvil","crate","chest","stone","pier","barrels","bench","tent","brazier","lantern","fence"],"prop");
 await atlas("actors",4,[null,"konrad","nicasia","beatrice","brunna","elsbeth","gerda","otto",
   "courier","carrier","clerk","guard","worker","noble","outlaw","sentinel"],"actor");
+await atlas("city-residents",3,cityResidentArt.flatMap(id=>["down","right","up","left"].map(facing=>`${id}-${facing}`)),"actor");
 await atlas("hero",3,Array.from({length:12},(_,i)=>"hero-"+i),"actor");
 await atlas("wild",2,["wolf","hound","wisp","shard","guardian","colossus","shade","archer"],"actor");
 await atlas("city-detail",2,["marketHall","warehouse","gateTower","gateArch","bakery","residence","flowers","wagon"],"prop");

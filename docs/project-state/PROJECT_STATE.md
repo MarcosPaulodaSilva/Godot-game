@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.7. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.8. A pasta motor/ é a versão ativa.
+
+Signe, Mathilde e Rikard têm sprites próprios nas quatro direções. O livro da escrivã, o cesto da padeira e a corda do responsável pelas carroças ajudam a reconhecer cada um na capital. [Elenco de Vadronia na câmera do jogo](../arte/novos-mapas/city-residents-in-game.jpg).
 
 Grünwald e Vadronia mostram amanhecer, entardecer e noite com transição gradual de luz. A chuva e a névoa acompanham o céu da jornada e aparecem na câmera ao ar livre. [Clima e rotinas](VIDA-SOCIAL.md#ciclo-do-dia-clima-e-casas).
 
