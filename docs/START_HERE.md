@@ -1,5 +1,7 @@
 # Comece aqui
 
+Use a [Central de contexto](CONTEXTO-DO-PROJETO.md) para ver o histórico, as decisões compartilhadas, os prompts e as referências do jogo ou abrir um chat especializado.
+
 Confira [o estado atual](project-state/PROJECT_STATE.md) antes de mudar o jogo. Leia as [instruções do projeto](../AGENTS.md) para trabalhar na raiz correta.
 
 Se Codex e Claude estiverem trabalhando juntos, siga o [guia de colaboração](COLABORACAO.md) para abrir a pasta de trabalho e entregar mudanças pelo mesmo GitHub.
