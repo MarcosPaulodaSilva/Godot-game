@@ -4,7 +4,7 @@ import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { campaignLetters, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
-import { belt, buyerAccepts, catalog, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
+import { belt, beltable, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -31,6 +31,10 @@ const settledNicasia={...fieldNicasia,meet:villageAt(736,521),rainMeet:villageAt
 ]};
 const stashSites={village:"village_stash",city:"city_stash"};
 const beltInterval=.9, noticeTime=3.5;
+// Items left on the ground: one pile per item within a step, a limit per map so a careless
+// session cannot bury a district, and a reach that matches the other interactions.
+const pileLimit=24, pileMerge=18, pilePrefix="pile:";
+const isPile=id=>typeof id==="string" && id.startsWith(pilePrefix);
 // 2: colisão traçada sobre as pinturas (máscara em docs/arte/novos-mapas/colisao).
 // 3: pátios, margens e ruas abertos; entulho da ruína e carroça no lugar desenhado.
 const mapEdition=3;
@@ -111,6 +115,20 @@ function validate(s) {
           throw new Error("Encontro salvo inválido");
     }
   }
+  const beltState=s.campaign.belt;
+  if (beltState!==undefined && (!Array.isArray(beltState) || beltState.length!==beltSize ||
+      beltState.some(id=>id!==null && !beltable(itemFor(id))) ||
+      new Set(beltState.filter(Boolean)).size!==beltState.filter(Boolean).length)) throw new Error("Cinto inválido");
+  if (s.ground!==undefined) {
+    if (!record(s.ground)) throw new Error("Itens no chão inválidos");
+    for (const [zone,piles] of Object.entries(s.ground)) {
+      if (!mapFor(zone) || !Array.isArray(piles) || piles.length>pileLimit) throw new Error("Itens no chão inválidos");
+      for (const pile of piles)
+        if (!record(pile) || !isPile(pile.key) || !droppable(itemFor(pile.id)) || !Number.isSafeInteger(pile.count) || pile.count<=0 ||
+            ![pile.x,pile.y].every(Number.isFinite) || pile.risk!==undefined && (!Number.isSafeInteger(pile.risk) || pile.risk<0 || pile.risk>pile.count))
+          throw new Error("Item no chão inválido");
+    }
+  }
   const riskLoot=s.campaign.expedition?.riskLoot;
   if (riskLoot!==undefined && (!riskLoot || typeof riskLoot!=="object" || Array.isArray(riskLoot) ||
       Object.values(riskLoot).some(n=>!Number.isSafeInteger(n) || n<0))) throw new Error("Espólio inválido");
@@ -146,6 +164,7 @@ export class Session {
     this.cleared={};
     this.harvested={};
     this.encounters={};
+    this.ground={};
     this.player=createFighter(...regions.village.spawn);
     this.notices=[];
     this.seenBag=null;
@@ -213,6 +232,10 @@ export class Session {
   journal(number) { return getChapterJournal(this.campaign,number); }
 
   interactionName(id) {
+    if (isPile(id)) {
+      const pile=this.pile(id);
+      return pile?itemFor(pile.id).name+(pile.count>1?` ×${pile.count}`:""):null;
+    }
     return id==="old_stone"?"Examinar pedra marcada":id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
   }
 
@@ -251,7 +274,7 @@ export class Session {
     return {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
       interaction,interactionAction:this.residents[id]?"Falar com "+interaction:
-        id?.startsWith("herb_")?"Colher folha-prata":interaction,
+        id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       objective:journeyObjective(this),letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),
       walls:this.zone==="crypt"?this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]):[],
@@ -266,8 +289,9 @@ export class Session {
         sprite:this.zone==="crypt"?cryptActor(e).sprite:e.kind,facing:e.facing,frame:e.frame,
         hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,technique:e.technique?{...e.technique}:null})),
       projectiles:this.projectiles.map(shot=>({...shot})),
-      belt:belt.map((id,i)=>({id,key:i+1,count:this.campaign.bag[id]??0,
+      belt:this.beltSlots().map((id,i)=>({id,key:i+1,count:id?this.campaign.bag[id]??0:0,
         ready:p.beltCooldown>0?1-p.beltCooldown/beltInterval:1})),
+      ground:this.piles().map(pile=>({key:pile.key,id:pile.id,count:pile.count,x:pile.x,y:pile.y,near:id===pile.key})),
       notices:this.notices.filter(n=>this.seconds-n.at<noticeTime)
         .map(n=>({text:n.text,tone:n.tone,age:this.seconds-n.at,life:noticeTime}))
     };
@@ -361,6 +385,7 @@ export class Session {
     for (const [id,position] of Object.entries(regions[this.zone].sites))
       if (this.siteVisible(id)) check(id,point(position));
     for (const [id,actor] of Object.entries(this.residents)) check(id,actor);
+    for (const pile of this.piles()) check(pile.key,pile);
     return nearest;
   }
 
@@ -568,6 +593,7 @@ export class Session {
   }
 
   interact(id,choice) {
+    if (isPile(id)) return this.pickUp(id);
     if (!Object.hasOwn(regions[this.zone].sites,id) && !Object.hasOwn(this.residents,id)) return null;
     const actor=this.residents[id];
     const where=actor ?? point(regions[this.zone].sites[id]);
@@ -740,6 +766,8 @@ export class Session {
       let seed=1000+37*number+this.level;
       if (previous?.layoutVersion===2 && cryptLayout(seed).variant===cryptLayout(previous.seed).variant) seed++;
       this.campaign.expedition={number,seed,layoutVersion:2,encounterVersion:2,opened:{},riskLoot:{},finished:false};
+      // A new expedition draws a new crypt; whatever was left on the old floor stays behind.
+      delete this.ground.crypt;
       if (previous?.finished) {
         for (const [id] of cryptEnemies(this.campaign.expedition)) delete this.cleared[id];
       }
@@ -906,8 +934,10 @@ export class Session {
   // Keys 1 to 3 drink from the belt without pausing. A short interval stops a whole stack
   // from being emptied in one fight, and dodging or swinging keeps the hands busy.
   quickUse(index) {
-    const id=belt[index], item=itemFor(id), p=this.player;
-    if (!item || (p.beltCooldown??0)>0 || p.dodge || p.swing) return false;
+    if (!Number.isInteger(index) || index<0 || index>=beltSize) return false;
+    const id=this.beltSlots()[index], item=itemFor(id), p=this.player;
+    if ((p.beltCooldown??0)>0 || p.dodge || p.swing) return false;
+    if (!item) {this.notify(`O espaço ${index+1} do cinto está vazio.`,"warn");return false;}
     const problem=this.useProblem(id);
     if (problem) {this.notify(problem,"warn");return false;}
     this.use(id);
@@ -917,6 +947,77 @@ export class Session {
     const {hp,stamina}=this.lastEffect;
     this.notify([hp&&`+${hp} PV`,stamina&&`+${stamina} de fôlego`].filter(Boolean).join(" · ")+" · "+item.name,"use");
     return true;
+  }
+
+  // The belt holds a shortcut to a consumable, not the item itself.
+  beltSlots() {return [...(this.campaign.belt??belt)];}
+  setBelt(index,id) {
+    if (!Number.isInteger(index) || index<0 || index>=beltSize) return false;
+    if (id!==null && !beltable(itemFor(id))) return false;
+    const slots=this.beltSlots();
+    const before=slots.indexOf(id);
+    if (id!==null && before===index) return true;
+    // Moving a tonic to an occupied space swaps the two, like the action bars of Flare and Luanti.
+    if (id!==null && before>=0) slots[before]=slots[index];
+    slots[index]=id;
+    this.campaign.belt=slots;
+    return true;
+  }
+
+  piles(zone=this.zone) {return this.ground[zone]??[];}
+  pile(key) {return this.piles().find(pile=>pile.key===key)??null;}
+  // How many copies can leave the bag: worn pieces stay on the body.
+  freeCount(id) {return Math.max(0,(this.campaign.bag[id]??0)-equippedCopies(this.equipped,id));}
+  dropProblem(id,count=1) {
+    const item=itemFor(id);
+    if (!item || !(this.campaign.bag[id]>0)) return "Você não tem este item.";
+    if (!droppable(item)) return item.type==="quest"?"Itens de missão ficam com você.":"Uma peça única não se deixa para trás.";
+    if (!Number.isSafeInteger(count) || count<=0) return "Escolha quantas unidades largar.";
+    if (this.freeCount(id)<count) return this.freeCount(id)?`Só ${this.freeCount(id)} estão livres na mochila.`:"Desequipe a peça antes de largá-la.";
+    if (this.pendingTravel?.allowed) return "Termine a travessia antes de largar itens.";
+    const near=this.piles().some(pile=>pile.id===id && distance(pile,this.player)<=pileMerge);
+    if (!near && this.piles().length>=pileLimit) return "Já há itens demais no chão por aqui.";
+    return null;
+  }
+  // The pile lands a short step in front of the player, or at the feet against a wall, and
+  // joins a pile of the same item nearby. It stays on this map in the save until picked up.
+  drop(id,count=1) {
+    if (this.dropProblem(id,count)) return null;
+    const p=this.player;
+    const ahead={down:[0,17],up:[0,-14],left:[-15,0],right:[15,0]}[p.facing]??[0,0];
+    let spot={x:p.x+ahead[0],y:p.y+ahead[1]};
+    if (this.collision.blocked(spot.x,spot.y,4) || !clearSegment(this.collision,p,spot,1)) spot={x:p.x,y:p.y};
+    const piles=this.ground[this.zone]??=[];
+    let pile=piles.find(other=>other.id===id && distance(other,spot)<=pileMerge);
+    if (!pile) {
+      pile={key:`${pilePrefix}${id}:${Math.round(this.seconds*1000)}:${piles.length}`,id,count:0,x:Math.round(spot.x),y:Math.round(spot.y)};
+      piles.push(pile);
+    }
+    pile.count+=count;
+    this.campaign.bag[id]-=count;
+    if (!this.campaign.bag[id]) delete this.campaign.bag[id];
+    // Crypt finds left on the floor keep their risk, so a rescue cannot be dodged by dropping them.
+    const risk=this.zone==="crypt"?this.campaign.expedition?.riskLoot:null;
+    if (risk?.[id]>0) {
+      const moved=Math.min(risk[id],count);
+      risk[id]-=moved;
+      pile.risk=(pile.risk??0)+moved;
+    }
+    this.seenBag=null;
+    return {...pile};
+  }
+  pickUp(key) {
+    const piles=this.ground[this.zone]??[], at=piles.findIndex(pile=>pile.key===key), pile=piles[at];
+    if (!pile || !this.canReach(pile)) return null;
+    piles.splice(at,1);
+    if (!piles.length) delete this.ground[this.zone];
+    this.campaign.bag[pile.id]=(this.campaign.bag[pile.id]??0)+pile.count;
+    if (pile.risk && this.zone==="crypt" && this.campaign.expedition) {
+      const risk=this.campaign.expedition.riskLoot??={};
+      risk[pile.id]=(risk[pile.id]??0)+pile.risk;
+    }
+    const item=itemFor(pile.id);
+    return {text:`Você recolheu ${pile.count>1?pile.count+" × ":""}${item.name}.`,choices:[],pickedUp:{id:pile.id,count:pile.count}};
   }
 
   notify(text,tone="info") {
@@ -950,12 +1051,13 @@ export class Session {
     return structuredClone({
       mapEdition,
       zone:this.zone,seconds:this.seconds,player:this.player,campaign:this.campaign,
-      equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,encounters:this.encounters,enemies:this.enemies,residents:this.residents,projectiles:this.projectiles
+      equipped:this.equipped,cleared:this.cleared,harvested:this.harvested,encounters:this.encounters,enemies:this.enemies,residents:this.residents,projectiles:this.projectiles,
+      ground:this.ground
     });
   }
   restore(state) {
-    const {zone,seconds,player,campaign,equipped,cleared,harvested={},encounters={},enemies,residents,projectiles=null}=structuredClone(state);
-    const copy={zone,seconds,player,campaign,equipped,cleared,harvested,encounters,enemies,residents,projectiles:projectiles??[]};
+    const {zone,seconds,player,campaign,equipped,cleared,harvested={},encounters={},enemies,residents,projectiles=null,ground={}}=structuredClone(state);
+    const copy={zone,seconds,player,campaign,equipped,cleared,harvested,encounters,enemies,residents,projectiles:projectiles??[],ground};
     validate({...copy,mapEdition:state.mapEdition});
     if (!campaign.singleDaggers) {
       // Older journeys stored each pair as one item. Preserve both blades and the loadout.

@@ -1,3 +1,5 @@
+import { itemFor } from "./equipment.js";
+import { itemIcon } from "./item-art.js";
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
 import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
@@ -172,7 +174,7 @@ export async function loadMapArt(loadImage) {
   const images=new Map(await Promise.all([...names].map(async name=>[
     name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))
   ])));
-  return (ctx,view,{camera,atmosphere=true})=>drawMapArt(ctx,view,camera,images,atmosphere);
+  return (ctx,view,{camera,atmosphere=true,itemIcons})=>drawMapArt(ctx,view,camera,images,atmosphere,itemIcons);
 }
 
 function insideCamera(camera,x,y,w) {
@@ -283,7 +285,28 @@ function drawDanger(ctx,enemies) {
   }
 }
 
-function drawMapArt(ctx,view,camera,images,atmosphere) {
+// An item left on the ground: a shadow, its icon at a readable size and a ring when it can be picked up.
+function drawPile(ctx,pile,icons,scale,phase) {
+  const item=itemFor(pile.id), icon=item && icons?.get(itemIcon(item));
+  const size=Math.round(16*scale), x=Math.round(pile.x), y=Math.round(pile.y);
+  ctx.save();
+  ctx.fillStyle="rgba(12,14,12,.38)";
+  ctx.beginPath();ctx.ellipse(x,y,size*.62,size*.24,0,0,Math.PI*2);ctx.fill();
+  if (pile.near) {
+    ctx.strokeStyle=`rgba(244,223,173,${.55+.3*phase})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(x,y,size*.78,size*.32,0,0,Math.PI*2);ctx.stroke();
+  }
+  if (icon) {
+    const k=size/Math.max(icon.width,icon.height);
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(icon,x-icon.width*k/2,y-icon.height*k-1,icon.width*k,icon.height*k);
+  } else {
+    ctx.fillStyle="#c9b48a";ctx.fillRect(x-size/3,y-size*.7,size*.66,size*.6);
+  }
+  ctx.restore();
+}
+
+function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
@@ -356,6 +379,9 @@ function drawMapArt(ctx,view,camera,images,atmosphere) {
         ctx.fillStyle=e.windup>0?"#dfb569":"#b76166";ctx.fillRect(e.x-12,y,24*e.hp/e.maxHp,3);
       }
     }});
+  const pulse=atmosphere?(1-Math.cos((view.environment.seconds%1.6)/1.6*Math.PI*2))/2:.5;
+  for (const pile of view.ground??[]) if (insideCamera(camera,pile.x,pile.y,20))
+    depth.push({y:pile.y-.5,draw:()=>drawPile(ctx,pile,itemIcons,actorScale,pulse)});
   const p=view.player;
   depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,41*actorScale,actorScale)});
   depth.sort((a,b)=>a.y-b.y);

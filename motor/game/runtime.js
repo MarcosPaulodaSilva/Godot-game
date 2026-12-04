@@ -17,7 +17,8 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   };
   const [drawWorld,itemIcons]=await Promise.all([loadMapArt(load),loadItemIcons(load)]);
   const drawHud=(ctx,view,w,h)=>drawMapHud(ctx,view,w,h,itemIcons);
-  return createGameRuntime(canvas,{...options,drawWorld,drawHud,itemIcons});
+  const drawItems=(ctx,view,options)=>drawWorld(ctx,view,{...options,itemIcons});
+  return createGameRuntime(canvas,{...options,drawWorld:drawItems,drawHud,itemIcons});
 }
 
 // Entry point for a host that already owns a canvas. Drawing the world is optional.
@@ -99,11 +100,14 @@ export function createGameRuntime(canvas,{
   watch(canvas,"pointermove",event=>{
     if (!acceptsInput()) return;
     const point=pointerPosition(event);
-    if (point) controls.aimAt(point.world);
+    if (point) {controls.aimAt(point.world);controls.hover(point.screen);}
   });
   watch(inputTarget??canvas,"pointerup",event=>{
     if (!acceptsInput() || event.button!==0 && event.button!==2) return;
-    controls.pointer({...pointerPosition(event),button:event.button,down:false});
+    const point=pointerPosition(event);
+    const over=!!point && event.target===canvas && point.screen.x>=0 && point.screen.y>=0 &&
+      point.screen.x<=engine.width && point.screen.y<=engine.height;
+    controls.pointer({...point,button:event.button,down:false,over});
   });
   watch(canvas,"wheel",event=>{
     if (!acceptsInput() || !controls.panelOpen) return;

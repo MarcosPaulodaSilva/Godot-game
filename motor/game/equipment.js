@@ -2,8 +2,14 @@ import catalog from "./data/equipment.json" with { type: "json" };
 
 export const slots=["main","secondary","bow","head","torso","hands","legs","boots","amulet","ring1","ring2"];
 export const rarityOrder=["common","uncommon","rare","epic","legendary"];
-// Keys 1, 2 and 3 drink these during play. The belt reads the bag, so it needs no setup.
+// Keys 1, 2 and 3 drink from these spaces during play. A new journey starts with the three
+// tonics; the player can drag any consumable into a space or empty it. The belt reads the bag,
+// so a space shows the stack without holding items of its own.
 export const belt=["red_tonic","stamina_tonic","herbal_draught"];
+export const beltSize=belt.length;
+export const beltable=item=>item?.type==="consumable" && !!item.effect;
+// Quest pieces and unique finds stay with the player; everything else can be left on the ground.
+export const droppable=item=>!!item && item.type!=="quest" && !item.unique;
 export const itemFor=id=>Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
 export const isDagger=item=>item?.family==="daggers";
 export const shieldAvailable=(equipment,mode="sword")=>mode==="sword" &&

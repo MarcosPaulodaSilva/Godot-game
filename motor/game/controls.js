@@ -41,6 +41,8 @@ export function createGameControls(options={}) {
   };
   const controls={
     get session(){return menus.session;},
+    // The Canvas panel, read by the visual checks to find cells and drag targets.
+    get panel(){return panel;},
     get panelOpen(){return !!menus.page;},
     get atmosphere(){return menus.prefs.atmosphere;},
     get shake(){return menus.prefs.shake;},
@@ -83,18 +85,29 @@ export function createGameControls(options={}) {
       }
       padButtons=buttons;
     },
-    pointer({button,down,screen,world}) {
+    // over: the release happened on the game screen (letting go elsewhere cancels a drag).
+    pointer({button,down,screen,world,over=true}) {
       aim=world;
-      if (!down) {edge("mouse"+button,false);return false;}
+      if (!down) {
+        edge("mouse"+button,false);
+        if (button===0 && menus.page) {
+          const handled=panel.release(screen?.x,screen?.y,over && !!screen);
+          if (handled) clearActions();
+          return handled;
+        }
+        panel.cancelDrag();
+        return false;
+      }
       sound?.unlock();
       if (menus.page) {
-        const handled=button===0 && !!screen && panel.click(screen.x,screen.y);
+        const handled=button===0 && !!screen && panel.press(screen.x,screen.y);
         if (handled) clearActions();
         return handled;
       }
       edge("mouse"+button,down);return false;
     },
     aimAt(point) {aim=point;},
+    hover(screen) {return !!menus.page && !!screen && panel.move(screen.x,screen.y);},
     readLetter(id) {
       if (menus.page || !menus.openLetter(id)) return false;
       sound?.unlock();
@@ -106,6 +119,7 @@ export function createGameControls(options={}) {
     tick(dt) {
       const previous=menus.session.player.hp, priorSwing=menus.session.player.swing;
       const wasPanel=menus.page;
+      if (!menus.page) panel.cancelDrag();
       menus.step(dt,{
         x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,

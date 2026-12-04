@@ -69,8 +69,8 @@ test("inventário mostra o ícone e a raridade sem mudar a seleção do item",as
   assert.equal(menu.model().selected.id,"red_tonic");
   assert.ok(ctx.drawn.includes("Tônico Rubro"));
   assert.ok(ctx.drawn.includes("Comum · Consumível"));
-  // The tonic appears in the bag grid and on the sheet; the worn sword sits in the figure.
-  assert.equal(iconsDrawn.filter(({id})=>id==="red_tonic.png").length,2);
+  // The tonic appears in the bag grid, in its belt space and on the sheet; the worn sword sits in the figure.
+  assert.equal(iconsDrawn.filter(({id})=>id==="red_tonic.png").length,3);
   assert.ok(iconsDrawn.some(({id})=>id==="rusty_sword.png"));
   const ring=Object.values(catalog.items).find(item=>item.slot==="ring" && item.rarity==="rare");
   session.campaign.bag[ring.id]=1;
