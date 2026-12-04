@@ -189,7 +189,7 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   }
   const district=districts[zone];
   if (district) {
-    c.navigationStep=6;
+    c.navigationStep=zone==="city"?4:6;
     for (const {outline} of district.solids) addOutline(c,outline);
     for (const polygon of district.water) addOutline(c,polygon);
     for (const tree of district.trees) c.addCircle(...tree);

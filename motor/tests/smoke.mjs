@@ -92,6 +92,19 @@ test("moradores e inimigos visíveis começam no chão livre em todos os horári
   }
 });
 
+test("a entrada norte da lavoura e as ruas estreitas ligam as áreas ao mapa principal",()=>{
+  const s=new Session({slot:"laboratorio"});
+  for(const pixel of [[1304,604],[1304,644],[1469,679]]) {
+    const [x,y]=villageAt(...pixel);
+    assert.ok(route(s.collision,s.player,{x,y},7).length,"entrada e fileiras da lavoura "+pixel);
+  }
+  s.lab.visit("city");
+  for(const pixel of [[541,675],[420,638],[185,480],[295,275],[1279,530],[1537,533]]) {
+    const [x,y]=cityAt(...pixel);
+    assert.ok(route(s.collision,s.player,{x,y},7).length,"rua ou corredor do mercado "+pixel);
+  }
+});
+
 test("a obra, as ervas e os portões passam à tela com o estado real da campanha",()=>{
   const s=new Session({slot:"laboratorio"});
   s.campaign.flags.work="lanterna";

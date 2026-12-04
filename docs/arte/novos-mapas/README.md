@@ -36,3 +36,15 @@ npm --prefix motor test
 A prévia é gravada em `local-artifacts/novos-mapas/`. Os arquivos com sufixo `-hitboxes.png` mostram as colisões efetivamente usadas pelo motor sobre a arte. A entrada é `createMapRuntime`. [Entrada do motor](../../../motor/game/runtime.js).
 
 Saves anteriores conservam inventário, missões e estado dos encontros. Ao carregar uma jornada antiga salva do lado de fora, o jogo usa uma chegada segura no cenário redesenhado. O controle de versões dos mapas migra coordenadas externas uma vez e mantém os dados da cripta e dos interiores.
+
+## Caminhada e contato com a malha
+
+A 0.10.3 foi validada no jogo com comandos de controle automatizados e uma janela nativa criada em segundo plano. A prova percorreu 110 pontos em 17 trajetos e pressionou 13 obstáculos, com recuo depois de cada contato. Uma segunda varredura, em células de quatro unidades do mapa, executou 217.792 tentativas de movimento e 21.754 testes adicionais na velocidade do dash. Nenhum deles invadiu um obstáculo. As 793 paradas em diagonais livres detectadas na primeira rodada deixaram de ocorrer.
+
+O piso da entrada norte da lavoura liga aos dois corredores. A capital tem passagem entre as bancas, acesso à rua residencial oeste e uma faixa transitável entre as oficinas, os canteiros e o telhado do armazém. A caminhada usa o Laboratório com os inimigos removidos durante o trajeto para isolar colisões. Combate e viagens continuam validados pela suíte da campanha.
+
+```powershell
+npm --prefix motor run art:walk
+```
+
+Os PNGs e relatórios JSON ficam em `local-artifacts/collision-walk/`. As linhas verdes mostram os percursos e o âmbar mostra bolsões fora da área alcançada pela varredura, inclusive terreno do outro lado da muralha. Para apresentar os quadros em SDL, a mesma tarefa aceita como argumento o caminho do módulo nativo.

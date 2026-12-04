@@ -8,6 +8,17 @@ import { route } from "../game/routes.js";
 import { createGameControls } from "../game/controls.js";
 import { createGameRuntime } from "../game/runtime.js";
 
+test("uma diagonal livre contorna o canto, mas o avanço direto para a mesma pedra para",()=>{
+  const world=new CollisionWorld();
+  world.addCircle(1,0,.15);
+  const body={x:0,y:0,r:.35};
+  world.move(body,1,0);
+  assert.deepEqual([body.x,body.y],[0,0]);
+  world.move(body,1,1);
+  assert.deepEqual([body.x,body.y],[1,1]);
+  assert.equal(world.blocked(body.x,body.y,body.r),false);
+});
+
 function canvasFixture() {
   const canvas=new EventTarget();
   const labels=[];

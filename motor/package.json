@@ -1,7 +1,7 @@
 {
   "name": "projeto-r-motor",
   "private": true,
-  "version": "0.10.2",
+  "version": "0.10.3",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -10,7 +10,8 @@
     "test": "node --test tests/*.mjs",
     "bench": "node bench/measure.mjs",
     "art:prepare": "node art-tools/prepare-maps.mjs",
-    "art:preview": "node art-tools/preview-maps.mjs"
+    "art:preview": "node art-tools/preview-maps.mjs",
+    "art:walk": "node art-tools/walk-maps.mjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1"

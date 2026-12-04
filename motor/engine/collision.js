@@ -1,5 +1,5 @@
 // Colisao 2D: o corpo de quem se move e um circulo (os pes); o mundo e feito de
-// retangulos e circulos estaticos. Movimento por eixo, o que da deslize nas paredes.
+// retangulos e circulos estaticos. Caminho direto onde cabe, deslize por eixo no contato.
 export function circleHitsRect(cx, cy, r, rect) {
   const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
   const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
@@ -105,6 +105,15 @@ export class CollisionWorld {
     const xStep=dx/steps,yStep=dy/steps;
     for (let step=0;step<steps;step++) {
       const x=body.x,y=body.y;
+      // A diagonal can clear a corner even when its horizontal or vertical
+      // component would touch it in isolation. Keep the straight path first.
+      if (xStep && yStep &&
+          !this.blocked(x+xStep,y+yStep,body.r) &&
+          !this.blocked(x+xStep/2,y+yStep/2,body.r)) {
+        body.x+=xStep;
+        body.y+=yStep;
+        continue;
+      }
       if (xStep && !this.blocked(x+xStep,y,body.r)) body.x+=xStep;
       if (yStep && !this.blocked(body.x,y+yStep,body.r)) body.y+=yStep;
       if (body.x===x && body.y===y) break;
