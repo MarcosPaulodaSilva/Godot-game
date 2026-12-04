@@ -70,6 +70,43 @@ test("atraso só pesa após assumir o compromisso e pode ser reparado",()=>{
   talk(s,"brunna","social:deliver:village_tools");
   assert.equal(s.journal().fame.village,1);
 });
+test("avisar a pessoa certa devolve a encomenda, acerta o atraso e permite aceitar novamente",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const job="village_delivery";
+  const coins=s.campaign.coins;
+  for (const late of [false,true]) {
+    talk(s,"eliza",`social:promise:${job}`);
+    talk(s,"supply_crate","collect");
+    assert.ok(s.view().targets.some(t=>t.id==="otto" && t.objective));
+    if (late) {
+      s.seconds=419.99;
+      s.step();
+      s.lab.setHour(8);s.lab.visit("village");
+      assert.equal(s.journal().fame.village,-1);
+      assert.ok(talk(s,"eliza",`social:repair:job:${job}`).choices.some(option=>option.id===`social:release:${job}`));
+    }
+    assert.ok(talk(s,"eliza","topics").choices.some(option=>option.id===`social:release:${job}`));
+    assert.match(talk(s,"eliza",`social:release:${job}`).text,/Deixe o material comigo/);
+    talk(s,"otto",`social:confirm_release:${job}`);
+    assert.equal(s.view().social.jobs[0].carrying,true);
+    s.save();
+    assert.ok(s.load());
+    talk(s,"eliza",`social:confirm_release:${job}`);
+    talk(s,"eliza",`social:confirm_release:${job}`);
+    assert.equal(s.view().social.jobs.length,0);
+    assert.equal(s.journal().fame.village,0);
+    assert.equal(s.campaign.coins,coins);
+    assert.ok(!s.view().targets.some(t=>t.id==="otto" && t.objective));
+  }
+  assert.match(s.view().social.history[0].reason,/Atraso acertado em conversa com Eliza/);
+  talk(s,"eliza",`social:promise:${job}`);
+  talk(s,"otto",`social:deliver:${job}`);
+  assert.equal(s.campaign.coins,coins);
+  talk(s,"supply_crate","collect");
+  talk(s,"otto",`social:deliver:${job}`);
+  assert.equal(s.campaign.coins,coins+8);
+});
+
 test("agenda de moradores, encaminhamento e falas reagem às condições",()=>{
   const s=new Session({slot:"laboratorio"});
   s.lab.setHour(14.4);s.lab.visit("village");

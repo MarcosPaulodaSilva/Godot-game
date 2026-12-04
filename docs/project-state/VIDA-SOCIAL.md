@@ -5,6 +5,7 @@ Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva,
 ## Compromissos e reputação
 
 - Eliza, Henning e Rikard oferecem entregas com ponto de coleta, destinatário e pagamento. Prometer uma entrega coloca os pontos no mapa. Cumprir no prazo dá fama. Virar o dia com a entrega prometida registra uma pendência. Entregar depois quita a pendência e paga pelo trabalho.
+- Se precisar desistir, volte a quem ofereceu o trabalho e escolha **Avisar que não pode fazer a entrega** em **Outros assuntos**. Ao confirmar, você devolve o que já recolheu, encerra o compromisso, acerta o atraso se houver e abre mão do pagamento. Se voltar a aceitar a tarefa, precisa buscar o material de novo.
 - Retirar um tônico da reserva da estalagem ou do mercado avisa a perda de dois pontos antes da escolha. O responsável passa a desconfiar. Devolver uma unidade ou pagar a reposição acerta o prejuízo.
 - Deixar uma necessidade urgente sem resposta após aceitá-la gera uma conversa de reparação com a pessoa afetada. Pedidos que o jogador apenas consultou não geram penalidade.
 - A reputação é regional. Ela altera preços e o tom das conversas. A relação individual também pesa nos favores. A abertura de um capítulo já conquistado continua registrada, e o histórico mostra as causas de cada mudança.

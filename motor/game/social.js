@@ -119,6 +119,8 @@ export function socialOptions(s,id) {
   for (const [key,job] of Object.entries(jobs)) {
     const record=t.jobs[key];
     if (job.giver===id && !record) list.push([`social:job:${key}`,"Oferecer ajuda · "+job.label]);
+    if (job.giver===id && ["promised","late"].includes(record?.status))
+      list.unshift([`social:release:${key}`,"Avisar que não pode fazer a entrega"]);
     if (job.receiver===id && record?.carrying && ["promised","late"].includes(record.status))
       list.push([`social:deliver:${key}`,"Entregar · "+job.label]);
   }
@@ -185,7 +187,22 @@ export function socialAction(s,id,choice) {
     if (!Object.hasOwn(jobs,subject) || job.giver!==id || t.jobs[subject]) return dialog("Esse trabalho já tem um responsável.");
     if (action==="job") return dialog(job.offer,[["social:promise:"+subject,"Assumir a entrega até o próximo amanhecer"]]);
     t.jobs[subject]={day:dayFor(s),status:"promised",carrying:false};
-    return dialog("Combinado. O local da coleta e o destino estão marcados no mapa.");
+    return dialog("Combinado. O mapa indica onde recolher o material e, depois, quem deve recebê-lo. Se não puder terminar, venha me avisar.");
+  }
+  if (action==="release" || action==="confirm_release") {
+    const job=Object.hasOwn(jobs,subject)?jobs[subject]:null, record=t.jobs[subject];
+    if (job?.giver!==id || !["promised","late"].includes(record?.status))
+      return dialog("Você não tem essa entrega pendente comigo.");
+    const late=record.status==="late";
+    if (action==="release") {
+      const material=record.carrying?"Deixe o material comigo. ":"";
+      const reply=late?"Eu estava contando com você. Se deixar o trabalho agora, posso pedir ajuda a outra pessoa."
+        :"Obrigado por avisar. Ainda posso pedir ajuda a outra pessoa.";
+      return dialog(material+reply,[[`social:confirm_release:${subject}`,"Desistir da entrega sem receber pagamento"]]);
+    }
+    delete t.jobs[subject];
+    if (late) repair(s,`job:${subject}`,"Atraso acertado em conversa com "+label(id));
+    return dialog(late?"O atraso está acertado. Vou cuidar da entrega daqui em diante.":"Combinado. Vou cuidar da entrega daqui em diante.");
   }
   if (action==="deliver") {
     const job=jobs[subject], record=t.jobs[subject];
@@ -216,7 +233,8 @@ export function socialAction(s,id,choice) {
       repair(s,key,"Reserva reposta");
       return dialog("A reserva foi acertada. O prejuízo deixou de pesar na reputação.");
     }
-    if (subject==="job") return dialog("A entrega ainda é útil. Traga o material ao destino, e acertamos o atraso.");
+    if (subject==="job") return dialog("A entrega ainda é útil. Leve o material ao destino ou me avise se precisar desistir.",
+      [[`social:release:${parts[0]}`,"Avisar que não pode fazer a entrega"]]);
     if (action==="ack") {
       repair(s,key,"Compromisso urgente reconhecido em conversa");
       return dialog("O pedido antigo já passou. Obrigado por vir explicar. Se houver outro alerta, fale com a pessoa que está esperando.");
