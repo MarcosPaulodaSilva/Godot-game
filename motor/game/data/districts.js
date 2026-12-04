@@ -8,7 +8,7 @@ export const villageAt=(x,y)=>point(villageScale,x,y);
 export const cityAt=(x,y)=>point(cityScale,x,y);
 const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 const solid=(id,outline)=>({id,outline});
-const roof=(y,x1,y1,x2,y2)=>({y,outline:rect(x1,y1,x2-x1,y2-y1)});
+const roof=(y,contour)=>({y,contour});
 const trunks=(coords)=>coords.map(([x,y,r=11])=>[x,y,r]);
 const canopy=(id,x,y,rx,ry)=>solid(id,[
   [x-rx*.57,y-ry*.83],[x-rx*.11,y-ry],[x+rx*.48,y-ry*.91],[x+rx*.88,y-ry*.51],
@@ -122,10 +122,10 @@ const village={
     [35,714,22],[75,697,21],[216,701,23],[284,749,25],[318,759,19],[450,768,21],[646,765,18],
     [0,849,24],[65,875,20],[113,812,28],[171,869,23],[249,854,28],[311,896,22],[395,873,24],[465,911,22],[570,930,23]]),
   roofs:[
-    roof(482,104,298,336,417),roof(490,397,299,516,420),roof(418,501,385,604,419),
-    roof(382,648,234,800,316),roof(504,976,367,1097,437),roof(704,364,575,497,648),
-    roof(765,515,631,625,709),roof(730,919,570,1107,660),roof(170,1390,38,1555,111),
-    roof(202,742,146,855,175)
+    roof(482,"roof-inn"),roof(490,"roof-forge"),roof(418,"roof-forge-shed"),
+    roof(382,"roof-north-house"),roof(504,"roof-herbalist"),roof(704,"roof-south-west"),
+    roof(765,"roof-south-east"),roof(730,"roof-farmhouse"),roof(170,"ruin-tower"),
+    roof(202,[[742,159],[762,146],[809,147],[854,163],[846,175],[744,171]])
   ],
   paths:[{width:52,points:[[0,574],[372,566],[683,562],[957,554],[1223,543],[1512,573]]},
     {width:46,points:[[712,931],[717,766],[727,621],[738,518],[733,400]]},
@@ -218,9 +218,10 @@ const city={
   trees:trunks([[110,144,12],[303,138],[579,282,13],[336,460,15],[144,383,15],[148,469,13],[722,488,12],
     [754,267,11],[1001,281,12],[1183,273,13],[1380,252,17],[1447,273,11],[1553,404,12],
     [1530,483,14],[1552,689,16],[1232,566,12],[1275,592,13],[751,701,9],[157,715,15]]),
-  roofs:[roof(433,290,235,688,337),roof(648,942,528,1213,605),
-    roof(609,269,525,714,608),roof(875,795,788,881,826),roof(192,707,8,981,82),
-    roof(819,119,738,694,769),roof(818,985,730,1545,768)],
+  roofs:[roof(433,"roof-guild"),roof(648,"roof-warehouse"),
+    roof(609,"roof-market-hall"),roof(875,[[795,790],[882,790],[879,818],[797,818]]),
+    roof(192,[[708,20],[738,8],[955,8],[981,22],[968,82],[720,82]]),
+    roof(819,"roof-south-west-row"),roof(818,"roof-south-east-row")],
   paths:[{width:133,stone:true,points:[[838,934],[838,646],[840,320],[844,174]]},
     {width:52,stone:true,points:[[172,530],[502,530],[840,529],[1126,531],[1535,529]]},
     {width:28,stone:true,points:[[742,551],[742,685],[730,747],[417,737]]},
@@ -229,12 +230,20 @@ const city={
 
 function compile(plan) {
   const convert=([x,y])=>point(plan.scale,x,y);
+  const solids=plan.solids.map(({id,outline})=>({id,outline:outline.map(convert)}));
+  const roofs=plan.roofs.map(({y,contour})=>{
+    const outline=typeof contour==="string"?solids.find(s=>s.id===contour).outline:contour.map(convert);
+    const xs=outline.map(([x])=>x),ys=outline.map(([,y])=>y);
+    const left=Math.min(...xs),top=Math.min(...ys);
+    return {y:convert([0,y])[1],outline,left,top,w:Math.max(...xs)-left,h:Math.max(...ys)-top};
+  });
   return {
+    scale:plan.scale,
     size:source.map(n=>Math.round(n*plan.scale)),
     water:plan.water.map(outline=>outline.map(convert)),
-    solids:plan.solids.map(({id,outline})=>({id,outline:outline.map(convert)})),
+    solids,
     trees:plan.trees.map(([x,y,r])=>[...convert([x,y]),r*plan.scale]),
-    roofs:plan.roofs.map(({y,outline})=>({y:convert([0,y])[1],outline:outline.map(convert)})),
+    roofs,
     paths:plan.paths.map(path=>({...path,width:path.width*plan.scale,points:path.points.map(convert)}))
   };
 }

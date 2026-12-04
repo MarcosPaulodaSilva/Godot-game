@@ -18,6 +18,8 @@ O protagonista tem frente, costas, perfil esquerdo e perfil direito, com duas po
 
 Desde a versão 0.10.2, os PNGs de 1672 × 941 são os próprios cenários externos. O preparo copia os arquivos para a pasta do motor. A câmera reduz as imagens proporcionalmente, com a capital em escala menor. Trechos dos mesmos PNGs cobrem quem caminha atrás de telhados, e os personagens mantêm as folhas de sprites.
 
+Na versão 0.10.4, jogador, moradores, inimigos e seus equipamentos usam a proporção da planta. O recorte dos telhados reaproveita os contornos traçados para a malha, mantendo o chão ao redor fora da sobreposição. Os arcos de passagem têm contornos de desenho próprios. A cor e a forma da arte continuam no PNG. Essa edição de contornos segue o princípio das camadas de objetos do Tiled. [Objetos e colisões no Tiled](https://docs.mapeditor.org/en/stable/manual/objects/).
+
 As colisões foram traçadas em coordenadas dos PNGs. A malha cobre bases, telhados, troncos, copas, móveis grandes, cercas, canteiros e água. Os pontos dos moradores e dos inimigos foram conferidos em diferentes horários. O motor mantém aberta a entrada lateral da forja, os dois eixos entre os canteiros, o vão da cerca do quintal e a passagem pela margem. A distinção entre arte, profundidade e colisão segue a documentação do RPG de ação aberto Flare. [Formato de mapas do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
 O mapa do ESC usa a planta do cenário para desenhar caminhos e água. Os símbolos indicam quais passagens estão abertas. A cripta mostra os portões no mesmo lugar em que bloqueiam o corpo. Os portões mudam com as vitórias. Baús abertos e avisos de área dos chefes ficam visíveis durante a expedição.

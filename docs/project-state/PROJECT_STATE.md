@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.3. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.4. A pasta motor/ é a versão ativa.
+
+As armas em uso aparecem nas mãos do protagonista. Os efeitos diferenciam bloqueio, lâminas leves, golpes pesados e arco. A revisão usa a escala da planta para desenhar personagens e usa o contorno dos telhados nas sobreposições de profundidade. [Combate e equipamento](PERSONAGEM.md#controles-por-equipamento) · [Arte e colisão](../arte/novos-mapas/README.md#arte-e-colisão).
 
 Grünwald e Vadronia usam as ilustrações aprovadas como cenário. A revisão de caminhada reconectou a entrada norte da fazenda, as frestas entre as bancas e as travessas de Vadronia. A diagonal usa a trajetória livre quando cabe, com deslizamento ao tocar o obstáculo. [Plantas e validação no jogo](../arte/novos-mapas/README.md).
 

@@ -36,6 +36,8 @@ test("espada e escudo usam guarda à direita, espada sozinha tem golpe forte",()
   press(2,true);advance(1);
   assert.ok(s.player.guard>0);
   assert.equal(s.player.swing,null);
+  assert.equal(s.worldView().player.off,"shield");
+  assert.equal(s.worldView().player.animation,"block");
   target.windup=dt;
   advance(1);
   assert.equal(s.player.hp,s.player.maxHp);
@@ -44,6 +46,9 @@ test("espada e escudo usam guarda à direita, espada sozinha tem golpe forte",()
   const strong=combatStats(s).secondaryAttack;
   click(2);advance(1);
   assert.equal(s.player.swing.action,"heavy");
+  assert.equal(s.worldView().player.off,null);
+  assert.equal(s.worldView().player.attack.action,"heavy");
+  assert.equal(s.worldView().player.attack.reach,strong.reach);
   assert.equal(s.player.guard,0);
   advance(10);
   assert.equal(target.hp,target.maxHp-damage);
@@ -89,6 +94,8 @@ test("adagas diferentes usam a lâmina da mão escolhida e permitem alternar os 
   click(2);advance(6);
   assert.equal(target.hp,target.maxHp-stats.damage-stats.secondaryAttack.damage);
   assert.equal(s.player.swing.hand,"secondary");
+  assert.equal(s.worldView().player.off,"daggers");
+  assert.equal(s.worldView().player.attack.hand,"secondary");
   advance(30);
   assert.equal(target.hp,target.maxHp-stats.damage-stats.secondaryAttack.damage);
   s.save();
@@ -121,12 +128,15 @@ test("arco carrega até soltar, respeita paredes e cancela carga ao sair da mira
   const {s,target,press,click,advance,key,equip,controls}=arena(95);
   equip("shortbow");
   key("KeyQ");advance(1);
+  assert.equal(s.worldView().player.main,"bow");
+  assert.equal(s.worldView().player.off,null);
   const kit=combatStats(s);
   click(0);advance(30);
   assert.equal(target.hp,target.maxHp-kit.damage);
   press(2,true);advance(66);
   assert.equal(target.hp,target.maxHp-kit.damage);
   assert.equal(s.view().character.bowDraw,1);
+  assert.ok(s.worldView().player.bowCharge>0);
   assert.equal(s.player.swing,null);
   assert.equal(s.player.guard,0);
   press(2,false);advance(4);

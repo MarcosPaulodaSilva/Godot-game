@@ -1,8 +1,13 @@
 import { cityAt, districts, villageAt } from "./data/districts.js";
+import { bowDrawTime } from "./progression.js";
 import { crossingSite, regions } from "./regions.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
+const assetsRoot=new URL("../",roots);
 const facings={down:0,right:1,up:2,left:3};
+const facingAngles={right:0,left:Math.PI,up:-Math.PI/2,down:Math.PI/2};
+const combatSprites=["arrow","bow","dagger","greatsword","shield","sword"];
+const weaponSprites={sword:["sword",24],greatsword:["greatsword",34],daggers:["dagger",15],bow:["bow",19]};
 const faces={
   konrad:"konrad",nicasia:"nicasia",beatrice:"beatrice",brunna:"brunna",elsbeth:"elsbeth",
   gerda:"gerda",otto:"otto",henning:"worker",eliza:"carrier",signe:"courier",mathilde:"gerda",
@@ -47,14 +52,88 @@ function actor(ctx,images,entity,name,height,mirror=false) {
   ctx.restore();
 }
 
+function gearSprite(ctx,images,name,x,y,w,angle=0) {
+  const img=images.get("combat/"+name);
+  const h=w*img.height/img.width;
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(angle);
+  ctx.drawImage(img,-Math.round(w*.2),-Math.round(h/2),Math.round(w),Math.round(h));
+  ctx.restore();
+}
+
+function drawHero(ctx,images,p,height,scale) {
+  const aim=p.attack?.aim;
+  const angle=aim?Math.atan2(aim.y,aim.x):(facingAngles[p.facing]??0);
+  const forwardX=Math.cos(angle),forwardY=Math.sin(angle);
+  const originY=p.y-height*.48;
+  const charging=p.bowCharge!=null;
+  const released=p.attack?.mode==="bow" && p.attack.time<=0 && p.attack.time>-.11;
+  const armedAttack=p.attack?.mode===p.main;
+  const active=p.attack && p.attack.time<=0 && p.attack.time>-.13;
+  const hand=(held,off)=>{
+    if (!held) return;
+    const side=off?-1:1;
+    const shield=held==="shield";
+    const attacking=armedAttack && ((p.attack.hand==="secondary")===off);
+    const push=(shield && p.animation==="block"?12:charging || attacking?9:3)*scale;
+    const x=p.x-forwardY*side*6*scale+forwardX*push;
+    const y=originY+forwardX*side*4*scale+forwardY*push*.53;
+    if (shield) {
+      gearSprite(ctx,images,"shield",x,y,(p.animation==="block"?14:11)*scale);
+      return;
+    }
+    const [name,w]=weaponSprites[held];
+    const rotation=name==="bow"?angle:attacking?angle+(active ? .36 : -.82)*side:angle+.83*side;
+    gearSprite(ctx,images,name,x,y,w*scale,rotation);
+    if (name==="bow" && charging) {
+      const drawn=Math.min(1,p.bowCharge/bowDrawTime);
+      gearSprite(ctx,images,"arrow",x-forwardX*drawn*8*scale,y-forwardY*drawn*8*scale,17*scale,angle);
+    }
+    if (name==="bow" && released) {
+      const distance=(14-p.attack.time*86)*scale;
+      gearSprite(ctx,images,"arrow",x+forwardX*distance,y+forwardY*distance,16*scale,angle);
+    }
+  };
+  const drawGear=()=>{hand(p.main,false);hand(p.off,true);};
+  const row=["walk","run"].includes(p.animation)?(p.frame%2?1:2):0;
+  if (p.facing==="up") drawGear();
+  actor(ctx,images,p,"hero-"+(row*4+(facings[p.facing]??0)),height);
+  if (p.facing!=="up") drawGear();
+}
+
+function drawHeroImpact(ctx,p) {
+  const hit=p.attack;
+  if (!hit || hit.mode==="bow" || hit.time>0 || hit.time<=-.13) return;
+  const fade=1+hit.time/.13;
+  const angle=Math.atan2(hit.aim.y,hit.aim.x);
+  const span=Math.acos(hit.cone);
+  const magic=hit.mode==="pulse" || hit.mode==="rupture";
+  const heavy=hit.action==="heavy" || hit.action==="greatHeavy" || hit.mode==="greatsword";
+  const arc=(radius,start,end,width,color)=>{
+    ctx.beginPath();ctx.arc(p.x,p.y,radius,start,end);
+    ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+  };
+  ctx.save();ctx.globalAlpha=fade;
+  if (magic) {
+    arc(hit.reach,angle-span,angle+span,4,"#8a73d8");
+    arc(hit.reach,angle-span,angle+span,1,"#e5cbff");
+  } else {
+    arc(hit.reach,angle-span,angle+span,1,"rgba(255,223,159,.49)");
+    const edge=hit.reach*(heavy?.76:.67);
+    arc(edge,angle-span*.78,angle+span*.72,heavy?5:3,"rgba(228,159,88,.65)");
+    arc(edge,angle-span*.52,angle+span*.57,1.5,"#fff2c3");
+  }
+  ctx.restore();
+}
+
 export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
     "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern","prop/awning",
     "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/dais","prop/ledger"]);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
+  for (const sprite of combatSprites) names.add("combat/"+sprite);
   const images=new Map(await Promise.all([...names].map(async name=>[
-    name,await loadImage(new URL(name+".png",roots))
+    name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))
   ])));
   return (ctx,view,{camera})=>drawMapArt(ctx,view,camera,images);
 }
@@ -140,6 +219,7 @@ function drawMapArt(ctx,view,camera,images) {
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
+  const actorScale=(map?.scale??districts.village.scale)/districts.village.scale;
   ctx.imageSmoothingEnabled=!!map;
   ctx.imageSmoothingQuality="high";
   ctx.drawImage(ground,-width/2,-height/2,width,height);
@@ -151,15 +231,19 @@ function drawMapArt(ctx,view,camera,images) {
     if (!gate) props.push({wall:true,x:x+w/2,y:y+h,w,h});
   }
   const depth=[];
-  for (const {outline,y} of map?.roofs??[]) {
-    const [left,top]=outline[0],[right,bottom]=outline[2];
-    const w=right-left,h=bottom-top;
+  for (const {outline,y,left,top,w,h} of map?.roofs??[]) {
     if (!insideCamera(camera,left+w/2,top+h/2,Math.max(w,h))) continue;
     depth.push({y,draw:()=>{
       const sx=ground.width/width,sy=ground.height/height;
+      ctx.save();ctx.beginPath();
+      for (const [i,[x,y]] of outline.entries()) {
+        if (i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      }
+      ctx.closePath();ctx.clip();
       ctx.imageSmoothingEnabled=true;
       ctx.drawImage(ground,(left+width/2)*sx,(top+height/2)*sy,w*sx,h*sy,left,top,w,h);
-      ctx.imageSmoothingEnabled=false;
+      ctx.restore();
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
@@ -174,31 +258,30 @@ function drawMapArt(ctx,view,camera,images) {
     depth.push({y:-292,draw:()=>paintedThreshold(ctx,-49,-326,98,29,view.progress.guardianDefeated,"#b28ace")});
   }
   for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45))
-    depth.push({y:a.y,draw:()=>actor(ctx,images,a,faces[a.id]??"worker",view.zone==="city"?31:38,a.facing==="left")});
+    depth.push({y:a.y,draw:()=>actor(ctx,images,a,faces[a.id]??"worker",38*actorScale,a.facing==="left")});
   for (const e of view.enemies) if (insideCamera(camera,e.x,e.y,82))
     depth.push({y:e.y,draw:()=>{
-      actor(ctx,images,e,foes[e.kind]??"outlaw",largeEnemies[e.kind]??40,e.facing==="left");
+      const height=(largeEnemies[e.kind]??40)*actorScale;
+      actor(ctx,images,e,foes[e.kind]??"outlaw",height,e.facing==="left");
       if (e.windup>0 || e.hp<e.maxHp) {
-        const y=e.y-(largeEnemies[e.kind]??40)-5;
+        const y=e.y-height-5;
         ctx.fillStyle="#2e2630";ctx.fillRect(e.x-12,y,24,3);
         ctx.fillStyle=e.windup>0?"#dfb569":"#b76166";ctx.fillRect(e.x-12,y,24*e.hp/e.maxHp,3);
       }
     }});
   const p=view.player;
-  const row=["walk","run"].includes(p.animation)?(p.frame%2?1:2):0;
-  depth.push({y:p.y,draw:()=>actor(ctx,images,p,"hero-"+(row*4+(facings[p.facing]??0)),view.zone==="city"?34:41)});
+  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,41*actorScale,actorScale)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {
-    ctx.fillStyle=shot.type==="orb"?"#bf9bea":"#e6c991";
-    ctx.fillRect(Math.round(shot.x)-2,Math.round(shot.y)-2,4,4);
+    if (shot.type!=="orb") {
+      gearSprite(ctx,images,"arrow",shot.x-5*actorScale,shot.y-5*actorScale,15*actorScale,Math.atan2(shot.vy,shot.vx));
+    } else {
+      ctx.fillStyle="#7754a7";ctx.beginPath();ctx.arc(shot.x,shot.y,4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#dec3ff";ctx.beginPath();ctx.arc(shot.x,shot.y,2,0,Math.PI*2);ctx.fill();
+    }
   }
-  if (p.attack && p.attack.time>-.15) {
-    const aim=p.attack.aim??{x:1,y:0};
-    const angle=Math.atan2(aim.y??0,aim.x??1);
-    ctx.beginPath();ctx.arc(p.x,p.y-13,25,angle-.7,angle+.7);
-    ctx.strokeStyle="rgba(247,223,166,.82)";ctx.lineWidth=2;ctx.stroke();
-  }
+  drawHeroImpact(ctx,p);
   if (view.environment?.outdoors && view.environment.night) {
     ctx.fillStyle="rgba(15,24,48,.28)";ctx.fillRect(-width/2,-height/2,width,height);
   }

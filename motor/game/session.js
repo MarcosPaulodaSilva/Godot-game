@@ -227,6 +227,9 @@ export class Session {
   // Read the active scene without rebuilding inventory, journal or dialogue data.
   worldView() {
     const p=this.player,swing=p.swing;
+    const main=p.weapon==="bow"?"bow":itemFor(this.equipped.main)?.family??null;
+    const offHand=itemFor(this.equipped.secondary);
+    const off=main!=="bow" && offHandFits(this.equipped,offHand)?offHand.family??offHand.type:null;
     const id=this.nearestInteraction();
     const interaction=id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
     return {
@@ -235,7 +238,9 @@ export class Session {
       walls:this.outdoors?[]:this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
-        bowCharge:p.bowCharge,attack:swing?{mode:swing.mode,hand:swing.hand,time:swing.time,aim:{...swing.aim}}:null},
+        main,off,bowCharge:p.bowCharge,
+        attack:swing?{mode:swing.mode,action:swing.action,hand:swing.hand,time:swing.time,reach:swing.reach,
+          cone:swing.cone,aim:{...swing.aim}}:null},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
         .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
