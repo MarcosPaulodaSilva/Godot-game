@@ -1,11 +1,17 @@
 import { Engine } from "../engine/engine.js";
 import { createGameControls } from "./controls.js";
+import { drawMapHud, loadMapArt } from "./map-art.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 
+export async function createMapRuntime(canvas,{loadImage,...options}={}) {
+  const drawWorld=await loadMapArt(loadImage);
+  return createGameRuntime(canvas,{...options,drawWorld,drawHud:drawMapHud});
+}
+
 // Entry point for a host that already owns a canvas. Drawing the world is optional.
 export function createGameRuntime(canvas,{
-  width,height,inputTarget=globalThis.window,scheduler,drawWorld,getGamepad,title=true,...sessionOptions
+  width,height,inputTarget=globalThis.window,scheduler,drawWorld,drawHud,getGamepad,title=true,...sessionOptions
 }={}) {
   const engine=new Engine(canvas,{width,height,scheduler,inputTarget:null});
   const controls=createGameControls({...sessionOptions,title});
@@ -81,13 +87,15 @@ export function createGameRuntime(canvas,{
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
     syncCamera(0);
+    const view=drawWorld || drawHud ? controls.worldView():null;
     if (drawWorld) {
       ctx.save();
       try {
         camera.apply(ctx);
-        drawWorld(ctx,controls.worldView(),{assets,camera,alpha});
+        drawWorld(ctx,view,{assets,camera,alpha});
       } finally {ctx.restore();}
     }
+    if (!controls.panelOpen) drawHud?.(ctx,view,w,h);
     controls.drawPanel(ctx,w,h);
   };
 

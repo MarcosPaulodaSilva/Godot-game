@@ -31,6 +31,14 @@ const cryptSites={
   crypt_inscription:"Pedra marcada",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
   crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
 };
+const siteNames={
+  ...cryptSites,
+  old_stone:"Pedra marcada",crossing:"Travessia",village_stash:"Baú da jornada",city_stash:"Baú da jornada",
+  village_crate:"Reserva da estalagem",supply_crate:"Caixote da praça",forge_tools:"Ferramentas da forja",
+  market_crate:"Sacos de farinha",market_manifest:"Registro dos carregamentos",
+  wait_morning:"Esperar até de manhã",wedding:"Praça da vila",herb_north:"Ervas da margem",
+  herb_south:"Ervas da horta",herb_east:"Ervas da estrada"
+};
 function encounterScope(zone,day,expedition) {
   if (zone==="village") return day;
   if (zone==="crypt") return `${expedition?.number??0}:${expedition?.seed??0}`;
@@ -194,11 +202,19 @@ export class Session {
   // Read the active scene without rebuilding inventory, journal or dialogue data.
   worldView() {
     const p=this.player,swing=p.swing;
+    const id=this.nearestInteraction();
+    const interaction=id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
     return {
       zone:this.zone,environment:this.environment,
+      interaction,
+      walls:this.outdoors?[]:this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]),
+      sceneProps:this.zone==="crypt"?Object.entries(regions.crypt.sites).map(([id,[x,y]])=>({
+        x,y,w:32,sprite:id.startsWith("crypt_chest") || id==="crypt_branch"?"chest":
+          id==="crypt_inscription"?"stone":"brazier"
+      })):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
-        hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,weapon:p.weapon,
-        bowCharge:p.bowCharge,attack:swing?{mode:swing.mode,hand:swing.hand,aim:{...swing.aim}}:null},
+        hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
+        bowCharge:p.bowCharge,attack:swing?{mode:swing.mode,hand:swing.hand,time:swing.time,aim:{...swing.aim}}:null},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
         .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,

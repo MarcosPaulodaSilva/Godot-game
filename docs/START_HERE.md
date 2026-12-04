@@ -9,7 +9,7 @@ Confira [o estado atual](project-state/PROJECT_STATE.md) antes de mudar o jogo. 
 | Sessão e simulação | [Regras do mundo](project-state/LOGICA-DO-MUNDO.md) e [session.js](../motor/game/session.js) |
 | Capítulos, fama e escolhas | [Campanha e cânone](project-state/CAMPANHA-E-CANONE.md) e [campaign.js](../motor/game/campaign.js) |
 | Cripta e expedições | [Rotas, encontros e retomada](project-state/CRIPTA.md) |
-| Mapa e viagem | [regions.js](../motor/game/regions.js) e [dados de Grünwald](../motor/game/data/grunwald.json) |
+| Mapas, arte e viagem | [Plantas de Grünwald e Vadronia](arte/novos-mapas/README.md), [districts.js](../motor/game/data/districts.js) e [regions.js](../motor/game/regions.js) |
 | Personagem, combate e inventário | [Progressão e inventário](project-state/PERSONAGEM.md) |
 | Reputação, falas e compromissos | [Rotinas e vínculos](project-state/VIDA-SOCIAL.md), [social.js](../motor/game/social.js) e [bonds.js](../motor/game/bonds.js) |
 | Moradores e navegação | [residents.js](../motor/game/residents.js) e [routes.js](../motor/game/routes.js) |

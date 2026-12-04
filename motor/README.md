@@ -13,7 +13,8 @@ O teste não requer a instalação de pacotes do projeto. Os testes de save usam
 | Sessão e comandos de simulação | [Regras do mundo](../docs/project-state/LOGICA-DO-MUNDO.md) e game/session.js |
 | Ciclo, entrada e integração da tela | [game/runtime.js](game/runtime.js) e [guia do motor](../docs/project-state/MOTOR-E-VALIDACAO.md) |
 | Missões, fama, diálogos e desfechos | game/campaign.js |
-| Estradas, portal, colisões e pontos de interação | game/regions.js e game/data/grunwald.json |
+| Estradas, portal, colisões e pontos de interação | game/regions.js e game/data/districts.js |
+| Arte de Grünwald e Vadronia | [Plantas e sprites novos](../docs/arte/novos-mapas/README.md) e game/map-art.js |
 | Rotinas, navegação e poses lógicas | game/residents.js, game/routes.js e game/combat.js |
 | Personagem, habilidades e equipamentos | [Guia de progressão](../docs/project-state/PERSONAGEM.md) |
 | Painéis, comandos e áudio | game/menus.js, game/menu-canvas.js, game/controls.js e game/sound.js |

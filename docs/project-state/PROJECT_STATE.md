@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 03/12/2026. Motor JavaScript 0.9.1. A pasta motor/ é a versão ativa.
+Atualizado em 03/12/2026. Motor JavaScript 0.10.0. A pasta motor/ é a versão ativa.
+
+Grünwald e Vadronia têm plantas novas. A vila liga lago, praça, ofícios, horta e ruína por caminhos legíveis. A capital organiza guilda, mercados e pátio de carga em torno da avenida da Coroa. A arte e as colisões das regiões externas usam as mesmas posições de construções, troncos e água. [Plantas e prévias dos mapas](../arte/novos-mapas/README.md).
 
 A segunda revisão do motor pausa a partida quando a janela perde foco, isola comandos dos menus e preserva a sessão ativa se um save falhar. A interação com moradores reaproveita as regras de alcance e visibilidade sem montar os painéis. [Guia do motor e medições](MOTOR-E-VALIDACAO.md).
 
@@ -18,4 +20,4 @@ Dezoito moradores caminham entre paradas de trabalho, compromissos e destinos de
 
 O controlador automatizado percorre os três capítulos a pé desde o início, passa pelos portões da cripta, conclui ambos os desfechos e testa salvar/carregar. Os testes também cobrem descanso e viagem, reunião sob chuva, portas das casas, madrugada, dissipação das sombras e recuperação do guarda. O mapa mostra horário e clima local. [Ciclo e clima](VIDA-SOCIAL.md#ciclo-do-dia-clima-e-casas). O equilíbrio para uma pessoa jogando ainda precisa de validação.
 
-O comparativo com o protótipo HTML e os limites da apresentação estão em [Comparação com o HTML](../COMPARACAO-HTML.md). Os painéis Canvas já têm navegação e ações exercitadas em testes. A integração visual do mundo fica para a etapa visual. Os materiais de referência e a história estão indexados no [guia de arquivos](../START_HERE.md).
+O comparativo histórico está em [Comparação com o HTML](../COMPARACAO-HTML.md). A arte dos mapas e os painéis já usam o mesmo Canvas no motor. Os materiais de referência e a história estão indexados no [guia de arquivos](../START_HERE.md).

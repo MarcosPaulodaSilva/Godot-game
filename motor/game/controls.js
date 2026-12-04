@@ -37,6 +37,7 @@ export function createGameControls(options={}) {
   };
   const controls={
     get session(){return menus.session;},
+    get panelOpen(){return !!menus.page;},
     key(code,down) {
       if (!down) {held.delete(code);return false;}
       if (held.has(code)) return false;

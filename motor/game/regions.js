@@ -1,11 +1,11 @@
 import { CollisionWorld } from "../engine/collision.js";
-import grunwald from "./data/grunwald.json" with { type:"json" };
+import { districts } from "./data/districts.js";
 
 export const crossingSite = { x:-515,y:-115 };
 
 export const regions = {
   village: {
-    size:[1280,720], spawn:[0,90],
+    size:districts.village.size, spawn:[0,90],
     sites:{ village_stash:[-268,-18],village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
     residents:{
       konrad:{ home:[-355,77], work:[58,45], errands:[{from:9,to:11,point:[152,38],activity:"conferindo a estrada"}], meet:[84,52], rainMeet:[-211,5], job:"observando a praça", offset:2, stops:[[110,62,"conferindo as cercas da estrada"],[151,34,"procurando rastros na estrada"]] },
@@ -24,8 +24,7 @@ export const regions = {
     ]
   },
   city:{
-    size:[1024,680],spawn:[0,275],sites:{wait_morning:[-274,190],city_stash:[-258,181],market_crate:[-232,139],market_manifest:[201,160]},
-    blocks:[[-482,-249,330,89],[152,-249,330,89],[-126,-300,252,72],[-470,76,104,114],[360,65,110,129],[-471,-139,108,83],[360,-126,110,94]],
+    size:districts.city.size,spawn:[0,275],sites:{wait_morning:[-274,190],city_stash:[-258,181],market_crate:[-232,139],market_manifest:[201,160]},
     residents:{
       signe:{home:[-295,-146],work:[-298,-68],shelter:[-295,-112],job:"conferindo o livro da Guilda",offset:3,stops:[[-284,-49,"checando o quadro de despachos"],[-255,-53,"organizando os comprovantes"]],errands:[{from:10,to:11.5,point:[-188,109],activity:"conferindo as contas no mercado"}]},
       mathilde:{home:[-330,143],work:[-210,118],shelter:[-327,119],job:"pesando farinha",offset:8,errands:[{from:12,to:14,point:[-115,159],activity:"atendendo a banca da feira"},{from:18,to:20,point:[-252,135],activity:"recolhendo os sacos da banca"}],stops:[[-238,114,"conferindo o peso dos sacos"],[-210,152,"arrumando a mercadoria"]]},
@@ -132,12 +131,36 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
       if (!cleared[id]) c.addRect(x,y,w,h);
     }
   }
-  if (zone === "village") {
-    for (const s of grunwald.structures)
-      if (s.foot) c.addRect(s.x-s.foot[0]/2,s.y-s.foot[1],...s.foot);
-    for (const t of grunwald.trees) c.addCircle(t.x,t.y,Math.max(7,t.w*0.11));
+  const district=districts[zone];
+  if (district) {
+    for (const prop of district.props) {
+      if (!prop.base?.[0]) continue;
+      const [width,height]=prop.base;
+      c.addRect(prop.x-width/2,prop.y-height,width,height);
+    }
+    for (const polygon of district.water) addWaterCollision(c,polygon);
   }
   return c;
+}
+
+// Match the painted shore in thin bands. Adjacent bands cover the lake
+// continuously, except where the bridge is drawn between two water sections.
+function addWaterCollision(collision,points) {
+  const top=Math.min(...points.map(point=>point[1]));
+  const bottom=Math.max(...points.map(point=>point[1]));
+  for (let y=top;y<bottom;y+=5) {
+    const height=Math.min(5,bottom-y),center=y+height/2;
+    const intersections=[];
+    for (let i=0;i<points.length;i++) {
+      const [a,b]=points[i],[x,v]=points[(i+1)%points.length];
+      if ((b>center)!==(v>center)) intersections.push(a+(x-a)*(center-b)/(v-b));
+    }
+    intersections.sort((a,b)=>a-b);
+    for (let i=0;i+1<intersections.length;i+=2) {
+      const left=Math.ceil(intersections[i]),right=Math.floor(intersections[i+1]);
+      if (right>left) collision.addRect(left,y,right-left,height);
+    }
+  }
 }
 
 export function detectExit(zone, before, after) {
