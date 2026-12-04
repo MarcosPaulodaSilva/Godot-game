@@ -221,3 +221,39 @@ test("o chão de cada mapa tem limite e o save recusa montes inválidos",()=>{
   quest.ground.village[0].id="bandit_token";
   assert.throws(()=>s.restore(quest),/Item no chão inválido/);
 });
+
+test("o limite de montes usa o ponto de queda para decidir se a pilha pode crescer",()=>{
+  const s=new Session();
+  s.collision={blocked:()=>false};
+  s.campaign.bag.red_tonic=26;
+  Object.assign(s.player,{x:110,y:100,facing:"right"});
+  const first=s.drop("red_tonic");
+  for (let i=1;i<24;i++) {
+    s.player.x=110+i*40;
+    assert.ok(s.drop("red_tonic"));
+  }
+  assert.equal(s.piles().length,24);
+
+  Object.assign(s.player,{x:100,facing:"right"});
+  assert.equal(s.drop("red_tonic")?.key,first.key);
+  assert.equal(s.pile(first.key).count,2);
+
+  Object.assign(s.player,{x:130,facing:"right"});
+  assert.equal(s.drop("red_tonic"),null);
+  assert.equal(s.campaign.bag.red_tonic,1);
+  assert.equal(s.piles().length,24);
+});
+
+test("largar perto de uma parede mantém o item do lado do personagem",()=>{
+  const s=new Session();
+  s.collision={blocked:(x,y,radius)=>Math.abs(x-120)<=radius};
+  s.campaign.bag.red_tonic=2;
+  Object.assign(s.player,{x:130,y:100,facing:"left"});
+  const far=s.drop("red_tonic");
+  Object.assign(s.player,{x:100,facing:"right"});
+  const near=s.drop("red_tonic");
+  assert.notEqual(near.key,far.key);
+  assert.equal(near.x,115);
+  assert.ok(s.pickUp(near.key));
+  assert.equal(s.pile(far.key).count,1);
+});
