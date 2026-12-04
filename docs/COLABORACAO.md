@@ -18,7 +18,7 @@ Na pasta separada, a branch local `codex/claude-local` parte de `main`. Em uma t
 ## Onde encontrar o trabalho já feito
 
 - **História e elenco.** Comece por [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md), que aponta para a bíblia e para o Super Master Prompt. Confira o que entrou nos três capítulos em [Campanha e cânone](project-state/CAMPANHA-E-CANONE.md).
-- **Mapa e movimento.** O [guia de Grünwald e Vadronia](arte/novos-mapas/README.md) reúne desenhos, capturas, colisões e o teste de caminhada. A revisão de referência é a [0.10.3, commit `4406c8c`](https://github.com/MarcosPaulodaSilva/Godot-game/commit/4406c8c9a893317b563d9cc0aa8d4a4ddb8125ad).
+- **Mapa e movimento.** O [guia de Grünwald e Vadronia](arte/novos-mapas/README.md) reúne desenhos, capturas, colisões e o teste de caminhada. Confira a revisão jogável mais recente e seus resultados no [estado atual](project-state/PROJECT_STATE.md).
 - **Motor, jogabilidade e mídia.** O [índice do projeto](START_HERE.md) aponta para a sessão, o combate, os equipamentos, as rotinas dos NPCs, a cripta, o Laboratório, os menus, os saves e as pastas de sprites e sons. O [guia do motor](../motor/README.md) traz os pontos de entrada e a cobertura dos testes.
 - **Referências antigas.** O [comparativo Cloud Base](COMPARACAO-HTML.md) e os dois repositórios históricos linkados no [índice](START_HERE.md) ajudam a conferir mecânicas, falas e arte já estudadas.
 

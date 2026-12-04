@@ -23,3 +23,5 @@ A origem da ameaça noturna, a explicação completa das ruínas, as circunstân
 O [Super Master Prompt preservado](SUPER-MASTER-PROMPT.txt) orienta o projeto. A [comparação com a campanha atual](../project-state/CAMPANHA-E-CANONE.md) registra as decisões posteriores.
 
 A [bíblia narrativa](biblia-historia-mundo-lore-projeto-r.txt) guarda o material detalhado. A [campanha implementada](../../motor/game/campaign.js) define o que aparece no jogo atual.
+
+A [bíblia de pré-produção](https://github.com/MarcosPaulodaSilva/Godot-game/blob/1e47329ee9794e33c961e48c42d4d94dcf2ee059/docs/references/previous-godot/docs/design/biblia-projeto-r-pre-producao-unity-pos-auditoria.txt) preserva as decisões técnicas e narrativas da fase anterior.

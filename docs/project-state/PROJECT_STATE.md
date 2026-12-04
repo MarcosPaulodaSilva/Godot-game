@@ -1,16 +1,16 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.17. A pasta motor/ é a versão ativa. Para jogar, abra `Jogar Projeto R.exe` na raiz da pasta local. [Executável](../../tools/jogar/README.md).
+Atualizado em 04/12/2026. O [motor JavaScript 0.10.17](../../motor/package.json) é a versão ativa. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
 Os mapas seguem a regra "o que parece chão é chão". Em Grünwald, ficaram acessíveis o pátio da estalagem, pelo portão, o terreiro da fazenda, o caminho atrás das bancas do mercado, a margem oeste do riacho e a faixa a leste do trigal. Em Vadronia, abriram o bairro nordeste, a escadaria noroeste, a pracinha oeste e a rua leste. Mesas, muros baixos e cercas bloqueiam pela base, e o entulho da ruína bloqueia onde está desenhado.
 
-Andar pelos mapas ficou mais confiável. Um passo reto que esbarra na ponta de um contorno agora desliza ao redor dela, e os pontos em que o personagem travava em área aberta caíram de 2.754 para 28 nos dois mapas. A ponte não esconde mais o personagem. As ervas da missão de Elsbeth brilham e têm um marcador. O gramado florido ao norte da ponte ficou acessível, e quatro bloqueios manuais que ocupavam grama vazia foram movidos para as pedras e caixotes. [Colisão e decisões](../arte/novos-mapas/colisao/README.md).
+Um passo reto que esbarra na ponta de um contorno desliza ao redor dela. Na medição da 0.10.16, os pontos em que o personagem travava em área aberta caíram de 2.754 para 28 nos dois mapas. A ponte não esconde mais o personagem. As ervas da missão de Elsbeth brilham e têm um marcador. O gramado florido ao norte da ponte ficou acessível, e quatro bloqueios manuais que ocupavam grama vazia foram movidos para as pedras e caixotes. [Colisão e decisões](../arte/novos-mapas/colisao/README.md).
 
 O inventário virou uma grade de ícones ao lado de uma figura com os 11 espaços de equipamento e de uma ficha que compara cada número com a peça vestida. As setas escolhem, E equipa ou usa e a roda do mouse rola cada coluna. As teclas 1, 2 e 3 bebem os tônicos do cinto sem pausar a luta, e o HUD avisa o que entrou na mochila. Cada uma das 63 peças de equipamento tem ícone próprio, e as descrições genéricas foram reescritas. [Inventário, comércio, baú e cinto na câmera do jogo](../arte/novos-mapas/inventario-no-jogo.jpg) · [Inventário e itens](PERSONAGEM.md#equipamento-e-carga).
 
 Grünwald e Vadronia usam as ilustrações aprovadas como cenário. A colisão passou a ser uma máscara traçada sobre as próprias pinturas. Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos bloqueiam pelo contorno que ocupam na tela. Corredores pintados mais estreitos que o corpo foram alargados, e áreas sem acesso ficaram fechadas. Os pontos de missão, as paradas dos moradores e os inimigos foram reposicionados no chão livre. Saves anteriores saem de áreas fechadas na carga. [Plantas e validação no jogo](../arte/novos-mapas/README.md) · [Máscaras de colisão](../arte/novos-mapas/colisao/README.md) · [Relatório](../reports/colisao-sobre-pinturas/RELATORIO.md).
 
-As Opções separam o tremor de impacto, desligado por padrão, da atmosfera animada. Com o tremor ligado, só o mundo balança ao receber dano, e o HUD e a mira continuam no lugar. Com a atmosfera desligada, a luz do dia continua, mas chuva, névoa e o pulso do portal param.
+As Opções separam o tremor de impacto, desligado por padrão, da atmosfera animada. Com o tremor ligado, só o mundo balança ao receber dano, e o HUD e a mira continuam no lugar. Ao desligar a atmosfera animada, a chuva e a névoa deixam de ser desenhadas e o brilho do portal fica fixo. O relógio, o clima simulado e a luz do dia continuam funcionando.
 
 O protagonista tem poses próprias de corrida e de esquiva nas quatro direções. A passada segue a distância percorrida e para quando uma colisão segura o personagem. [Movimento na câmera do jogo](../arte/novos-mapas/hero-motion-in-game.jpg).
 
@@ -28,7 +28,7 @@ O arco rúnico na ruína ilumina a soleira. A confirmação de entrada agora é 
 
 A Pedra Marcada ganhou mais destaque junto à margem. O aviso aparece perto do caminho aberto durante a missão de Gerda e some depois de examinar a inscrição. A área de interação fica ao lado da pedra. [Captura e verificação da passagem](../arte/novos-mapas/README.md#grünwald).
 
-As armas em uso aparecem nas mãos do protagonista. Os efeitos diferenciam bloqueio, lâminas leves, golpes pesados e arco. A revisão usa a escala da planta para desenhar personagens e usa o contorno dos telhados nas sobreposições de profundidade. [Combate e equipamento](PERSONAGEM.md#controles-por-equipamento) · [Arte e colisão](../arte/novos-mapas/README.md#arte-e-colisão).
+As armas em uso aparecem nas mãos do protagonista. Os efeitos diferenciam bloqueio, lâminas leves, golpes pesados e arco. Os personagens e suas armas em cena seguem a escala de cada mapa. [Combate e equipamento](PERSONAGEM.md#controles-por-equipamento) · [Arte e colisão](../arte/novos-mapas/README.md#arte-e-colisão).
 
 A segunda revisão do motor pausa a partida quando a janela perde foco, isola comandos dos menus e preserva a sessão ativa se um save falhar. A interação com moradores reaproveita as regras de alcance e visibilidade sem montar os painéis. [Guia do motor e medições](MOTOR-E-VALIDACAO.md).
 
@@ -43,6 +43,8 @@ O personagem ganha pontos de atributo e habilidade separadamente. As quatro fam�
 Novas expedições à Cripta do Marco Partido alternam entre três plantas com portões em posições diferentes. A Sentinela dos Glifos e o Colosso de Basalto defendem as passagens com criaturas rúnicas. O Guardião Sem Nome alterna ondas e dois selos na segunda fase. Consulte [o guia da cripta](CRIPTA.md).
 
 Dezoito moradores caminham entre paradas de trabalho, compromissos e destinos de fim de dia. As falas reagem ao trabalho, ao clima, à confiança e aos resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Konrad e Nicasia guardam lembranças próprias, consultáveis no menu Vida da vila. Consulte [o guia do social](VIDA-SOCIAL.md).
+
+Na revisão da versão 0.10.17, os 111 testes do motor passaram. A caminhada automatizada percorreu 128 pontos em 25 trajetos na vila e na capital, pressionou 16 obstáculos e não detectou travamentos nas quinas que verificou. [Como reproduzir a caminhada](../arte/novos-mapas/colisao/README.md#regenerar).
 
 O controlador automatizado percorre os três capítulos a pé desde o início, passa pelos portões da cripta, conclui ambos os desfechos e testa salvar/carregar. Os testes também cobrem descanso e viagem, reunião sob chuva, portas das casas, madrugada, dissipação das sombras e recuperação do guarda. O mapa mostra horário e clima local. [Ciclo e clima](VIDA-SOCIAL.md#ciclo-do-dia-clima-e-casas). O equilíbrio para uma pessoa jogando ainda precisa de validação.
 
