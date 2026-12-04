@@ -299,7 +299,7 @@
       "rarity": "legendary",
       "price": 290,
       "weight": 3.7,
-      "desc": "O fio pesado favorece Vitalidade e bloqueio firme.",
+      "desc": "Lâmina larga jurada à margem do rio. Golpeia forte, firma o bloqueio e dá mais vida a quem a empunha.",
       "slot": "main",
       "stats": {
         "damage": 12,
@@ -445,7 +445,7 @@
     },
     "shade_knives": {
       "id": "shade_knives",
-      "name": "Adaga da Vigília",
+      "name": "Adaga Sombria",
       "type": "weapon",
       "rarity": "epic",
       "price": 78,
@@ -557,7 +557,7 @@
       "rarity": "common",
       "price": 20,
       "weight": 1.0,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Lã encerada que segura a garoa da estrada. Leve, poupa fôlego em caminhadas longas.",
       "slot": "head",
       "stats": {
         "stamina": 3
@@ -592,7 +592,7 @@
       "rarity": "epic",
       "price": 124,
       "weight": 2.6,
-      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "desc": "Elmo fechado das sentinelas de Vadronia. A placa de bronze gravada desvia parte dos orbes.",
       "slot": "head",
       "stats": {
         "armor": 3,
@@ -627,7 +627,7 @@
       "rarity": "common",
       "price": 22,
       "weight": 2.1,
-      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "desc": "Linho acolchoado em camadas. Protege pouco, mas é leve e não cansa na marcha.",
       "slot": "torso",
       "stats": {
         "armor": 1,
@@ -694,7 +694,7 @@
       "rarity": "common",
       "price": 16,
       "weight": 0.6,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Couro de oficina com a palma grossa. O cabo do escudo não escorrega na mão.",
       "slot": "hands",
       "stats": {
         "block": 1
@@ -711,7 +711,7 @@
       "rarity": "uncommon",
       "price": 36,
       "weight": 1.3,
-      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "desc": "Couro dobrado com tachas no dorso. Aguentam o tranco de um golpe contra o escudo.",
       "slot": "hands",
       "stats": {
         "armor": 1,
@@ -743,7 +743,7 @@
       "rarity": "legendary",
       "price": 210,
       "weight": 2.2,
-      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "desc": "Placas sobrepostas do salão do Guardião. O peso faz cada golpe sacudir o adversário.",
       "slot": "hands",
       "stats": {
         "armor": 3,
@@ -760,7 +760,7 @@
       "rarity": "common",
       "price": 18,
       "weight": 0.9,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Calças largas de linho cru. Deixam as pernas soltas e poupam fôlego na estrada.",
       "slot": "legs",
       "stats": {
         "stamina": 3
@@ -777,7 +777,7 @@
       "rarity": "uncommon",
       "price": 34,
       "weight": 1.4,
-      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "desc": "Couro macio nos joelhos e tecido firme no resto. Cortadas para pular valas e cercas.",
       "slot": "legs",
       "stats": {
         "armor": 1,
@@ -826,7 +826,7 @@
       "rarity": "common",
       "price": 16,
       "weight": 0.8,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Couro gasto e já amaciado. Leves o bastante para sair do caminho de um golpe.",
       "slot": "boots",
       "stats": {
         "dodge": 0.75
@@ -843,7 +843,7 @@
       "rarity": "rare",
       "price": 78,
       "weight": 1.5,
-      "desc": "Peça de proteção para as estradas de Vadronia.",
+      "desc": "Botas altas dos condutores de carroça. Feitas para andar o dia inteiro e recuperar o fôlego no caminho.",
       "slot": "boots",
       "stats": {
         "armor": 1,
@@ -852,7 +852,7 @@
     },
     "shadow_boots": {
       "id": "shadow_boots",
-      "name": "Botas de Vigília",
+      "name": "Botas Silenciosas",
       "type": "armor",
       "rarity": "epic",
       "price": 138,
@@ -892,7 +892,7 @@
       "rarity": "common",
       "price": 18,
       "weight": 0.2,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Cordão de couro com uma conta de cobre. Em Grünwald, dizem que traz o viajante de volta para casa.",
       "slot": "amulet",
       "stats": {
         "hp": 5
@@ -919,7 +919,7 @@
       "rarity": "epic",
       "price": 146,
       "weight": 0.3,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Uma pedra lisa da margem, presa em prata. Fica morna perto de magia antiga e protege contra ela.",
       "slot": "amulet",
       "stats": {
         "hp": 12,
@@ -937,7 +937,7 @@
       "rarity": "legendary",
       "price": 230,
       "weight": 0.3,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Medalhão do Arquivo com o selo dos Morigan. As linhas gravadas desviam a energia das ruínas.",
       "slot": "amulet",
       "stats": {
         "ward": 0.15,
@@ -954,7 +954,7 @@
       "rarity": "common",
       "price": 16,
       "weight": 0.1,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Aro de cobre batido à mão, presente comum entre viajantes de Grünwald.",
       "slot": "ring",
       "stats": {
         "hp": 4
@@ -971,7 +971,7 @@
       "rarity": "uncommon",
       "price": 37,
       "weight": 0.1,
-      "desc": "Peça leve para jornadas longas.",
+      "desc": "Anel de ferro com a marca das estradas reais. Ajuda a manter o ritmo na marcha.",
       "slot": "ring",
       "stats": {
         "stamina": 7

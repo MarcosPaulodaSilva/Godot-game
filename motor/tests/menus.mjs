@@ -65,16 +65,19 @@ test("inventário mostra o ícone e a raridade sem mudar a seleção do item",as
   panel.key("KeyI");panel.draw(ctx,960,540);
   const tonic=panel.hit.find(h=>h.action==="select"&&h.value==="red_tonic");
   assert.ok(panel.click(tonic.x+10,tonic.y+10));
-  panel.draw(ctx,960,540);
+  iconsDrawn.length=0;panel.draw(ctx,960,540);
   assert.equal(menu.model().selected.id,"red_tonic");
-  assert.ok(ctx.drawn.includes("Tônico Rubro · Comum"));
-  const sizes=iconsDrawn.filter(({id})=>id==="red_tonic.png").map(({box})=>box[2]);
-  assert.ok(Math.max(...sizes)>Math.min(...sizes));
+  assert.ok(ctx.drawn.includes("Tônico Rubro"));
+  assert.ok(ctx.drawn.includes("Comum · Consumível"));
+  // The tonic appears in the bag grid and on the sheet; the worn sword sits in the figure.
+  assert.equal(iconsDrawn.filter(({id})=>id==="red_tonic.png").length,2);
+  assert.ok(iconsDrawn.some(({id})=>id==="rusty_sword.png"));
   const ring=Object.values(catalog.items).find(item=>item.slot==="ring" && item.rarity==="rare");
   session.campaign.bag[ring.id]=1;
   assert.ok(menu.action("select",ring.id));
   ctx.drawn.length=0;panel.draw(ctx,960,540);
-  assert.ok(ctx.drawn.includes(`${ring.weight} kg · Anel`));
+  assert.ok(ctx.drawn.includes("Raro · Anel"));
+  assert.ok(ctx.drawn.some(line=>line.startsWith("0,1 kg · vale")));
 });
 test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   const s=new Session(),menu=new Menus(s);

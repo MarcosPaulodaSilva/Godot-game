@@ -351,11 +351,41 @@ function drawMapArt(ctx,view,camera,images) {
   }
 }
 
-export function drawMapHud(ctx,view,w,h) {
+export function drawMapHud(ctx,view,w,h,icons) {
   const p=view.player;
   ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,17,124,19);
   ctx.fillStyle="#a64f4a";ctx.fillRect(20,20,118*p.hp/p.maxHp,6);
   ctx.fillStyle="#b7a774";ctx.fillRect(20,29,118*Math.min(1,p.stamina/p.maxStamina),3);
+  // Belt: keys 1 to 3 drink without opening the inventory.
+  const size=34,y0=h-17-size;
+  for (const [i,slot] of (view.belt??[]).entries()) {
+    const x0=17+i*(size+6);
+    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
+    ctx.strokeStyle=slot.count?"#8a7a55":"#3c4546";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
+    const icon=icons?.get(slot.id);
+    if (icon) {
+      const scale=(size-8)/Math.max(icon.width,icon.height);
+      ctx.globalAlpha=slot.count?1:.3;
+      ctx.drawImage(icon,x0+(size-icon.width*scale)/2,y0+(size-icon.height*scale)/2,icon.width*scale,icon.height*scale);
+      ctx.globalAlpha=1;
+    }
+    if (slot.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-slot.ready));}
+    ctx.font="11px sans-serif";
+    ctx.fillStyle="#d9cfae";ctx.fillText(String(slot.key),x0+3,y0+11);
+    const count=String(slot.count);
+    ctx.fillStyle=slot.count?"#f4e9cd":"#8b8f87";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
+  }
+  // Recent gains and warnings, fading out.
+  ctx.font="14px sans-serif";
+  for (const [i,notice] of (view.notices??[]).entries()) {
+    const fade=Math.max(0,Math.min(1,(notice.life-notice.age)/.6));
+    const width=ctx.measureText(notice.text).width+16;
+    ctx.globalAlpha=fade;
+    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,44+i*24,width,21);
+    ctx.fillStyle={warn:"#efaa8b",use:"#9fd49a",coins:"#e8bf78"}[notice.tone]??"#f4e9cd";
+    ctx.fillText(notice.text,25,59+i*24);
+    ctx.globalAlpha=1;
+  }
   if (view.interaction) {
     const label="E  ·  "+view.interaction;
     ctx.font="15px sans-serif";

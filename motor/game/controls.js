@@ -4,8 +4,12 @@ import { Menus } from "./menus.js";
 import { GameSound } from "./sound.js";
 import { MenuCanvas } from "./menu-canvas.js";
 
-const padActions=[[0,"Space"],[2,"KeyQ"],[3,"KeyR"],[4,"ShiftLeft"],[5,"mouse0"],[6,"mouse2"]];
-const padMenu=[[0,"Enter"],[1,"Escape"],[8,"KeyI"],[9,"Escape"],[12,"FocusPrevious"],
+// The d-pad drinks from the belt during play: left 1, up 2, right 3.
+const padActions=[[0,"Space"],[2,"KeyQ"],[3,"KeyR"],[4,"ShiftLeft"],[5,"mouse0"],[6,"mouse2"],
+  [14,"Digit1"],[12,"Digit2"],[15,"Digit3"]];
+const beltKeys=[["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"]];
+// In the inventory, X equips or uses the selected item, like E on the keyboard.
+const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[8,"KeyI"],[9,"Escape"],[12,"FocusPrevious"],
   [13,"Tab"],[14,"ArrowUp"],[15,"ArrowDown"]];
 
 // Menus consume input before the simulation, including in tests without a canvas.
@@ -89,6 +93,7 @@ export function createGameControls(options={}) {
       edge("mouse"+button,down);return false;
     },
     aimAt(point) {aim=point;},
+    wheel(screen,delta) {return !!menus.page && !!screen && panel.wheel(screen.x,screen.y,delta);},
     advance(elapsed) {return clock.advance(elapsed,dt=>controls.tick(dt));},
     tick(dt) {
       const previous=menus.session.player.hp, priorSwing=menus.session.player.swing;
@@ -98,7 +103,8 @@ export function createGameControls(options={}) {
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
         run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:pressed.has("mouse0")||pressed.has("pad:mouse0"),
         secondary:pressed.has("mouse2")||pressed.has("pad:mouse2"),secondaryHeld:any("mouse2","pad:mouse2"),
-        dash:pressed.has("Space")||pressed.has("pad:Space"),swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim
+        dash:pressed.has("Space")||pressed.has("pad:Space"),swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim,
+        belt:beltKeys.findIndex(([key,pad])=>pressed.has(key)||pressed.has(pad)||pressed.has("pad:"+key))
       });
       if (wasPanel!==menus.page) clearActions();
       if (sound) {

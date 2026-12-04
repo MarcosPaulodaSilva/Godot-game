@@ -14,10 +14,19 @@ const metrics={security:"Segurança",supplies:"Reservas",medicine:"Remédios",mo
 const rarities={common:"Comum",uncommon:"Incomum",rare:"Raro",epic:"Épico",legendary:"Lendário"};
 const rarityColor={common:"#bfc4be",uncommon:"#93c99f",rare:"#95bce5",epic:"#c4a0e6",legendary:"#f0c484"};
 const gold="#e8bf78",light="#e7e3d4",dim="#aebbb7";
-const format = (id,n) => ["ward"].includes(id)?`${Math.round(n*100)}%`:id==="parry"?`${Math.round(n*1000)} ms`:n;
+const decimal=n=>Number(n).toLocaleString("pt-BR",{maximumFractionDigits:2});
+const format = (id,n) => id==="ward"?`${Math.round(n*100)}%`:id==="parry"?`${Math.round(n*1000)} ms`:decimal(n);
+const itemSummary=item=>[item.effect?.heal&&`${item.effect.heal} PV`,item.effect?.stamina&&`${item.effect.stamina} de fôlego`].filter(Boolean).join(" · ");
+const signed=(id,n)=>(n>0?"+":"−")+format(id,Math.abs(n));
+const good="#9fd49a",bad="#efaa8b";
+const shopNames={brunna:"Brunna",otto:"Otto",mathilde:"Mathilde"};
+const slotIcon={main:"iron_sword",secondary:"round_shield",bow:"shortbow",ring1:"ring",ring2:"ring"};
+// Equipment figure after Flare's inventory: hands, rings and weapons at the sides, armour down the middle.
+const figure=[["hands",0,0],["head",1,0],["amulet",2,0],["ring1",0,1],["torso",1,1],["ring2",2,1],
+  ["main",0,2],["legs",1,2],["secondary",2,2],["bow",0,3],["boots",1,3]];
 
-function wrap(ctx,value,width) {
-  ctx.font="16px system-ui, sans-serif";
+function wrap(ctx,value,width,size=16) {
+  ctx.font=`${size}px system-ui, sans-serif`;
   const lines=[];
   let line="";
   for(const word of String(value??"").split(/\s+/)) {
@@ -37,6 +46,22 @@ export class MenuCanvas {
     this.hit=[];
     this.lastPage=null;
     this.focus=0;
+    this.regions=[];
+    this.limits=new Map();
+    this.columns=6;
+    this.reveal=false;
+  }
+  // Mouse wheel: each scrolling area of the panel keeps its own offset.
+  wheel(x,y,delta) {
+    if (this.lastPage!==this.menus.page || !delta) return false;
+    const area=this.regions.find(r=>x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h);
+    const key=area?.key??this.lastPage;
+    this.scroll(key,Math.sign(delta)*72);
+    return true;
+  }
+  scroll(key,amount) {
+    const max=this.limits.get(key)??Infinity;
+    this.offsets.set(key,Math.max(0,Math.min(max,(this.offsets.get(key)??0)+amount)));
   }
   click(x,y) {
     if (this.lastPage!==this.menus.page) return false;
@@ -46,7 +71,9 @@ export class MenuCanvas {
   }
   activate({action,value}) {
     const handled=this.menus.action(action,value);
-    if (handled && action==="select") this.offsets.set("inventory",0);
+    if (handled && (action==="select" || action==="slot")) this.offsets.set("inventory:detail",0);
+    // A new set of answers starts at the first one, for keyboard and gamepad alike.
+    if (handled && action==="choose") this.focus=0;
     return handled;
   }
   key(code) {
@@ -57,9 +84,18 @@ export class MenuCanvas {
       this.focus=(this.focus+this.hit.length+increment)%this.hit.length;
       return true;
     }
+    if (this.lastPage==="inventory") {
+      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-this.columns,ArrowDown:this.columns}[code];
+      if (step) {
+        this.menus.action("move",step);
+        this.offsets.set("inventory:detail",0);
+        this.reveal=true;
+        return true;
+      }
+      if (code==="PageDown" || code==="PageUp") {this.scroll("inventory:detail",code==="PageDown"?120:-120);return true;}
+    }
     if (code==="ArrowDown" || code==="ArrowUp") {
-      const offset=this.offsets.get(this.lastPage)??0;
-      this.offsets.set(this.lastPage,Math.max(0,offset+(code==="ArrowDown"?120:-120)));
+      this.scroll(this.lastPage,code==="ArrowDown"?120:-120);
       return true;
     }
     if (code==="Enter" && this.hit[this.focus]) {
@@ -71,6 +107,7 @@ export class MenuCanvas {
   draw(ctx,width,height) {
     const m=this.menus.model();
     this.hit=[];
+    this.regions=[];
     if (!m.page) return false;
     if (this.lastPage!==m.page) {this.focus=0;this.lastPage=m.page;}
     ctx.save();
@@ -95,15 +132,47 @@ export class MenuCanvas {
       ctx.drawImage(icon,Math.round(at+(size-iw)/2),Math.round(yPos+(size-ih)/2),iw,ih);
       return size+7;
     };
-    const button=(str,at,yPos,space,action,value,item)=>{
-      if (yPos<top || yPos+33>limit) return;
+    const button=(str,at,yPos,space,action,value,item,opt={})=>{
+      const bh=opt.h??33;
+      if (yPos<(opt.top??top) || yPos+bh>(opt.limit??limit)) return;
       const selected=action==="select" && m.selected?.id===value;
-      ctx.fillStyle=this.hit.length===this.focus || selected?"#405052":"#27383c";ctx.fillRect(at,yPos,space,33);
-      if (selected) {ctx.fillStyle=rarityColor[item?.rarity]??gold;ctx.fillRect(at,yPos,2,33);}
-      ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,33);ctx.clip();
-      const inset=itemTile(item,at+6,yPos+4,25);
-      text(str,at+10+inset,yPos+22);ctx.restore();
-      this.hit.push({x:at,y:yPos,w:space,h:33,action,value});
+      ctx.fillStyle=this.hit.length===this.focus || selected?"#405052":"#27383c";ctx.fillRect(at,yPos,space,bh);
+      if (selected) {ctx.fillStyle=rarityColor[item?.rarity]??gold;ctx.fillRect(at,yPos,2,bh);}
+      ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,bh);ctx.clip();
+      const inset=itemTile(item,at+6,yPos+(bh-25)/2,25);
+      const noteWidth=opt.note?(ctx.font="14px system-ui, sans-serif",ctx.measureText(opt.note).width+10):0;
+      if (opt.sub) {
+        text(str,at+10+inset,yPos+16,opt.color??light,15);
+        text(opt.sub,at+10+inset,yPos+bh-7,opt.subColor??dim,12);
+      } else text(str,at+10+inset,yPos+bh/2+6,opt.color??light);
+      if (opt.note) text(opt.note,at+space-noteWidth,yPos+bh/2+5,opt.noteColor??gold,14);
+      ctx.restore();
+      this.hit.push({x:at,y:yPos,w:space,h:bh,action,value});
+    };
+    // Square item cell: icon, rarity frame, stack count and selection.
+    const cell=(item,at,yPos,size,{action,value,selected,count,placeholder,area}={})=>{
+      if (area && (yPos+size<=area.top || yPos>=area.limit)) return;
+      const focused=action && this.hit.length===this.focus;
+      ctx.fillStyle=selected?"#33494c":focused?"#2c4043":"#182629";ctx.fillRect(at,yPos,size,size);
+      ctx.strokeStyle=item?rarityColor[item.rarity]??dim:"#3a4d50";ctx.strokeRect(at+.5,yPos+.5,size-1,size-1);
+      if (selected || focused) {ctx.strokeStyle=selected?gold:light;ctx.strokeRect(at-1.5,yPos-1.5,size+3,size+3);}
+      const icon=this.icons?.get(item?itemIcon(item):placeholder);
+      if (icon) {
+        const scale=(size-8)/Math.max(icon.width,icon.height);
+        const iw=Math.round(icon.width*scale),ih=Math.round(icon.height*scale);
+        ctx.imageSmoothingEnabled=false;
+        if (!item) ctx.globalAlpha=.22;
+        ctx.drawImage(icon,Math.round(at+(size-iw)/2),Math.round(yPos+(size-ih)/2),iw,ih);
+        ctx.globalAlpha=1;
+      } else if (item) text(item.name.split(/\s+/).map(w=>w[0]).slice(0,2).join(""),at+8,yPos+size/2+5,rarityColor[item.rarity]??light,14);
+      if (count>1) {
+        const label=String(count);
+        ctx.font="12px system-ui, sans-serif";
+        const lw=ctx.measureText(label).width+6;
+        ctx.fillStyle="rgba(9,15,18,.85)";ctx.fillRect(at+size-lw-2,yPos+size-15,lw,13);
+        text(label,at+size-lw+1,yPos+size-4,light,12);
+      }
+      if (action && (!area || yPos>=area.top && yPos+size<=area.limit)) this.hit.push({x:at,y:yPos,w:size,h:size,action,value});
     };
     text(m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page,left,y+37,gold,25);
     ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,limit-top);ctx.clip();
@@ -118,60 +187,148 @@ export class MenuCanvas {
           for (const [i,line] of lines.entries()) text(line,at+inset,row+18+i*23,rarityColor[item?.rarity]??light);
           row+=Math.max(inset?size+1:0,lines.length*23)+5;
         },
-        btn:(v,action,value,item)=>{button(v,at,row,space,action,value,item);row+=39;},
+        btn:(v,action,value,item,opt={})=>{button(v,at,row,opt.width??space,action,value,item,opt);row+=(opt.h??33)+6;},
         get height(){return row+offset-top;}
       };
     };
     const full=column(left,right-left);
     let size=0;
     if (m.page==="inventory") {
-      const split=Math.floor((right-left)*.46);
-      const bag=column(left,split-10), detail=column(left+split+10,right-left-split-10);
-      ctx.fillStyle="#304246";ctx.fillRect(left+split,top,1,limit-top);
-      bag.label(`Mochila · ${m.coins} coroas`,gold);
-      bag.label(`${m.weight}/${m.capacity} kg${m.weight>m.capacity?" · Sobrecarga":""}`,m.weight>m.capacity?"#efaa8b":dim);
-      const categoryNames={all:"Todos",weapon:"Armas",armor:"Trajes e acessórios",consumable:"Consumíveis",materials:"Materiais"};
-      const next=m.categories[(m.categories.indexOf(m.category)+1)%m.categories.length];
-      bag.btn("Categoria · "+categoryNames[m.category],"filter",next);
-      const sorts=["type","rarity","weight"];
-      bag.btn("Ordenar · "+{type:"tipo",rarity:"raridade",weight:"peso"}[m.sort],"sort",sorts[(sorts.indexOf(m.sort)+1)%3]);
-      for (const row of m.bag) bag.btn(`${row.item.name} ×${row.count}`,"select",row.id,row.item);
+      const T=44,G=6,cols=Math.max(3,Math.min(6,Math.floor(((right-left)*.37+G)/(T+G))));
+      this.columns=cols;
+      const bagW=cols*T+(cols-1)*G, dollX=left+bagW+18, dollW=3*T+2*12, infoX=dollX+dollW+20, infoW=right-infoX;
+      // Backpack: coins, load, categories and the item grid.
+      text(`Mochila · ${m.coins} coroas`,left,top+16,gold,16);
+      const sorts=["type","rarity","weight"], sortLabel="Ordem · "+{type:"tipo",rarity:"raridade",weight:"peso"}[m.sort];
+      button(sortLabel,left+bagW-118,top,118,"sort",sorts[(sorts.indexOf(m.sort)+1)%3],null,{h:22,color:dim});
+      const over=m.weight>m.capacity, load=Math.min(1,m.weight/m.capacity);
+      text(`${decimal(m.weight)} / ${decimal(m.capacity)} kg`,left,top+43,over?bad:dim,13);
+      ctx.fillStyle="#22302f";ctx.fillRect(left+104,top+35,bagW-104,7);
+      ctx.fillStyle=over?bad:load>.85?"#d9b46a":"#7f9b84";ctx.fillRect(left+104,top+35,(bagW-104)*load,7);
+      if (over) text("Sobrecarga · mais lento e cansa mais",left,top+61,bad,12);
+      const tabTop=top+(over?70:54);
+      const tabNames={all:"Tudo",weapon:"Armas",armor:"Trajes",consumable:"Uso",materials:"Outros"};
+      const tabs=m.slotFilter?[["all","Tudo"],[m.category,"✕ "+m.slotFilter]]:m.categories.map(id=>[id,tabNames[id]]);
+      let tx=left;
+      ctx.font="13px system-ui, sans-serif";
+      const pad=Math.max(8,(bagW-tabs.reduce((n,[,l])=>n+ctx.measureText(l).width,0)-(tabs.length-1)*4)/tabs.length/2);
+      for (const [id,label] of tabs) {
+        ctx.font="13px system-ui, sans-serif";
+        const tw=ctx.measureText(label).width+pad*2;
+        const active=id===m.category;
+        const focused=this.hit.length===this.focus;
+        ctx.fillStyle=active?"#3d5254":focused?"#33464a":"#1f2f32";ctx.fillRect(tx,tabTop,tw,24);
+        if (active) {ctx.fillStyle=gold;ctx.fillRect(tx,tabTop+22,tw,2);}
+        text(label,tx+pad,tabTop+17,active?gold:dim,13);
+        this.hit.push({x:tx,y:tabTop,w:tw,h:24,action:"filter",value:id===m.category && m.slotFilter?"all":id});
+        tx+=tw+4;
+      }
+      const grid={top:tabTop+34,limit};
+      this.regions.push({x:left,y:grid.top,w:bagW,h:limit-grid.top,key:"inventory:bag"});
+      const rows=Math.ceil(m.visible.length/cols), gridH=rows*(T+G)-G;
+      this.limits.set("inventory:bag",Math.max(0,gridH-(limit-grid.top)));
+      if (this.reveal) {
+        const at=m.visible.findIndex(row=>row.id===m.selected?.id);
+        if (at>=0) {
+          const y0=Math.floor(at/cols)*(T+G), view=limit-grid.top, current=this.offsets.get("inventory:bag")??0;
+          if (y0<current) this.offsets.set("inventory:bag",y0);
+          else if (y0+T>current+view) this.offsets.set("inventory:bag",y0+T-view);
+        }
+        this.reveal=false;
+      }
+      const bagOffset=Math.min(this.offsets.get("inventory:bag")??0,this.limits.get("inventory:bag"));
+      this.offsets.set("inventory:bag",bagOffset);
+      ctx.save();ctx.beginPath();ctx.rect(left-3,grid.top-3,bagW+6,limit-grid.top+3);ctx.clip();
+      m.visible.forEach((row,i)=>cell(row.item,left+(i%cols)*(T+G),grid.top+Math.floor(i/cols)*(T+G)-bagOffset,T,
+        {action:"select",value:row.id,selected:m.selected?.id===row.id && !m.selected.equipped,count:row.free,area:grid}));
+      ctx.restore();
+      if (!m.visible.length) text(m.slotFilter?"Nenhuma peça para este espaço.":"Nada nesta categoria.",left,grid.top+18,dim,14);
+
+      // Equipment figure.
+      ctx.fillStyle="#304246";ctx.fillRect(dollX-10,top,1,limit-top);ctx.fillRect(infoX-10,top,1,limit-top);
+      text("Equipamento",dollX,top+16,gold,16);
+      const worn=Object.fromEntries(m.equipment.map(slot=>[slot.slot,slot.id]));
+      for (const [slot,col,row] of figure) {
+        const id=worn[slot];
+        cell(itemFor(id),dollX+col*(T+12),top+28+row*(T+10),T,{action:"slot",value:slot,
+          selected:!!id && m.selected?.equipped && m.selected.equipSlot===slot,placeholder:slotIcon[slot]??slot});
+      }
+      let dy=top+28+4*(T+10)+4;
+      const sum=m.summary;
+      for (const [line,color] of [[`Direito · ${secondaryLabels[m.secondaryAction]}`,dim],
+        [`Dano ${sum.damage} · Defesa ${sum.defense}`,light],[`PV ${sum.hp}/${sum.maxHp}`,light],
+        [`Fôlego ${Math.floor(sum.stamina)}/${sum.maxStamina}`,light],[`Proteção arcana ${Math.round(sum.ward*100)}%`,light]]) {
+        for (const part of wrap(ctx,line,dollW,13)) {text(part,dollX,dy+13,color,13);dy+=18;}
+      }
+      button("Atributos e níveis",dollX,Math.min(dy+6,limit-33),dollW,"character");
+      // Item sheet with its own scroll.
+      const sheet={top,limit};
+      this.regions.push({x:infoX,y:top,w:infoW,h:limit-top,key:"inventory:detail"});
+      const detailOffset=this.offsets.get("inventory:detail")??0;
+      ctx.save();ctx.beginPath();ctx.rect(infoX,top,infoW,limit-top);ctx.clip();
+      let iy=top-detailOffset;
+      const line=(value,color=light,size=15,gap=4)=>{
+        for (const part of wrap(ctx,value,infoW,size)) {text(part,infoX,iy+size+2,color,size);iy+=size+6;}
+        iy+=gap;
+      };
+      const act=(label,action,value)=>{button(label,infoX,iy,infoW,action,value,null,{top:sheet.top,limit:sheet.limit});iy+=39;};
       if (m.selected) {
-        const {item,comparison,preview}=m.selected;
-        detail.item(item.name+" · "+(rarities[item.rarity]??item.rarity),item,38);
-        detail.label(item.desc);
-        const {equipSlot,stowed}=m.selected;
+        const sel=m.selected,{item}=sel;
+        cell(item,infoX,iy,T,{});
         const kind=gearName[item.family]??itemKind[item.type]??slotName[item.slot]??"Item";
-        detail.label(`${item.weight} kg · ${kind}`,dim);
+        const titleLines=wrap(ctx,item.name,infoW-T-10,17);
+        titleLines.forEach((part,i)=>text(part,infoX+T+10,iy+17+i*21,rarityColor[item.rarity]??light,17));
+        text(`${rarities[item.rarity]??item.rarity} · ${kind}`,infoX+T+10,iy+17+titleLines.length*21,dim,13);
+        iy+=Math.max(T,titleLines.length*21+18)+10;
+        line(item.desc,light,14,6);
+        if (sel.equipped) line(`Em uso · ${slotName[sel.equipSlot]}`,gold,13);
+        else if (sel.replaces) line(`Substitui ${sel.replaces} · ${slotName[sel.equipSlot]}`,dim,13);
+        for (const stat of sel.stats) {
+          const label=stat.value?`${stats[stat.id]??stat.id} ${format(stat.id,stat.value)}`:stats[stat.id]??stat.id;
+          text(label,infoX,iy+15,stat.value?light:dim,14);
+          if (stat.delta) {
+            ctx.font="14px system-ui, sans-serif";
+            text(signed(stat.id,stat.delta),infoX+ctx.measureText(label).width+10,iy+15,stat.delta>0?good:bad,14);
+          }
+          iy+=21;
+        }
+        if (sel.stats.length) iy+=4;
+        const preview=sel.preview;
         if (preview && item.family) {
-          const hit=equipSlot==="secondary"?preview.secondaryAttack:{...preview.attack,damage:preview.damage,cost:preview.attackCost};
-          detail.label(`${hit.damage} de dano · ${hit.cost.toFixed(1)} de fôlego · ${Math.round(hit.windup*1000)} ms`,dim);
-          if (equipSlot!=="secondary" && preview.secondaryAttack) {
+          const hit=sel.equipSlot==="secondary"?preview.secondaryAttack:{...preview.attack,damage:preview.damage,cost:preview.attackCost};
+          line(`Golpe · ${hit.damage} de dano · ${decimal(hit.cost.toFixed(1))} de fôlego · ${Math.round(hit.windup*1000)} ms`,dim,13);
+          if (sel.equipSlot!=="secondary" && preview.secondaryAttack) {
             const alt=preview.secondaryAttack;
-            detail.label(`Direito · ${alt.maxDamage?`${alt.damage}–${alt.maxDamage}`:alt.damage} de dano · ${alt.cost.toFixed(1)} de fôlego`,dim);
-          } else if (preview.hasShield) detail.label("Direito · erguer escudo",dim);
+            line(`Direito · ${alt.maxDamage?`${alt.damage}–${alt.maxDamage}`:alt.damage} de dano · ${decimal(alt.cost.toFixed(1))} de fôlego`,dim,13);
+          } else if (preview.hasShield) line("Direito · erguer escudo",dim,13);
         }
-        if (stowed) detail.label(`Volta à mochila · ${stowed}`,dim);
-        const changes=Object.entries(comparison).filter(([,n])=>n!==0)
-          .map(([s,n])=>`${stats[s]??s} ${n>0?"+":""}${format(s,n)}`).join(" · ");
-        if (changes) detail.label("Bônus da troca · "+changes,dim);
-        const values=Object.entries(item.stats??{}).map(([s,n])=>`${stats[s]??s} ${format(s,n)}`).join(" · ");
-        if (values) detail.label("Atributos da peça · "+values,dim);
-        if (item.effect) detail.btn("Usar","use");
+        if (sel.use) {
+          if (sel.use.heal) line(`Recupera ${sel.use.heal} PV`,good,14,0);
+          if (sel.use.stamina) line(`Recupera ${sel.use.stamina} de fôlego`,good,14,0);
+          if (sel.use.key) line(`Cinto · tecla ${sel.use.key} durante o jogo`,dim,13);
+          iy+=4;
+        }
+        if (sel.stowed) line(`Volta à mochila · ${sel.stowed}`,dim,13);
+        const buyers=sel.sale.buyers.map(id=>shopNames[id]).join(" ou ");
+        line(`${decimal(item.weight)} kg · ${sel.sale.value?`vale ${sel.sale.value} coroas com ${buyers}`:"não se vende"}`,dim,13);
+        if (sel.use) act("Usar","use");
         if (item.slot) {
-          if (item.slot==="ring") detail.btn("Espaço · "+slotName[m.selected.equipSlot],"ringSlot",m.selected.equipSlot==="ring1"?"ring2":"ring1");
-          if (item.family==="daggers") detail.btn("Espaço · "+slotName[equipSlot],"handSlot",equipSlot==="main"?"secondary":"main");
-          if (m.selected.equipped) detail.btn("Desequipar","unequip",equipSlot);
-          else if (!m.selected.fits) detail.label(item.type==="shield"?"Equipe uma espada na mão principal.":"Equipe uma adaga na mão principal.",dim);
-          else if (m.selected.count>m.selected.copies) detail.btn("Equipar","equip");
-          else detail.label("Todas as cópias já estão equipadas.",dim);
+          if (item.slot==="ring") act("Espaço · "+slotName[sel.equipSlot],"ringSlot",sel.equipSlot==="ring1"?"ring2":"ring1");
+          if (item.family==="daggers") act("Espaço · "+slotName[sel.equipSlot],"handSlot",sel.equipSlot==="main"?"secondary":"main");
+          if (sel.equipped) act("Desequipar","unequip",sel.equipSlot);
+          else if (!sel.fits) line(item.type==="shield"?"Equipe uma espada na mão principal.":"Equipe uma adaga na mão principal.",dim,13);
+          else if (sel.count>sel.copies) act("Equipar","equip");
+          else line("Todas as cópias já estão equipadas.",dim,13);
         }
-      } else detail.label("Selecione um item na mochila.",dim);
-      detail.btn("Atributos e estatísticas","character");
-      detail.label("Equipamento",gold);
-      detail.label("Botão direito · "+secondaryLabels[m.secondaryAction],dim);
-      for (const slot of m.equipment) detail.item(`${slotName[slot.slot]} · ${slot.name??"Vazio"}`,itemFor(slot.id),21);
-      size=Math.max(bag.height,detail.height);
+      } else {
+        line("Selecione um item na mochila ou uma peça no equipamento.",light,14);
+        line("Um espaço vazio do equipamento mostra o que serve nele.",dim,13);
+        line("Durante o jogo, as teclas 1, 2 e 3 bebem Tônico Rubro, Tônico da Ronda e Infusão de Folha-prata.",dim,13);
+      }
+      ctx.restore();
+      this.limits.set("inventory:detail",Math.max(0,iy+detailOffset-limit));
+      if (detailOffset>this.limits.get("inventory:detail")) this.offsets.set("inventory:detail",this.limits.get("inventory:detail"));
+      size=limit-top;
     } else if (m.page==="title") {
       full.btn("Jogar","play");full.btn("Opções","settings");
     } else if (m.page==="intro") {
@@ -218,13 +375,20 @@ export class MenuCanvas {
     } else if (m.page==="stash") {
       const split=Math.floor((right-left)/2);
       const bag=column(left,split-10), stored=column(left+split+10,right-left-split-10);
-      bag.label(`Mochila · ${m.weight}/${m.capacity} kg`,gold);
+      // One click moves one piece. "Tudo" moves the whole free stack.
+      const rowWithAll=(col,at,space,label,sub,action,id,count,item)=>{
+        const y0=top-offset+col.height, allW=count>1?58:0;
+        col.btn(label,action,{id,count:1},item,{sub,h:38,width:space-(allW?allW+4:0)});
+        if (allW) button("Tudo",at+space-allW,y0,allW,action,{id,count},null,{h:38,color:dim});
+      };
+      bag.label(`Mochila · ${decimal(m.weight)}/${decimal(m.capacity)} kg`,m.weight>m.capacity?bad:gold);
       for (const row of m.bag) {
-        if (row.free>0) bag.btn(`Guardar ${row.item.name} · ${row.free}`,"deposit",{id:row.id,count:1},row.item);
+        if (row.free>0) rowWithAll(bag,left,split-10,row.item.name,`Guardar · ${row.free}${row.free<row.count?" livres":""}`,"deposit",row.id,row.free,row.item);
         else bag.label(row.item.name+" · equipado",dim);
       }
       stored.label("Guardado neste local",gold);
-      for (const row of m.stored) stored.btn(`Retirar ${row.name} · ${row.count}`,"withdraw",{id:row.id,count:1},itemFor(row.id));
+      if (!m.stored.length) stored.label("O baú está vazio.",dim);
+      for (const row of m.stored) rowWithAll(stored,left+split+10,right-left-split-10,row.name,`Retirar · ${row.count}`,"withdraw",row.id,row.count,row.item);
       size=Math.max(bag.height,stored.height);
     } else if (m.page==="journal") {
       full.label(m.title,gold);full.label(m.objective);
@@ -277,10 +441,22 @@ export class MenuCanvas {
       }
       for (const slot of m.slots) if (slot!==m.slot) full.btn("Selecionar "+name(slot),"slot",slot);
     } else if (m.page==="shop") {
-      full.label(`${m.shop} · ${m.coins} coroas`,gold);
-      for (const row of m.stock) full.btn(`Comprar ${row.item.name} · ${row.price} coroas`,"buy",row.id,row.item);
-      for (const row of m.bag.filter(r=>!r.item.unique && r.item.type!=="quest" && (m.shop==="brunna"?r.item.slot:["material","consumable"].includes(r.item.type))))
-        full.btn(`Vender ${row.item.name}`,"sell",row.id,row.item);
+      const split=Math.floor((right-left)*.56);
+      const wares=column(left,split-10), sell=column(left+split+10,right-left-split-10);
+      wares.label(`${shopNames[m.shop]??m.shop} vende · você tem ${m.coins} coroas`,gold);
+      for (const row of m.stock) {
+        const parts=[];
+        if (row.owned) parts.push(`você tem ${row.owned}`);
+        if (row.gain) parts.push(`${signed(row.gain.stat,row.gain.delta)} ${stats[row.gain.stat].toLowerCase()}`);
+        const sub=row.soldOut?"já adquirido":parts.join(" · ")||(row.item.effect?itemSummary(row.item):rarities[row.item.rarity]);
+        wares.btn(row.item.name,"buy",row.id,row.item,{h:38,sub,subColor:row.gain?.delta>0?good:row.gain?bad:dim,
+          note:`${row.price} c`,noteColor:row.affordable && !row.soldOut?gold:bad});
+      }
+      sell.label("Vender",gold);
+      if (!m.sell.length) sell.label(m.shop==="brunna"?"Nenhuma peça livre para vender.":"Nenhum suprimento ou pele para vender.",dim);
+      for (const row of m.sell)
+        sell.btn(row.item.name,"sell",row.id,row.item,{h:38,sub:`${row.free} na mochila`,note:`+${row.value} c`,noteColor:good});
+      size=Math.max(wares.height,sell.height);
     } else if (m.page==="settings") {
       for (const [key,display] of Object.entries({master:"Volume geral",sfx:"Volume dos efeitos",shake:"Tremor",atmosphere:"Atmosfera"})) {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
@@ -361,7 +537,12 @@ export class MenuCanvas {
     const maxOffset=Math.max(0,size-(limit-top));
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();
+    if (m.notice) {
+      ctx.font="14px system-ui, sans-serif";
+      text(m.notice.text,Math.max(left,right-ctx.measureText(m.notice.text).width),y+h-34,m.notice.tone==="warn"?bad:good,14);
+    }
     const footer=m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
+      m.page==="inventory"?"Setas · escolher     E · equipar ou usar     Tab · botões     ESC · voltar":
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);
     ctx.restore();

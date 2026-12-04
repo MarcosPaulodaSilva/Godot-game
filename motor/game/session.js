@@ -4,7 +4,7 @@ import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
-import { catalog, compare, equip, bonuses, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
+import { belt, buyerAccepts, catalog, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -29,6 +29,7 @@ const settledNicasia={...fieldNicasia,meet:villageAt(736,521),rainMeet:villageAt
   {from:13,to:14.5,point:villageAt(245,572),activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
 const stashSites={village:"village_stash",city:"city_stash"};
+const beltInterval=.9, noticeTime=3.5;
 // 2: colisão traçada sobre as pinturas (máscara em docs/arte/novos-mapas/colisao).
 const mapEdition=2;
 const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
@@ -144,6 +145,8 @@ export class Session {
     this.harvested={};
     this.encounters={};
     this.player=createFighter(...regions.village.spawn);
+    this.notices=[];
+    this.seenBag=null;
     this.place("village");
     advanceCivic(this);
   }
@@ -253,7 +256,11 @@ export class Session {
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
         sprite:this.zone==="crypt"?cryptActor(e).sprite:e.kind,facing:e.facing,frame:e.frame,
         hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,technique:e.technique?{...e.technique}:null})),
-      projectiles:this.projectiles.map(shot=>({...shot}))
+      projectiles:this.projectiles.map(shot=>({...shot})),
+      belt:belt.map((id,i)=>({id,key:i+1,count:this.campaign.bag[id]??0,
+        ready:p.beltCooldown>0?1-p.beltCooldown/beltInterval:1})),
+      notices:this.notices.filter(n=>this.seconds-n.at<noticeTime)
+        .map(n=>({text:n.text,tone:n.tone,age:this.seconds-n.at,life:noticeTime}))
     };
   }
 
@@ -407,6 +414,7 @@ export class Session {
     if (!Number.isFinite(input.x ?? 0) || !Number.isFinite(input.y ?? 0)) throw new RangeError("Movimento inválido");
     if (!Number.isFinite(dt) || dt<=0 || dt>0.05) throw new RangeError("Passo de simulação inválido");
     if (this.pendingTravel?.allowed) return;
+    this.noticeGains();
     const before={ x:this.player.x,y:this.player.y };
     const day=dayAt(this.seconds);
     this.seconds+=dt;
@@ -435,6 +443,8 @@ export class Session {
         if (!this.cleared[id] && !this.enemies.some(e=>e.id===id)) this.enemies.push(createEnemy(def));
       }
     }
+    this.player.beltCooldown=Math.max(0,(this.player.beltCooldown??0)-dt);
+    if (Number.isInteger(input.belt) && input.belt>=0) this.quickUse(input.belt);
     stepCombat(this,dt,input);
     if (!this.player.hp) { this.rescue(); return; }
     const definitions=this.residentDefinitions(this.zone);
@@ -814,11 +824,10 @@ export class Session {
   sell(id,shop) {
     const seller=this.residents[shop], item=Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
     const count=this.campaign.bag[id]??0;
-    if (!this.canReach(seller) || !item?.price || item.unique || item.type==="quest" || !count) return false;
+    if (!this.canReach(seller) || !buyerAccepts(shop,item) || !count) return false;
     if (count<=equippedCopies(this.equipped,id)) return false;
-    if (!(shop==="brunna" && item.slot || ["otto","mathilde"].includes(shop) && ["material","consumable"].includes(item.type))) return false;
     this.campaign.bag[id]--;
-    this.campaign.coins+=id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)));
+    this.campaign.coins+=sellValue(item);
     return true;
   }
 
@@ -855,18 +864,66 @@ export class Session {
     return true;
   }
 
+  // Why a consumable cannot be used now, in words for the panels and the HUD. Null when it can.
+  useProblem(id) {
+    const item=itemFor(id), effect=item?.effect, p=this.player;
+    if (!effect) return "Este item não pode ser usado.";
+    if (!(this.campaign.bag[id]>0)) return `Você não tem ${item.name}.`;
+    const hurt=effect.heal && p.hp<p.maxHp, tired=effect.stamina && p.stamina<this.maxStamina();
+    if (hurt || tired) return null;
+    if (effect.heal && effect.stamina) return "Vida e fôlego já estão cheios.";
+    return effect.heal?"Sua vida já está cheia.":"Seu fôlego já está cheio.";
+  }
+
   use(id) {
-    const effect=itemFor(id)?.effect;
-    if (!effect || !(this.campaign.bag[id]>0)) return false;
-    const p=this.player;
+    if (this.useProblem(id)) return false;
+    const effect=itemFor(id).effect, p=this.player;
+    const hp=p.hp, stamina=p.stamina;
     const heal=effect.heal && p.hp<p.maxHp ? effect.heal+combatStats(this).tonicBonus : 0;
     const energy=effect.stamina && p.stamina<this.maxStamina() ? effect.stamina : 0;
-    if (!heal && !energy) return false;
     this.consumeItem(id);
     p.hp=Math.min(p.maxHp,p.hp+heal);
     p.stamina=Math.min(this.maxStamina(),p.stamina+energy);
+    this.lastEffect={hp:Math.round(p.hp-hp),stamina:Math.round(p.stamina-stamina)};
     return true;
   }
+
+  // Keys 1 to 3 drink from the belt without pausing. A short interval stops a whole stack
+  // from being emptied in one fight, and dodging or swinging keeps the hands busy.
+  quickUse(index) {
+    const id=belt[index], item=itemFor(id), p=this.player;
+    if (!item || (p.beltCooldown??0)>0 || p.dodge || p.swing) return false;
+    const problem=this.useProblem(id);
+    if (problem) {this.notify(problem,"warn");return false;}
+    this.use(id);
+    p.beltCooldown=beltInterval;
+    p.bowCharge=null;
+    p.guard=0;
+    const {hp,stamina}=this.lastEffect;
+    this.notify([hp&&`+${hp} PV`,stamina&&`+${stamina} de fôlego`].filter(Boolean).join(" · ")+" · "+item.name,"use");
+    return true;
+  }
+
+  notify(text,tone="info") {
+    this.notices.push({text,tone,at:this.seconds});
+    if (this.notices.length>4) this.notices.shift();
+  }
+
+  // Items and coins that arrive during play, in a dialogue or from a chest are announced on
+  // the HUD. Trades and the stash reset the reference, because the player made those changes.
+  noticeGains() {
+    const now={...this.campaign.bag,$coins:this.campaign.coins};
+    const before=this.seenBag;
+    this.seenBag=now;
+    if (!before) return;
+    for (const [id,count] of Object.entries(now)) {
+      const gain=count-(before[id]??0);
+      if (gain<=0) continue;
+      if (id==="$coins") this.notify(`+${gain} coroas`,"coins");
+      else if (itemFor(id)) this.notify(`+${gain} ${itemFor(id).name}`,"item");
+    }
+  }
+  acknowledgeBag() {this.seenBag=null;}
 
   consumeItem(id) {
     this.campaign.bag[id]--;
@@ -965,6 +1022,8 @@ export class Session {
     const state=this.saves.load(this.slot);
     if (!state) return false;
     this.restore(state);
+    this.notices=[];
+    this.seenBag=null;
     return true;
   }
 }

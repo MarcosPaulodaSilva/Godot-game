@@ -2,6 +2,8 @@ import catalog from "./data/equipment.json" with { type: "json" };
 
 export const slots=["main","secondary","bow","head","torso","hands","legs","boots","amulet","ring1","ring2"];
 export const rarityOrder=["common","uncommon","rare","epic","legendary"];
+// Keys 1, 2 and 3 drink these during play. The belt reads the bag, so it needs no setup.
+export const belt=["red_tonic","stamina_tonic","herbal_draught"];
 export const itemFor=id=>Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
 export const isDagger=item=>item?.family==="daggers";
 export const shieldAvailable=(equipment,mode="sword")=>mode==="sword" &&
@@ -68,6 +70,22 @@ export function compare(equipped,id,slot=targetSlot(equipped,itemFor(id))) {
   return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(after)])]
     .map(name=>[name,Math.round(((after[name]??0)-(before[name]??0))*1000)/1000]));
 }
+
+// Brunna buys gear. Otto and Mathilde buy supplies and pelts. Quest items stay with the player.
+export function buyerAccepts(shop,item) {
+  if (!item?.price || item.unique || item.type==="quest") return false;
+  return shop==="brunna" ? !!item.slot : ["otto","mathilde"].includes(shop) && ["material","consumable"].includes(item.type);
+}
+export function sellValue(item) {
+  if (!item?.price || item.unique || item.type==="quest") return 0;
+  return item.id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)));
+}
+// Bag order: weapons, off hand, armour from head to feet, jewellery, then supplies.
+const kindOrder=["main","secondary","bow","head","torso","hands","legs","boots","amulet","ring","consumable","material","quest"];
+export const kindRank=item=>{
+  const at=kindOrder.indexOf(item.type==="weapon" && item.family!=="bow"?"main":item.slot??item.type);
+  return at<0?kindOrder.length:at;
+};
 
 export function weight(bag) {
   return Math.round(Object.entries(bag).reduce((n,[id,q])=>n+q*(itemFor(id)?.weight??0),0)*100)/100;

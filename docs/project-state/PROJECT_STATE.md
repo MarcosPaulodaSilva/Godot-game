@@ -1,10 +1,10 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.14. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.15. A pasta motor/ é a versão ativa.
+
+O inventário virou uma grade de ícones ao lado de uma figura com os 11 espaços de equipamento e de uma ficha que compara cada número com a peça vestida. As setas escolhem, E equipa ou usa e a roda do mouse rola cada coluna. As teclas 1, 2 e 3 bebem os tônicos do cinto sem pausar a luta, e o HUD avisa o que entrou na mochila. Cada uma das 63 peças de equipamento tem ícone próprio, e as descrições genéricas foram reescritas. [Inventário, comércio, baú e cinto na câmera do jogo](../arte/novos-mapas/inventario-no-jogo.jpg) · [Inventário e itens](PERSONAGEM.md#equipamento-e-carga).
 
 Grünwald e Vadronia usam as ilustrações aprovadas como cenário. A colisão passou a ser uma máscara traçada sobre as próprias pinturas. Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos bloqueiam pelo contorno que ocupam na tela. Corredores pintados mais estreitos que o corpo foram alargados, e áreas sem acesso ficaram fechadas. Os pontos de missão, as paradas dos moradores e os inimigos foram reposicionados no chão livre. Saves anteriores saem de áreas fechadas na carga. [Plantas e validação no jogo](../arte/novos-mapas/README.md) · [Máscaras de colisão](../arte/novos-mapas/colisao/README.md) · [Relatório](../reports/colisao-sobre-pinturas/RELATORIO.md).
-
-O inventário, o baú e o comércio mostram ícones de equipamento e itens. A borda, a seleção realçada e a legenda indicam a raridade. [Inventário na câmera de jogo](../arte/novos-mapas/inventory-icons-in-game.jpg).
 
 O protagonista tem poses próprias de corrida e de esquiva nas quatro direções. A passada segue a distância percorrida e para quando uma colisão segura o personagem. [Movimento na câmera do jogo](../arte/novos-mapas/hero-motion-in-game.jpg).
 

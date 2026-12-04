@@ -17,6 +17,7 @@ O teste não requer a instalação de pacotes do projeto. Os testes de save usam
 | Arte de Grünwald e Vadronia | [Plantas e sprites novos](../docs/arte/novos-mapas/README.md) e game/map-art.js |
 | Rotinas, navegação e poses lógicas | game/residents.js, game/routes.js e game/combat.js |
 | Personagem, habilidades e equipamentos | [Guia de progressão](../docs/project-state/PERSONAGEM.md) |
+| Inventário, cinto e ícones dos itens | game/menus.js, game/menu-canvas.js, game/item-art.js e art-tools/item-icons.mjs (`npm --prefix motor run art:items`) |
 | Painéis, comandos e áudio | game/menus.js, game/menu-canvas.js, game/controls.js e game/sound.js |
 | Comunidade e diálogos de referência | game/community.js e game/data/reference.json |
 | Slots e teste repetível | engine/save.js, engine/file-storage.js e game/laboratory.js |

@@ -12,7 +12,8 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
     return images.get(url.href);
   };
   const [drawWorld,itemIcons]=await Promise.all([loadMapArt(load),loadItemIcons(load)]);
-  return createGameRuntime(canvas,{...options,drawWorld,drawHud:drawMapHud,itemIcons});
+  const drawHud=(ctx,view,w,h)=>drawMapHud(ctx,view,w,h,itemIcons);
+  return createGameRuntime(canvas,{...options,drawWorld,drawHud,itemIcons});
 }
 
 // Entry point for a host that already owns a canvas. Drawing the world is optional.
@@ -79,6 +80,11 @@ export function createGameRuntime(canvas,{
   watch(inputTarget??canvas,"pointerup",event=>{
     if (!acceptsInput() || event.button!==0 && event.button!==2) return;
     controls.pointer({...pointerPosition(event),button:event.button,down:false});
+  });
+  watch(canvas,"wheel",event=>{
+    if (!acceptsInput() || !controls.panelOpen) return;
+    const point=pointerPosition(event);
+    if (point && controls.wheel(point.screen,event.deltaY)) event.preventDefault();
   });
   watch(canvas,"pointercancel",clearInput);
   watch(canvas,"contextmenu",event=>{if (acceptsInput()) event.preventDefault();});
