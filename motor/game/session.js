@@ -213,6 +213,7 @@ export class Session {
         harvested:Object.keys(this.harvested).filter(id=>this.harvested[id]),
         bridgeWork:this.campaign.flags.work??null,bridgeSurveyed:this.campaign.quests.inspect==="done",
         ceremony:!!this.campaign.flags.betrothed,
+        portalPhase:this.seconds%4/4,
         markedStone:this.campaign.quests.oldstone==="active" && !this.campaign.flags.old_stone &&
           distance(this.player,stone)<=112 && clearSegment(this.collision,this.player,stone,1)
       };

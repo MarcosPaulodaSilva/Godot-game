@@ -19,10 +19,15 @@ const crowns=(places)=>places.map(([x,y,rx,ry],i)=>canopy("copa-"+i,x,y,rx,ry));
 
 export const villageArrival=villageAt(712,860);
 export const markedStone={base:villageAt(331,291),approach:villageAt(356,300),width:26};
+const cryptSill=[1443,1498];
+export const cryptArch={
+  outline:[[1448,152],[1449,116],[1459,102],[1472,91],[1487,104],[1497,119],[1498,152]].map(([x,y])=>villageAt(x,y)),
+  rune:villageAt(1473,128)
+};
 export const crossingSite=Object.fromEntries(villageAt(731,210).map((n,i)=>[i?"y":"x",n]));
 export const outdoorPassages={
   west: {position:villageAt(32,573),span:[villageAt(0,551)[1],villageAt(0,595)[1]],arrival:villageAt(73,572)},
-  portal:{position:villageAt(1471,157),span:[villageAt(1451,0)[0],villageAt(1491,0)[0]],arrival:villageAt(1471,206)},
+  portal:{position:villageAt(1471,157),span:cryptSill.map(x=>villageAt(x,157)[0]),arrival:villageAt(1471,206)},
   city:  {position:cityAt(837,881),span:[cityAt(812,0)[0],cityAt(862,0)[0]],arrival:cityAt(837,781)},
   hall:  {position:cityAt(845,152),span:[cityAt(805,0)[0],cityAt(888,0)[0]],arrival:cityAt(845,224)}
 };

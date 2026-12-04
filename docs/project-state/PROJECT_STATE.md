@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.5. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.6. A pasta motor/ é a versão ativa.
+
+O arco rúnico na ruína ilumina a soleira. A confirmação de entrada agora é acionada de uma ponta à outra da parte transitável do arco. [Entrada da cripta](CRIPTA.md).
 
 A Pedra Marcada ganhou mais destaque junto à margem. O aviso aparece perto do caminho aberto durante a missão de Gerda e some depois de examinar a inscrição. A área de interação fica ao lado da pedra. [Captura e verificação da passagem](../arte/novos-mapas/README.md#grünwald).
 

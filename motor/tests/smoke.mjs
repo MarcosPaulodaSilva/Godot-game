@@ -62,6 +62,34 @@ test("a saída fica no vão desenhado dos arcos e o diário reconhece o bloqueio
   assert.equal(mapPassages("city",s.campaign,s.cleared).find(p=>p.id==="castle_gate").allowed,true);
 });
 
+test("o portal pede confirmação em toda a parte transitável do arco",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const [,sillY]=outdoorPassages.portal.position;
+  const [left,right]=outdoorPassages.portal.span;
+  for (let x=left-8;x<=right+8;x++) {
+    if (s.collision.blocked(x,sillY,7)) continue;
+    const exit=detectExit("village",{x,y:sillY+2},{x,y:sillY-2});
+    assert.equal(exit?.id,"crypt_portal",`soleira em ${x}`);
+  }
+
+  s.enemies=[];
+  for (const pixel of [1446,1495]) {
+    const [x,y]=villageAt(pixel,180);
+    Object.assign(s.player,{x,y});
+    for (let i=0;i<15 && !s.pendingTravel;i++) s.step(1/60,{x:0,y:-1});
+    assert.equal(s.zone,"village");
+    assert.match(s.pendingTravel?.message??"",/Atravessar o portal/);
+    if (pixel===1446) {
+      assert.equal(s.respondToTravel(false),false);
+      assert.ok(s.player.y>sillY);
+      assert.equal(s.campaign.expedition,undefined);
+    }
+  }
+  assert.ok(s.respondToTravel(true));
+  assert.equal(s.zone,"crypt");
+  assert.ok(s.campaign.expedition);
+});
+
 test("a forja, o corredor do campo e o portão aberto do quintal correspondem ao desenho",()=>{
   const world=buildCollision("village");
   const xy=(x,y)=>{const [px,py]=villageAt(x,y);return {x:px,y:py};};

@@ -1,6 +1,6 @@
 # Cripta do Marco Partido
 
-O portal fica ao nordeste de Grünwald. A primeira vitória sobre o Guardião Sem Nome entrega o fecho e o fragmento único e encerra a missão que contribui para o convite dos Morigan. O diário acompanha os encontros enquanto a jornada está na cripta.
+O portal fica na ruína ao nordeste de Grünwald. A luz rúnica pulsa dentro do arco e ilumina a soleira. Andar até o vão pela trilha pede confirmação de entrada por toda a largura transitável. Ao cancelar, o jogador fica diante da soleira. A primeira vitória sobre o Guardião Sem Nome entrega o fecho e o fragmento único e encerra a missão que contribui para o convite dos Morigan. O diário acompanha os encontros enquanto a jornada está na cripta. [Portal na câmera de jogo](../arte/novos-mapas/crypt-portal-in-game.png).
 
 ## Rotas e encontros
 
@@ -26,6 +26,6 @@ O diário mostra o encontro atual. O motor fornece à apresentação os cinco sp
 
 Sair pela entrada preserva a expedição, a saúde e a posição dos inimigos vivos e deixa o espólio em segurança. Ao perder a luta, os inimigos sobreviventes recuperam a vida e os encontros vencidos continuam registrados. Um save feito dentro da cripta preserva inclusive golpes em preparação. [Regras de retomada e espólio](LOGICA-DO-MUNDO.md). As expedições iniciadas antes da 0.7.2 mantêm os portões centrais. Expedições que já estavam em andamento antes da 0.7.3 conservam a quantidade de inimigos até serem concluídas.
 
-Rode `npm --prefix motor test`. Os casos de cripta verificam todas as rotas, o bloqueio dos portões, os sprites das cinco formas rúnicas, os orbes, o aparo, a esquiva, as duas runas, a fuga de Konrad e a retomada de um aviso ativo. A campanha automatizada vai da vila aos dois finais. Um save real da 0.7.1 manteve a posição do jogador ao carregar no portão central. A integração dos efeitos visuais e o ajuste de equilíbrio numa partida manual permanecem pendentes.
+Rode `npm --prefix motor test`. Os casos de cripta verificam todas as rotas, o bloqueio dos portões, os sprites das cinco formas rúnicas, os orbes, o aparo, a esquiva, as duas runas, a fuga de Konrad e a retomada de um aviso ativo. A campanha automatizada vai da vila aos dois finais. Um teste atravessa as duas bordas do vão e confirma ou cancela a entrada. Um save real da 0.7.1 manteve a posição do jogador ao carregar no portão central. O equilíbrio numa partida manual permanece pendente.
 
 Arquivos principais [mapa e portões](../../motor/game/regions.js), [estado da expedição](../../motor/game/session.js), [combate](../../motor/game/combat.js) e [testes](../../motor/tests/crypt.mjs).

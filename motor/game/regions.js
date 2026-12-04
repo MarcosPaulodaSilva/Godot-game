@@ -250,5 +250,6 @@ export function travelOffer(exit, campaign, cleared = {}) {
   };
   const [allowed, reason] = conditions[exit.id] ?? [true, ""];
   const name=regionNames[exit.to];
-  return {...exit, allowed, message: allowed ? "Continuar para " + name + "?" : reason};
+  const prompt=exit.id==="crypt_portal"?"Atravessar o portal da "+name+"?":"Continuar para "+name+"?";
+  return {...exit,allowed,message:allowed?prompt:reason};
 }

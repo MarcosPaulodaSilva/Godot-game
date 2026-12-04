@@ -1,4 +1,4 @@
-import { cityAt, districts, markedStone, villageAt } from "./data/districts.js";
+import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, regions } from "./regions.js";
 
@@ -147,6 +147,31 @@ function insideCamera(camera,x,y,w) {
   return !camera || Math.abs(camera.x-x)<camera.viewW/2+w && Math.abs(camera.y-y)<camera.viewH/2+w;
 }
 
+function drawPortalLight(ctx,camera,phase) {
+  const [x,y]=cryptArch.rune;
+  if (!insideCamera(camera,x,y,55)) return;
+  const [sillX,sillY]=outdoorPassages.portal.position;
+  const pulse=(1-Math.cos(phase*Math.PI*2))/2;
+  ctx.save();ctx.beginPath();
+  for (const [i,[vx,vy]] of cryptArch.outline.entries()) {
+    if (i===0) ctx.moveTo(vx,vy);
+    else ctx.lineTo(vx,vy);
+  }
+  ctx.closePath();ctx.clip();
+  const glow=ctx.createRadialGradient(x,y,1,x,y,23);
+  glow.addColorStop(0,`rgba(199,150,255,${.16+pulse*.2})`);
+  glow.addColorStop(1,"rgba(119,74,182,0)");
+  ctx.fillStyle=glow;ctx.fillRect(x-24,y-24,48,48);
+  ctx.restore();
+
+  ctx.save();ctx.translate(sillX,sillY+3);ctx.scale(1,.32);
+  const reflection=ctx.createRadialGradient(0,0,1,0,0,21);
+  reflection.addColorStop(0,`rgba(176,126,239,${.20+pulse*.16})`);
+  reflection.addColorStop(1,"rgba(119,74,182,0)");
+  ctx.fillStyle=reflection;ctx.fillRect(-21,-21,42,42);
+  ctx.restore();
+}
+
 function fixtures(view) {
   const {zone,progress}=view;
   const props=[];
@@ -230,6 +255,7 @@ function drawMapArt(ctx,view,camera,images) {
   ctx.imageSmoothingQuality="high";
   ctx.drawImage(ground,-width/2,-height/2,width,height);
   ctx.imageSmoothingEnabled=false;
+  if (view.zone==="village") drawPortalLight(ctx,camera,view.progress.portalPhase);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
   const props=fixtures(view);
   if (!map) for (const [x,y,w,h] of view.walls??[]) {
