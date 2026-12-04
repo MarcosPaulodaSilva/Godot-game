@@ -32,7 +32,9 @@ function nearby(g,id) {
   const site=regions[g.zone].sites[id];
   const actor=g.residents[id];
   const target=actor ?? {x:site[0],y:site[1]};
+  const trail=[];
   for(let attempt=0; attempt<12; attempt++) {
+    trail.push(`${Math.round(target.x)},${Math.round(target.y)} ${target.activity??""} / você ${Math.round(g.player.x)},${Math.round(g.player.y)}`);
     if (actor && (g.hour>=20 || g.hour<6)) {
       const [x,y]=regions[g.zone].sites.wait_morning;
       walk(g,{x,y});
@@ -41,16 +43,16 @@ function nearby(g,id) {
       return nearby(g,id);
     }
     if (!target.inside && distance(g.player,target)<30) return;
-    const spots=[[0,17],[17,0],[-17,0],[0,-17]].map(([x,y])=>({x:target.x+x,y:target.y+y}));
-    const available=spots.filter(p=>!g.collision.blocked(p.x,p.y,7) &&
+    const spots=[17,13,22].flatMap(d=>Array.from({length:8},(_,i)=>({x:target.x+Math.cos(i*Math.PI/4)*d,y:target.y+Math.sin(i*Math.PI/4)*d})));
+    const available=spots.filter(p=>!g.collision.blocked(p.x,p.y,9) &&
       clearSegment(g.collision,p,target,1) &&
       (clearSegment(g.collision,g.player,p,7) || route(g.collision,g.player,p,7).length))
       .sort((a,b)=>distance(g.player,a)-distance(g.player,b));
-    assert.ok(available.length,id+" sem acesso");
+    assert.ok(available.length,id+" sem acesso em "+Math.round(target.x/(g.zone==="city"?.61:.75)+836)+","+Math.round(target.y/(g.zone==="city"?.61:.75)+470.5)+" "+g.hour.toFixed(1)+"h "+target.activity);
     walk(g,available[0]);
 
   }
-  assert.fail(`Não encontrou ${id} para conversar em ${g.zone} às ${g.hour.toFixed(1)}h`);
+  assert.fail(`Não encontrou ${id} para conversar em ${g.zone} às ${g.hour.toFixed(1)}h: ${trail.join(" | ")}`);
 }
 
 function talk(g,id,choice) {
@@ -78,9 +80,11 @@ function defeat(g,id) {
   const enemy=g.enemies.find(e=>e.id===id);
   assert.ok(enemy,id);
   if (!enemy.hp) return;
-  const spots=[[0,43],[-43,0],[43,0],[0,-43]].map(([x,y])=>({x:enemy.x+x,y:enemy.y+y}));
-  const open=spots.filter(p=>!g.collision.blocked(p.x,p.y,7)).sort((a,b)=>distance(g.player,a)-distance(g.player,b));
-  assert.ok(open.length,id);
+  // Approach from any side that the traced scenery leaves open.
+  const spots=[43,36,50,28,22].flatMap(d=>Array.from({length:16},(_,i)=>({x:enemy.x+Math.cos(i*Math.PI/8)*d,y:enemy.y+Math.sin(i*Math.PI/8)*d})));
+  const open=spots.filter(p=>!g.collision.blocked(p.x,p.y,9) && clearSegment(g.collision,p,enemy,2))
+    .sort((a,b)=>distance(g.player,a)-distance(g.player,b));
+  assert.ok(open.length,id+" em "+Math.round(enemy.x/.75+836)+","+Math.round(enemy.y/.75+470.5));
   walk(g,open[0]);
   for(let ticks=0; ticks<1500 && enemy.hp; ticks++) {
     if(g.player.hp < 57) g.use("red_tonic");

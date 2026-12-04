@@ -1,10 +1,15 @@
 // Coordinates are traced against the source PNG at 1672 × 941. The engine
 // applies the same uniform transform to the artwork and to every mark.
+// Collision comes from the mask in docs/arte/novos-mapas/colisao (see
+// regions.js). The outlines below remain the contours of the roof overlays,
+// the map menu and the marked stone; they no longer block movement.
 const source=[1672,941];
 const villageScale=.75;
 const cityScale=.61;
 const point=(scale,x,y)=>[Math.round((x-source[0]/2)*scale),Math.round((y-source[1]/2)*scale)];
 export const villageAt=(x,y)=>point(villageScale,x,y);
+export const paintingSize=source;
+export const districtScale={village:villageScale,city:cityScale};
 export const cityAt=(x,y)=>point(cityScale,x,y);
 const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 const solid=(id,outline)=>({id,outline});

@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.13. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.14. A pasta motor/ é a versão ativa.
+
+Grünwald e Vadronia usam as ilustrações aprovadas como cenário. A colisão passou a ser uma máscara traçada sobre as próprias pinturas. Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos bloqueiam pelo contorno que ocupam na tela. Corredores pintados mais estreitos que o corpo foram alargados, e áreas sem acesso ficaram fechadas. Os pontos de missão, as paradas dos moradores e os inimigos foram reposicionados no chão livre. Saves anteriores saem de áreas fechadas na carga. [Plantas e validação no jogo](../arte/novos-mapas/README.md) · [Máscaras de colisão](../arte/novos-mapas/colisao/README.md) · [Relatório](../reports/colisao-sobre-pinturas/RELATORIO.md).
 
 O inventário, o baú e o comércio mostram ícones de equipamento e itens. A borda, a seleção realçada e a legenda indicam a raridade. [Inventário na câmera de jogo](../arte/novos-mapas/inventory-icons-in-game.jpg).
 
@@ -21,8 +23,6 @@ O arco rúnico na ruína ilumina a soleira. A confirmação de entrada agora é 
 A Pedra Marcada ganhou mais destaque junto à margem. O aviso aparece perto do caminho aberto durante a missão de Gerda e some depois de examinar a inscrição. A área de interação fica ao lado da pedra. [Captura e verificação da passagem](../arte/novos-mapas/README.md#grünwald).
 
 As armas em uso aparecem nas mãos do protagonista. Os efeitos diferenciam bloqueio, lâminas leves, golpes pesados e arco. A revisão usa a escala da planta para desenhar personagens e usa o contorno dos telhados nas sobreposições de profundidade. [Combate e equipamento](PERSONAGEM.md#controles-por-equipamento) · [Arte e colisão](../arte/novos-mapas/README.md#arte-e-colisão).
-
-Grünwald e Vadronia usam as ilustrações aprovadas como cenário. A revisão de caminhada reconectou a entrada norte da fazenda, as frestas entre as bancas e as travessas de Vadronia. A diagonal usa a trajetória livre quando cabe, com deslizamento ao tocar o obstáculo. [Plantas e validação no jogo](../arte/novos-mapas/README.md).
 
 A segunda revisão do motor pausa a partida quando a janela perde foco, isola comandos dos menus e preserva a sessão ativa se um save falhar. A interação com moradores reaproveita as regras de alcance e visibilidade sem montar os painéis. [Guia do motor e medições](MOTOR-E-VALIDACAO.md).
 

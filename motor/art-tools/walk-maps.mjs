@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createMapRuntime } from "../game/runtime.js";
-import { cityAt, districts, villageAt } from "../game/data/districts.js";
+import { cityAt, districtScale, districts, villageAt } from "../game/data/districts.js";
 import { clearSegment, route } from "../game/routes.js";
 
 const output=new URL("../../local-artifacts/collision-walk/",import.meta.url);
@@ -15,50 +15,61 @@ const dt=1/60;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
 const points=([x,y])=>({x,y});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Percursos e contatos em pixels das pinturas (1672 × 941), sobre a malha
+// traçada em docs/arte/novos-mapas/colisao.
 const routes={
   village:[
-    ["estrada sul e borda da praça",[[716,866],[719,763],[728,618],[701,543],[725,520]]],
-    ["entrada e fundo da forja",[[621,551],[621,493],[602,484],[569,477],[552,451],[565,465]]],
-    ["entrada e mesas da estalagem",[[302,562],[301,543],[289,526],[259,516],[245,518]]],
-    ["margem e travessia da ponte",[[356,300],[442,274],[563,280],[650,219],[731,210],[753,190],[855,190]]],
-    ["corredor longo da fazenda",[[1304,580],[1304,603],[1303,631],[1304,644],[1327,686],[1349,742],[1359,772],[1359,786]]],
-    ["corredor transversal da fazenda",[[1206,679],[1340,679],[1469,679]]],
-    ["quintal e porta da fazenda",[[1048,788],[1048,775],[1049,748],[1014,749]]],
-    ["clareira, acampamento e ruína",[[1124,565],[1224,539],[1460,554],[1516,491],[1493,468],[1453,457],[1210,352],[1370,222],[1471,195]]],
-    ["estrada real e corredor entre as casas",[[952,554],[629,554],[372,566],[356,371],[343,315],[71,572]]]
+    ["estrada sul e borda da praça",[[712,860],[719,763],[728,618],[701,560],[725,540]]],
+    ["pátio da forja diante da bigorna",[[520,570],[500,530],[493,521]]],
+    ["frente do portão do pátio da estalagem",[[300,582],[315,576]]],
+    ["viela da estalagem até a margem",[[378,548],[378,450],[352,395],[345,320],[353,298]]],
+    ["margem, ancoradouro e ponte",[[353,298],[450,280],[522,262],[522,215],[600,208],[700,200],[731,210],[760,180],[844,179],[868,190]]],
+    ["corredores da lavoura",[[1266,580],[1266,595],[1289,640],[1301,686],[1327,728],[1355,786]]],
+    ["corredor transversal da lavoura",[[1301,686],[1180,686],[1450,686]]],
+    ["quintal da fazenda e faixa sul",[[1355,790],[1200,790],[1080,784],[1050,768],[1030,750],[1080,784],[800,791],[712,792]]],
+    ["acampamento",[[1480,540],[1490,472],[1506,440],[1545,412]]],
+    ["clareira, ruína e portal",[[1224,543],[1230,451],[1200,363],[1219,281],[1271,243],[1372,220],[1471,190],[1471,165]]],
+    ["estrada real",[[952,554],[629,554],[372,566],[73,572]]]
   ],
   city:[
-    ["avenida, fonte do adro e escadaria",[[837,866],[837,781],[837,651],[837,522],[840,296],[845,223],[845,176]]],
-    ["pátio e fachada da Guilda",[[739,530],[575,525],[491,471],[492,440],[379,461],[364,480]]],
-    ["entrada e corredores do mercado oeste",[[743,550],[728,622],[714,639],[708,653],[708,661],[706,663]]],
-    ["frestas entre as bancas do mercado",[[721,653],[704,665],[693,675],[671,675],[612,676],
-      [541,675],[421,675],[420,638],[421,675],[548,714]]],
-    ["rua residencial a oeste",[[205,535],[189,507],[185,480],[187,437],[190,397],[196,347],[198,322],[295,275]]],
-    ["oficinas e canteiros da rua leste",[[934,529],[1002,523],[1182,519],[1279,530],[1460,520],[1510,535]]],
-    ["armazém, cargas e volta na praça",[[1301,539],[1334,606],[1310,643],[1276,716],[1150,714],[1138,674],[1139,648]]],
-    ["caminho junto às muralhas",[[1397,523],[1537,533],[1555,570],[1557,613],[1566,628],[1522,653],[1525,685]]]
+    ["avenida, adro e escadaria",[[837,866],[837,781],[837,651],[837,522],[840,296],[845,223],[845,176]]],
+    ["pátio e fonte da Guilda",[[740,535],[575,525],[491,471],[488,447]]],
+    ["praça da esquina do mercado",[[752,600],[725,664],[686,678],[690,665]]],
+    ["rua leste até o pátio de cargas",[[900,500],[1228,500],[1228,545],[1205,615],[1130,660],[1100,682]]],
+    ["travessa leste do guindaste",[[1130,660],[1305,640],[1342,560],[1342,515],[1500,502]]],
+    ["rua oeste",[[740,535],[306,526],[160,520]]]
   ]
 };
 const pressure={
   village:[
-    ["poste e cerca da fazenda",[1304,585],[1283,600]],
-    ["canteiro de trigo",[1449,679],[1449,715]],
-    ["toras da forja",[616,519],[577,516]],
-    ["lateral da barraca",[1453,459],[1453,430]],
-    ["copa na curva da ruína",[1210,352],[1247,347]],
-    ["paredão do portal",[1471,192],[1526,166]],
-    ["base da pedra marcada",[356,300],[328,286]],
-    ["beira da água",[441,269],[441,237]]
+    ["canteiro de trigo",[1400,686],[1400,650]],
+    ["muro baixo do pátio",[250,575],[250,540]],
+    ["portão fechado do pátio",[315,576],[315,540]],
+    ["bigorna",[493,521],[522,495]],
+    ["toras da forja",[535,565],[570,525]],
+    ["poço",[720,540],[720,480]],
+    ["guarda-corpo da ponte",[800,179],[800,210]],
+    ["água do lago",[441,282],[441,237]],
+    ["barraca do acampamento",[1478,500],[1440,430]],
+    ["fogueira",[1506,440],[1540,442]],
+    ["base da pedra marcada",[356,300],[328,286]]
   ],
   city:[
     ["canteiro da avenida",[839,360],[778,360]],
-    ["fachada da Guilda",[379,464],[378,424]],
-    ["copa junto ao mercado",[710,647],[733,688]],
-    ["telhado do armazém",[1161,517],[1161,562]],
-    ["saída da travessa junto à muralha",[1558,619],[1564,674]],
-    ["copas na rua lateral",[1525,685],[1561,671]]
+    ["bancas do mercado",[686,678],[640,690]],
+    ["casa da esquina do mercado",[725,664],[725,620]],
+    ["muralha ao lado do portão",[837,860],[760,860]],
+    ["armazém do pátio de cargas",[1130,660],[1100,600]]
   ]
 };
+
+// clearSegment samples every 2 px; a diagonal that grazes a 1 px corner can
+// fall between two samples. The corner audit samples every half pixel.
+function clearFine(collision,a,b,r) {
+  const steps=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*2);
+  for (let i=1;i<=steps;i++) if (collision.blocked(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,r)) return false;
+  return true;
+}
 
 function mapMoves(collision,player) {
   const spacing=4;
@@ -95,7 +106,7 @@ function mapMoves(collision,player) {
       }
       assert.equal(collision.blocked(body.x,body.y,body.r),false,"O corpo invadiu um obstáculo.");
       if (distance(body,b)>1e-6) {
-        if (dx && dy && cell[to]!==2 && clearSegment(collision,a,b,body.r)) {
+        if (dx && dy && cell[to]!==2 && clearFine(collision,a,b,body.r)) {
           cornerStops++;
           if(corners.length<1200) corners.push(a);
         }
@@ -140,13 +151,24 @@ try {
       loadImage:url=>loadImage(fileURLToPath(url))});
     const s=game.controls.session;
     const at=zone==="city"?cityAt:villageAt;
+    const scale=districtScale[zone];
     s.lab.visit(zone);
     const report=mapMoves(s.collision,s.player);
     const trail=[],checks=[],barriers=[];
-    let frames=0;
+    let frames=0,steer=0;
     const tick=(dx,dy)=>{
       const axis=Math.max(Math.abs(dx),Math.abs(dy))||1;
-      game.controls.gamepad({axes:[dx/axis,dy/axis]});
+      let ax=dx/axis,ay=dy/axis;
+      // Small angles fall inside the stick dead zone. Alternate full and
+      // diagonal input, as a player correcting the course would.
+      const minor=Math.abs(ax)<Math.abs(ay)?"x":"y",value=minor==="x"?ax:ay;
+      if (value && Math.abs(value)<.21) {
+        steer+=Math.abs(value);
+        const send=steer>=1?Math.sign(value):0;
+        if (send) steer-=1;
+        if (minor==="x") ax=send; else ay=send;
+      }
+      game.controls.gamepad({axes:[ax,ay]});
       game.controls.tick(dt);
       frames++;
       assert.equal(s.collision.blocked(s.player.x,s.player.y,s.player.r),false);
@@ -200,7 +222,8 @@ try {
     annotate(surface,report,s,width,height,trail);
     await writeFile(new URL(zone+".png",output),surface.encodeSync("png"));
     const summary={zone,nativeWindow:!!window,frames,seen:report.seen,moves:report.moves,
-      contacts:report.contacts,dashProbes:report.dashProbes,cornerStops:report.cornerStops,checks,barriers};
+      contacts:report.contacts,dashProbes:report.dashProbes,cornerStops:report.cornerStops,
+      cornerPoints:report.corners.slice(0,20).map(p=>[Math.round(p.x/scale+836),Math.round(p.y/scale+470.5)]),checks,barriers};
     await writeFile(new URL(zone+".json",output),JSON.stringify(summary,null,2));
     console.log(JSON.stringify(summary));
     game.dispose();

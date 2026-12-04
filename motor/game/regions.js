@@ -1,6 +1,39 @@
 import { CollisionWorld } from "../engine/collision.js";
-import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
+import { cityAt, crossingSite, districtScale, districts, markedStone, outdoorPassages, paintingSize, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, castleWalls } from "./data/castle-interiors.js";
+import villageMask from "./data/colisao-village.json" with {type:"json"};
+import cityMask from "./data/colisao-city.json" with {type:"json"};
+
+// The collision of the painted towns comes from a mask traced over the final
+// artwork (docs/arte/novos-mapas/colisao). Each entry is a rectangle in
+// painting pixels; the engine applies the same transform used for the image.
+const paintedMasks={village:villageMask,city:cityMask};
+// Small props drawn over the painting (map-art.js). They block the outline
+// they occupy, and each interaction point sits just in front of its prop.
+const fixtureAspect={stone:100/83,chest:.75,crate:100/97,ledger:40/48};
+export const paintedFixtures={
+  village:[["chest",[262,557],16],["crate",[758,530],15]],
+  city:[["ledger",[435,433],18],["ledger",[1100,668],17],["chest",[686,712],17],["crate",[690,650],17]]
+};
+export function fixtureRects(zone) {
+  const at=zone==="village"?villageAt:cityAt;
+  const rects=(paintedFixtures[zone]??[]).map(([sprite,point,w])=>{
+    const [x,y]=at(...point),h=w*fixtureAspect[sprite];
+    return [x-w/2,y-h,w,h];
+  });
+  if (zone==="village") {
+    const [x,y]=markedStone.base,w=markedStone.width,h=w*fixtureAspect.stone;
+    rects.push([x-w/2,y-h,w,h]);
+  }
+  return rects;
+}
+
+export function maskRects(zone) {
+  const mask=paintedMasks[zone],scale=districtScale[zone];
+  if (!mask) return [];
+  const [w,h]=paintingSize;
+  return mask.retangulos.map(([x,y,rw,rh])=>[(x-w/2)*scale,(y-h/2)*scale,rw*scale,rh*scale]);
+}
 
 export { crossingSite };
 
@@ -90,38 +123,38 @@ function placeResident(zone,id,at,points) {
 
 regions.village.spawn=villageAt(727,531);
 regions.village.sites=Object.fromEntries(Object.entries({
-  village_stash:[252,507],village_crate:[282,519],supply_crate:[758,543],forge_tools:[555,479],
-  wedding:[688,521],wait_morning:[257,514],crossing:[731,210],
-  herb_north:[650,219],herb_east:[1239,183],herb_south:[1134,736]
+  village_stash:[262,570],village_crate:[342,570],supply_crate:[758,543],forge_tools:[520,522],
+  wedding:[688,521],wait_morning:[230,572],crossing:[731,210],
+  herb_north:[650,219],herb_east:[1239,183],herb_south:[1205,686]
 }).map(([id,xy])=>[id,villageAt(...xy)]));
 regions.village.sites.old_stone=markedStone.approach;
 regions.city.spawn=outdoorPassages.city.arrival;
 regions.city.sites=Object.fromEntries(Object.entries({
-  wait_morning:[716,643],city_stash:[710,635],market_crate:[701,653],market_manifest:[1136,674]
+  wait_morning:[725,664],city_stash:[686,678],market_crate:[690,665],market_manifest:[1100,682]
 }).map(([id,xy])=>[id,cityAt(...xy)]));
 
 placeResident("village","konrad",villageAt,{home:[715,394],work:[781,546],
-  meet:[761,524],rainMeet:[270,504],stops:[[973,549],[1126,558]],errands:[[927,550]]});
-placeResident("village","elsbeth",villageAt,{home:[1028,525],work:[1045,518],shelter:[1012,523],
-  meet:[847,529],rainMeet:[238,505],stops:[[1017,518],[1087,557]],errands:[[1059,517]]});
-placeResident("village","brunna",villageAt,{home:[560,486],work:[555,453],shelter:[556,461],
-  meet:[646,529],rainMeet:[253,510],stops:[[538,462],[572,475]],errands:[[263,494]]});
-placeResident("village","gerda",villageAt,{home:[1013,748],work:[1051,749],shelter:[1022,745],
-  meet:[814,535],rainMeet:[240,520],stops:[[1138,740],[1150,720]],errands:[[1043,768]]});
-placeResident("village","otto",villageAt,{home:[270,500],work:[268,505],shelter:[260,503],
-  meet:[695,541],rainMeet:[281,501],stops:[[251,508],[277,496]],errands:[[818,502]]});
-placeResident("village","henning",villageAt,{home:[656,710],work:[563,487],shelter:[570,463],
-  meet:[660,552],rainMeet:[251,522],stops:[[547,484],[569,488]],errands:[[707,552]]});
-placeResident("village","eliza",villageAt,{home:[1014,749],work:[1123,748],shelter:[1023,746],
-  meet:[796,553],rainMeet:[287,514],stops:[[1132,746],[1110,748]],errands:[[783,530]]});
-placeResident("city","signe",cityAt,{home:[488,445],work:[493,441],shelter:[484,443],
-  stops:[[490,464],[550,440]],errands:[[710,650]]});
-placeResident("city","mathilde",cityAt,{home:[724,619],work:[708,646],shelter:[714,629],
-  stops:[[701,653],[716,648]],errands:[[713,652],[705,639]]});
+  meet:[782,522],rainMeet:[270,580],stops:[[973,549],[1126,558]],errands:[[927,550]]});
+placeResident("village","elsbeth",villageAt,{home:[1022,520],work:[1022,530],shelter:[1013,526],
+  meet:[847,529],rainMeet:[245,578],stops:[[1017,518],[1087,557]],errands:[[1024,541]]});
+placeResident("village","brunna",villageAt,{home:[455,497],work:[492,494],shelter:[480,498],
+  meet:[646,529],rainMeet:[325,580],stops:[[470,502],[512,524]],errands:[[318,570]]});
+placeResident("village","gerda",villageAt,{home:[1018,740],work:[1051,749],shelter:[1022,745],
+  meet:[814,535],rainMeet:[255,586],stops:[[1160,789],[1095,786]],errands:[[1043,768]]});
+placeResident("village","otto",villageAt,{home:[315,574],work:[298,580],shelter:[290,575],
+  meet:[695,541],rainMeet:[300,585],stops:[[262,578],[345,578]],errands:[[818,502]]});
+placeResident("village","henning",villageAt,{home:[671,707],work:[522,524],shelter:[455,497],
+  meet:[660,552],rainMeet:[285,590],stops:[[500,526],[471,503]],errands:[[707,552]]});
+placeResident("village","eliza",villageAt,{home:[1018,742],work:[1086,739],shelter:[1023,746],
+  meet:[796,553],rainMeet:[340,585],stops:[[1240,789],[1230,686]],errands:[[783,530]]});
+placeResident("city","signe",cityAt,{home:[488,447],work:[493,446],shelter:[484,448],
+  stops:[[490,464],[550,440]],errands:[[729,665]]});
+placeResident("city","mathilde",cityAt,{home:[716,664],work:[698,666],shelter:[723,665],
+  stops:[[736,662],[686,672]],errands:[[720,668],[704,668]]});
 placeResident("city","rikard",cityAt,{home:[1138,648],work:[1127,662],shelter:[1126,647],
-  stops:[[1136,689],[1151,644]],errands:[[936,662]]});
+  stops:[[1136,689],[1151,644]],errands:[[927,658]]});
 
-const roadEnemies=[[1260,547],[1316,560],[1468,453],[1534,467],[1572,454],[1389,515]];
+const roadEnemies=[[1260,547],[1316,560],[1475,470],[1545,412],[1558,486],[1380,532]];
 regions.village.enemies=regions.village.enemies.map(([id,kind],i)=>[id,kind,...villageAt(...roadEnemies[i])]);
 
 export const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido"};
@@ -212,43 +245,13 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   }
   const district=districts[zone];
   if (district) {
-    c.navigationStep=zone==="city"?4:6;
-    for (const {outline} of district.solids) addOutline(c,outline);
-    for (const polygon of district.water) addOutline(c,polygon);
-    for (const tree of district.trees) c.addCircle(...tree);
+    c.navigationStep=zone==="city"?3:4;
+    for (const rect of maskRects(zone)) c.addRect(...rect);
+    for (const rect of fixtureRects(zone)) c.addRect(...rect);
   }
   return c;
 }
 
-// CollisionWorld uses rectangles and circles. Merge equal bands so a
-// straight section of a traced fence or wall stays a single rectangle.
-function addOutline(collision,points) {
-  const top=Math.min(...points.map(point=>point[1]));
-  const bottom=Math.max(...points.map(point=>point[1]));
-  let previous=new Map();
-  const bands=[];
-  for (let y=top;y<bottom;y+=4) {
-    const height=Math.min(4,bottom-y),center=y+height/2;
-    const row=new Map();
-    const intersections=[];
-    for (let i=0;i<points.length;i++) {
-      const [a,b]=points[i],[x,v]=points[(i+1)%points.length];
-      if ((b>center)!==(v>center)) intersections.push(a+(x-a)*(center-b)/(v-b));
-    }
-    intersections.sort((a,b)=>a-b);
-    for (let i=0;i+1<intersections.length;i+=2) {
-      const left=Math.ceil(intersections[i]),right=Math.floor(intersections[i+1]);
-      if (right<=left) continue;
-      const key=left+":"+right;
-      const run=previous.get(key)??[left,y,right-left,0];
-      if (!previous.has(key)) bands.push(run);
-      run[3]+=height;
-      row.set(key,run);
-    }
-    previous=row;
-  }
-  for (const band of bands) collision.addRect(...band);
-}
 
 export function detectExit(zone, before, after) {
   for (const exit of exits[zone] ?? []) {

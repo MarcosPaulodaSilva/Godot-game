@@ -62,7 +62,7 @@ test("margem do lago, ponte, saída da vila e avenida do castelo mantêm acesso 
   const s=new Session({slot:"laboratorio"});
   const xy=([x,y])=>({x,y});
   assert.equal(s.collision.blocked(...villageAt(370,150),7),true);
-  assert.ok(clearSegment(s.collision,xy(villageAt(737,190)),xy(villageAt(868,190)),6));
+  assert.ok(clearSegment(s.collision,xy(villageAt(766,179)),xy(villageAt(844,179)),6),"tabuleiro da ponte");
   const sites=[regions.village.sites.old_stone,[crossingSite.x,crossingSite.y],
     outdoorPassages.west.arrival,outdoorPassages.portal.arrival,villageArrival];
   for (const [x,y] of sites) assert.ok(route(s.collision,s.player,{x,y},7).length,"Grünwald "+x+","+y);
@@ -101,13 +101,14 @@ test("o portal pede confirmação em toda a parte transitável do arco",()=>{
   }
 
   s.enemies=[];
-  for (const pixel of [1446,1495]) {
+  // Extremos do vão livre do arco na máscara traçada sobre a pintura.
+  for (const pixel of [1460,1487]) {
     const [x,y]=villageAt(pixel,180);
     Object.assign(s.player,{x,y});
     for (let i=0;i<15 && !s.pendingTravel;i++) s.step(1/60,{x:0,y:-1});
     assert.equal(s.zone,"village");
     assert.match(s.pendingTravel?.message??"",/Atravessar o portal/);
-    if (pixel===1446) {
+    if (pixel===1460) {
       assert.equal(s.respondToTravel(false),false);
       assert.ok(s.player.y>sillY);
       assert.equal(s.campaign.expedition,undefined);
@@ -118,22 +119,26 @@ test("o portal pede confirmação em toda a parte transitável do arco",()=>{
   assert.ok(s.campaign.expedition);
 });
 
-test("a forja, o corredor do campo e o portão aberto do quintal correspondem ao desenho",()=>{
+test("a forja, os corredores da lavoura e o pátio fechado da estalagem correspondem ao desenho",()=>{
   const world=buildCollision("village");
   const xy=(x,y)=>{const [px,py]=villageAt(x,y);return {x:px,y:py};};
   const walkable=(points)=>{
     for (let i=1;i<points.length;i++)
       assert.ok(clearSegment(world,xy(...points[i-1]),xy(...points[i]),7),points[i].join(","));
   };
-  walkable([[621,551],[621,493],[602,484],[569,477],[552,451]]);
-  walkable([[1359,795],[1359,772],[1349,742],[1327,686],[1304,644]]);
-  walkable([[1206,679],[1469,679]]);
-  walkable([[1048,788],[1048,775],[1049,748]]);
-  for(const [x,y] of [[452,437],[457,331],[986,106],[1223,638],[1431,709],[1145,769],[322,538],[926,109],[723,489]])
+  walkable([[520,560],[500,530],[493,521]]);
+  walkable([[1266,592],[1289,640],[1301,686]]);
+  walkable([[1180,686],[1490,686]]);
+  walkable([[1301,686],[1327,728],[1355,786]]);
+  walkable([[1080,784],[1050,768],[1030,750]]);
+  walkable([[378,540],[378,450],[352,395],[345,300]]);
+  for(const [x,y] of [[452,437],[457,331],[986,106],[1223,638],[1431,709],[1145,769],[926,109],[723,489],
+    [522,495],[560,430],[575,472],[570,520],[195,512],[250,510],[200,540],[1405,420],[1540,442],[580,250]])
     assert.ok(world.blocked(...villageAt(x,y),7),"obstáculo em "+x+","+y);
   const city=buildCollision("city");
   assert.ok(city.blocked(...cityAt(488,554),7),"telhado do mercado");
   assert.ok(city.blocked(...cityAt(1338,231),7),"copa da árvore da travessa");
+  assert.ok(city.blocked(...cityAt(420,640),7),"bancas do mercado");
 });
 
 test("moradores e inimigos visíveis começam no chão livre em todos os horários",()=>{
@@ -150,12 +155,12 @@ test("moradores e inimigos visíveis começam no chão livre em todos os horári
 
 test("a entrada norte da lavoura e as ruas estreitas ligam as áreas ao mapa principal",()=>{
   const s=new Session({slot:"laboratorio"});
-  for(const pixel of [[1304,604],[1304,644],[1469,679]]) {
+  for(const pixel of [[1266,595],[1289,640],[1301,686],[1450,686],[1355,775]]) {
     const [x,y]=villageAt(...pixel);
     assert.ok(route(s.collision,s.player,{x,y},7).length,"entrada e fileiras da lavoura "+pixel);
   }
   s.lab.visit("city");
-  for(const pixel of [[541,675],[420,638],[185,480],[295,275],[1279,530],[1537,533]]) {
+  for(const pixel of [[725,664],[1130,660],[160,520],[1228,545],[1342,560],[1500,502]]) {
     const [x,y]=cityAt(...pixel);
     assert.ok(route(s.collision,s.player,{x,y},7).length,"rua ou corredor do mercado "+pixel);
   }
@@ -227,4 +232,21 @@ test("saves com as plantas anteriores usam uma chegada segura sem perder itens o
   s.player.x+=4;
   s.restore(current);
   assert.equal(s.player.x,current.player.x);
+});
+
+test("saves da malha anterior saem do pátio fechado e reencontram os bandidos no acampamento",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const old=s.snapshot();
+  old.mapEdition=1;
+  // Mesa do pátio da estalagem: livre na malha 0.10.3, sólida no traçado novo.
+  Object.assign(old.player,{x:villageAt(250,512)[0],y:villageAt(250,512)[1]});
+  const bandit=old.enemies.find(enemy=>enemy.id==="bandit-1");
+  Object.assign(bandit,{x:villageAt(1468,453)[0],y:villageAt(1468,453)[1]});
+  old.campaign.coins=91;
+  s.restore(old);
+  assert.equal(s.campaign.coins,91);
+  assert.deepEqual([s.player.x,s.player.y],regions.village.spawn);
+  const restored=s.enemies.find(enemy=>enemy.id==="bandit-1");
+  assert.equal(s.collision.blocked(restored.x,restored.y,restored.r??7),false);
+  assert.equal(s.snapshot().mapEdition,2);
 });

@@ -30,11 +30,11 @@ Desde a versão 0.10.2, os PNGs de 1672 × 941 são os próprios cenários exter
 
 Na versão 0.10.4, jogador, moradores, inimigos e seus equipamentos usam a proporção da planta. O recorte dos telhados reaproveita os contornos traçados para a malha, mantendo o chão ao redor fora da sobreposição. Os arcos de passagem têm contornos de desenho próprios. A cor e a forma da arte continuam no PNG. Essa edição de contornos segue o princípio das camadas de objetos do Tiled. [Objetos e colisões no Tiled](https://docs.mapeditor.org/en/stable/manual/objects/).
 
-As colisões foram traçadas em coordenadas dos PNGs. A malha cobre bases, telhados, troncos, copas, móveis grandes, cercas, canteiros e água. Os pontos dos moradores e dos inimigos foram conferidos em diferentes horários. O motor mantém aberta a entrada lateral da forja, os dois eixos entre os canteiros, o vão da cerca do quintal e a passagem pela margem. A distinção entre arte, profundidade e colisão segue a documentação do RPG de ação aberto Flare. [Formato de mapas do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
+Desde a 0.10.14, a colisão é uma máscara traçada pixel a pixel sobre as próprias pinturas, com um classificador de cor e textura e ajustes manuais. Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos bloqueiam pelo contorno que ocupam na tela. Chão, trilhas, tabuados, portões abertos e corredores pintados são transitáveis. Quando um corredor pintado é mais estreito que o corpo, a colisão o alarga até caber. Áreas sem ligação com o resto do mapa, como pátios cercados e frestas sob copas, ficam fechadas. A arte, a ordem de desenho e a colisão continuam em camadas separadas, como no formato de mapas do Flare. [Formato de mapas do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files) · [Como a máscara é feita e as decisões sobre a pintura](colisao/README.md).
 
 O mapa do ESC usa a planta do cenário para desenhar caminhos e água. Os símbolos indicam quais passagens estão abertas. A cripta mostra os portões no mesmo lugar em que bloqueiam o corpo. Os portões mudam com as vitórias. Baús abertos e avisos de área dos chefes ficam visíveis durante a expedição.
 
-[Instruções de geração da arte](fontes/PROMPTS.md) · [Planta da versão jogável](../../../motor/game/data/districts.js) · [Código de colisões](../../../motor/game/regions.js)
+[Instruções de geração da arte](fontes/PROMPTS.md) · [Planta da versão jogável](../../../motor/game/data/districts.js) · [Código de colisões](../../../motor/game/regions.js) · [Máscaras e ajustes](colisao/README.md)
 
 ## Reproduzir as prévias
 
@@ -51,9 +51,11 @@ Saves anteriores conservam inventário, missões e estado dos encontros. Ao carr
 
 ## Caminhada e contato com a malha
 
-A 0.10.3 foi validada no jogo com comandos de controle automatizados e uma janela nativa criada em segundo plano. A prova percorreu 110 pontos em 17 trajetos e pressionou 13 obstáculos, com recuo depois de cada contato. Uma segunda varredura, em células de quatro unidades do mapa, executou 217.792 tentativas de movimento e 21.754 testes adicionais na velocidade do dash. Nenhum deles invadiu um obstáculo. As 793 paradas em diagonais livres detectadas na primeira rodada deixaram de ocorrer.
+A 0.10.14 foi validada sobre a máscara nova. O teste de caminhada percorre 87 pontos em 17 trajetos com o controle automatizado e pressiona 16 obstáculos, com recuo depois de cada contato. A varredura em células de quatro unidades executou 122 mil tentativas de movimento e 13 mil testes na velocidade do dash. Nenhum deles invadiu um obstáculo, e nenhuma diagonal livre parou o corpo. A auditoria de quinas amostra o trajeto a cada meio pixel. Na contagem antiga, uma diagonal que roçava a quina de um retângulo de 1 px podia passar entre duas amostras.
 
-O piso da entrada norte da lavoura liga aos dois corredores. A capital tem passagem entre as bancas, acesso à rua residencial oeste e uma faixa transitável entre as oficinas, os canteiros e o telhado do armazém. A caminhada usa o Laboratório com os inimigos removidos durante o trajeto para isolar colisões. Combate e viagens continuam validados pela suíte da campanha.
+[Relatório da 0.10.14, com antes e depois e a rodada no navegador](../../reports/colisao-sobre-pinturas/RELATORIO.md).
+
+Os trajetos cobrem a viela até a margem, o ancoradouro, a ponte, a forja, o portão do pátio, a lavoura, a fazenda, o acampamento, a ruína e a estrada real. Em Vadronia, cobrem a avenida, a escadaria, o pátio da Guilda, a praça do mercado, a rua leste, o pátio de cargas e a rua oeste.
 
 ```powershell
 npm --prefix motor run art:walk

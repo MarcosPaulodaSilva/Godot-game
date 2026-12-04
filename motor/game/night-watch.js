@@ -4,7 +4,7 @@ import { villageAt } from "./data/districts.js";
 import { clearSegment, route } from "./routes.js";
 
 export const nightSpawns = [
-  ["shade-east","shadow",...villageAt(1112,571)], ["shade-south","shadow",...villageAt(737,780)]
+  ["shade-east","shadow",...villageAt(1112,571)], ["shade-south","shadow",...villageAt(110,572)]
 ];
 const [squareX,squareY]=villageAt(731,527);
 const square = {x:squareX,y:squareY};

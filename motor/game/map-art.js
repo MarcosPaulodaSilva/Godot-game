@@ -2,7 +2,7 @@ import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt }
 import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
 import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
-import { crossingSite, cryptBraziers, cryptScenery, regions } from "./regions.js";
+import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawOutdoorAtmosphere } from "./atmosphere.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
@@ -200,8 +200,7 @@ function fixtures(view) {
   if (zone==="village") {
     const [x,y]=markedStone.base;
     props.push({sprite:"stone",x,y,w:markedStone.width,clue:progress.markedStone});
-    anchored("chest",villageAt(251,501),16);
-    anchored("crate",regions.village.sites.supply_crate,15);
+    for (const [sprite,point,w] of paintedFixtures.village) anchored(sprite,villageAt(...point),w);
     if (progress.bridgeWork==="lanterna") anchored("lantern",villageAt(716,203),16);
     if (progress.bridgeWork==="abrigo") {
       anchored("awning",villageAt(695,209),36,27);
@@ -211,10 +210,7 @@ function fixtures(view) {
     for (const id of ["herb_north","herb_east","herb_south"])
       if (!progress.harvested.includes(id)) anchored("plants",regions.village.sites[id],14);
   } else if (zone==="city") {
-    anchored("ledger",cityAt(435,433),18);
-    anchored("ledger",cityAt(1140,674),17);
-    anchored("chest",regions.city.sites.city_stash,17);
-    anchored("crate",regions.city.sites.market_crate,17);
+    for (const [sprite,point,w] of paintedFixtures.city) anchored(sprite,cityAt(...point),w);
   } else if (castleFurniture[zone]) {
     props.push(...castleFurniture[zone]);
   } else if (zone==="crypt") {

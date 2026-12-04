@@ -15,11 +15,11 @@ Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro 
 
 | Região | Personagem | Paradas e ocupações |
 |---|---|---|
-| Grünwald | Konrad | Observa a praça, confere as cercas e procura rastros. À noite, alterna estrada, acesso sul e praça. |
+| Grünwald | Konrad | Observa a praça, confere as cercas e procura rastros. À noite, alterna estrada, acesso sul e praça. As sombras chegam pela estrada leste e pela Estrada Real, a oeste. |
 | Grünwald | Elsbeth | Prepara remédios, areja os panos do posto e confere as ervas. |
 | Grünwald | Brunna | Trabalha na bigorna, separa tenazes e verifica o carvão. Leva contas à estalagem à tarde. |
 | Grünwald | Gerda | Examina canteiros, limpa a vala e confere a cerca. |
-| Grünwald | Otto | Atende viajantes, prepara a entrada da estalagem e confere o estoque e os cestos da feira. |
+| Grünwald | Otto | Atende viajantes no portão do pátio, prepara a entrada da estalagem e confere o estoque e os cestos da feira. |
 | Grünwald | Henning | Separa tenazes, conta ferramentas e recolhe peças para conserto ou devolução. |
 | Grünwald | Eliza | Colhe, guarda cestos junto à cerca e leva a colheita à praça. |
 | Vadronia | Signe | Confere o livro, os despachos e os comprovantes. Vai ao mercado conferir as contas. |
@@ -40,7 +40,7 @@ O escalonamento de destinos por horário foi comparado com a proposta de agenda 
 
 O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde começa às 18h. Às 20h, os moradores caminham até os pontos de entrada das casas e saem do mapa ao chegar. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
 
-O céu alterna entre limpo, chuva e névoa de acordo com o relógio da jornada. O clima externo é compartilhado por Grünwald e Vadronia. As rotinas da rua podem passar para pontos protegidos durante a chuva. No salão, no Arquivo e na cripta, o estado local é interior. A reunião de Grünwald passa para pontos abrigados junto à estalagem e pode continuar na chuva. ESC → Mapa mostra dia, hora, período e clima local.
+O céu alterna entre limpo, chuva e névoa de acordo com o relógio da jornada. O clima externo é compartilhado por Grünwald e Vadronia. As rotinas da rua podem passar para pontos protegidos durante a chuva. No salão, no Arquivo e na cripta, o estado local é interior. A reunião de Grünwald passa para a estrada diante do muro e do portão da estalagem e pode continuar na chuva. ESC → Mapa mostra dia, hora, período e clima local.
 
 A luz do amanhecer e do entardecer muda gradualmente. A noite ganha tons frios. Faixas suaves de névoa e gotas em movimento seguem o relógio do jogo e pausam com o menu. A interface permanece legível sobre a cena. A composição em camadas usa como referência a apresentação externa do RPG aberto Aldervale. [Capturas da praça](../arte/novos-mapas/outdoor-atmosphere-in-game.jpg) · [Projeto Aldervale](https://github.com/AegeanWorks/Aldervale).
 

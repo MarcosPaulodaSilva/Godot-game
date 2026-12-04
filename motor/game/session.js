@@ -17,19 +17,20 @@ import { houseFollowup, houses } from "./houses.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
-const ceremonyNicasia={home:villageAt(270,500),work:villageAt(684,513),meet:villageAt(687,515),job:"aguardando na praça",
+const ceremonyNicasia={home:villageAt(315,574),work:villageAt(680,521),meet:villageAt(690,523),job:"aguardando na praça",
   stops:[[...villageAt(668,510),"conversando com quem chegou para os votos"],
-    [...villageAt(685,505),"conferindo o espaço perto do poço"]]};
-const fieldNicasia={home:villageAt(270,500),work:villageAt(689,221),
+    [...villageAt(675,508),"conferindo o espaço perto do poço"]]};
+const fieldNicasia={home:villageAt(315,574),work:villageAt(689,221),
   meet:villageAt(706,217),rainMeet:villageAt(696,210),shelter:villageAt(696,210),
   job:"conferindo as marcas da cheia",offset:8,
   stops:[[...villageAt(717,212),"comparando no mapa as marcas deixadas no barranco"],
-    [...villageAt(741,194),"verificando a cabeceira da ponte"]]};
-const settledNicasia={...fieldNicasia,meet:villageAt(736,516),rainMeet:villageAt(278,509),errands:[
-  {from:13,to:14.5,point:villageAt(255,509),activity:"recebendo os relatos de quem chegou pela estrada"}
+    [...villageAt(735,199),"verificando a cabeceira da ponte"]]};
+const settledNicasia={...fieldNicasia,meet:villageAt(736,521),rainMeet:villageAt(300,592),errands:[
+  {from:13,to:14.5,point:villageAt(245,572),activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
 const stashSites={village:"village_stash",city:"city_stash"};
-const mapEdition=1;
+// 2: colisão traçada sobre as pinturas (máscara em docs/arte/novos-mapas/colisao).
+const mapEdition=2;
 const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
@@ -910,10 +911,11 @@ export class Session {
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;
     const oldExterior=state.mapEdition===undefined && !!districts[zone];
+    const retraced=(state.mapEdition??0)<mapEdition;
     if (oldExterior || collision.blocked(copy.player.x,copy.player.y,7)) {
       Object.assign(copy.player,point(regions[copy.zone].spawn),{swing:null,dodge:0,guard:0});
     }
-    if (state.mapEdition===undefined) {
+    if (retraced) {
       const villageRoster=[...regions.village.enemies,...nightSpawns];
       const starts=new Map(villageRoster.map(([id,,x,y])=>[id,{x,y}]));
       for (const [id,enemy] of Object.entries(encounters.village?.living??{}))
