@@ -9,6 +9,7 @@ npm --prefix motor test
 ```
 
 - [Guia de arquivos](docs/START_HERE.md)
+- [Trabalho em conjunto com Codex e Claude](docs/COLABORACAO.md)
 - [Estado atual do jogo](docs/project-state/PROJECT_STATE.md)
 - [Motor e testes](motor/README.md)
 - [Desenhos e capturas dos novos mapas](docs/arte/novos-mapas/README.md)

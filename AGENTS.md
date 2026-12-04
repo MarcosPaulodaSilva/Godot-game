@@ -1,11 +1,18 @@
 # Instruções do Projeto R
 
-- Desenvolva em JavaScript com módulos ES em motor/. Use engine/ para serviços do motor, game/ para regras e game/data/ para os dados.
-- Comece por docs/START_HERE.md e abra o assunto da tarefa. Use docs/world/ para o cânone e docs/COMPARACAO-HTML.md para a referência histórica Cloud Base.
-- Trabalhe no motor JavaScript e nos painéis Canvas existentes. Integração visual do mundo e arte final entram quando solicitadas.
-- Use Node.js 22 ou superior e rode npm --prefix motor test. Declare quais testes usam encontros preparados, entradas reais ou validação visual.
-- Prefira soluções diretas. Adicione abstrações quando resolverem problemas concretos recorrentes ou quando uma fase futura estiver explicitamente definida.
-- Pesquise precedentes de RPGs de ação e fontes primárias próximas da mecânica pedida. Registre só o que informou a implementação.
-- Preserve estados de campanha e slots pessoais. Teste com armazenamento isolado ou Laboratório. Não gerar executáveis ou pacotes Windows sem pedido explícito de Marcos.
-- Guarde mídia de execução em motor/assets/, originais em docs/arte/ e verificações locais em local-artifacts/.
-- Atualize documentação e GitHub com a mesma revisão. Preserve alterações do usuário e o histórico de commits.
+Projeto R é um RPG de ação 2D desenvolvido em JavaScript com módulos ES e Canvas. O projeto ativo fica em `motor/`. Comece pelo [guia de arquivos](docs/START_HERE.md) e pelo [estado atual](docs/project-state/PROJECT_STATE.md).
+
+## Autonomia de Codex e Claude
+
+- Os dois têm a mesma autonomia dentro do pedido de Marcos. Qualquer um pode revisar, corrigir, substituir ou refazer código, mecânicas, interface, mapas, arte e conteúdo quando isso melhorar a experiência. Alterações anteriores dos dois agentes podem ser debatidas e substituídas.
+- Avance da investigação à implementação, aos testes, à documentação e à publicação no GitHub. Resolva escolhas de implementação pelo pedido, pelo cânone e pelas evidências do jogo, com liberdade para tomar decisões de rotina.
+- Confira o estado local e o GitHub antes de editar ou integrar. Se outro agente mudou os mesmos arquivos, leia as duas versões e decida o que integrar ou substituir. Preserve trabalho ainda em edição e o histórico Git. Use o [guia de colaboração](docs/COLABORACAO.md) quando houver trabalho em paralelo.
+
+## Desenvolvimento e validação
+
+- Interprete o pedido pela experiência do jogador. Prefira soluções diretas e só adicione abstrações para uma necessidade concreta ou para uma fase futura explicitamente mapeada.
+- Pesquise precedentes próximos da mecânica ou experiência, priorizando projetos abertos e fontes primárias. Avalie os efeitos no contexto do jogo e registre as referências que orientaram decisões.
+- Use `motor/engine/` para serviços, `motor/game/` para regras e `motor/game/data/` para dados. Use o [mundo e elenco](docs/world/WORLD_AND_CAST_REFERENCE.md) como índice narrativo. O [Cloud Base](docs/COMPARACAO-HTML.md) é referência histórica, com o layout de inventário e estatísticas como referência visual. Desenvolva no motor JavaScript com Canvas.
+- Use Node.js 22 ou superior. Rode `npm --prefix motor test`. Para mapas, use também `npm --prefix motor ci` e `npm --prefix motor run art:walk`. Declare quando a validação usou automação, encontros preparados ou uma partida manual.
+- Preserve os slots pessoais. Use o Laboratório ou armazenamento temporário para testes. Gere executáveis e pacotes Windows somente mediante pedido explícito de Marcos.
+- Guarde mídia do jogo em `motor/assets/`, originais em `docs/arte/` e verificações locais em `local-artifacts/`. Atualize a documentação afetada no mesmo commit da mudança.

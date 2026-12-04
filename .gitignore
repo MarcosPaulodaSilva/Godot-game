@@ -1,6 +1,8 @@
 node_modules/
 coverage/
 local-artifacts/
+/.worktrees/
+/.claude/settings.local.json
 *.tmp
 *.bak
 *.log
