@@ -17,7 +17,7 @@ A cada 100 XP, o personagem recebe 2 pontos de atributo e 1 ponto de habilidade.
 | Habilidade | Desbloqueio | Efeito |
 |---|---|---|
 | Pulso Arcano | Inicial | Atinge e interrompe inimigos ao redor |
-| Ruptura | Nível 2 e Força 7 | Golpe concentrado à frente |
+| Ruptura | Nível 2 e Força 7 | O personagem se vira para a mira e golpeia nessa direção |
 | Amparo | Nível 2 e Vigor 7 | Reduz o dano recebido por um período curto |
 | Passo ligeiro | Nível 2 e Destreza 7 | Esquiva na direção do movimento ou da mira e fortalece o próximo ataque |
 | Segundo fôlego | Nível 2 e Vigor 6 | Recuperação passiva de fôlego |
