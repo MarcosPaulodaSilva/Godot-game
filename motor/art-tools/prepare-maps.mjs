@@ -1,7 +1,7 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { makeRandom, residentAtlases } from "../game/map-art.js";
+import { heroMotionSprites, makeRandom, residentAtlases } from "../game/map-art.js";
 import { castleWalls, palaceFurnishings } from "../game/data/castle-interiors.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
@@ -51,6 +51,7 @@ for (const [name,ids] of Object.entries(residentAtlases)) {
   await atlas(name,ids.length,ids.flatMap(id=>["down","right","up","left"].map(facing=>`${id}-${facing}`)),"actor");
 }
 await atlas("hero",3,Array.from({length:12},(_,i)=>"hero-"+i),"actor");
+await atlas("hero-motion",3,heroMotionSprites,"actor");
 await atlas("wild",2,["wolf","hound","wisp","shard","guardian","colossus","shade","archer"],"actor");
 await atlas("city-detail",2,["marketHall","warehouse","gateTower","gateArch","bakery","residence","flowers","wagon"],"prop");
 await atlas("palace-furnishings",2,palaceFurnishings,"prop");

@@ -9,6 +9,9 @@ const roots=new URL("../assets/new-world/",import.meta.url);
 const assetsRoot=new URL("../",roots);
 const facings={down:0,right:1,up:2,left:3};
 const facingAngles={right:0,left:Math.PI,up:-Math.PI/2,down:Math.PI/2};
+export const heroMotionSprites=["run-a","run-b","dash"].flatMap(pose=>
+  Object.keys(facings).map(facing=>`hero-${pose}-${facing}`));
+const walkRows=[1,0,2,0];
 const combatSprites=["arrow","bow","dagger","greatsword","shield","sword"];
 const weaponSprites={sword:["sword",24],greatsword:["greatsword",34],daggers:["dagger",15],bow:["bow",19]};
 export const residentAtlases={
@@ -73,10 +76,17 @@ function gearSprite(ctx,images,name,x,y,w,angle=0) {
 }
 
 function drawHero(ctx,images,p,height,scale) {
+  const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
+  const dashing=p.animation==="dodge";
+  const running=p.animation==="run";
+  const row=p.animation==="walk"?(walkRows[p.frame-1]??0):0;
+  const movement=dashing?"dash":running?(p.frame<=2?"run-a":"run-b"):null;
+  const spriteKey=movement?`hero-${movement}-${direction}`:`hero-${row*4+facings[direction]}`;
+  const bodyHeight=dashing?height*.88:height;
   const aim=p.attack?.aim;
-  const angle=aim?Math.atan2(aim.y,aim.x):(facingAngles[p.facing]??0);
+  const angle=aim?Math.atan2(aim.y,aim.x):facingAngles[direction];
   const forwardX=Math.cos(angle),forwardY=Math.sin(angle);
-  const originY=p.y-height*.48;
+  const originY=p.y-bodyHeight*.48;
   const charging=p.bowCharge!=null;
   const released=p.attack?.mode==="bow" && p.attack.time<=0 && p.attack.time>-.11;
   const armedAttack=p.attack?.mode===p.main;
@@ -86,7 +96,7 @@ function drawHero(ctx,images,p,height,scale) {
     const side=off?-1:1;
     const shield=held==="shield";
     const attacking=armedAttack && ((p.attack.hand==="secondary")===off);
-    const push=(shield && p.animation==="block"?12:charging || attacking?9:3)*scale;
+    const push=(shield && p.animation==="block"?12:charging || attacking?9:dashing || running?6:3)*scale;
     const x=p.x-forwardY*side*6*scale+forwardX*push;
     const y=originY+forwardX*side*4*scale+forwardY*push*.53;
     if (shield) {
@@ -106,10 +116,9 @@ function drawHero(ctx,images,p,height,scale) {
     }
   };
   const drawGear=()=>{hand(p.main,false);hand(p.off,true);};
-  const row=["walk","run"].includes(p.animation)?(p.frame%2?1:2):0;
-  if (p.facing==="up") drawGear();
-  actor(ctx,images,p,"hero-"+(row*4+(facings[p.facing]??0)),height);
-  if (p.facing!=="up") drawGear();
+  if (direction==="up") drawGear();
+  actor(ctx,images,p,spriteKey,bodyHeight);
+  if (direction!=="up") drawGear();
 }
 
 function drawHeroImpact(ctx,p) {
@@ -145,6 +154,7 @@ export async function loadMapArt(loadImage) {
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
+  for (const name of heroMotionSprites) names.add("actor/"+name);
   for (const sprite of combatSprites) names.add("combat/"+sprite);
   const images=new Map(await Promise.all([...names].map(async name=>[
     name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))

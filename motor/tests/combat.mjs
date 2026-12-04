@@ -4,6 +4,28 @@ import { Session } from "../game/session.js";
 import { createEnemy } from "../game/combat.js";
 import { villageAt } from "../game/data/districts.js";
 
+test("a passada acompanha o movimento e a esquiva termina visualmente diante da parede",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");g.enemies=[];
+  const {player:p,collision}=g;
+  collision.addRect(p.x+p.r,p.y-20,12,40);
+  g.step(1/60,{x:1,run:true});
+  assert.equal(p.animation,"idle");
+  assert.equal(p.frame,0);
+  assert.equal(p.elapsed,0);
+  g.step(1/60,{x:1,dash:true});
+  assert.ok(p.dodge>0);
+  assert.equal(p.animation,"idle");
+  for (let i=0;i<12;i++) g.step(1/60);
+  g.step(1/60,{x:-1,dash:true});
+  assert.equal(p.facing,"left");
+  assert.equal(p.animation,"dodge");
+  for (let i=0;i<12;i++) g.step(1/60);
+  g.step(1/60,{x:-1,run:true});
+  assert.equal(p.animation,"run");
+  assert.ok(p.elapsed>0);
+});
+
 test("arco equipado alterna com a espada, atinge à distância e respeita paredes",()=>{
   const g=new Session({slot:"laboratorio"});
   g.lab.visit("crypt");

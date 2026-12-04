@@ -238,9 +238,13 @@ export function stepCombat(session, dt, input) {
   const run = input.run && moving.d && !p.swing && !drawing && !p.dodge && !p.guard && spend(p,dt*(kit.heavy?14:10));
   const velocity = p.dodge ? p.dashVector : moving;
   const speed = p.dodge ? 385 : p.swing ? 44 : p.guard || drawing ? 65 : run ? kit.heavy?174:220 : kit.heavy?128:152;
+  const beforeX=p.x,beforeY=p.y;
   col.move(p,velocity.x*speed*dt,velocity.y*speed*dt);
-  p.animation=p.dodge?"dodge":p.swing?p.swing.mode:drawing?"bow_draw":p.guard?"block":moving.d?run?"run":"walk":"idle";
-  p.elapsed+=dt;
+  const distanceMoved=Math.hypot(p.x-beforeX,p.y-beforeY);
+  const stepped=distanceMoved>.01;
+  if (p.dodge && stepped) face(p,velocity);
+  p.animation=p.dodge && stepped?"dodge":p.swing?p.swing.mode:drawing?"bow_draw":p.guard?"block":stepped?run?"run":"walk":"idle";
+  if (p.animation==="walk" || p.animation==="run") p.elapsed+=distanceMoved/speed;
   p.frame=p.animation==="walk"||p.animation==="run"?1+Math.floor(p.elapsed*(run?13:9))%4:0;
   if (!p.swing && !drawing && !p.guard && !p.dodge && !run) p.stamina=Math.min(session.maxStamina(),p.stamina+kit.recovery*dt);
   if (p.swing) {

@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.11. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.12. A pasta motor/ é a versão ativa.
+
+O protagonista tem poses próprias de corrida e de esquiva nas quatro direções. A passada segue a distância percorrida e para quando uma colisão segura o personagem. [Movimento na câmera do jogo](../arte/novos-mapas/hero-motion-in-game.jpg).
 
 As três câmaras da cripta ganharam pisos próprios e portões com estados visuais ligados à colisão. Baús, altar, inscrições e braseiros têm bases sólidas cercadas de piso de aproximação. [Cripta na câmera de jogo](../arte/novos-mapas/crypt-interiors-in-game.jpg).
 
