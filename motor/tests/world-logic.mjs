@@ -154,7 +154,7 @@ test("rastreio aponta missão, alvos e próximas passagens pelo mapa",()=>{
   s.campaign.bag.silverleaf=3;
   assert.equal(menu.model().tracked.points.length,1);
   s.campaign.quests.herbs="done";
-  assert.equal(menu.model().tracked,null);
+  assert.equal(menu.model().tracked.title,"A estrada de Grünwald");
   assert.ok(s.trackQuest("guardian"));
   assert.deepEqual(menu.model().tracked.points,[nextPassage("village","crypt")]);
   s.beginExpedition();s.lab.visit("crypt");

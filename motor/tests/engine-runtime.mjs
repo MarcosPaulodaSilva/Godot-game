@@ -7,6 +7,7 @@ import { CollisionWorld, circleHitsCircle, circleHitsRect } from "../engine/coll
 import { route } from "../game/routes.js";
 import { createGameControls } from "../game/controls.js";
 import { createGameRuntime } from "../game/runtime.js";
+import { drawMapHud } from "../game/map-art.js";
 import { createEnemy } from "../game/combat.js";
 import { MemoryStorage } from "../engine/save.js";
 
@@ -79,6 +80,43 @@ function fire(target,type,properties={}) {
   target.dispatchEvent(event);
   return event;
 }
+
+test("a carta nova abre pelo HUD, fica no Diário e conserva a leitura ao carregar",()=>{
+  const {canvas,labels}=canvasFixture(),storage=new MemoryStorage();
+  const game=createGameRuntime(canvas,{title:false,storage,inputTarget:new EventTarget(),drawHud:drawMapHud});
+  const controls=game.controls,s=controls.session;
+  assert.equal(controls.worldView().letter,null);
+  Object.assign(s.campaign.quests,{road:"done",forge:"done",herbs:"done",guardian:"done"});
+  s.campaign.flags.guardian=true;
+  game.advance(0);
+  const label=labels.find(row=>row.label.includes("Carta de Beatrice"));
+  assert.ok(label);
+  fire(canvas,"pointerdown",{button:0,clientX:12+label.x/2,clientY:34+(label.y-3)/2});
+  assert.equal(controls.view().page,"letter");
+  assert.match(controls.view().text,/Brunna recebeu o convite selado/);
+  assert.equal(s.player.swing,null);
+  assert.equal(s.campaign.quests.invitation,undefined);
+  s.save();
+  s.campaign.flags.castleLetterRead=false;
+  assert.ok(s.load());
+  assert.equal(controls.worldView().letter,null);
+  const key=code=>{controls.key(code,true);controls.key(code,false);};
+  key("Escape");key("Escape");game.advance(0);
+  key("Tab");key("Enter");
+  assert.equal(controls.view().page,"journal");
+  assert.deepEqual(controls.view().letters.map(l=>[l.id,l.unread]),[["castle",false]]);
+  Object.assign(s.campaign.quests,{invitation:"done",audience:"done"});
+  assert.equal(controls.worldView().letter.from,"Nicasia Morigan");
+  game.advance(0);
+  const archive=labels.findLast(row=>row.label==="Carta de Nicasia Morigan");
+  assert.ok(archive);
+  fire(canvas,"pointerdown",{button:0,clientX:12+archive.x/2,clientY:34+(archive.y-3)/2});
+  assert.match(controls.view().text,/Venha ao Arquivo/);
+  key("Escape");
+  assert.equal(controls.view().page,"journal");
+  assert.equal(controls.worldView().letter,null);
+  game.dispose();
+});
 
 test("cadências de 144 Hz e 60 Hz percorrem a mesma distância, mesmo após uma entrada entre quadros",()=>{
   const play=rate=>{

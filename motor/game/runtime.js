@@ -25,7 +25,7 @@ export function createGameRuntime(canvas,{
   const controls=createGameControls({...sessionOptions,title});
   const {camera,assets}=engine;
   const listeners=[];
-  let lastCollision,cursor,impact=0,disposed=false,focused=true,stopped=false;
+  let lastCollision,cursor,letterHit,impact=0,disposed=false,focused=true,stopped=false;
   const acceptsInput=()=>focused && !stopped;
 
   function watch(target,name,listener) {
@@ -84,7 +84,14 @@ export function createGameRuntime(canvas,{
   watch(canvas,"pointerdown",event=>{
     if (!acceptsInput() || event.button!==0 && event.button!==2) return;
     const point=pointerPosition(event);
-    if (point) controls.pointer({...point,button:event.button,down:true});
+    if (!point) return;
+    const {x,y}=point.screen;
+    if (!controls.panelOpen && event.button===0 && letterHit?.id &&
+        x>=letterHit.x && x<letterHit.x+letterHit.w && y>=letterHit.y && y<letterHit.y+letterHit.h) {
+      controls.readLetter(letterHit.id);
+      return;
+    }
+    controls.pointer({...point,button:event.button,down:true});
   });
   watch(canvas,"pointermove",event=>{
     if (!acceptsInput()) return;
@@ -127,7 +134,7 @@ export function createGameRuntime(canvas,{
         drawWorld(ctx,view,{assets,camera,alpha,atmosphere:controls.atmosphere});
       } finally {ctx.restore();}
     }
-    if (!controls.panelOpen) drawHud?.(ctx,view,w,h);
+    letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
     controls.drawPanel(ctx,w,h);
   };
 

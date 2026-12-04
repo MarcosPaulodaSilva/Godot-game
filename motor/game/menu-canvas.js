@@ -3,7 +3,7 @@ import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
 
-const labels={intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Capítulo e missões",
+const labels={pause:"Pausa",intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Diário",letter:"Correspondência",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
 const slotName={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",legs:"Pernas",boots:"Botas",amulet:"Colar",ring:"Anel",ring1:"Anel esquerdo",ring2:"Anel direito"};
 const gearName={sword:"Espada",greatsword:"Espadão",daggers:"Adaga",bow:"Arco"};
@@ -73,11 +73,17 @@ export class MenuCanvas {
     const handled=this.menus.action(action,value);
     if (handled && (action==="select" || action==="slot")) this.offsets.set("inventory:detail",0);
     // A new set of answers starts at the first one, for keyboard and gamepad alike.
-    if (handled && action==="choose") this.focus=0;
+    if (handled && ["choose","history","chapter"].includes(action)) {
+      this.focus=0;
+      this.offsets.set(this.menus.page,0);
+    }
     return handled;
   }
   key(code) {
-    if (this.menus.key(code)) return true;
+    if (this.menus.key(code)) {
+      if (this.menus.page==="dialogue" && code==="KeyE") {this.focus=0;this.offsets.set("dialogue",0);}
+      return true;
+    }
     if (this.lastPage!==this.menus.page) return false;
     if ((code==="Tab" || code==="FocusPrevious") && this.hit.length) {
       const increment=code==="Tab"?1:-1;
@@ -95,6 +101,10 @@ export class MenuCanvas {
       if (code==="PageDown" || code==="PageUp") {this.scroll("inventory:detail",code==="PageDown"?120:-120);return true;}
     }
     if (code==="ArrowDown" || code==="ArrowUp") {
+      if (this.lastPage==="dialogue" && this.hit.length && this.hit.length===this.menus.dialogue.choices.length) {
+        this.focus=Math.max(0,Math.min(this.hit.length-1,this.focus+(code==="ArrowDown"?1:-1)));
+        return true;
+      }
       this.scroll(this.lastPage,code==="ArrowDown"?120:-120);
       return true;
     }
@@ -108,16 +118,26 @@ export class MenuCanvas {
     const m=this.menus.model();
     this.hit=[];
     this.regions=[];
-    if (!m.page) return false;
-    if (this.lastPage!==m.page) {this.focus=0;this.lastPage=m.page;}
+    if (!m.page) {this.lastPage=null;return false;}
+    if (this.lastPage!==m.page) {
+      this.focus=0;this.lastPage=m.page;
+      if (["pause","dialogue","journal","letter"].includes(m.page)) this.offsets.set(m.page,0);
+    }
     ctx.save();
-    ctx.fillStyle="rgba(9,15,18,.76)";
+    const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter";
+    ctx.fillStyle=dialogue?"rgba(9,15,18,.16)":"rgba(9,15,18,.76)";
     ctx.fillRect(0,0,width,height);
-    const w=Math.min(860,width-28),h=Math.min(650,height-28),x=(width-w)/2,y=(height-h)/2;
-    if (w<250 || h<210) {ctx.restore();return false;}
+    const w=Math.min(dialogue || letter?690:pause?408:860,width-28);
+    ctx.font="16px system-ui, sans-serif";
+    const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
+    const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
+      pause?123+m.options.length*39:
+        letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
+    const h=Math.min(desiredHeight,height-28),x=(width-w)/2,y=dialogue?height-h-14:(height-h)/2;
+    if (w<250 || h<(dialogue?120:210)) {ctx.restore();return false;}
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-    const left=x+18, top=y+59, limit=y+h-52, right=x+w-18;
+    const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
     const text=(str,at,yPos,color=light,size=16)=>{
       ctx.font=`${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.fillText(String(str),at,yPos);
     };
@@ -174,7 +194,14 @@ export class MenuCanvas {
       }
       if (action && (!area || yPos>=area.top && yPos+size<=area.limit)) this.hit.push({x:at,y:yPos,w:size,h:size,action,value});
     };
-    text(m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page,left,y+37,gold,25);
+    const heading=dialogue?m.context?.name??m.speakerName??"Conversa":
+      m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page;
+    text(heading,left,y+37,gold,25);
+    if (dialogue && m.context?.role) {
+      ctx.font="14px system-ui, sans-serif";
+      const roleX=right-ctx.measureText(m.context.role).width;
+      if (roleX>left+w*.45) text(m.context.role,roleX,y+37,dim,14);
+    }
     ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,limit-top);ctx.clip();
     const offset=this.offsets.get(m.page)??0;
     const column=(at,space)=>{
@@ -340,7 +367,7 @@ export class MenuCanvas {
       for (const [id,label] of [[8,"Manhã"],[18.5,"Entardecer"],[21,"Noite"]]) full.btn(label,"hour",id);
       for (const [id,label] of [["village","Grünwald"],["city","Vadronia"],["hall","Salão"],["archives","Arquivo"],["crypt","Cripta"]]) full.btn("Visitar "+label,"visit",id);
     } else if (m.page==="pause") {
-      for (const id of m.options) full.btn(labels[id],id);
+      for (const id of m.options) full.btn(labels[id],id,undefined,null,id==="journal" && m.letter?{note:"Carta nova"}:{});
     } else if (m.page==="character") {
       full.label(`Nível ${m.level} · XP ${m.xp}/${m.nextXp} · Pontos disponíveis ${m.points}`,gold);
       full.label(`PV ${m.hp}/${m.maxHp} · Fôlego ${Math.floor(m.stamina)}/${m.maxStamina}`);
@@ -391,37 +418,56 @@ export class MenuCanvas {
       for (const row of m.stored) rowWithAll(stored,left+split+10,right-left-split-10,row.name,`Retirar · ${row.count}`,"withdraw",row.id,row.count,row.item);
       size=Math.max(bag.height,stored.height);
     } else if (m.page==="journal") {
-      full.label(m.title,gold);full.label(m.objective);
-      if (m.housePledge) {
+      full.label(`Capítulo ${m.chapter} · ${m.title}`,gold);
+      if (!m.history && m.guide) {
+        full.label(m.guide.title);
+        full.label(m.guide.instruction,dim);
+        if (m.guide.progress.length) full.label(m.guide.progress.map(p=>`${p.label} ${p.have}/${p.need}`).join(" · "),dim);
+      }
+      if (!m.history && !m.guide) full.label("Capítulo concluído.");
+      for (const letter of m.letters) full.btn(`Carta de ${letter.from}`,"letter",letter.id,null,
+        letter.unread?{note:"Nova"}:{});
+      full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`,dim);
+      full.btn(m.history?"Voltar às missões atuais":"Histórico e outros capítulos","history");
+      if (!m.history) full.btn("Vida da vila","community");
+      if (m.history) {
+        if (m.chapter>1) full.btn("Capítulo anterior","chapter",m.chapter-1);
+        if (m.chapter<3) full.btn("Próximo capítulo","chapter",m.chapter+1);
+      }
+      for (const q of m.visible) {
+        const current=m.tracked===q.id;
+        if (current && !m.history) continue;
+        if (trackableStatuses.includes(q.status) && !current) full.btn(q.title,"track",q.id,null,{note:q.status,noteColor:dim});
+        else full.label((current?"◆ ":"")+q.title+" · "+q.status,current?gold:dim);
+        if (m.history) full.label(q.detail,dim);
+      }
+      if (m.history && m.housePledge) {
         const house=m.houses.find(h=>h.pledged);
         if (house) full.label(`Termo de ${house.name} · ${house.purpose}`,gold);
       }
-      if (m.expedition) {
+      if (m.history && m.expedition) {
         full.label(m.expedition.name,gold);
         full.label(m.expedition.objective);
         for (const stage of m.expedition.stages)
           full.label(`${stage.name} · ${stage.cleared?"vencido":"adiante"}`,dim);
       }
-      full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`);
-      for (const chapter of m.chapters) full.btn("Ver capítulo "+chapter,"chapter",chapter);
-      if (m.social.jobs.length) {
+      if (m.history && m.social.jobs.length) {
         full.label("Compromissos",gold);
         for (const job of m.social.jobs) full.label(`${job.title} · ${{promised:"em andamento",late:"atrasado",done:"concluído"}[job.status]}`);
       }
-      for (const q of m.missions) {
-        full.label((m.tracked===q.id?"◆ ":"")+q.title+" · "+q.status,gold);
-        full.label(q.detail,dim);
-        for (const p of q.progress) full.label(`${p.label} ${p.have}/${p.need}`,dim);
-        if (trackableStatuses.includes(q.status)) full.btn("Rastrear","track",q.id);
-      }
-    } else if (m.page==="dialogue") {
-      full.label(m.context?`${m.context.name} · ${m.context.role}`:m.speaker,gold);
-      if (m.context) {
-        if (m.context.tone) full.label(m.context.tone,dim);
-        if (m.context.text && m.context.text!==m.text) full.label(m.context.text,dim);
-      }
+    } else if (m.page==="letter") {
+      full.label(m.title,gold);
       full.label(m.text);
-      for (const c of m.choices) full.btn(c.label,"choose",c.id);
+      if (m.after) full.label(m.after,dim);
+      full.label(m.from,gold);
+      full.btn("Fechar carta","back");
+    } else if (m.page==="dialogue") {
+      full.label(m.text);
+      if (paired) {
+        const [first,second]=m.choices,row=top-offset+full.height,span=(right-left-8)/2;
+        full.btn(first.label,"choose",first.id,null,{width:span});
+        button(second.label,left+span+8,row,span,"choose",second.id);
+      } else for (const c of m.choices) full.btn(c.label,"choose",c.id);
     } else if (m.page==="travel") {
       full.label(m.message);
       if (m.allowed) full.btn("Continuar viagem","travel",true);
@@ -541,7 +587,11 @@ export class MenuCanvas {
       ctx.font="14px system-ui, sans-serif";
       text(m.notice.text,Math.max(left,right-ctx.measureText(m.notice.text).width),y+h-34,m.notice.tone==="warn"?bad:good,14);
     }
-    const footer=m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
+    const footer=dialogue?(!m.choices.length?"E · encerrar":
+      ["accept","turn_in","invite"].includes(m.choices[0].id)?"E · "+m.choices[0].label.toLowerCase()+"     ESC · encerrar":
+        `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
+      pause?"I · inventário e personagem     ESC · voltar ao jogo":
+      m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
       m.page==="inventory"?"Setas · escolher     E · equipar ou usar     Tab · botões     ESC · voltar":
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);

@@ -1,8 +1,16 @@
 # Comparação com Projeto R HTML 0.25.9 Cloud Base 0.14
 
-Cloud Base é o nome da versão histórica do protótipo em HTML usada como referência. O motor atual, versão 0.8.0, cobre três capítulos e persistência em vários slots. Os painéis Canvas foram exercitados em testes. A comparação visual depende da integração do mundo em tela.
+Cloud Base é o nome da versão histórica do protótipo em HTML usada como referência. A comparação com a 0.25.9 abaixo registra a revisão do motor 0.8.0. O [estado atual](project-state/PROJECT_STATE.md) reúne as revisões posteriores.
 
-## O que foi comparado
+## Interface da 0.16.1
+
+A fonte é `projeto-r-v0_16_1-vadronia.html`, em `Downloads/Projeto R/Projeto R Claude`. O arquivo foi consultado como referência para a missão visível no HUD, a conversa no rodapé e o aviso de carta não lida. SHA-256 `9F00B9F0CBDDDE37C6114D38CE845D1A7BC1C2DC8D853EF6836D1C4A3161FF8E`.
+
+O motor 0.10.18 mostra uma única missão rastreada e marca seu destino no mapa. A conversa usa E para aceitar, entregar ou fechar. O Diário concentra missões, cartas, outros capítulos e Vida da vila. As cartas acompanham os marcos da campanha atual, como o convite que Brunna entrega e o despacho que Nicasia prepara depois da audiência. O registro de leitura pertence ao slot da jornada. O RPG de ação aberto Flare também reúne lembretes das tarefas ativas no diário. [Relato do desenvolvimento do Quest Log no Flare](https://flarerpg.org/2011/04/).
+
+Os testes automatizados conferiram o fluxo de aceitar e entregar uma missão, a leitura das cartas por clique e pelo Diário e o estado após salvar e carregar. O Canvas do jogo foi exercitado com armazenamento temporário em 960 × 540 e 640 × 360.
+
+## O que foi comparado na versão 0.25.9
 
 A fonte é `projeto-r-v0.25.9-cloud-base-0.14.html`, em Downloads/Projeto R/Projeto R GPT. SHA-256 `9D5E835145BB8F768AE407056ABD1418BE9194BC63BF78BD54DB5A6259F29B0C`. O original foi lido e o hash permaneceu igual.
 

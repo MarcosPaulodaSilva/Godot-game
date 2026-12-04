@@ -94,6 +94,10 @@ test("o cinto bebe com 1, 2 e 3 sem pausar, com intervalo e aviso no HUD",()=>{
   const view=game.worldView();
   assert.deepEqual(view.belt.map(slot=>[slot.id,slot.count]),[["red_tonic",1],["stamina_tonic",0],["herbal_draught",0]]);
   assert.deepEqual(view.notices.map(n=>n.text),["+40 PV · Tônico Rubro","+42 de fôlego · Tônico da Ronda","Você não tem Infusão de Folha-prata."]);
+  const ctx=mockCanvas();
+  drawMapHud(ctx,view,960,540,new Map());
+  assert.ok(ctx.drawn.includes("1"));
+  assert.ok(!ctx.drawn.includes("2") && !ctx.drawn.includes("3"));
   // The d-pad drinks too.
   s.player.hp=20;
   for (let i=0;i<60;i++) game.tick(1/60);
@@ -101,9 +105,9 @@ test("o cinto bebe com 1, 2 e 3 sem pausar, com intervalo e aviso no HUD",()=>{
   game.gamepad({axes:[0,0],buttons});
   buttons[14].pressed=true;game.gamepad({axes:[0,0],buttons});game.tick(1/60);
   assert.equal(s.campaign.bag.red_tonic,0);
-  const ctx=mockCanvas();
+  ctx.drawn.length=0;
   drawMapHud(ctx,game.worldView(),960,540,new Map());
-  assert.ok(ctx.drawn.includes("1") && ctx.drawn.includes("+40 PV · Tônico Rubro"));
+  assert.ok(!ctx.drawn.includes("1") && ctx.drawn.includes("+40 PV · Tônico Rubro"));
   for (let i=0;i<300;i++) game.tick(1/60);
   assert.equal(game.worldView().notices.length,0);
 });

@@ -1,10 +1,14 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. O [motor JavaScript 0.10.17](../../motor/package.json) é a versão ativa. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
+Atualizado em 04/12/2026. O [motor JavaScript 0.10.18](../../motor/package.json) é a versão ativa. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
+
+A interface segue o fluxo da versão Cloud 0.16.1. Na tela de jogo aparece uma missão por vez, com o próximo passo e o progresso. Ao aceitar uma tarefa, o mapa passa a guiar até o alvo. Perto de um morador, E abre a conversa no rodapé e pode aceitar ou entregar a missão. O ESC mostra Continuar, Diário, Mapa, Salvar e carregar e Opções. O I continua abrindo o inventário, com acesso ao personagem e às habilidades. [Referência e validação da interface](../COMPARACAO-HTML.md#interface-da-0161).
+
+O Diário reúne o capítulo atual, as cartas, a fama, o histórico dos capítulos e a Vida da vila. O aviso de carta nova pode ser clicado na tela de jogo. As cartas de Beatrice e Nicasia continuam disponíveis no Diário depois da leitura. Os 113 testes do motor passaram, e a interface foi conferida com o renderizador do jogo em 960 × 540 e 640 × 360.
 
 Os mapas seguem a regra "o que parece chão é chão". Em Grünwald, ficaram acessíveis o pátio da estalagem, pelo portão, o terreiro da fazenda, o caminho atrás das bancas do mercado, a margem oeste do riacho e a faixa a leste do trigal. Em Vadronia, abriram o bairro nordeste, a escadaria noroeste, a pracinha oeste e a rua leste. Mesas e muros baixos bloqueiam pela base, cercas bloqueiam inteiras, e o entulho da ruína bloqueia onde está desenhado.
 
-Um passo reto que esbarra na ponta de um contorno desliza ao redor dela. Na medição da 0.10.16, os pontos em que o personagem travava em área aberta caíram de 2.754 para 28 nos dois mapas. A ponte não esconde mais o personagem. As ervas da missão de Elsbeth brilham e têm um marcador. O gramado florido ao norte da ponte ficou acessível, e quatro bloqueios manuais que ocupavam grama vazia foram movidos para as pedras e caixotes. [Colisão e decisões](../arte/novos-mapas/colisao/README.md).
+Um passo reto que esbarra na ponta de um contorno desliza ao redor dela. Na medição da 0.10.16, os pontos em que o personagem travava em área aberta caíram de 2.754 para 28 nos dois mapas. A ponte não esconde mais o personagem. As ervas ganham um marcador ao rastrear a coleta de Elsbeth. O gramado florido ao norte da ponte ficou acessível, e quatro bloqueios manuais que ocupavam grama vazia foram movidos para as pedras e caixotes. [Colisão e decisões](../arte/novos-mapas/colisao/README.md).
 
 O inventário virou uma grade de ícones ao lado de uma figura com os 11 espaços de equipamento e de uma ficha que compara cada número com a peça vestida. As setas escolhem, E equipa ou usa e a roda do mouse rola cada coluna. As teclas 1, 2 e 3 bebem os tônicos do cinto sem pausar a luta, e o HUD avisa o que entrou na mochila. Cada uma das 63 peças de equipamento tem ícone próprio, e as descrições genéricas foram reescritas. [Inventário, comércio, baú e cinto na câmera do jogo](../arte/novos-mapas/inventario-no-jogo.jpg) · [Inventário e itens](PERSONAGEM.md#equipamento-e-carga).
 
@@ -42,7 +46,7 @@ O personagem ganha pontos de atributo e habilidade separadamente. As quatro fam�
 
 Novas expedições à Cripta do Marco Partido alternam entre três plantas com portões em posições diferentes. A Sentinela dos Glifos e o Colosso de Basalto defendem as passagens com criaturas rúnicas. O Guardião Sem Nome alterna ondas e dois selos na segunda fase. Consulte [o guia da cripta](CRIPTA.md).
 
-Dezoito moradores caminham entre paradas de trabalho, compromissos e destinos de fim de dia. As falas reagem ao trabalho, ao clima, à confiança e aos resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Konrad e Nicasia guardam lembranças próprias, consultáveis no menu Vida da vila. Consulte [o guia do social](VIDA-SOCIAL.md).
+Dezoito moradores caminham entre paradas de trabalho, compromissos e destinos de fim de dia. As falas reagem ao trabalho, ao clima, à confiança e aos resultados. Compromissos e retirada de reservas afetam a reputação da região e podem ser reparados. Konrad e Nicasia guardam lembranças próprias, consultáveis em Vida da vila no Diário. Consulte [o guia do social](VIDA-SOCIAL.md).
 
 Na revisão da versão 0.10.17, os 111 testes do motor passaram. A caminhada automatizada percorreu 128 pontos em 25 trajetos na vila e na capital, pressionou 16 obstáculos e não detectou travamentos nas quinas que verificou. [Como reproduzir a caminhada](../arte/novos-mapas/colisao/README.md#regenerar).
 

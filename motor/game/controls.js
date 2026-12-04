@@ -95,6 +95,12 @@ export function createGameControls(options={}) {
       edge("mouse"+button,down);return false;
     },
     aimAt(point) {aim=point;},
+    readLetter(id) {
+      if (menus.page || !menus.openLetter(id)) return false;
+      sound?.unlock();
+      clearActions();
+      return true;
+    },
     wheel(screen,delta) {return !!menus.page && !!screen && panel.wheel(screen.x,screen.y,delta);},
     advance(elapsed) {return clock.advance(elapsed,dt=>controls.tick(dt));},
     tick(dt) {

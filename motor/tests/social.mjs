@@ -27,7 +27,7 @@ test("retirada avisada muda preço, tratamento e reputação apenas na região",
   assert.ok(s.price("iron_sword","brunna")>original);
   assert.equal(talk(s,"otto").context.tone,"Desconfiança");
   const m=new Menus(s);
-  m.key("Escape");assert.ok(m.action("community"));
+  m.key("Escape");assert.ok(m.action("journal"));assert.ok(m.action("community"));
   assert.equal(m.model().social.history[0].amount,-2);
   s.save();
   const ask=talk(s,"otto","social:repair:property:village_crate");

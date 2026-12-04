@@ -113,7 +113,8 @@ test("a visita de campo de Nicasia é exclusiva e sua relação responde à escu
   assert.match(talk(g,"nicasia","bond:margin").text,/daquela conversa/);
   const menu=new Menus(g);
   menu.key("Escape");
-  menu.action("community");
+  assert.ok(menu.action("journal"));
+  assert.ok(menu.action("community"));
   assert.equal(menu.model().bonds.find(row=>row.id==="nicasia").location,"Arquivo em Vadronia");
   assert.equal(menu.model().social.residents.find(row=>row.id==="nicasia").tone,"Confiança");
   g.save();assert.ok(g.load());

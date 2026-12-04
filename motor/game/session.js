@@ -2,7 +2,7 @@ import { clearSegment } from "./routes.js";
 import { districts, villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
-import { createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
+import { campaignLetters, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, buyerAccepts, catalog, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
@@ -14,6 +14,7 @@ import { advanceSocial, personName, socialAction, socialGreeting, socialOptions,
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
 import { houseFollowup, houses } from "./houses.js";
+import { journeyObjective } from "./objectives.js";
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
@@ -211,6 +212,10 @@ export class Session {
   }
   journal(number) { return getChapterJournal(this.campaign,number); }
 
+  interactionName(id) {
+    return id==="old_stone"?"Examinar pedra marcada":id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
+  }
+
   sceneProgress() {
     if (this.zone==="village") {
       const stone=point(regions.village.sites.old_stone);
@@ -235,17 +240,20 @@ export class Session {
     return {};
   }
 
-  // Read the active scene without rebuilding inventory, journal or dialogue data.
+  // Read the active scene without rebuilding inventory or the chapter journal.
   worldView() {
     const p=this.player,swing=p.swing;
     const main=p.weapon==="bow"?"bow":itemFor(this.equipped.main)?.family??null;
     const offHand=itemFor(this.equipped.secondary);
     const off=main!=="bow" && offHandFits(this.equipped,offHand)?offHand.family??offHand.type:null;
     const id=this.nearestInteraction();
-    const interaction=id==="old_stone"?"Examinar pedra marcada":id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
+    const interaction=this.interactionName(id);
     return {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
-      interaction,progress:this.sceneProgress(),
+      interaction,interactionAction:this.residents[id]?"Falar com "+interaction:
+        id?.startsWith("herb_")?"Colher folha-prata":interaction,
+      objective:journeyObjective(this),letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
+      progress:this.sceneProgress(),
       walls:this.zone==="crypt"?this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,

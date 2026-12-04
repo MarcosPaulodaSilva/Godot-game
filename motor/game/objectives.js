@@ -1,5 +1,6 @@
-import { nicasiaVisitsVillage, trackableStatuses } from "./campaign.js";
+import { guidedMission, nicasiaVisitsVillage } from "./campaign.js";
 import { nextPassage, regions } from "./regions.js";
+import { personName } from "./social.js";
 
 const site=(zone,id)=>({zone,id});
 const zoneOf={
@@ -38,11 +39,20 @@ function questDestinations(s,quest) {
   return zone?[site(zone,quest.target)]:[];
 }
 
-export function questMarkers(s) {
-  const id=s.campaign.trackedQuest;
-  if (!id) return null;
-  const chapters=[s.journal(1),s.journal(2),s.journal(3)];
-  const quest=chapters.flatMap(chapter=>chapter.missions).find(q=>q.id===id && trackableStatuses.includes(q.status));
+export function journeyObjective(s,quest=guidedMission(s.campaign)) {
+  if (!quest) return null;
+  const name=personName(quest.target);
+  let instruction=quest.detail;
+  if (quest.status==="pronta para entregar" && name) instruction="Volte e fale com "+name+".";
+  else if (quest.id==="invitation") instruction="Receba o convite com Brunna na forja.";
+  else if (quest.status==="disponível" && name) instruction="Fale com "+name+".";
+  const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
+  const resident=s.residents[quest.target] && questDestinations(s,quest).some(dest=>dest.id===quest.target && dest.zone===s.zone)
+    ? quest.target : null;
+  return {id:quest.id,title:quest.title,instruction,progress,status:quest.status,resident};
+}
+
+export function questMarkers(s,quest=guidedMission(s.campaign)) {
   if (!quest) return null;
 
   const points=[];

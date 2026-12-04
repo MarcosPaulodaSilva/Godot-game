@@ -85,6 +85,7 @@ test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   assert.ok(menu.key("KeyE"));
   assert.match(menu.model().text,/Bandidos e lobos estão fechando nossa rota/);
   assert.ok(menu.action("choose","accept"));
+  menu.key("Escape");assert.equal(menu.page,null);
   menu.key("Escape");assert.ok(menu.action("journal"));assert.ok(menu.action("track","road"));
   assert.equal(menu.model().tracked,"road");
   s.campaign.quests.road="done";
@@ -95,6 +96,7 @@ test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   assert.notEqual(menu.model().text,first);
   menu.key("Escape");
   s.campaign.xp=100;
+  menu.key("KeyI");
   assert.ok(menu.action("character"));
   assert.ok(menu.action("invest","vit"));assert.equal(s.player.maxHp,118);
   assert.ok(menu.action("reset"));assert.equal(menu.model().points,2);
@@ -110,6 +112,37 @@ test("E encontra o mesmo diálogo sem montar a visão inteira da campanha",()=>{
   s.view=()=>{throw new Error("A conversa montou todos os painéis");};
   assert.ok(menu.key("KeyE"));
   assert.equal(menu.model().speaker,"konrad");
+});
+
+test("a missão segue no HUD ao sair da conversa e o diário agrupa o restante",()=>{
+  const s=new Session(),menu=new Menus(s),panel=new MenuCanvas(menu),ctx=mockCanvas();
+  assert.equal(s.worldView().objective.instruction,"Fale com Konrad.");
+  dock(s,"elsbeth");
+  assert.match(s.worldView().interactionAction,/Falar com Elsbeth/);
+  assert.ok(panel.key("KeyE"));
+  assert.ok(panel.draw(ctx,960,540));
+  assert.ok(ctx.positions.find(p=>p.text==="Elsbeth").y>270);
+  assert.ok(panel.key("KeyE"));
+  assert.equal(s.campaign.trackedQuest,"herbs");
+  assert.ok(panel.key("Escape"));
+  const goal=s.worldView().objective;
+  assert.equal(goal.id,"herbs");
+  assert.equal(goal.status,"em andamento");
+  assert.equal(goal.progress[0].have,0);
+  s.campaign.bag.silverleaf=3;
+  assert.equal(s.worldView().objective.instruction,"Volte e fale com Elsbeth.");
+  assert.ok(panel.key("KeyE"));
+  assert.ok(panel.key("KeyE"));
+  assert.ok(panel.key("Escape"));
+  assert.equal(s.worldView().objective.id,"road");
+  assert.ok(panel.key("Escape"));
+  assert.deepEqual(menu.model().options,["resume","journal","map","slots","settings"]);
+  assert.ok(menu.action("journal"));
+  assert.ok(!menu.model().visible.some(m=>m.id==="herbs"));
+  assert.ok(menu.action("history"));
+  assert.ok(menu.model().visible.some(m=>m.id==="herbs" && m.status==="concluída"));
+  assert.ok(menu.action("chapter",2));
+  assert.ok(menu.model().visible.every(m=>m.status==="bloqueada"));
 });
 
 

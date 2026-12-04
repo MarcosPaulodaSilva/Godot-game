@@ -1,10 +1,11 @@
-import { questMarkers } from "./objectives.js";
+import { campaignLetters, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
+import { journeyObjective, questMarkers } from "./objectives.js";
 import { belt, buyerAccepts, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats } from "./progression.js";
 
-const tabs=["resume","inventory","character","journal","map","community","slots","settings"];
+const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
 const slotsList=["jornada-1","jornada-2","jornada-3","laboratorio"];
 const introduction=[
@@ -37,6 +38,7 @@ export class Menus {
     this.equipSlot=null;
     this.notice=null;
     this.chapter=session.journal().currentChapter;
+    this.journalHistory=false;
     this.shop=null;
     this.dialogue=null;
     this.speaker=null;
@@ -73,8 +75,14 @@ export class Menus {
     if (code==="Escape" && this.page==="title") return true;
     if (code==="Escape" && this.page==="slots") {this.page=this.returnSlots;return true;}
     if (code==="Escape" && this.page==="settings") {this.page=this.returnSettings;return true;}
+    if (code==="Escape" && ["dialogue","letter","community"].includes(this.page)) return this.action("back");
     if (code==="Escape") {this.page=this.page===null?"pause":this.page==="pause"?null:"pause";return true;}
     if (code==="KeyI") {this.page=this.page==="inventory"?null:"inventory";this.notice=null;return true;}
+    if (this.page==="dialogue" && (code==="KeyE" || code==="Enter") && !this.dialogue.choices.length) return this.action("back");
+    if (this.page==="dialogue" && code==="KeyE") {
+      const primary=this.dialogue.choices[0];
+      if (["accept","turn_in","invite"].includes(primary.id)) return this.action("choose",primary.id);
+    }
     if (code==="KeyE" && this.page==="inventory") {this.action("primary");return true;}
     if (code==="KeyE" && !this.page) {
       if (this.session.pendingTravel) {this.page="travel";return true;}
@@ -85,13 +93,29 @@ export class Menus {
   }
 
   talk(id,choice) {
+    const before={...this.session.campaign.quests};
     const dialogue=this.session.interact(id,choice);
     if (!dialogue) return false;
+    const change=Object.entries(this.session.campaign.quests).find(([quest,status])=>before[quest]!==status);
+    if (change) {
+      const [quest,status]=change;
+      const mission=chapters.flatMap(chapter=>chapter.missions).find(m=>m.id===quest);
+      if (mission) this.session.notify((status==="done"?"Missão concluída · ":"Missão aceita · ")+mission.title,"quest");
+    }
+    if (id.startsWith("herb_")) return true;
     this.dialogue=dialogue;
     this.speaker=id;
     this.page="dialogue";
     if (dialogue.shop) this.openShop(dialogue.shop);
     if (dialogue.stash) this.page="stash";
+    return true;
+  }
+
+  openLetter(id) {
+    if (this.page!==null && this.page!=="journal" || !readCampaignLetter(this.session.campaign,id)) return false;
+    this.returnLetter=this.page;
+    this.letter=id;
+    this.page="letter";
     return true;
   }
 
@@ -111,15 +135,18 @@ export class Menus {
       return true;
     }
     if (this.page==="title" && name==="settings") {this.returnSettings="title";this.page="settings";return true;}
-    if (this.page==="pause" && (tabs.includes(name) || name==="laboratory" && s.slot==="laboratorio")) {
+    if (this.page==="pause" && (pauseOptions.includes(name) || name==="laboratory" && s.slot==="laboratorio")) {
       this.page=name==="resume"?null:name;
       if (name==="settings") this.returnSettings="pause";
       if (name==="slots") this.returnSlots="pause";
-      if (name==="journal") this.chapter=s.journal().currentChapter;
+      if (name==="journal") {this.chapter=s.journal().currentChapter;this.journalHistory=false;}
       return true;
     }
     if (name==="back") {
-      this.page=["shop","stash"].includes(this.page)?"dialogue":this.page==="dialogue"||this.page==="travel"?null:"pause";
+      if (this.page==="letter") this.page=this.returnLetter;
+      else if (this.page==="community") this.page="journal";
+      else if (["shop","stash"].includes(this.page)) this.page="dialogue";
+      else this.page=this.page==="dialogue" || this.page==="travel"?null:"pause";
       return true;
     }
     if (this.page==="dialogue" && name==="choose" && this.dialogue.choices.some(c=>c.id===value))
@@ -214,7 +241,14 @@ export class Menus {
       return ok;
     }
     if (this.page==="journal") {
-      if (name==="chapter" && [1,2,3].includes(value)) {this.chapter=value;return true;}
+      if (name==="letter") return this.openLetter(value);
+      if (name==="community") {this.page="community";return true;}
+      if (name==="history") {
+        this.journalHistory=!this.journalHistory;
+        if (!this.journalHistory) this.chapter=s.journal().currentChapter;
+        return true;
+      }
+      if (name==="chapter" && [1,2,3].includes(value)) {this.chapter=value;this.journalHistory=true;return true;}
       if (name==="track") return s.trackQuest(value);
     }
     if (this.page==="community" && name==="title") return s.selectTitle(value);
@@ -299,12 +333,14 @@ export class Menus {
     const page=this.page;
     if (!page || page==="title") return {page};
     if (page==="intro") return {page,paragraphs:[...introduction]};
-    if (page==="dialogue") return {page,speaker:this.speaker,...this.dialogue};
+    if (page==="dialogue") return {page,speaker:this.speaker,speakerName:s.interactionName(this.speaker),...this.dialogue};
+    if (page==="letter") return {page,...campaignLetters(s.campaign).find(letter=>letter.id===this.letter)};
     if (page==="travel") {
       const offer=s.pendingTravel;
       return {page,allowed:!!offer?.allowed,message:offer?.message};
     }
-    if (page==="pause") return {page,options:s.slot==="laboratorio"?[...tabs,"laboratory"]:[...tabs]};
+    if (page==="pause") return {page,options:s.slot==="laboratorio"?[...pauseOptions,"laboratory"]:[...pauseOptions],
+      letter:campaignLetters(s.campaign).some(letter=>letter.unread)};
     if (page==="settings") return {page,prefs:{...this.prefs},controls:{...controls}};
     if (page==="laboratory" && s.slot==="laboratorio") return {page,...s.lab.inspect()};
     if (page==="slots") {
@@ -362,7 +398,12 @@ export class Menus {
         stored:Object.entries(stash).filter(([id,count])=>count>0&&itemFor(id))
           .map(([id,count])=>({id,count,name:itemFor(id).name,item:itemFor(id)})).sort(order)};
     }
-    if (page==="journal") return {page,...s.journal(this.chapter),social:state.social,expedition:state.expedition,chapters:[1,2,3],tracked:s.campaign.trackedQuest??null};
+    if (page==="journal") {
+      const journal=s.journal(this.chapter),guide=guidedMission(s.campaign);
+      const visible=this.journalHistory?journal.missions:journal.missions.filter(m=>trackableStatuses.includes(m.status));
+      return {page,...journal,social:state.social,expedition:state.expedition,tracked:guide?.id??null,
+        guide:journeyObjective(s,guide),visible,history:this.journalHistory,letters:campaignLetters(s.campaign)};
+    }
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") {
       const district=districts[s.zone];

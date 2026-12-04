@@ -42,6 +42,16 @@ export const chapters = [
   ]}
 ];
 const villageMissions = chapters[0].missions.slice(0, 5);
+const letters = [
+  {id:"castle",read:"castleLetterRead",from:"Beatrice Morigan",title:"Convite ao Castelo Morigan",
+    available:s=>canInvite(s) || finished(s,"invitation"), completed:s=>finished(s,"invitation"),
+    text:"As notícias da estrada e da cripta chegaram ao castelo. Quero ouvir de você o que aconteceu em Grünwald e o que falta para que as carroças voltem a passar em segurança. Brunna recebeu o convite selado. Depois de falar com ela, siga pela Estrada Real a oeste até a Guilda de Vadronia.",
+    after:"Apresente o convite na Guilda antes de seguir para o castelo."},
+  {id:"archives",read:"archiveLetterRead",from:"Nicasia Morigan",title:"Um recado do Arquivo",
+    available:s=>finished(s,"audience"), completed:s=>finished(s,"dispatch"),
+    text:"Separei os relatos que Beatrice pediu durante a audiência. Venha ao Arquivo quando puder. Tenho um despacho para a primeira remessa e quero lhe mostrar o que ficou em aberto sobre a ruína.",
+    after:"O despacho foi entregue durante a conversa no Arquivo."}
+];
 const answer = (text, choices = []) => ({ text, choices: choices.map(([id,label]) => ({id,label})) });
 
 export function createCampaign() {
@@ -55,18 +65,18 @@ export function regionalFame(s) {
   };
 }
 const finished = (s, id) => s.quests[id] === "done" || id==="delegations" && s.quests.council==="done";
+const requirements = {
+  flour:["register"], caravan:["register"], audience:["flour","caravan"], dispatch:["audience"],
+  release:["dispatch"], delivery:["release"], plans:["survey"], flood:["survey"], relief:["survey"],
+  field_review:["plans","flood","relief"], work:["field_review"], inspect:["work"], confidence:["inspect"],
+  delegations:["confidence"], council:["delegations"], ending:["council"]
+};
 export function canInvite(s) {
   return regionalFame(s).village >= 5 && s.flags.guardian && finished(s, "road");
 }
 function unlocked(s, id) {
-  const requires = {
-    flour:["register"], caravan:["register"], audience:["flour","caravan"], dispatch:["audience"],
-    release:["dispatch"], delivery:["release"], plans:["survey"], flood:["survey"], relief:["survey"],
-    field_review:["plans","flood","relief"], work:["field_review"], inspect:["work"], confidence:["inspect"], delegations:["confidence"], council:["delegations"], ending:["council"]
-  };
   if (id === "invitation") return canInvite(s);
-
-  return (requires[id] ?? []).every(key => finished(s, key));
+  return (requirements[id] ?? []).every(key => finished(s, key));
 }
 function finish(s,id) { s.quests[id] = "done"; }
 function give(s,id,count=1) { s.bag[id] = (s.bag[id] ?? 0) + count; }
@@ -212,7 +222,10 @@ export function interactCampaign(s, target, choice, zone=null) {
   const mission = villageMissions.find(m => m.target === target && !finished(s,m.id));
   if (mission) {
     const reward = mission.reward;
-    if (choice === "accept" && !s.quests[mission.id]) s.quests[mission.id] = "active";
+    if (choice === "accept" && !s.quests[mission.id]) {
+      s.quests[mission.id] = "active";
+      s.trackedQuest = mission.id;
+    }
     if (choice === "turn_in" && s.quests[mission.id] === "active" && mission.ready(s)) {
       finish(s,mission.id);
       s.coins += reward.coins ?? 0;
@@ -258,16 +271,57 @@ export function interactCampaign(s, target, choice, zone=null) {
   return answer("Ainda há trabalho adiante. Consulte o diário.");
 }
 
+function missionStatus(s,m,number,current) {
+  if (finished(s,m.id) || m.id==="field_review" && finished(s,"work")) return "concluída";
+  if (number>current || !unlocked(s,m.id)) return "bloqueada";
+  if (s.quests[m.id]==="active" && m.ready?.(s)) return "pronta para entregar";
+  return s.quests[m.id]==="active" || number>1 ? "em andamento" : "disponível";
+}
+
+function missionView(s,m,status) {
+  return {id:m.id,target:m.target,title:m.title,status,progress:missionProgress(s,m.id),
+    detail:m.id==="delegations" && finished(s,"council") && !s.flags.housePledge
+      ? "Esta jornada já registrou a conferência." : m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
+      m.id==="ending" && s.flags.endingDeferred ? "Quando quiser, retome a conversa com Nicasia no Arquivo." : m.detail};
+}
+
+export function guidedMission(s) {
+  const current=chapterNumber(s);
+  if (s.trackedQuest) for (const [index,chapter] of chapters.entries()) {
+    const tracked=chapter.missions.find(m=>m.id===s.trackedQuest);
+    if (!tracked) continue;
+    const status=missionStatus(s,tracked,index+1,current);
+    if (trackableStatuses.includes(status)) return missionView(s,tracked,status);
+    break;
+  }
+  const missions=chapters[current-1].missions;
+  const candidates=missions.map(m=>({m,status:missionStatus(s,m,current,current)}));
+  const next=candidates.find(q=>q.m.id==="invitation" && q.status==="disponível") ??
+    candidates.find(q=>q.status==="pronta para entregar") ?? candidates.find(q=>q.status==="em andamento") ??
+    (current===1 && regionalFame(s).village>=3 ? candidates.find(q=>q.m.id==="guardian" && q.status==="disponível") : null) ??
+    candidates.find(q=>q.status==="disponível");
+  return next ? missionView(s,next.m,next.status) : null;
+}
+
+export function campaignLetters(s) {
+  return letters.filter(letter=>letter.available(s) || s.flags[letter.read]===true).map(letter=>({
+    id:letter.id,from:letter.from,title:letter.title,unread:s.flags[letter.read]!==true && !letter.completed(s),
+    text:letter.text,after:letter.completed(s)?letter.after:null
+  }));
+}
+
+export function readCampaignLetter(s,id) {
+  const letter=letters.find(record=>record.id===id && (record.available(s) || s.flags[record.read]===true));
+  if (!letter) return false;
+  s.flags[letter.read]=true;
+  return true;
+}
+
 export function getChapterJournal(s, number = chapterNumber(s)) {
   const chapter = chapters[number - 1];
   if (!chapter) throw new RangeError("Capítulo inválido");
   const current = chapterNumber(s);
-  const missions = chapter.missions.map(m => ({
-    id:m.id, target:m.target, title:m.title, progress:missionProgress(s,m.id), detail:m.id==="delegations" && finished(s,"council") && !s.flags.housePledge
-      ? "Esta jornada já registrou a conferência." : m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
-      m.id==="ending" && s.flags.endingDeferred ? "Quando quiser, retome a conversa com Nicasia no Arquivo." : m.detail,
-    status:(finished(s,m.id) || m.id==="field_review" && finished(s,"work")) ? "concluída" : s.quests[m.id]==="active" && m.ready?.(s) ? "pronta para entregar" : number > current || !unlocked(s,m.id) ? "bloqueada" : s.quests[m.id] === "active" || number > 1 ? "em andamento" : "disponível"
-  }));
+  const missions=chapter.missions.map(m=>missionView(s,m,missionStatus(s,m,number,current)));
   return {
     currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,
     objective: number > current ? "Conclua o capítulo anterior." :

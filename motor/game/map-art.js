@@ -212,7 +212,7 @@ function fixtures(view,atmosphere=true) {
   };
   if (zone==="village") {
     const [x,y]=markedStone.base;
-    props.push({sprite:"stone",x,y,w:markedStone.width,clue:progress.markedStone});
+    props.push({sprite:"stone",x,y,w:markedStone.width,clue:progress.markedStone && view.objective?.id==="oldstone"});
     for (const [sprite,point,w] of paintedFixtures.village) anchored(sprite,villageAt(...point),w);
     if (progress.bridgeWork==="lanterna") anchored("lantern",villageAt(716,203),16);
     if (progress.bridgeWork==="abrigo") {
@@ -221,9 +221,10 @@ function fixtures(view,atmosphere=true) {
     }
     if (progress.ceremony) for (const pt of [[661,502],[687,503],[757,506]]) anchored("plants",villageAt(...pt),16);
     const pulse=.5+.5*Math.sin((view.environment?.seconds??0)*3.2);
+    const trackingHerbs=view.objective?.id==="herbs" && view.objective.status==="em andamento";
     for (const id of ["herb_north","herb_east","herb_south"]) if (!progress.harvested.includes(id)) {
       const [x,y]=regions.village.sites[id];
-      props.push({sprite:"silverleaf",key:"icon/silverleaf",x,y:y-3,w:20,herb:atmosphere?pulse:.5,depth:0});
+      props.push({sprite:"silverleaf",key:"icon/silverleaf",x,y:y-3,w:trackingHerbs?20:12,herb:trackingHerbs?(atmosphere?pulse:.5):null,depth:0});
     }
   } else if (zone==="city") {
     for (const [sprite,point,w] of paintedFixtures.city) anchored(sprite,cityAt(...point),w);
@@ -333,7 +334,16 @@ function drawMapArt(ctx,view,camera,images,atmosphere) {
     const directional=directionalResidents.has(a.id);
     const facing=Object.hasOwn(facings,a.facing)?a.facing:"down";
     const key=directional?`${a.id}-${facing}`:faces[a.id]??"worker";
-    depth.push({y:a.y,draw:()=>actor(ctx,images,a,key,38*actorScale,!directional && facing==="left")});
+    depth.push({y:a.y,draw:()=>{
+      const height=38*actorScale;
+      actor(ctx,images,a,key,height,!directional && facing==="left");
+      if (view.objective?.resident!==a.id) return;
+      ctx.fillStyle="#f2d198";
+      ctx.strokeStyle="#20262c";
+      const x=Math.round(a.x),y=Math.round(a.y-height-8);
+      ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x,y+5);ctx.lineTo(x-5,y);
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }});
   }
   for (const e of view.enemies) if (insideCamera(camera,e.x,e.y,82))
     depth.push({y:e.y,draw:()=>{
@@ -372,41 +382,75 @@ export function drawMapHud(ctx,view,w,h,icons) {
   ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,17,124,19);
   ctx.fillStyle="#a64f4a";ctx.fillRect(20,20,118*p.hp/p.maxHp,6);
   ctx.fillStyle="#b7a774";ctx.fillRect(20,29,118*Math.min(1,p.stamina/p.maxStamina),3);
-  // Belt: keys 1 to 3 drink without opening the inventory.
+  let noticeY=44,letterHit=null;
+  if (view.objective) {
+    const {title,instruction,progress}=view.objective;
+    const width=Math.min(345,w-34);
+    const lines=[];
+    ctx.font="13px system-ui, sans-serif";
+    for (const paragraph of [instruction,progress?.map(q=>`${q.label} ${q.have}/${q.need}`).join(" · ")].filter(Boolean)) {
+      let line="";
+      for (const word of paragraph.split(/\s+/)) {
+        const next=line?line+" "+word:word;
+        if (line && ctx.measureText(next).width>width-20) {lines.push(line);line=word;}
+        else line=next;
+      }
+      if (line) lines.push(line);
+    }
+    const height=30+17*lines.length;
+    ctx.fillStyle="rgba(22,29,29,.88)";ctx.fillRect(17,noticeY,width,height);
+    ctx.fillStyle="#dcb77c";ctx.fillRect(17,noticeY,2,height);
+    ctx.font="600 14px system-ui, sans-serif";ctx.fillText(title,28,noticeY+19,width-20);
+    ctx.font="13px system-ui, sans-serif";ctx.fillStyle="#f1ead7";
+    lines.forEach((line,i)=>ctx.fillText(line,28,noticeY+37+i*17));
+    noticeY+=height+7;
+  }
+  if (view.letter) {
+    const label="✉  Carta de "+view.letter.from.split(" ")[0];
+    ctx.font="600 14px system-ui, sans-serif";
+    const width=ctx.measureText(label).width+24,height=32;
+    const inline=w>=535,x=w-width-17,y=inline?17:noticeY;
+    ctx.fillStyle="rgba(30,40,50,.96)";ctx.fillRect(x,y,width,height);
+    ctx.strokeStyle="#dcb77c";ctx.strokeRect(x+.5,y+.5,width-1,height-1);
+    ctx.fillStyle="#f4dfad";ctx.fillText(label,x+12,y+21);
+    letterHit={id:view.letter.id,x,y,w:width,h:height};
+    if (!inline) noticeY+=height+7;
+  }
+  // The original belt keys stay available even when individual slots are empty.
   const size=34,y0=h-17-size;
-  for (const [i,slot] of (view.belt??[]).entries()) {
+  for (const [i,slot] of (view.belt??[]).filter(slot=>slot.count>0).entries()) {
     const x0=17+i*(size+6);
     ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
-    ctx.strokeStyle=slot.count?"#8a7a55":"#3c4546";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
+    ctx.strokeStyle="#8a7a55";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
     const icon=icons?.get(slot.id);
     if (icon) {
       const scale=(size-8)/Math.max(icon.width,icon.height);
-      ctx.globalAlpha=slot.count?1:.3;
       ctx.drawImage(icon,x0+(size-icon.width*scale)/2,y0+(size-icon.height*scale)/2,icon.width*scale,icon.height*scale);
-      ctx.globalAlpha=1;
     }
     if (slot.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-slot.ready));}
     ctx.font="11px sans-serif";
     ctx.fillStyle="#d9cfae";ctx.fillText(String(slot.key),x0+3,y0+11);
     const count=String(slot.count);
-    ctx.fillStyle=slot.count?"#f4e9cd":"#8b8f87";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
+    ctx.fillStyle="#f4e9cd";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
   }
-  // Recent gains and warnings, fading out.
+  // Keep one short notification in view, giving priority to quest changes.
   ctx.font="14px sans-serif";
-  for (const [i,notice] of (view.notices??[]).entries()) {
+  const notice=view.notices?.findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.at(-1);
+  if (notice) {
     const fade=Math.max(0,Math.min(1,(notice.life-notice.age)/.6));
-    const width=ctx.measureText(notice.text).width+16;
+    const width=Math.min(w-34,ctx.measureText(notice.text).width+16);
     ctx.globalAlpha=fade;
-    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,44+i*24,width,21);
-    ctx.fillStyle={warn:"#efaa8b",use:"#9fd49a",coins:"#e8bf78"}[notice.tone]??"#f4e9cd";
-    ctx.fillText(notice.text,25,59+i*24);
+    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,noticeY,width,21);
+    ctx.fillStyle={warn:"#efaa8b",use:"#9fd49a",coins:"#e8bf78",quest:"#e8bf78"}[notice.tone]??"#f4e9cd";
+    ctx.fillText(notice.text,25,noticeY+15,width-16);
     ctx.globalAlpha=1;
   }
   if (view.interaction) {
-    const label="E  ·  "+view.interaction;
+    const label="E  ·  "+(view.interactionAction??view.interaction);
     ctx.font="15px sans-serif";
     const width=ctx.measureText(label).width+26;
     ctx.fillStyle="rgba(25,31,30,.92)";ctx.fillRect((w-width)/2,h-50,width,28);
     ctx.fillStyle="#f4e9cd";ctx.fillText(label,(w-width)/2+13,h-31);
   }
+  return letterHit;
 }
