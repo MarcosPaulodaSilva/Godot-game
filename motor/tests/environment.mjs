@@ -66,11 +66,11 @@ test("chuva leva o encontro à cobertura e o castelo usa ambiente interno",()=>{
 });
 
 test("a luz muda aos poucos e a animação da chuva usa o relógio da jornada",()=>{
-  const draw=(hour,weather,seconds)=>{
+  const draw=(hour,weather,seconds,effects=true)=>{
     const fills=[],lines=[];
     const ctx={fillRect(){fills.push(this.fillStyle);},save(){},restore(){},beginPath(){},rect(){},clip(){},
       moveTo(x,y){lines.push([x,y]);},lineTo(){},stroke(){}};
-    drawOutdoorAtmosphere(ctx,{outdoors:true,hour,weather,seconds},null,600,420);
+    drawOutdoorAtmosphere(ctx,{outdoors:true,hour,weather,seconds},null,600,420,effects);
     return {fills,lines};
   };
   assert.deepEqual(draw(12,"limpo",420),{fills:[],lines:[]});
@@ -81,6 +81,8 @@ test("a luz muda aos poucos e a animação da chuva usa o relógio da jornada",(
   assert.ok(draw(12,"chuva",420).lines.length>0);
   assert.deepEqual(draw(12,"chuva",420),draw(12,"chuva",420));
   assert.notDeepEqual(draw(12,"chuva",420).lines,draw(12,"chuva",420.15).lines);
+  assert.deepEqual(draw(12,"chuva",420,false),draw(12,"limpo",420));
+  assert.deepEqual(draw(23,"chuva",420,false),draw(23,"limpo",420));
 });
 
 test("morador ferido caminha ao portal da casa e só então fica fora do mapa",()=>{

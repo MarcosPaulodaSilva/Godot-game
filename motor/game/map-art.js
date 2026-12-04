@@ -159,7 +159,7 @@ export async function loadMapArt(loadImage) {
   const images=new Map(await Promise.all([...names].map(async name=>[
     name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))
   ])));
-  return (ctx,view,{camera})=>drawMapArt(ctx,view,camera,images);
+  return (ctx,view,{camera,atmosphere=true})=>drawMapArt(ctx,view,camera,images,atmosphere);
 }
 
 function insideCamera(camera,x,y,w) {
@@ -266,7 +266,7 @@ function drawDanger(ctx,enemies) {
   }
 }
 
-function drawMapArt(ctx,view,camera,images) {
+function drawMapArt(ctx,view,camera,images,atmosphere) {
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
@@ -275,7 +275,7 @@ function drawMapArt(ctx,view,camera,images) {
   ctx.imageSmoothingQuality="high";
   ctx.drawImage(ground,-width/2,-height/2,width,height);
   ctx.imageSmoothingEnabled=false;
-  if (view.zone==="village") drawPortalLight(ctx,camera,view.environment.seconds%4/4);
+  if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
   const props=fixtures(view);
   if (view.zone==="crypt") {
     drawCryptFloorMarks(ctx);
@@ -342,7 +342,7 @@ function drawMapArt(ctx,view,camera,images) {
     }
   }
   drawHeroImpact(ctx,p);
-  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height);
+  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere);
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     const x=crossingSite.x-10,y=crossingSite.y-16;
     const glow=ctx.createRadialGradient(x,y,0,x,y,44);

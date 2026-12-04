@@ -11,7 +11,7 @@ const introduction=[
   "A estrada se abre, e os primeiros telhados aparecem entre as árvores. Há fumaça nas chaminés e som de martelo perto da praça. Uma carroça volta vazia pela estrada.",
   "Você cruza a entrada da vila, sacode a poeira das botas e segue em direção às vozes."
 ];
-const defaults={master:1,sfx:1,shake:1,atmosphere:true};
+const defaults={master:1,sfx:1,shake:0,atmosphere:true};
 const categories=["all","weapon","armor","consumable","materials"];
 const slotNames={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",
   legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};

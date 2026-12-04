@@ -4,6 +4,7 @@ import { drawMapHud, loadMapArt } from "./map-art.js";
 import { loadItemIcons } from "./item-art.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
+const impactDuration=.13;
 
 export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   const images=new Map();
@@ -24,7 +25,7 @@ export function createGameRuntime(canvas,{
   const controls=createGameControls({...sessionOptions,title});
   const {camera,assets}=engine;
   const listeners=[];
-  let lastCollision,cursor,disposed=false,focused=true,stopped=false;
+  let lastCollision,cursor,impact=0,disposed=false,focused=true,stopped=false;
   const acceptsInput=()=>focused && !stopped;
 
   function watch(target,name,listener) {
@@ -35,9 +36,21 @@ export function createGameRuntime(canvas,{
 
   function syncCamera(dt) {
     const {collision,player}=controls.session;
+    if (collision!==lastCollision) impact=0;
     camera.bounds=collision.bounds;
     camera.follow(player,dt,collision!==lastCollision);
     lastCollision=collision;
+  }
+
+  function impactOffset() {
+    if (!impact || !controls.shake || controls.panelOpen) return 0;
+    const level=impact/impactDuration;
+    const phase=Math.floor((impactDuration-impact)*42);
+    return Math.round((phase%2===0?1:-1)*3*level*controls.shake);
+  }
+
+  function aimPosition(x,y) {
+    return camera.screenToWorld(x-impactOffset(),y);
   }
 
   function pointerPosition(event) {
@@ -46,11 +59,12 @@ export function createGameRuntime(canvas,{
     const x=(event.clientX-rect.left)*canvas.width/rect.width;
     const y=(event.clientY-rect.top)*canvas.height/rect.height;
     cursor={x,y};
-    return {screen:cursor,world:camera.screenToWorld(x,y)};
+    return {screen:cursor,world:aimPosition(x,y)};
   }
 
   function clearInput() {
     cursor=undefined;
+    impact=0;
     controls.clear();
   }
 
@@ -93,8 +107,12 @@ export function createGameRuntime(canvas,{
   engine.onUpdate=dt=>{
     if (!acceptsInput()) return;
     if (getGamepad) controls.gamepad(getGamepad());
-    if (cursor) controls.aimAt(camera.screenToWorld(cursor.x,cursor.y));
+    if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
+    const hp=controls.session.player.hp;
     controls.tick(dt);
+    if (!controls.shake || controls.panelOpen) impact=0;
+    else if (controls.session.player.hp<hp) impact=impactDuration;
+    else impact=Math.max(0,impact-dt);
     syncCamera(dt);
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
@@ -103,8 +121,10 @@ export function createGameRuntime(canvas,{
     if (drawWorld) {
       ctx.save();
       try {
+        const offset=impactOffset();
+        if (offset) ctx.translate(offset,0);
         camera.apply(ctx);
-        drawWorld(ctx,view,{assets,camera,alpha});
+        drawWorld(ctx,view,{assets,camera,alpha,atmosphere:controls.atmosphere});
       } finally {ctx.restore();}
     }
     if (!controls.panelOpen) drawHud?.(ctx,view,w,h);

@@ -42,6 +42,8 @@ export function createGameControls(options={}) {
   const controls={
     get session(){return menus.session;},
     get panelOpen(){return !!menus.page;},
+    get atmosphere(){return menus.prefs.atmosphere;},
+    get shake(){return menus.prefs.shake;},
     key(code,down) {
       if (!down) {held.delete(code);return false;}
       if (held.has(code)) return false;

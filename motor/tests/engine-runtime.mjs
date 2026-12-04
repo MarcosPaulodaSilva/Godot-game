@@ -7,6 +7,8 @@ import { CollisionWorld, circleHitsCircle, circleHitsRect } from "../engine/coll
 import { route } from "../game/routes.js";
 import { createGameControls } from "../game/controls.js";
 import { createGameRuntime } from "../game/runtime.js";
+import { createEnemy } from "../game/combat.js";
+import { MemoryStorage } from "../engine/save.js";
 
 test("uma diagonal livre contorna o canto, mas o avanço direto para a mesma pedra para",()=>{
   const world=new CollisionWorld();
@@ -29,8 +31,48 @@ function canvasFixture() {
   };
   canvas.getContext=()=>context;
   canvas.getBoundingClientRect=()=>({left:12,top:34,width:480,height:270});
-  return {canvas,labels};
+  return {canvas,labels,context};
 }
+
+test("preferências visuais separam o tremor do mundo, o HUD e a atmosfera",()=>{
+  const hit=(preferences)=>{
+    const {canvas,context}=canvasFixture();
+    const storage=new MemoryStorage(),translations=[],stack=[];
+    storage.setItem("projeto-r-js-preferences-v1",JSON.stringify(preferences));
+    let world,atHud,translationX=0;
+    context.save=()=>stack.push(translationX);
+    context.restore=()=>{translationX=stack.pop();};
+    context.setTransform=()=>{translationX=0;};
+    context.translate=(x,y)=>{translations.push([x,y]);translationX+=x;};
+    const game=createGameRuntime(canvas,{title:false,storage,slot:"laboratorio",
+      drawWorld:(_ctx,_view,frame)=>{world={moves:[...translations],atmosphere:frame.atmosphere};},
+      drawHud:()=>{atHud=translationX;}});
+    const s=game.controls.session;
+    s.lab.visit("crypt");game.advance(0);
+    const enemy=createEnemy(["fixture","bandit",s.player.x+18,s.player.y]);
+    enemy.windup=logicStep;
+    s.enemies=[enemy];
+    const hp=s.player.hp;
+    translations.length=0;game.advance(logicStep);
+    assert.ok(s.player.hp<hp);
+    const damage=s.player.hp;
+    const result={...world,atHud,damage};
+    s.enemies=[];
+    for(let i=0;i<9;i++) game.advance(logicStep);
+    translations.length=0;game.advance(0);
+    assert.equal(world.moves.length,1);
+    game.dispose();
+    return result;
+  };
+  const off=hit({atmosphere:false,shake:0}),on=hit({atmosphere:true,shake:1});
+  assert.equal(off.atmosphere,false);
+  assert.equal(on.atmosphere,true);
+  assert.equal(off.moves.length,1);
+  assert.deepEqual(on.moves[0],[3,0]);
+  assert.equal(on.moves.length,2);
+  assert.equal(on.atHud,0);
+  assert.equal(off.damage,on.damage);
+});
 
 function fire(target,type,properties={}) {
   const event=Object.assign(new Event(type,{cancelable:true}),properties);

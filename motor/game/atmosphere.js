@@ -5,16 +5,16 @@ const smooth=value=>{
 };
 const wrap=(value,period)=>((value%period)+period)%period;
 
-export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height) {
+export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true) {
   if (!outdoors) return;
   const night=hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
   const dawn=smooth((hour-5.1)/1.3)*(1-smooth((hour-6.4)/1.8));
   const dusk=smooth((hour-16.6)/1.9)*(1-smooth((hour-18.5)/2.1));
-  const warmth=Math.max(dawn,dusk)*(weather==="limpo" ? .16 : .055);
-  const shade=.32*night+(weather==="chuva" ? .13 : 0);
-  const left=Math.max(-width/2,Math.floor((camera?.x??0)-(camera?.viewW??width)/2));
+  const warmth=Math.max(dawn,dusk)*(!effects || weather==="limpo" ? .16 : .055);
+  const shade=.32*night+(effects && weather==="chuva" ? .13 : 0);
+  const left=Math.max(-width/2,Math.floor((camera?.x??0)-(camera?.viewW??width)/2)-4);
   const top=Math.max(-height/2,Math.floor((camera?.y??0)-(camera?.viewH??height)/2));
-  const right=Math.min(width/2,Math.ceil((camera?.x??0)+(camera?.viewW??width)/2));
+  const right=Math.min(width/2,Math.ceil((camera?.x??0)+(camera?.viewW??width)/2)+4);
   const bottom=Math.min(height/2,Math.ceil((camera?.y??0)+(camera?.viewH??height)/2));
   const w=right-left,h=bottom-top;
   if (w<=0 || h<=0) return;
@@ -27,8 +27,8 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera
     ctx.fillStyle=dawn>dusk?`rgba(248,185,145,${warmth})`:`rgba(248,151,82,${warmth})`;
     ctx.fillRect(left,top,w,h);
   }
-  if (weather==="névoa") drawMist(ctx,left,top,w,h,seconds,night);
-  if (weather==="chuva") drawRain(ctx,left,top,w,h,seconds);
+  if (effects && weather==="névoa") drawMist(ctx,left,top,w,h,seconds,night);
+  if (effects && weather==="chuva") drawRain(ctx,left,top,w,h,seconds);
 }
 
 function drawMist(ctx,left,top,w,h,seconds,night) {

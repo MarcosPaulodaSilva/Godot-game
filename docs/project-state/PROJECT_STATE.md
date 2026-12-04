@@ -6,6 +6,8 @@ O inventário virou uma grade de ícones ao lado de uma figura com os 11 espaço
 
 Grünwald e Vadronia usam as ilustrações aprovadas como cenário. A colisão passou a ser uma máscara traçada sobre as próprias pinturas. Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos bloqueiam pelo contorno que ocupam na tela. Corredores pintados mais estreitos que o corpo foram alargados, e áreas sem acesso ficaram fechadas. Os pontos de missão, as paradas dos moradores e os inimigos foram reposicionados no chão livre. Saves anteriores saem de áreas fechadas na carga. [Plantas e validação no jogo](../arte/novos-mapas/README.md) · [Máscaras de colisão](../arte/novos-mapas/colisao/README.md) · [Relatório](../reports/colisao-sobre-pinturas/RELATORIO.md).
 
+As Opções separam o tremor de impacto, desligado por padrão, da atmosfera animada. Com o tremor ligado, só o mundo balança ao receber dano, e o HUD e a mira continuam no lugar. Com a atmosfera desligada, a luz do dia continua, mas chuva, névoa e o pulso do portal param.
+
 O protagonista tem poses próprias de corrida e de esquiva nas quatro direções. A passada segue a distância percorrida e para quando uma colisão segura o personagem. [Movimento na câmera do jogo](../arte/novos-mapas/hero-motion-in-game.jpg).
 
 As três câmaras da cripta ganharam pisos próprios e portões com estados visuais ligados à colisão. Baús, altar, inscrições e braseiros têm bases sólidas cercadas de piso de aproximação. [Cripta na câmera de jogo](../arte/novos-mapas/crypt-interiors-in-game.jpg).
