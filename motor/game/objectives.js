@@ -1,5 +1,5 @@
 import { guidedMission, nicasiaVisitsVillage } from "./campaign.js";
-import { nextPassage, regions } from "./regions.js";
+import { nextPassage, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 
 const site=(zone,id)=>({zone,id});
@@ -85,4 +85,28 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     }
   }
   return {title:quest.title,points,note};
+}
+
+export function residentMarker(s) {
+  const id=s.campaign.trackedResident;
+  const name=personName(id);
+  if (typeof id!=="string" || !name) return null;
+
+  const resident=Object.hasOwn(s.residents,id)?s.residents[id]:null;
+  if (resident && !resident.inside)
+    return {name,point:{x:resident.x,y:resident.y},note:null};
+
+  const flags=s.campaign.flags;
+  const post=id==="konrad" && flags.konradDuty==="wait"?flags.konradPost:null;
+  const zone=resident?s.zone:post?.zone??Object.keys(regions).find(zone=>Object.hasOwn(s.residentDefinitions(zone),id));
+  if (!Object.hasOwn(regions,zone)) return null;
+  if (zone!==s.zone) {
+    const passage=nextPassage(s.zone,zone);
+    return {name,point:passage,note:passage?`Próxima passagem · ${passage.name}`:`Destino · ${regionNames[zone]}`};
+  }
+  if (s.campaign.civic?.injuries?.[id])
+    return {name,point:null,note:"Em recuperação. Volte quando retomar as atividades."};
+  const rest=resident?.inside && s.environment.night?regions[s.zone].sites.wait_morning:null;
+  return {name,point:rest?{x:rest[0],y:rest[1]}:null,
+    note:rest?"Já se recolheu. Espere o amanhecer no ponto indicado.":"Indisponível no momento."};
 }

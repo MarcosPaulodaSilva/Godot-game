@@ -604,6 +604,11 @@ export class MenuCanvas {
         full.label("Rastreando · "+m.tracked.title,gold);
         if (m.tracked.note) full.label(m.tracked.note,dim);
       }
+      if (m.resident) {
+        full.label("○ "+m.resident.name,light);
+        if (m.resident.note) full.label(m.resident.note,dim);
+        full.btn("Remover marca do morador","clear_resident");
+      }
       const [ww,wh]=m.size,scale=Math.min(.61,(right-left-16)/ww,300/wh);
       const mw=ww*scale,mh=wh*scale,ox=left+8,oy=top+full.height+12-offset;
       const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
@@ -636,6 +641,10 @@ export class MenuCanvas {
       for (const passage of m.passages) {
         const [px,py]=project(passage.x,passage.y);
         text(passage.allowed?"◇":"×",px-4,py+4,passage.allowed?gold:"#edaf92");
+      }
+      if (m.resident?.point) {
+        const [px,py]=project(m.resident.point.x,m.resident.point.y);
+        text("○",px+5,py,"#a9e2dc",16);
       }
       size=full.height+mh+12;
       text("◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
