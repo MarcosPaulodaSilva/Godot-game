@@ -28,6 +28,7 @@ Em `Downloads/Projeto R`, `Projeto R Claude` guarda `projeto-r-v0_16_1-vadronia.
 | Grünwald e Vadronia ganham as pinturas aprovadas | As artes entram como cenário. A colisão passa a seguir o desenho e os caminhos são verificados pelo teste de caminhada. [Traçado das máscaras](https://github.com/MarcosPaulodaSilva/Godot-game/commit/bfbc1c61e1b4d0fa84e09052e11c4d2796c074b1) · [Pátios e passagens](https://github.com/MarcosPaulodaSilva/Godot-game/commit/b26278e44719fa6f9380a756e4392466af128420) |
 | Inventário e interface recuperam a clareza dos protótipos | Mochila em grade, comparação de peças, missão atual, cartas e conversas no rodapé. [Inventário](https://github.com/MarcosPaulodaSilva/Godot-game/commit/6475fb5b7b649f872bbd3bd8088e21c37efe266b) · [Fluxo da 0.16.1](https://github.com/MarcosPaulodaSilva/Godot-game/commit/022e1a82b00173fd5d01c613d7a43fc020b468fd) |
 | Câmera e nitidez da 0.10.19 | Aproximação da câmera, Canvas em resolução nativa e sprites recortados em tamanho maior. [Implementação](https://github.com/MarcosPaulodaSilva/Godot-game/commit/cb8634ca98e17ba7c0a6cbb09c6104987c820848) |
+| Manuseio de itens e cinto configurável | Arrastar entre mochila, equipamento e cinto. Os itens largados ficam no mapa e entram no save. [Implementação](https://github.com/MarcosPaulodaSilva/Godot-game/commit/98ccd1937f203972abaded4518ee532dea84287c) · [Controles e regras](project-state/PERSONAGEM.md#manusear-itens) |
 
 Para ver mudanças por área, use o histórico da `main` com o caminho encontrado no [guia de arquivos](START_HERE.md).
 
