@@ -5,14 +5,17 @@ import { FrameClock, logicStep } from "./frame-clock.js";
 import { Camera } from "./camera.js";
 
 export class Engine {
-  constructor(canvas, {width=960,height=540,step=logicStep,inputTarget,scheduler}={}) {
+  // width/height are the logical screen used by the game and the HUD. pixelRatio is
+  // how many real canvas pixels back each logical pixel, so text and art stay sharp
+  // when the page stretches the canvas over a large window.
+  constructor(canvas, {width=960,height=540,pixelRatio=1,zoom=1,step=logicStep,inputTarget,scheduler}={}) {
     this.canvas = canvas;
-    canvas.width = width; canvas.height = height;
+    this.width = width; this.height = height;
     this.ctx = canvas.getContext("2d");
-    this.ctx.imageSmoothingEnabled = false;
     this.assets = new Assets();
     this.input = new Input(inputTarget);
-    this.camera = new Camera(width, height);
+    this.camera = new Camera(width, height, {zoom});
+    this.setPixelRatio(pixelRatio);
     this.scene = null;
     this.clock=new FrameClock(step);
     this.scheduler=scheduler??{now:()=>performance.now(),
@@ -21,6 +24,16 @@ export class Engine {
     this.debug = false; this.fps = 0; this._frames = 0; this._fpsT = 0;
     this.onUpdate=null;
     this.onDraw=null;
+  }
+
+  setPixelRatio(ratio) {
+    const r = Math.max(.5, Math.min(4, ratio || 1));
+    this.pixelRatio = r;
+    this.camera.pixelRatio = r;
+    const w = Math.round(this.width * r), h = Math.round(this.height * r);
+    if (this.canvas.width !== w) this.canvas.width = w;
+    if (this.canvas.height !== h) this.canvas.height = h;
+    this.ctx.imageSmoothingEnabled = false;
   }
 
   start() {
@@ -79,7 +92,7 @@ export class Engine {
     });
     if (generation!==this.generation) return result;
     this._draw();
-    this.onDraw?.(this.ctx,this.canvas.width,this.canvas.height,result.alpha);
+    this.onDraw?.(this.ctx,this.width,this.height,result.alpha);
     this._frames++;this._fpsT+=elapsed;
     if (this._fpsT>=.5) {
       this.fps=Math.round(this._frames/this._fpsT);
@@ -101,6 +114,7 @@ export class Engine {
     const { ctx, canvas } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#14201b"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
     if (!this.scene) return;
     ctx.save();
     try {

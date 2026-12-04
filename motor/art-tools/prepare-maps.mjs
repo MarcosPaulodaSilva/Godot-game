@@ -36,7 +36,9 @@ async function atlas(name,rows,names,subfolder) {
     }
     if (x1<=x0 || y1<=y0) throw Error("Célula vazia: "+names[i]);
     const sw=x1-x0+1,sh=y1-y0+1;
-    const resolution=subfolder==="actor"?56:subfolder==="icon"?48:names[i]==="castle"?176:100;
+    // Cut at three times the old size: the camera zoom and the real-pixel canvas
+    // draw characters at about 120 screen pixels, so 56 px sprites were being enlarged.
+    const resolution=subfolder==="actor"?168:subfolder==="icon"?48:names[i]==="castle"?420:240;
     const w=Math.round(sw*resolution/Math.max(sw,sh)),h=Math.round(sh*resolution/Math.max(sw,sh));
     const cut=createCanvas(w,h);
     cut.getContext("2d").drawImage(image,x0,y0,sw,sh,0,0,w,h);

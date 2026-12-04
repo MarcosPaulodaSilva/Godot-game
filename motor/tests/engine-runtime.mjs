@@ -26,7 +26,7 @@ function canvasFixture() {
   const canvas=new EventTarget();
   const labels=[];
   const context={
-    setTransform(){},fillRect(){},strokeRect(){},translate(){},save(){},restore(){},beginPath(){},rect(){},clip(){},
+    setTransform(){},fillRect(){},strokeRect(){},translate(){},scale(){},save(){},restore(){},beginPath(){},rect(){},clip(){},
     fillText(label,x,y){labels.push({label,x,y});},
     measureText(label){return {width:label.length*8};}
   };

@@ -291,7 +291,8 @@ function drawMapArt(ctx,view,camera,images,atmosphere) {
   ctx.imageSmoothingEnabled=!!map;
   ctx.imageSmoothingQuality="high";
   ctx.drawImage(ground,-width/2,-height/2,width,height);
-  ctx.imageSmoothingEnabled=false;
+  // Sprites are cut larger than they appear, so they are reduced with filtering.
+  ctx.imageSmoothingEnabled=true;
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
   const props=fixtures(view,atmosphere);
   if (view.zone==="crypt") {

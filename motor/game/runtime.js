@@ -5,6 +5,9 @@ import { loadItemIcons } from "./item-art.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 const impactDuration=.13;
+// The camera shows 640 x 360 world units on the 960 x 540 logical screen, so the
+// characters read at about twice the old height and the window holds one district block.
+export const worldZoom=1.5;
 
 export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   const images=new Map();
@@ -19,9 +22,9 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
 
 // Entry point for a host that already owns a canvas. Drawing the world is optional.
 export function createGameRuntime(canvas,{
-  width,height,inputTarget=globalThis.window,scheduler,drawWorld,drawHud,getGamepad,title=true,...sessionOptions
+  width,height,pixelRatio,zoom=worldZoom,inputTarget=globalThis.window,scheduler,drawWorld,drawHud,getGamepad,title=true,...sessionOptions
 }={}) {
-  const engine=new Engine(canvas,{width,height,scheduler,inputTarget:null});
+  const engine=new Engine(canvas,{width,height,pixelRatio,zoom,scheduler,inputTarget:null});
   const controls=createGameControls({...sessionOptions,title});
   const {camera,assets}=engine;
   const listeners=[];
@@ -56,8 +59,8 @@ export function createGameRuntime(canvas,{
   function pointerPosition(event) {
     const rect=canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
-    const x=(event.clientX-rect.left)*canvas.width/rect.width;
-    const y=(event.clientY-rect.top)*canvas.height/rect.height;
+    const x=(event.clientX-rect.left)*engine.width/rect.width;
+    const y=(event.clientY-rect.top)*engine.height/rect.height;
     cursor={x,y};
     return {screen:cursor,world:aimPosition(x,y)};
   }
@@ -110,6 +113,19 @@ export function createGameRuntime(canvas,{
   watch(canvas,"pointercancel",clearInput);
   watch(canvas,"contextmenu",event=>{if (acceptsInput()) event.preventDefault();});
 
+  // In a browser the canvas backs each logical pixel with as many real pixels as the
+  // page shows, so a full-screen window draws text and art at native resolution.
+  const browserCanvas=typeof HTMLCanvasElement!=="undefined" && canvas instanceof HTMLCanvasElement;
+  function fitResolution() {
+    if (pixelRatio!=null || !browserCanvas) return;
+    const rect=canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio=Math.min(3,rect.width*(globalThis.devicePixelRatio||1)/engine.width);
+    if (Math.abs(ratio-engine.pixelRatio)>.01) engine.setPixelRatio(ratio);
+  }
+  fitResolution();
+  if (browserCanvas) watch(globalThis.window,"resize",fitResolution);
+
   syncCamera(0);
   engine.onUpdate=dt=>{
     if (!acceptsInput()) return;
@@ -123,6 +139,7 @@ export function createGameRuntime(canvas,{
     syncCamera(dt);
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
+    fitResolution();
     syncCamera(0);
     const view=drawWorld || drawHud ? controls.worldView():null;
     if (drawWorld) {
@@ -140,6 +157,9 @@ export function createGameRuntime(canvas,{
 
   const runtime={
     controls,
+    engine,
+    // The host calls this when the window changes size (real pixels per logical pixel).
+    setPixelRatio:ratio=>engine.setPixelRatio(ratio),
     start() {
       if (disposed || !engine.start()) return false;
       stopped=false;
