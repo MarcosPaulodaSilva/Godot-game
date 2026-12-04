@@ -1,6 +1,6 @@
 import { campaignLetters, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
 import { journeyObjective, questMarkers } from "./objectives.js";
-import { belt, buyerAccepts, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
+import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats } from "./progression.js";
@@ -24,7 +24,8 @@ const inCategory=(item,category)=>category==="all" ||
       category==="materials"?["material","quest"].includes(item.type):item.type===category);
 const controls={
   movement:"WASD ou setas",run:"Shift",attack:"Botão esquerdo · ataque básico",secondary:"Botão direito · ação da arma equipada",dodge:"Espaço",
-  swap:"Q",pulse:"R · habilidade escolhida",belt:"1, 2 e 3 · tônicos do cinto",interact:"E",inventory:"I",pause:"ESC"
+  swap:"Q",pulse:"R · habilidade escolhida",belt:"1, 2 e 3 · espaços do cinto",interact:"E · falar, abrir ou recolher",inventory:"I",
+  drag:"Inventário · arraste peças, tônicos e pilhas",drop:"Inventário · Delete larga, − e + mudam a quantidade",pause:"ESC"
 };
 
 export class Menus {
@@ -36,6 +37,7 @@ export class Menus {
     this.category="all";
     this.sortOrder="type";
     this.equipSlot=null;
+    this.amount=1;
     this.notice=null;
     this.chapter=session.journal().currentChapter;
     this.journalHistory=false;
@@ -84,6 +86,13 @@ export class Menus {
       if (["accept","turn_in","invite"].includes(primary.id)) return this.action("choose",primary.id);
     }
     if (code==="KeyE" && this.page==="inventory") {this.action("primary");return true;}
+    if (this.page==="inventory") {
+      const slot=["Digit1","Digit2","Digit3"].indexOf(code.replace("Numpad","Digit"));
+      if (slot>=0) {this.action("belt",slot);return true;}
+      if (code==="Delete" || code==="Backspace") {this.action("drop");return true;}
+      if (code==="Minus" || code==="NumpadSubtract") {this.action("amount",-1);return true;}
+      if (code==="Equal" || code==="NumpadAdd") {this.action("amount",1);return true;}
+    }
     if (code==="KeyE" && !this.page) {
       if (this.session.pendingTravel) {this.page="travel";return true;}
       const id=this.session.nearestInteraction();
@@ -102,7 +111,7 @@ export class Menus {
       const mission=chapters.flatMap(chapter=>chapter.missions).find(m=>m.id===quest);
       if (mission) this.session.notify((status==="done"?"Missão concluída · ":"Missão aceita · ")+mission.title,"quest");
     }
-    if (id.startsWith("herb_")) return true;
+    if (id.startsWith("herb_") || dialogue.pickedUp) return true;
     this.dialogue=dialogue;
     this.speaker=id;
     this.page="dialogue";
@@ -166,12 +175,12 @@ export class Menus {
       }
       if (name==="sort" && ["type","rarity","weight"].includes(value)) {this.sortOrder=value;return true;}
       if (name==="select" && s.campaign.bag[value]>0 && Object.hasOwn(catalog.items,value)) {
-        this.selected=value;this.equipSlot=null;return true;
+        this.pick(value);return true;
       }
       // The equipment figure: a worn piece opens its sheet, an empty slot lists what fits it.
       if (name==="slot" && Object.hasOwn(slotNames,value)) {
         const id=s.equipped[value];
-        if (id) {this.selected=id;this.equipSlot=value;}
+        if (id) {this.pick(id);this.equipSlot=value;this.amount=1;}
         else {this.category="slot:"+value;this.selected=null;this.equipSlot=null;}
         return true;
       }
@@ -180,7 +189,7 @@ export class Menus {
         if (!list.length) return false;
         const at=list.findIndex(row=>row.id===this.selected);
         const next=at<0?0:Math.max(0,Math.min(list.length-1,at+value));
-        this.selected=list[next].id;this.equipSlot=null;
+        this.pick(list[next].id);
         return true;
       }
       const item=itemFor(this.selected);
@@ -221,6 +230,36 @@ export class Menus {
         this.notice={text:[hp&&`+${hp} PV`,stamina&&`+${stamina} de fôlego`].filter(Boolean).join(" · ")+".",tone:"good"};
         return true;
       }
+      if (name==="amount" && item) {
+        const free=Math.max(1,s.freeCount(this.selected));
+        this.amount=value==="all"?free:Math.max(1,Math.min(free,this.amount+(Number.isInteger(value)?value:0)));
+        return true;
+      }
+      if (name==="drop") return this.dropSelected(Number.isInteger(value)?value:this.amount);
+      // 1, 2 and 3 in the inventory put the chosen consumable in that belt space, or take it out.
+      if (name==="belt" && Number.isInteger(value) && value>=0 && value<beltSize) {
+        if (!item) return false;
+        if (!beltable(item)) {this.notice={text:"Só consumíveis vão para o cinto.",tone:"warn"};return false;}
+        const clear=s.beltSlots()[value]===item.id;
+        s.setBelt(value,clear?null:item.id);
+        this.notice={text:clear?`${item.name} saiu do cinto.`:`${item.name} no espaço ${value+1} do cinto.`,tone:"good"};
+        return true;
+      }
+      if (name==="unbelt" && Number.isInteger(value) && s.beltSlots()[value]) {
+        const label=itemFor(s.beltSlots()[value]).name;
+        s.setBelt(value,null);
+        this.notice={text:`${label} saiu do cinto.`,tone:"good"};
+        return true;
+      }
+      // A belt space shows its tonic in the sheet; an empty one lists what can go in it.
+      if (name==="beltSlot" && Number.isInteger(value) && value>=0 && value<beltSize) {
+        const id=s.beltSlots()[value];
+        if (id && s.campaign.bag[id]>0) {this.pick(id);return true;}
+        this.category="consumable";this.selected=null;this.equipSlot=null;
+        this.notice={text:id?`Sem ${itemFor(id).name} na mochila.`:`Arraste um consumível para o espaço ${value+1}.`,tone:"warn"};
+        return true;
+      }
+      if (name==="place") return this.place(value?.from,value?.to);
       if (name==="character") {this.page="character";return true;}
     }
     if (this.page==="character") {
@@ -315,6 +354,103 @@ export class Menus {
     }
     return false;
   }
+  pick(id) {
+    this.selected=id;this.equipSlot=null;
+    this.amount=Math.max(1,this.session.freeCount(id));
+  }
+
+  dropSelected(count=this.amount) {
+    const s=this.session, item=itemFor(this.selected);
+    if (!item) return false;
+    const problem=s.dropProblem(this.selected,count);
+    if (problem) {this.notice={text:problem,tone:"warn"};return false;}
+    s.drop(this.selected,count);
+    this.notice={text:`${count>1?count+" × ":""}${item.name} no chão · E recolhe`,tone:"good"};
+    if (!s.freeCount(this.selected)) this.selected=null;
+    else this.amount=Math.min(this.amount,s.freeCount(this.selected));
+    return true;
+  }
+
+  // Drag and drop in the inventory. A source or a target is the bag grid, a space of the
+  // equipment figure, a belt space or the ground outside the panel.
+  place(from,to) {
+    const s=this.session;
+    if (!from || !to) return false;
+    const id=from.kind==="belt"?s.beltSlots()[from.index]:from.kind==="slot"?s.equipped[from.slot]:from.id;
+    const item=itemFor(id);
+    if (!item) return false;
+    if (from.kind==="belt") {
+      if (to.kind==="belt" && Number.isInteger(to.index)) {
+        if (to.index===from.index) return false;
+        s.setBelt(to.index,id);
+        this.notice={text:`${item.name} no espaço ${to.index+1} do cinto.`,tone:"good"};
+        return true;
+      }
+      // Dragging a shortcut off the belt only empties the space; the tonics stay in the bag.
+      return this.action("unbelt",from.index);
+    }
+    if (to.kind==="belt") {
+      if (!Number.isInteger(to.index) || to.index<0 || to.index>=beltSize) return false;
+      if (!beltable(item)) {this.notice={text:"Só consumíveis vão para o cinto.",tone:"warn"};return false;}
+      s.setBelt(to.index,id);
+      this.notice={text:`${item.name} no espaço ${to.index+1} do cinto.`,tone:"good"};
+      return true;
+    }
+    if (from.kind==="bag" && to.kind==="slot") {
+      if (!Object.hasOwn(slotNames,to.slot)) return false;
+      if (!fitsSlot(item,to.slot)) {this.notice={text:`${item.name} não serve em ${slotNames[to.slot].toLowerCase()}.`,tone:"warn"};return false;}
+      this.pick(id);this.equipSlot=to.slot;
+      return this.action("equip",to.slot);
+    }
+    if (from.kind==="slot" && to.kind==="bag") {
+      this.pick(id);
+      const ok=this.action("unequip",from.slot);
+      if (ok) this.selected=id;
+      return ok;
+    }
+    if (from.kind==="slot" && to.kind==="slot") return this.swapSlots(from.slot,to.slot);
+    if (to.kind==="ground") {
+      if (!droppable(item)) {this.notice={text:s.dropProblem(id,1),tone:"warn"};return false;}
+      if (from.kind==="slot") {
+        // A worn piece comes off and goes down in one gesture.
+        const worn={...s.equipped};
+        if (!s.unequip(from.slot)) return false;
+        this.pick(id);
+        if (!this.dropSelected(1)) {Object.assign(s.equipped,worn);s.updateStats();return false;}
+        return true;
+      }
+      const count=Math.min(Math.max(1,from.count??this.amount),s.freeCount(id));
+      this.pick(id);
+      return this.dropSelected(count);
+    }
+    return false;
+  }
+
+  // Exchange two spaces of the figure, such as the two rings or a pair of daggers.
+  swapSlots(a,b) {
+    const s=this.session, A=s.equipped[a], B=s.equipped[b];
+    if (a===b || !Object.hasOwn(slotNames,b)) return false;
+    const itemA=itemFor(A), itemB=itemFor(B);
+    if (!fitsSlot(itemA,b) || B && !fitsSlot(itemB,a)) {
+      this.notice={text:`${itemA.name} não serve em ${slotNames[b].toLowerCase()}.`,tone:"warn"};return false;
+    }
+    const before={...s.equipped};
+    const next={...before,[b]:A};
+    if (B) next[a]=B; else delete next[a];
+    const secondary=itemFor(next.secondary);
+    if (next.secondary && !offHandFits(next,secondary)) {
+      this.notice={text:this.equipProblem(secondary,"secondary"),tone:"warn"};
+      return false;
+    }
+    for (const slot of Object.keys(s.equipped)) delete s.equipped[slot];
+    Object.assign(s.equipped,next);
+    s.player.bowCharge=null;
+    s.updateStats();
+    this.pick(A);this.equipSlot=b;this.amount=1;
+    this.notice={text:`${itemA.name} em ${slotNames[b].toLowerCase()}.`,tone:"good"};
+    return true;
+  }
+
   equipProblem(item,slot) {
     const s=this.session;
     if (!withEquipped(s.equipped,item.id,slot))
@@ -377,7 +513,9 @@ export class Menus {
           replaces:!equipped && equipSlot && state.equipped[equipSlot]?itemFor(state.equipped[equipSlot]).name:null,
           sale:{value:sellValue(item.item),buyers:["brunna","otto","mathilde"].filter(shop=>buyerAccepts(shop,item.item))},
           use:effect?{problem:s.useProblem(item.id),heal:effect.heal?effect.heal+state.character.derived.tonicBonus:0,
-            stamina:effect.stamina??0,key:belt.indexOf(item.id)+1}:null};
+            stamina:effect.stamina??0,key:s.beltSlots().indexOf(item.id)+1}:null,
+          amount:Math.min(this.amount,Math.max(1,item.free)),
+          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,Math.min(this.amount,Math.max(1,item.free)))}};
       }
       const derived=state.character.derived;
       return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
@@ -386,7 +524,9 @@ export class Menus {
         summary:{damage:derived.damage,defense:derived.defense,ward:derived.ward,hp:state.character.hp,maxHp:state.character.maxHp,
           stamina:state.character.stamina,maxStamina:state.character.maxStamina},
         equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),
-        actions:["select","slot","move","primary","equip","unequip","use","character","filter","sort","ringSlot","handSlot"]};
+        belt:s.beltSlots().map((id,index)=>({index,id,item:itemFor(id),count:id?state.bag.find(row=>row.id===id)?.count??0:0})),
+        actions:["select","slot","move","primary","equip","unequip","use","character","filter","sort","ringSlot","handSlot",
+          "amount","drop","belt","beltSlot","unbelt","place"]};
     }
     if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset","skills","inventory"]};
     if (page==="skills") return {page,...state.character.skills,attributes:state.character.attributes};

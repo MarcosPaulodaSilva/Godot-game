@@ -1,6 +1,6 @@
 # Personagem, habilidades e inventário
 
-Abra o inventário com I para comparar e equipar peças, usar tônicos e consultar os atributos. As teclas 1, 2 e 3 bebem os tônicos do cinto durante o jogo. Em **Habilidades no R**, treine e escolha o poder ativo. Q alterna a arma corpo a corpo equipada e o arco. O botão esquerdo executa o ataque básico. O direito depende do equipamento em uso.
+Abra o inventário com I para comparar e equipar peças, usar tônicos, arrumar o cinto, largar itens no chão e consultar os atributos. As teclas 1, 2 e 3 usam os três espaços do cinto durante o jogo. Em **Habilidades no R**, treine e escolha o poder ativo. Q alterna a arma corpo a corpo equipada e o arco. O botão esquerdo executa o ataque básico. O direito depende do equipamento em uso.
 
 ## Atributos e habilidades
 
@@ -49,13 +49,36 @@ O inventário tem três colunas. A mochila é uma grade de ícones com a quantid
 | Ação | Teclado e mouse | Controle |
 |---|---|---|
 | Escolher na grade | Setas ou clique | Direcional para cima e para baixo |
-| Equipar, desequipar ou usar | E ou botão da ficha | X |
+| Equipar, desequipar ou usar | E, botão da ficha ou arrastar até o espaço da figura | X |
+| Pôr um consumível no cinto | 1, 2 ou 3 com o item escolhido, ou arrastar até o espaço | — |
+| Largar no chão | Delete, botão **Largar no chão** ou arrastar para fora do painel | Tab até o botão e A |
+| Mudar a quantidade a largar | − e +, ou os botões da ficha | Tab até os botões e A |
 | Ver a peça vestida | Clique no espaço da figura | Tab e A |
 | Ver o que serve num espaço vazio | Clique no espaço vazio | Tab e A |
 | Rolar a mochila ou a ficha | Roda do mouse sobre a coluna, Page Up e Page Down | — |
-| Beber do cinto durante o jogo | 1 Tônico Rubro, 2 Tônico da Ronda, 3 Infusão de Folha-prata | Direcional esquerda, cima e direita |
+| Beber do cinto durante o jogo | 1, 2 e 3 | Direcional esquerda, cima e direita |
+| Recolher um monte do chão | E perto do monte | B |
 
-O cinto lê a mochila e não precisa de preparo. Cada gole tem intervalo de 0,9 s e não acontece durante esquiva ou golpe. Quando a vida ou o fôlego já estão cheios, o tônico fica na mochila e o HUD explica o motivo. O HUD também mostra por alguns segundos os itens e as coroas recebidos em combate, baús e recompensas. Compras, vendas e o baú não geram aviso, porque o jogador acabou de fazê-las. A barra de números com consumíveis segue a barra de ação do Flare. [Barra de ação do Flare](https://github.com/flareteam/flare-game/blob/c641d2ac2801617f6be3e327454de39250d489b9/mods/fantasycore/menus/actionbar.txt).
+Uma jornada nova começa com Tônico Rubro, Tônico da Ronda e Infusão de Folha-prata nos espaços 1, 2 e 3. O cinto guarda atalhos, não itens: ele lê a quantidade da mochila e mostra o espaço apagado quando ela acaba. Cada gole tem intervalo de 0,9 s e não acontece durante esquiva ou golpe. Quando a vida ou o fôlego já estão cheios, o tônico fica na mochila e o HUD explica o motivo. O HUD também mostra por alguns segundos os itens e as coroas recebidos em combate, baús e recompensas. Compras, vendas e o baú não geram aviso, porque o jogador acabou de fazê-las. A barra de números com consumíveis segue a barra de ação do Flare. [Barra de ação do Flare](https://github.com/flareteam/flare-game/blob/c641d2ac2801617f6be3e327454de39250d489b9/mods/fantasycore/menus/actionbar.txt).
+
+### Manusear itens
+
+Peças, tônicos e pilhas podem ser arrastados com o botão esquerdo. Um toque curto continua escolhendo o item. Ao arrastar, o ícone acompanha o ponteiro e o espaço que vai receber fica com a borda verde.
+
+| Origem | Destino | Resultado |
+|---|---|---|
+| Mochila | Espaço da figura | Equipa ali, se a peça servir. Caso contrário, a ficha explica o motivo. |
+| Espaço da figura | Mochila | Desequipa. |
+| Espaço da figura | Outro espaço | Troca as peças, como os dois anéis ou duas adagas. O escudo não vai para a mão principal. |
+| Consumível | Espaço do cinto | Põe o atalho no espaço. Se o item já estava em outro espaço, os dois trocam de lugar. |
+| Espaço do cinto | Outro espaço ou fora dele | Troca os atalhos ou esvazia o espaço. Os tônicos continuam na mochila. |
+| Mochila ou figura | Fora do painel | Larga no chão a quantidade escolhida. Uma peça vestida sai do corpo e vai junto. |
+
+Soltar fora da janela do jogo cancela o arrasto, para que um item não caia num lugar que o jogador não viu. A ficha de cada item mostra **Quantidade** com −, + e Tudo quando há mais de uma cópia livre, e o botão **Largar no chão** usa esse número. A quantidade começa na pilha livre inteira e vale também para arrastar. Itens de missão e peças únicas, como o Fragmento do Guardião, não podem ser largados.
+
+O monte aparece à frente do personagem, ou aos pés quando há uma parede na frente, com sombra e um anel quando está ao alcance. Largar o mesmo item perto de um monte soma as quantidades. Cada mapa aceita até 24 montes. Os montes ficam no save até serem recolhidos com E, e o HUD avisa o que entrou na mochila. Na cripta, o espólio largado continua em risco num resgate. Uma nova expedição desenha uma nova cripta, e o que ficou no chão da anterior se perde. [Inventário com o cinto](../arte/novos-mapas/manuseio-inventario.jpg) · [Arrastando para fora do painel](../arte/novos-mapas/manuseio-arrastar.jpg) · [Monte no chão](../arte/novos-mapas/manuseio-chao.jpg).
+
+Precedentes. A troca de atalhos entre espaços e o arrasto direto para a barra seguem as barras de ação de RPGs de ação abertos, como a do Flare citada acima. A pilha inteira por padrão e a escolha de uma parte seguem o [inventário do Luanti](https://docs.luanti.org/inventory), que separa a pilha inteira de uma unidade. O cancelamento ao soltar fora da tela responde a um problema registrado no [OpenMW](https://bugs.openmw.org/issues/3099), onde um item arrastado só podia ir para o chão e ficava difícil de achar.
 
 O comércio separa o que o vendedor oferece do que você pode vender. Cada oferta mostra quantas cópias você já tem e o ganho ou a perda no principal bônus do espaço. A coluna de venda mostra o valor de cada peça e deixa de fora as cópias vestidas. No baú, cada linha guarda ou retira uma unidade e o botão Tudo move a pilha livre.
 
@@ -73,4 +96,4 @@ O catálogo está em [equipment.json](../../motor/game/data/equipment.json) e as
 
 ## Validação
 
-Rode `npm --prefix motor test`. A campanha automatizada percorre os três capítulos e os dois finais. Os cenários preparados cobrem as quatro armas, raridade, a tecla R, carga, anéis, baús e save. Os testes de [inventário](../../motor/tests/inventory.mjs) cobrem a grade e a figura, as setas e o E, o cinto pelo teclado e pelo direcional, os avisos do HUD, o comércio, o botão Tudo do baú e a existência de um ícone diferente para cada peça. O inventário, o comércio, o baú e o cinto também foram abertos no Chrome com o jogo real na câmera de 960 × 540, com script e saves só na memória. Um save da versão 0.7.0 com um par equipado manteve duas lâminas individuais e o peso do conjunto. Carregar de novo preserva as quantidades. A avaliação visual e humana do equilíbrio fica pendente.
+Rode `npm --prefix motor test`. A campanha automatizada percorre os três capítulos e os dois finais. Os cenários preparados cobrem as quatro armas, raridade, a tecla R, carga, anéis, baús e save. Os testes de [manuseio](../../motor/tests/handling.mjs) cobrem o arrasto entre mochila, figura e cinto, a troca dos anéis, a recusa de peças em espaços errados, o toque curto, o cancelamento fora da janela, o cinto configurado no save, largar parte de uma pilha, juntar e recolher montes, o risco do espólio na cripta e a validação do chão no save. A [verificação visual](../arte/novos-mapas/manuseio-inventario.jpg) usou o renderizador do jogo em 960 × 540, com ponteiro automatizado e saves só na memória. Os testes de [inventário](../../motor/tests/inventory.mjs) cobrem a grade e a figura, as setas e o E, o cinto pelo teclado e pelo direcional, os avisos do HUD, o comércio, o botão Tudo do baú e a existência de um ícone diferente para cada peça. O inventário, o comércio, o baú e o cinto também foram abertos no Chrome com o jogo real na câmera de 960 × 540, com script e saves só na memória. Um save da versão 0.7.0 com um par equipado manteve duas lâminas individuais e o peso do conjunto. Carregar de novo preserva as quantidades. A avaliação visual e humana do equilíbrio fica pendente.

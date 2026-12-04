@@ -50,7 +50,47 @@ export class MenuCanvas {
     this.limits=new Map();
     this.columns=6;
     this.reveal=false;
+    // Drag and drop: sources and targets are collected while drawing, like the click areas.
+    this.drags=[];
+    this.drops=[];
+    this.drag=null;
+    this.panelRect=null;
   }
+  // A press on a draggable cell waits for the release: a short press is a click,
+  // a press that travels carries the item. Everything else clicks right away.
+  press(x,y) {
+    if (this.lastPage!==this.menus.page) return false;
+    const source=this.lastPage==="inventory" && this.drags.find(d=>x>=d.x && x<d.x+d.w && y>=d.y && y<d.y+d.h);
+    if (!source) return this.click(x,y);
+    this.drag={source:source.source,item:source.item,x0:x,y0:y,x,y,moved:false};
+    return true;
+  }
+  move(x,y) {
+    const d=this.drag;
+    if (!d) return false;
+    if (this.lastPage!==this.menus.page) {this.drag=null;return false;}
+    d.x=x;d.y=y;
+    if (!d.moved && Math.hypot(x-d.x0,y-d.y0)>6) d.moved=true;
+    return true;
+  }
+  // over: whether the release happened on the game screen. Letting go outside the window
+  // cancels the drag instead of dropping the item somewhere the player cannot see.
+  release(x,y,over=true) {
+    const d=this.drag;
+    if (!d) return false;
+    this.drag=null;
+    if (this.lastPage!==this.menus.page) return false;
+    if (!d.moved || x==null || y==null) return d.moved?false:this.click(d.x0,d.y0);
+    const inside=(r,px,py)=>!!r && px>=r.x && px<r.x+r.w && py>=r.y && py<r.y+r.h;
+    const target=this.drops.find(r=>inside(r,x,y));
+    let to=target?.target;
+    if (!to && over && !inside(this.panelRect,x,y)) to={kind:"ground"};
+    if (!to) return false;
+    const handled=this.menus.action("place",{from:d.source,to});
+    if (handled) this.offsets.set("inventory:detail",0);
+    return handled;
+  }
+  cancelDrag() {this.drag=null;}
   // Mouse wheel: each scrolling area of the panel keeps its own offset.
   wheel(x,y,delta) {
     if (this.lastPage!==this.menus.page || !delta) return false;
@@ -118,6 +158,9 @@ export class MenuCanvas {
     const m=this.menus.model();
     this.hit=[];
     this.regions=[];
+    this.drags=[];
+    this.drops=[];
+    if (m.page!=="inventory") this.drag=null;
     if (!m.page) {this.lastPage=null;return false;}
     if (this.lastPage!==m.page) {
       this.focus=0;this.lastPage=m.page;
@@ -135,6 +178,7 @@ export class MenuCanvas {
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
     const h=Math.min(desiredHeight,height-28),x=(width-w)/2,y=dialogue?height-h-14:(height-h)/2;
     if (w<250 || h<(dialogue?120:210)) {ctx.restore();return false;}
+    this.panelRect={x,y,w,h};
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
     const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
@@ -170,12 +214,19 @@ export class MenuCanvas {
       this.hit.push({x:at,y:yPos,w:space,h:bh,action,value});
     };
     // Square item cell: icon, rarity frame, stack count and selection.
-    const cell=(item,at,yPos,size,{action,value,selected,count,placeholder,area}={})=>{
+    const cell=(item,at,yPos,size,{action,value,selected,count,placeholder,area,drag,drop}={})=>{
       if (area && (yPos+size<=area.top || yPos>=area.limit)) return;
+      const visible=!area || yPos>=area.top && yPos+size<=area.limit;
+      const carrying=this.drag?.moved;
+      if (drop && visible) this.drops.push({x:at,y:yPos,w:size,h:size,target:drop});
+      if (drag && item && visible) this.drags.push({x:at,y:yPos,w:size,h:size,source:drag,item});
       const focused=action && this.hit.length===this.focus;
       ctx.fillStyle=selected?"#33494c":focused?"#2c4043":"#182629";ctx.fillRect(at,yPos,size,size);
       ctx.strokeStyle=item?rarityColor[item.rarity]??dim:"#3a4d50";ctx.strokeRect(at+.5,yPos+.5,size-1,size-1);
       if (selected || focused) {ctx.strokeStyle=selected?gold:light;ctx.strokeRect(at-1.5,yPos-1.5,size+3,size+3);}
+      if (carrying && drop && this.drag.x>=at && this.drag.x<at+size && this.drag.y>=yPos && this.drag.y<yPos+size) {
+        ctx.strokeStyle=good;ctx.strokeRect(at-2.5,yPos-2.5,size+5,size+5);
+      }
       const icon=this.icons?.get(item?itemIcon(item):placeholder);
       if (icon) {
         const scale=(size-8)/Math.max(icon.width,icon.height);
@@ -267,8 +318,11 @@ export class MenuCanvas {
       this.offsets.set("inventory:bag",bagOffset);
       ctx.save();ctx.beginPath();ctx.rect(left-3,grid.top-3,bagW+6,limit-grid.top+3);ctx.clip();
       m.visible.forEach((row,i)=>cell(row.item,left+(i%cols)*(T+G),grid.top+Math.floor(i/cols)*(T+G)-bagOffset,T,
-        {action:"select",value:row.id,selected:m.selected?.id===row.id && !m.selected.equipped,count:row.free,area:grid}));
+        {action:"select",value:row.id,selected:m.selected?.id===row.id && !m.selected.equipped,count:row.free,area:grid,
+          drag:{kind:"bag",id:row.id,count:m.selected?.id===row.id && !m.selected.equipped?m.selected.amount:row.free}}));
       ctx.restore();
+      // The bag takes back worn pieces dropped anywhere over the grid column.
+      this.drops.push({x:left-3,y:tabTop,w:bagW+6,h:limit-tabTop,target:{kind:"bag"}});
       if (!m.visible.length) text(m.slotFilter?"Nenhuma peça para este espaço.":"Nada nesta categoria.",left,grid.top+18,dim,14);
 
       // Equipment figure.
@@ -278,16 +332,27 @@ export class MenuCanvas {
       for (const [slot,col,row] of figure) {
         const id=worn[slot];
         cell(itemFor(id),dollX+col*(T+12),top+28+row*(T+10),T,{action:"slot",value:slot,
-          selected:!!id && m.selected?.equipped && m.selected.equipSlot===slot,placeholder:slotIcon[slot]??slot});
+          selected:!!id && m.selected?.equipped && m.selected.equipSlot===slot,placeholder:slotIcon[slot]??slot,
+          drag:{kind:"slot",slot},drop:{kind:"slot",slot}});
       }
-      let dy=top+28+4*(T+10)+4;
+      let dy=top+28+4*(T+10)+2;
+      // Belt: three shortcuts read during play with 1, 2 and 3.
+      text("Cinto · 1 2 3",dollX,dy+13,gold,13);
+      for (const slot of m.belt) {
+        const bx=dollX+slot.index*(T+12), by=dy+20;
+        cell(slot.item,bx,by,T,{action:"beltSlot",value:slot.index,count:slot.count,placeholder:"red_tonic",
+          selected:!!slot.id && m.selected?.id===slot.id && !m.selected.equipped,
+          drag:{kind:"belt",index:slot.index},drop:{kind:"belt",index:slot.index}});
+        text(String(slot.index+1),bx+4,by+13,slot.id?light:dim,11);
+        if (slot.id && !slot.count) {ctx.fillStyle="rgba(9,15,18,.55)";ctx.fillRect(bx+1,by+1,T-2,T-2);}
+      }
+      dy+=20+T+6;
       const sum=m.summary;
       for (const [line,color] of [[`Direito · ${secondaryLabels[m.secondaryAction]}`,dim],
         [`Dano ${sum.damage} · Defesa ${sum.defense}`,light],[`PV ${sum.hp}/${sum.maxHp}`,light],
-        [`Fôlego ${Math.floor(sum.stamina)}/${sum.maxStamina}`,light],[`Proteção arcana ${Math.round(sum.ward*100)}%`,light]]) {
-        for (const part of wrap(ctx,line,dollW,13)) {text(part,dollX,dy+13,color,13);dy+=18;}
+        [`Fôlego ${Math.floor(sum.stamina)}/${sum.maxStamina}`,light],sum.ward?[`Proteção arcana ${Math.round(sum.ward*100)}%`,light]:null].filter(Boolean)) {
+        for (const part of wrap(ctx,line,dollW,13)) {if (dy+13<=limit) text(part,dollX,dy+13,color,13);dy+=18;}
       }
-      button("Atributos e níveis",dollX,Math.min(dy+6,limit-33),dollW,"character");
       // Item sheet with its own scroll.
       const sheet={top,limit};
       this.regions.push({x:infoX,y:top,w:infoW,h:limit-top,key:"inventory:detail"});
@@ -332,7 +397,7 @@ export class MenuCanvas {
         if (sel.use) {
           if (sel.use.heal) line(`Recupera ${sel.use.heal} PV`,good,14,0);
           if (sel.use.stamina) line(`Recupera ${sel.use.stamina} de fôlego`,good,14,0);
-          if (sel.use.key) line(`Cinto · tecla ${sel.use.key} durante o jogo`,dim,13);
+          line(sel.use.key?`Cinto · tecla ${sel.use.key} durante o jogo`:"Fora do cinto · arraste para um espaço ou aperte 1, 2 ou 3",dim,13);
           iy+=4;
         }
         if (sel.stowed) line(`Volta à mochila · ${sel.stowed}`,dim,13);
@@ -347,10 +412,31 @@ export class MenuCanvas {
           else if (sel.count>sel.copies) act("Equipar","equip");
           else line("Todas as cópias já estão equipadas.",dim,13);
         }
+        if (!sel.equipped && sel.free>0) {
+          if (!sel.drop.allowed) line(sel.drop.problem,dim,13);
+          else {
+            if (sel.free>1) {
+              // Quantity for dropping or dragging part of a stack.
+              const bw=30,opt={h:26,top:sheet.top,limit:sheet.limit};
+              text("Quantidade",infoX,iy+18,dim,13);
+              ctx.font="13px system-ui, sans-serif";
+              let qx=infoX+ctx.measureText("Quantidade").width+10;
+              button("−",qx,iy,bw,"amount",-1,null,opt);qx+=bw+4;
+              const label=`${sel.amount} de ${sel.free}`;
+              ctx.font="14px system-ui, sans-serif";
+              text(label,qx+4,iy+18,light,14);qx+=ctx.measureText(label).width+12;
+              button("+",qx,iy,bw,"amount",1,null,opt);qx+=bw+4;
+              if (qx+50<=infoX+infoW) button("Tudo",qx,iy,50,"amount","all",null,opt);
+              iy+=32;
+            }
+            act(`Largar no chão${sel.amount>1?` · ${sel.amount}`:""}`,"drop");
+          }
+        }
       } else {
         line("Selecione um item na mochila ou uma peça no equipamento.",light,14);
         line("Um espaço vazio do equipamento mostra o que serve nele.",dim,13);
-        line("Durante o jogo, as teclas 1, 2 e 3 bebem Tônico Rubro, Tônico da Ronda e Infusão de Folha-prata.",dim,13);
+        line("Arraste uma peça para o equipamento, um tônico para o cinto ou um item para fora do painel para largá-lo no chão.",dim,13);
+        line("Durante o jogo, as teclas 1, 2 e 3 bebem o que estiver no cinto.",dim,13);
       }
       ctx.restore();
       this.limits.set("inventory:detail",Math.max(0,iy+detailOffset-limit));
@@ -583,6 +669,12 @@ export class MenuCanvas {
     const maxOffset=Math.max(0,size-(limit-top));
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();
+    // The character sheet sits in the inventory header, so the figure column keeps room for the belt.
+    if (m.page==="inventory") {
+      ctx.font="15px system-ui, sans-serif";
+      const bw=ctx.measureText("Atributos e níveis").width+24;
+      button("Atributos e níveis",right-bw,y+15,bw,"character",null,null,{top:y,limit:top,h:30});
+    }
     if (m.notice) {
       ctx.font="14px system-ui, sans-serif";
       text(m.notice.text,Math.max(left,right-ctx.measureText(m.notice.text).width),y+h-34,m.notice.tone==="warn"?bad:good,14);
@@ -592,9 +684,30 @@ export class MenuCanvas {
         `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
       pause?"I · inventário e personagem     ESC · voltar ao jogo":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
-      m.page==="inventory"?"Setas · escolher     E · equipar ou usar     Tab · botões     ESC · voltar":
+      m.page==="inventory"?(this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
+        "Setas · escolher     E · equipar ou usar     1 2 3 · cinto     Delete · largar     ESC · voltar"):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);
+    const d=this.drag;
+    if (d?.moved && m.page==="inventory") {
+      // The carried item follows the pointer; outside the panel it shows that it will be left on the ground.
+      const outside=this.panelRect && !(d.x>=this.panelRect.x && d.x<this.panelRect.x+this.panelRect.w &&
+        d.y>=this.panelRect.y && d.y<this.panelRect.y+this.panelRect.h);
+      const icon=this.icons?.get(itemIcon(d.item)), S=40;
+      ctx.globalAlpha=.88;
+      ctx.fillStyle="#182629";ctx.fillRect(d.x-S/2,d.y-S/2,S,S);
+      ctx.strokeStyle=outside?bad:rarityColor[d.item.rarity]??dim;ctx.strokeRect(d.x-S/2+.5,d.y-S/2+.5,S-1,S-1);
+      if (icon) {
+        const scale=(S-8)/Math.max(icon.width,icon.height);
+        ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(icon,Math.round(d.x-icon.width*scale/2),Math.round(d.y-icon.height*scale/2),
+          Math.round(icon.width*scale),Math.round(icon.height*scale));
+      }
+      ctx.globalAlpha=1;
+      const count=d.source.kind==="bag" && d.source.count>1?String(d.source.count):null;
+      if (count) text(count,d.x+S/2-4-count.length*7,d.y+S/2-4,light,12);
+      if (outside) text("Largar no chão",Math.max(4,Math.min(width-110,d.x-S/2)),d.y+S/2+16,bad,13);
+    }
     ctx.restore();
     return true;
   }
