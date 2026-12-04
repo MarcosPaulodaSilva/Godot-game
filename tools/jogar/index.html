@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Projeto R</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1214;overflow:hidden;font:14px system-ui,sans-serif;color:#e7e3d4}
+  #tela{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;aspect-ratio:16/9;width:100%;height:auto;outline:none}
+  @media (min-aspect-ratio:16/9){#tela{width:auto;height:100%}}
+  #aviso{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;gap:12px;align-items:center;
+    background:rgba(19,34,37,.95);border:1px solid #e8bf78;padding:8px 12px;border-radius:4px;z-index:2}
+  #aviso button{background:#405052;color:#e7e3d4;border:0;padding:5px 10px;font:inherit;cursor:pointer}
+  #estado{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;
+    background:#0b1214;z-index:3;text-align:center;padding:20px}
+  #estado b{color:#e8bf78;font-size:22px;font-weight:500}
+  #estado pre{color:#efaa8b;white-space:pre-wrap;max-width:780px;text-align:left}
+</style>
+<canvas id="tela" width="960" height="540" tabindex="0"></canvas>
+<div id="aviso"><span id="aviso-texto"></span><button id="recarregar">Recarregar agora</button><button id="depois">Depois</button></div>
+<div id="estado"><b>Projeto R</b><span id="estado-texto">Carregando o jogo…</span></div>
+<script type="module">
+const status=document.getElementById("estado-texto");
+const notice=document.getElementById("aviso"),noticeText=document.getElementById("aviso-texto");
+const showError=error=>{
+  document.getElementById("estado").style.display="flex";
+  status.innerHTML="";
+  const pre=document.createElement("pre");
+  pre.textContent="O jogo não abriu.\n\n"+(error?.stack??error);
+  status.append(pre);
+};
+window.addEventListener("error",event=>showError(event.error??event.message));
+window.addEventListener("unhandledrejection",event=>showError(event.reason));
+
+// Wait for the first update from GitHub, so the game opens on the newest version.
+for (let i=0;;i++) {
+  const info=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
+  if (info.ready) {status.textContent=info.update||"Carregando o jogo…";break;}
+  status.textContent=i<2?"Carregando o jogo…":"Procurando atualizações no GitHub…";
+  await new Promise(resolve=>setTimeout(resolve,400));
+}
+
+// Saves live on disk, in %APPDATA%\Projeto R\saves. Reads come from memory; writes go out in order.
+const saved=await fetch("/api/saves",{cache:"no-store"}).then(r=>r.json());
+const memory=new Map(Object.entries(saved));
+let queue=Promise.resolve();
+const send=(key,value)=>{
+  queue=queue.then(()=>fetch("/api/saves/"+key,{method:value==null?"DELETE":"PUT",body:value,keepalive:true}))
+    .then(r=>{if (!r.ok) throw new Error(r.statusText);})
+    .catch(()=>{noticeText.textContent="Não foi possível gravar o save no disco.";notice.style.display="flex";});
+};
+const storage={
+  getItem:key=>memory.has(key)?memory.get(key):null,
+  setItem:(key,value)=>{memory.set(key,String(value));send(key,String(value));},
+  removeItem:key=>{memory.delete(key);send(key,null);}
+};
+
+const loadImage=url=>new Promise((resolve,reject)=>{
+  const image=new Image();
+  image.onload=()=>resolve(image);
+  image.onerror=()=>reject(new Error("Imagem não encontrada: "+url));
+  image.src=url;
+});
+const { createMapRuntime } = await import("/motor/game/runtime.js");
+const canvas=document.getElementById("tela");
+const game=await createMapRuntime(canvas,{width:960,height:540,title:true,storage,loadImage,
+  getGamepad:()=>[...(navigator.getGamepads?.()??[])].find(Boolean)??null,
+  createVoice:path=>new Audio("/motor/"+path)});
+game.start();
+canvas.focus();
+document.getElementById("estado").style.display="none";
+window.game=game;
+
+// Heartbeat keeps the local server alive while this window is open.
+setInterval(()=>fetch("/api/ping",{cache:"no-store"}).catch(()=>{}),5000);
+fetch("/api/ping").catch(()=>{});
+
+// When files in motor/ change (an agent's work or an update from GitHub), offer a reload.
+const start=await fetch("/api/status",{cache:"no-store"}).then(r=>r.json());
+document.title=`Projeto R · ${start.commit||"local"}`;
+const events=new EventSource("/api/events");
+events.onmessage=event=>{
+  const info=JSON.parse(event.data);
+  if (info.version===start.version) return;
+  const fresh=info.commit && info.commit!==start.commit?` Novidade: ${info.subject}.`:"";
+  noticeText.textContent=`Os arquivos do jogo mudaram.${fresh} Salve a partida e recarregue para jogar a versão nova.`;
+  notice.style.display="flex";
+};
+document.getElementById("recarregar").onclick=()=>location.reload();
+document.getElementById("depois").onclick=()=>{notice.style.display="none";canvas.focus();};
+window.addEventListener("keydown",event=>{if (event.code==="F5") {event.preventDefault();location.reload();}});
+</script>
+</html>

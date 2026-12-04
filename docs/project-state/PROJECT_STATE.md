@@ -1,6 +1,6 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.15. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.15. A pasta motor/ é a versão ativa. Para jogar, abra `Jogar Projeto R.exe` na raiz da pasta local. [Executável](../../tools/jogar/README.md).
 
 O inventário virou uma grade de ícones ao lado de uma figura com os 11 espaços de equipamento e de uma ficha que compara cada número com a peça vestida. As setas escolhem, E equipa ou usa e a roda do mouse rola cada coluna. As teclas 1, 2 e 3 bebem os tônicos do cinto sem pausar a luta, e o HUD avisa o que entrou na mochila. Cada uma das 63 peças de equipamento tem ícone próprio, e as descrições genéricas foram reescritas. [Inventário, comércio, baú e cinto na câmera do jogo](../arte/novos-mapas/inventario-no-jogo.jpg) · [Inventário e itens](PERSONAGEM.md#equipamento-e-carga).
 

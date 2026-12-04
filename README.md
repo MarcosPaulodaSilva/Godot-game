@@ -2,7 +2,9 @@
 
 Projeto R é um RPG de ação 2D em JavaScript. A versão atual reúne a campanha, o combate, as viagens e os saves com mapas, sprites e painéis Canvas. O código ativo fica em [motor/](motor/).
 
-Com Node.js 22 ou superior, rode na raiz do repositório.
+Para jogar no Windows, abra `Jogar Projeto R.exe` na raiz desta pasta. Ele abre o jogo numa janela própria, usa os arquivos atuais da pasta e traz o que foi publicado no GitHub sem apagar trabalho local. [Como o executável funciona](tools/jogar/README.md).
+
+Com Node.js 22 ou superior, rode os testes na raiz do repositório.
 
 ```powershell
 npm --prefix motor test
