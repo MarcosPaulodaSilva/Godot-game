@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.4. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.5. A pasta motor/ é a versão ativa.
+
+A Pedra Marcada ganhou mais destaque junto à margem. O aviso aparece perto do caminho aberto durante a missão de Gerda e some depois de examinar a inscrição. A área de interação fica ao lado da pedra. [Captura e verificação da passagem](../arte/novos-mapas/README.md#grünwald).
 
 As armas em uso aparecem nas mãos do protagonista. Os efeitos diferenciam bloqueio, lâminas leves, golpes pesados e arco. A revisão usa a escala da planta para desenhar personagens e usa o contorno dos telhados nas sobreposições de profundidade. [Combate e equipamento](PERSONAGEM.md#controles-por-equipamento) · [Arte e colisão](../arte/novos-mapas/README.md#arte-e-colisão).
 

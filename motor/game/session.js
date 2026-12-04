@@ -207,11 +207,16 @@ export class Session {
   journal(number) { return getChapterJournal(this.campaign,number); }
 
   sceneProgress() {
-    if (this.zone==="village") return {
-      harvested:Object.keys(this.harvested).filter(id=>this.harvested[id]),
-      bridgeWork:this.campaign.flags.work??null,bridgeSurveyed:this.campaign.quests.inspect==="done",
-      ceremony:!!this.campaign.flags.betrothed
-    };
+    if (this.zone==="village") {
+      const stone=point(regions.village.sites.old_stone);
+      return {
+        harvested:Object.keys(this.harvested).filter(id=>this.harvested[id]),
+        bridgeWork:this.campaign.flags.work??null,bridgeSurveyed:this.campaign.quests.inspect==="done",
+        ceremony:!!this.campaign.flags.betrothed,
+        markedStone:this.campaign.quests.oldstone==="active" && !this.campaign.flags.old_stone &&
+          distance(this.player,stone)<=112 && clearSegment(this.collision,this.player,stone,1)
+      };
+    }
     if (this.zone==="crypt") {
       const expedition=this.campaign.expedition;
       const layout=cryptLayout(expedition?.seed??null,expedition?.layoutVersion??1);
@@ -231,7 +236,7 @@ export class Session {
     const offHand=itemFor(this.equipped.secondary);
     const off=main!=="bow" && offHandFits(this.equipped,offHand)?offHand.family??offHand.type:null;
     const id=this.nearestInteraction();
-    const interaction=id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
+    const interaction=id==="old_stone"?"Examinar pedra marcada":id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
     return {
       zone:this.zone,environment:this.environment,
       interaction,progress:this.sceneProgress(),

@@ -4,7 +4,9 @@
 
 A jornada nova começa na estrada sul, de onde se chega à praça. O caminho principal se divide entre a horta e a trilha da ruína. Estalagem, forja e casa da guarda ficam a oeste. Ao leste, a curandeira tem um jardim e a fazenda tem canteiros, cercas e entradas próprias. A pedra marcada fica no caminho da margem aberta. A vistoria de Nicasia segue esse caminho até o ponto diante da ponte. O abrigo ou a lanterna aparece junto à cabeceira após a decisão do terceiro capítulo. A estrada leste termina no acampamento.
 
-[Desenho de Grünwald](village.png) · [Captura no motor](village-in-game.png) · [Colisões sobre o desenho](village-hitboxes.png)
+[Desenho de Grünwald](village.png) · [Captura no motor](village-in-game.png) · [Colisões na revisão 0.10.3](village-hitboxes.png)
+
+Na 0.10.5, a Pedra Marcada ganhou um contorno maior e um ponto de exame em solo livre no lado leste. Um sinal curto aparece durante a busca de Gerda quando o caminho até o ponto está visível e próximo. O sinal desaparece depois do exame. Um teste de entrada percorreu a margem e examinou a pedra com E. A caminhada automatizada na janela nativa verificou que a base bloqueia o personagem e permite recuar. [Captura no jogo](marked-stone-in-game.png) · [Referência de interações locais do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
 ## Vadronia
 

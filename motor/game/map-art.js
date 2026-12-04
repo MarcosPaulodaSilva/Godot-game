@@ -1,4 +1,4 @@
-import { cityAt, districts, villageAt } from "./data/districts.js";
+import { cityAt, districts, markedStone, villageAt } from "./data/districts.js";
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, regions } from "./regions.js";
 
@@ -38,6 +38,11 @@ function drawProp(ctx,images,p) {
   if (p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
   sprite(ctx,image,p.x,p.y,p.w,h);
+  if (p.clue) {
+    const x=p.x,y=Math.round(p.y-h)-9;
+    ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();
+    ctx.fillStyle="#efd899";ctx.fill();ctx.strokeStyle="#3d4034";ctx.lineWidth=1;ctx.stroke();
+  }
 }
 
 function actor(ctx,images,entity,name,height,mirror=false) {
@@ -149,7 +154,8 @@ function fixtures(view) {
     props.push({sprite,x:point[0],y:point[1],w,height});
   };
   if (zone==="village") {
-    anchored("stone",villageAt(331,291),20);
+    const [x,y]=markedStone.base;
+    props.push({sprite:"stone",x,y,w:markedStone.width,clue:progress.markedStone});
     anchored("chest",villageAt(251,501),16);
     anchored("crate",regions.village.sites.supply_crate,15);
     if (progress.bridgeWork==="lanterna") anchored("lantern",villageAt(716,203),16);

@@ -18,6 +18,7 @@ const canopy=(id,x,y,rx,ry)=>solid(id,[
 const crowns=(places)=>places.map(([x,y,rx,ry],i)=>canopy("copa-"+i,x,y,rx,ry));
 
 export const villageArrival=villageAt(712,860);
+export const markedStone={base:villageAt(331,291),approach:villageAt(356,300),width:26};
 export const crossingSite=Object.fromEntries(villageAt(731,210).map((n,i)=>[i?"y":"x",n]));
 export const outdoorPassages={
   west: {position:villageAt(32,573),span:[villageAt(0,551)[1],villageAt(0,595)[1]],arrival:villageAt(73,572)},
@@ -112,7 +113,8 @@ const village={
     solid("ruin-back",rect(1436,84,74,29)),
     solid("camp-west-tent",rect(1409,414,48,25)),solid("camp-east-tent",rect(1594,420,50,26)),
     solid("camp-hearth",rect(1521,439,32,18)),solid("camp-awning-post",rect(1521,369,13,25)),
-    solid("dock-casks",rect(545,235,31,27)),solid("shore-rock",rect(322,281,16,10))
+    solid("dock-casks",rect(545,235,31,27)),
+    solid("shore-rock",[[317,285],[324,279],[340,280],[346,285],[344,292],[319,293]])
   ],
   trees:trunks([[43,364,16],[64,414],[102,333],[497,261],[613,272],[684,164],[858,72,15],[926,109,26],
     [964,147,23],[1017,169,18],[1097,211,19],[1152,252,15],[1248,348,16],[1295,374,19],[1348,325,18],

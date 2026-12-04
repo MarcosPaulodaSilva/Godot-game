@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
-import { cityAt, crossingSite, districts, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
+import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
 import { buildCollision, detectExit, mapPassages, regions } from "../game/regions.js";
 import { clearSegment, route } from "../game/routes.js";
 import { makeRandom } from "../game/map-art.js";
@@ -123,6 +123,26 @@ test("a obra, as ervas e os portões passam à tela com o estado real da campanh
   sentry.hp=0;
   s.defeated(sentry);
   assert.deepEqual(s.worldView().progress.gates.map(gate=>gate.open),[true,false]);
+});
+
+test("a pedra bloqueia o corpo e só sinaliza sua busca a partir de chão visível",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.oldstone="active";
+  assert.equal(s.worldView().progress.markedStone,false);
+  assert.equal(s.collision.blocked(...markedStone.base,s.player.r),true);
+  s.lab.visit("village","old_stone");
+  assert.equal(s.collision.blocked(s.player.x,s.player.y,s.player.r),false);
+  assert.equal(s.worldView().progress.markedStone,true);
+  assert.equal(s.worldView().interaction,"Examinar pedra marcada");
+  assert.ok(s.interact("old_stone").text);
+  assert.equal(s.campaign.flags.old_stone,true);
+  assert.equal(s.worldView().progress.markedStone,false);
+
+  const [x,y]=markedStone.approach;
+  delete s.campaign.flags.old_stone;
+  Object.assign(s.player,{x:x+30,y});
+  s.collision.addRect(x+10,y-15,4,30);
+  assert.equal(s.worldView().progress.markedStone,false);
 });
 
 test("saves com as plantas anteriores usam uma chegada segura sem perder itens ou confronto",()=>{

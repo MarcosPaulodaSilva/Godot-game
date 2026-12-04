@@ -1,5 +1,5 @@
 import { CollisionWorld } from "../engine/collision.js";
-import { cityAt, crossingSite, districts, outdoorPassages, villageAt } from "./data/districts.js";
+import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 
 export { crossingSite };
 
@@ -90,9 +90,10 @@ function placeResident(zone,id,at,points) {
 regions.village.spawn=villageAt(727,531);
 regions.village.sites=Object.fromEntries(Object.entries({
   village_stash:[252,507],village_crate:[282,519],supply_crate:[758,543],forge_tools:[555,479],
-  wedding:[688,521],wait_morning:[257,514],old_stone:[353,298],crossing:[731,210],
+  wedding:[688,521],wait_morning:[257,514],crossing:[731,210],
   herb_north:[650,219],herb_east:[1239,183],herb_south:[1134,736]
 }).map(([id,xy])=>[id,villageAt(...xy)]));
+regions.village.sites.old_stone=markedStone.approach;
 regions.city.spawn=outdoorPassages.city.arrival;
 regions.city.sites=Object.fromEntries(Object.entries({
   wait_morning:[716,643],city_stash:[710,635],market_crate:[701,653],market_manifest:[1136,674]
