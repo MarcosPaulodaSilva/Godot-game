@@ -50,6 +50,10 @@ function repair(s,key,reason) {
   history(s,issue.region,issue.person,issue.amount,reason);
   return true;
 }
+export function recordMissedUrgent(s,need) {
+  const id=need==="medicine"?"elsbeth":need==="security"?"konrad":"otto";
+  debt(s,`urgent:${id}`,id,1,"Pedido urgente assumido e deixado sem resposta");
+}
 export function regionalAdjustment(campaign,region) {
   const t=campaign.social;
   if (!t) return 0;
@@ -102,11 +106,6 @@ export function advanceSocial(s) {
       record.status="late";
       debt(s,`job:${id}`,jobs[id].giver,1,`Prazo perdido: ${jobs[id].label}`);
     }
-  }
-  const urgent=s.campaign.civic?.urgent;
-  if (urgent?.day<day && urgent.status==="active") {
-    const id=urgent.id==="medicine"?"elsbeth":urgent.id==="security"?"konrad":"otto";
-    debt(s,`urgent:${id}`,id,1,"Pedido urgente assumido e deixado sem resposta");
   }
 }
 

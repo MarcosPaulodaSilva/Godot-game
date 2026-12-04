@@ -103,6 +103,55 @@ test("todos os compromissos de rotina têm um caminho no mapa",()=>{
 });
 
 
+test("uma urgência vencida só prejudica a vila no primeiro amanhecer",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.campaign.civic.metrics.medicine=36;
+  talk(s,"otto","urgent:accept");
+  s.seconds=419.99;
+  s.step();
+  assert.equal(s.campaign.civic.metrics.medicine,34);
+  s.lab.setHour(8);s.lab.visit("village");
+  talk(s,"elsbeth","social:ack:urgent:elsbeth");
+  s.save();
+  assert.ok(s.load());
+  s.seconds=839.99;
+  s.step();
+  assert.equal(s.campaign.civic.metrics.medicine,35);
+  assert.equal(s.journal().fame.village,1);
+  assert.equal(s.view().social.history.filter(event=>event.amount<0).length,1);
+});
+
+test("abrir Vida da vila após a virada preserva o atraso antes de mostrar o novo pedido",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.campaign.civic.metrics.medicine=36;
+  talk(s,"otto","urgent:accept");
+  s.skipTo(420+secondsAt(8));
+  assert.equal(s.view().community.urgent.day,2);
+  assert.equal(s.journal().fame.village,0);
+  assert.equal(s.campaign.civic.metrics.medicine,33);
+  s.lab.advance(.3);
+  assert.equal(s.campaign.civic.metrics.medicine,34);
+  assert.equal(s.view().social.history.filter(event=>event.amount<0).length,1);
+});
+
+test("um save antigo já acertado não reabre uma urgência ainda marcada como ativa",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.seconds=420+secondsAt(8);
+  s.lab.visit("village");
+  Object.assign(s.campaign.civic,{lastDay:2,urgent:{day:1,id:"medicine",status:"active",progress:0}});
+  s.campaign.civic.metrics.medicine=34;
+  s.campaign.social={lastDay:2,debts:{},favors:{},incidents:[],property:{},jobs:{}};
+  s.save();
+  assert.ok(s.load());
+  s.seconds=839.99;
+  s.step();
+  assert.equal(s.campaign.civic.metrics.medicine,35);
+  assert.equal(s.journal().fame.village,1);
+});
+
 test("urgência aceita e não atendida tem uma conversa de reparação",()=>{
   const s=new Session({slot:"laboratorio"});
   s.campaign.quests.road="done";

@@ -6,7 +6,7 @@ Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva,
 
 - Eliza, Henning e Rikard oferecem entregas com ponto de coleta, destinatário e pagamento. Prometer uma entrega coloca os pontos no mapa. Cumprir no prazo dá fama. Virar o dia com a entrega prometida registra uma pendência. Entregar depois quita a pendência e paga pelo trabalho.
 - Retirar um tônico da reserva da estalagem ou do mercado avisa a perda de dois pontos antes da escolha. O responsável passa a desconfiar. Devolver uma unidade ou pagar a reposição acerta o prejuízo.
-- Deixar uma necessidade urgente sem resposta após aceitá-la gera uma conversa de reparação com a pessoa afetada. Pedidos que o jogador apenas consultou não geram penalidade.
+- Uma necessidade urgente aceita e não atendida perde o prazo no amanhecer. A vila sofre o prejuízo uma vez e o jogador pode acertar a pendência em conversa com a pessoa afetada. Consultar um pedido sem aceitá-lo deixa a reputação e as condições da vila intactas.
 - A reputação é regional. Ela altera preços e o tom das conversas. A relação individual também pesa nos favores. A abertura de um capítulo já conquistado continua registrada, e o histórico mostra as causas de cada mudança.
 
 ## Rotinas por personagem

@@ -1,5 +1,6 @@
 import { personalAdjustment } from "./social.js";
 import data from "./data/reference.json" with {type:"json"};
+import { recordMissedUrgent } from "./social.js";
 
 const goods={security:["bandit_token",7,"konrad"],supplies:["wolf_pelt",6,"otto"],medicine:["silverleaf",9,"elsbeth"]};
 const works={palisade:["security",11],infirmary:["medicine",10],storehouse:["supplies",9]};
@@ -56,9 +57,19 @@ function currentDaily(s,state) {
   if (state.daily?.day!==day) state.daily={day,id:Object.keys(data.daily)[(day*17+5)%4],status:"available",bandit:0,wolf:0,project:0};
   return state.daily;
 }
+export function settleUrgentDeadline(s,state=civicState(s)) {
+  const task=state.urgent;
+  if (task?.status!=="active" || task.day>=dayOf(s)) return;
+  task.status="expired";
+  // Saves from before expiration was recorded may already include this day's penalty.
+  if (task.day<state.lastDay) return;
+  change(state,task.id,-3);
+  recordMissedUrgent(s,task.id);
+}
 function currentUrgent(s,state) {
   const day=dayOf(s);
   if (state.urgent?.day!==day) {
+    settleUrgentDeadline(s,state);
     const id=keys.reduce((a,b)=>state.metrics[a]<=state.metrics[b]?a:b);
     state.urgent={day,id,status:state.metrics[id]<48?"available":"none",progress:0};
   }
@@ -135,7 +146,7 @@ export function advanceCivic(s) {
     state.injuries.konrad={severity:2,day,cause:"Ronda noturna"};
   if (day>state.lastDay) {
     const days=day-state.lastDay;
-    if (state.urgent?.status==="active") change(state,state.urgent.id,-3);
+    settleUrgentDeadline(s,state);
     change(state,"security",days*(done(s,"road")?2:0.5));
     change(state,"supplies",days*2);
     change(state,"medicine",days*(done(s,"herbs")?2.5:1));
