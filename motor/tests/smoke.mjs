@@ -119,7 +119,7 @@ test("o portal pede confirmação em toda a parte transitável do arco",()=>{
   assert.ok(s.campaign.expedition);
 });
 
-test("a forja, os corredores da lavoura e o pátio fechado da estalagem correspondem ao desenho",()=>{
+test("a forja, os corredores da lavoura e o pátio da estalagem correspondem ao desenho",()=>{
   const world=buildCollision("village");
   const xy=(x,y)=>{const [px,py]=villageAt(x,y);return {x:px,y:py};};
   const walkable=(points)=>{
@@ -132,8 +132,11 @@ test("a forja, os corredores da lavoura e o pátio fechado da estalagem correspo
   walkable([[1301,686],[1327,728],[1355,786]]);
   walkable([[1080,784],[1050,768],[1030,750]]);
   walkable([[378,540],[378,450],[352,395],[345,300]]);
+  // The inn yard opens through its gate; tables and the low wall block by their base.
+  walkable([[313,580],[313,545],[313,528],[262,528],[240,486],[150,486]]);
+  walkable([[1050,768],[1000,745],[930,738]]);
   for(const [x,y] of [[452,437],[457,331],[986,106],[1223,638],[1431,709],[1145,769],[926,109],[723,489],
-    [522,495],[560,430],[575,472],[570,520],[195,512],[250,510],[200,540],[1405,420],[1540,442],[580,250]])
+    [522,495],[560,430],[575,472],[570,520],[195,522],[305,507],[200,546],[880,732],[1360,220],[1405,420],[1540,442],[580,250]])
     assert.ok(world.blocked(...villageAt(x,y),7),"obstáculo em "+x+","+y);
   const city=buildCollision("city");
   assert.ok(city.blocked(...cityAt(488,554),7),"telhado do mercado");
@@ -234,12 +237,12 @@ test("saves com as plantas anteriores usam uma chegada segura sem perder itens o
   assert.equal(s.player.x,current.player.x);
 });
 
-test("saves da malha anterior saem do pátio fechado e reencontram os bandidos no acampamento",()=>{
+test("saves da malha anterior saem do entulho da ruína e reencontram os bandidos no acampamento",()=>{
   const s=new Session({slot:"laboratorio"});
   const old=s.snapshot();
-  old.mapEdition=1;
-  // Mesa do pátio da estalagem: livre na malha 0.10.3, sólida no traçado novo.
-  Object.assign(old.player,{x:villageAt(250,512)[0],y:villageAt(250,512)[1]});
+  old.mapEdition=2;
+  // Entulho da ruína: livre na malha 2, que bloqueava a grama ao lado; sólido agora.
+  Object.assign(old.player,{x:villageAt(1380,222)[0],y:villageAt(1380,222)[1]});
   const bandit=old.enemies.find(enemy=>enemy.id==="bandit-1");
   Object.assign(bandit,{x:villageAt(1468,453)[0],y:villageAt(1468,453)[1]});
   old.campaign.coins=91;
@@ -248,5 +251,5 @@ test("saves da malha anterior saem do pátio fechado e reencontram os bandidos n
   assert.deepEqual([s.player.x,s.player.y],regions.village.spawn);
   const restored=s.enemies.find(enemy=>enemy.id==="bandit-1");
   assert.equal(s.collision.blocked(restored.x,restored.y,restored.r??7),false);
-  assert.equal(s.snapshot().mapEdition,2);
+  assert.equal(s.snapshot().mapEdition,3);
 });

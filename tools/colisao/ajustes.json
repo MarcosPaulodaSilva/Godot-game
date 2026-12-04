@@ -126,10 +126,10 @@
    "solid",
    "rect",
    [
-    552,
-    222,
-    597,
-    276
+    550,
+    220,
+    588,
+    262
    ],
    "barris do ancoradouro"
   ],
@@ -210,11 +210,11 @@
    "rect",
    [
     80,
-    524,
+    540,
     300,
     552
    ],
-   "muro baixo do pátio"
+   "muro baixo do pátio (pela base, onde toca o chão)"
   ],
   [
    "solid",
@@ -253,10 +253,10 @@
    "solid",
    "rect",
    [
-    163,
-    494,
-    226,
-    531
+    165,
+    508,
+    221,
+    532
    ],
    "mesa oeste do pátio"
   ],
@@ -264,10 +264,10 @@
    "solid",
    "rect",
    [
-    281,
-    488,
-    341,
-    524
+    285,
+    498,
+    330,
+    516
    ],
    "mesa leste do pátio"
   ],
@@ -643,10 +643,10 @@
    "solid",
    "rect",
    [
-    1316,
-    202,
-    1362,
-    228
+    1308,
+    208,
+    1412,
+    232
    ],
    "entulho da ruína"
   ],
@@ -1044,6 +1044,266 @@
     ]
    ],
    "campo florido a leste do riacho, ao norte da ponte (entre as pedras do riacho e as copas)"
+  ],
+  [
+   "walk",
+   "poly",
+   [
+    [
+     798,
+     716
+    ],
+    [
+     845,
+     712
+    ],
+    [
+     915,
+     712
+    ],
+    [
+     935,
+     722
+    ],
+    [
+     1005,
+     722
+    ],
+    [
+     1012,
+     740
+    ],
+    [
+     1008,
+     768
+    ],
+    [
+     920,
+     770
+    ],
+    [
+     880,
+     778
+    ],
+    [
+     835,
+     782
+    ],
+    [
+     798,
+     782
+    ]
+   ],
+   "quintal de terra da fazenda, entre a casa e a cerca (a cerca bloqueia pela base, onde toca o chão)"
+  ],
+  [
+   "solid",
+   "rect",
+   [
+    858,
+    718,
+    903,
+    746
+   ],
+   "carroça do quintal"
+  ],
+  [
+   "solid",
+   "line",
+   [
+    [
+     778,
+     781
+    ],
+    [
+     835,
+     781
+    ],
+    [
+     880,
+     778
+    ],
+    [
+     920,
+     773
+    ],
+    [
+     1006,
+     771
+    ]
+   ],
+   5,
+   "base da cerca sul do quintal"
+  ],
+  [
+   "walk",
+   "rect",
+   [
+    108,
+    470,
+    345,
+    540
+   ],
+   "pátio da estalagem"
+  ],
+  [
+   "walk",
+   "rect",
+   [
+    300,
+    512,
+    327,
+    568
+   ],
+   "portão do pátio da estalagem, aberto para o jogador"
+  ],
+  [
+   "solid",
+   "rect",
+   [
+    165,
+    508,
+    221,
+    532
+   ],
+   "mesa oeste do pátio"
+  ],
+  [
+   "solid",
+   "rect",
+   [
+    285,
+    498,
+    330,
+    516
+   ],
+   "mesa leste do pátio"
+  ],
+  [
+   "solid",
+   "rect",
+   [
+    112,
+    497,
+    138,
+    522
+   ],
+   "barril do pátio"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     795,
+     388
+    ],
+    [
+     850,
+     378
+    ],
+    [
+     900,
+     372
+    ],
+    [
+     950,
+     366
+    ],
+    [
+     985,
+     345
+    ],
+    [
+     995,
+     310
+    ],
+    [
+     1003,
+     280
+    ],
+    [
+     1008,
+     250
+    ]
+   ],
+   34,
+   "caminho atrás das bancas do mercado até as casas do norte"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     748,
+     186
+    ],
+    [
+     738,
+     150
+    ],
+    [
+     726,
+     120
+    ],
+    [
+     706,
+     96
+    ]
+   ],
+   34,
+   "pedras da margem oeste do riacho, da cabeceira da ponte ao gramado entre o lago e o riacho"
+  ],
+  [
+   "solid",
+   "rect",
+   [
+    1350,
+    192,
+    1372,
+    210
+   ],
+   "pilar da ruína"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     1440,
+     792
+    ],
+    [
+     1500,
+     792
+    ],
+    [
+     1548,
+     770
+    ],
+    [
+     1566,
+     730
+    ],
+    [
+     1556,
+     690
+    ],
+    [
+     1534,
+     650
+    ],
+    [
+     1514,
+     612
+    ],
+    [
+     1508,
+     592
+    ]
+   ],
+   34,
+   "faixa de grama a leste da cerca do trigal, ligando a estrada leste à faixa sul"
   ]
  ],
  "city": [
@@ -1200,6 +1460,190 @@
     650
    ],
    "degrau da casa da esquina: fecha o recanto em que o corpo prendia"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     1548,
+     520
+    ],
+    [
+     1540,
+     490
+    ],
+    [
+     1520,
+     455
+    ],
+    [
+     1500,
+     420
+    ],
+    [
+     1478,
+     380
+    ],
+    [
+     1458,
+     340
+    ],
+    [
+     1440,
+     308
+    ],
+    [
+     1420,
+     260
+    ],
+    [
+     1405,
+     215
+    ],
+    [
+     1398,
+     190
+    ]
+   ],
+   36,
+   "rua em diagonal do bairro nordeste, da rua do mercado até o alto"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     1290,
+     306
+    ],
+    [
+     1360,
+     308
+    ],
+    [
+     1440,
+     308
+    ]
+   ],
+   36,
+   "calçada ao sul do jardim do bairro nordeste"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     1288,
+     306
+    ],
+    [
+     1290,
+     250
+    ],
+    [
+     1292,
+     200
+    ]
+   ],
+   36,
+   "escadaria a oeste do jardim do bairro nordeste"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     170,
+     505
+    ],
+    [
+     180,
+     470
+    ],
+    [
+     192,
+     440
+    ],
+    [
+     205,
+     400
+    ],
+    [
+     222,
+     345
+    ],
+    [
+     240,
+     308
+    ],
+    [
+     268,
+     300
+    ],
+    [
+     284,
+     280
+    ],
+    [
+     292,
+     240
+    ],
+    [
+     300,
+     205
+    ]
+   ],
+   36,
+   "escadaria do bairro noroeste"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     168,
+     505
+    ],
+    [
+     120,
+     505
+    ],
+    [
+     70,
+     505
+    ]
+   ],
+   36,
+   "calçada da pracinha ajardinada a oeste"
+  ],
+  [
+   "walk",
+   "line",
+   [
+    [
+     1560,
+     586
+    ],
+    [
+     1568,
+     622
+    ],
+    [
+     1572,
+     680
+    ],
+    [
+     1575,
+     740
+    ],
+    [
+     1580,
+     782
+    ]
+   ],
+   36,
+   "rua leste entre as casas, até a torre"
   ]
  ]
 }

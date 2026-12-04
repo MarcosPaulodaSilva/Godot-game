@@ -24,7 +24,10 @@ Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos sólidos b
 
 ## Decisões sobre a pintura
 
-- **Pátio da estalagem.** A pintura mostra o portão fechado e uma mesa logo atrás dele. Por isso o pátio fica fechado. Baú da jornada, reserva da estalagem, espera da manhã, Otto e a reunião sob chuva ficam na estrada, diante do muro e do portão.
+- **Regra geral (edição 3).** O que parece chão deve ser chão. Cada bolsão fechado foi revisto contra a pintura. Pátios, margens e ruas que o jogador vê como acessíveis ganharam ligação, mesmo quando a passagem pintada é estreita ou um objeto a estreita. Mesas, muros baixos e cercas bloqueiam pela base, onde tocam o chão, e não pelo desenho inteiro. Assim cabe um corredor entre eles.
+- **Pátio da estalagem.** O pátio é transitável, e o portão funciona como abertura. As duas mesas e o barril bloqueiam pela base. Baú da jornada, reserva da estalagem, Otto e a reunião sob chuva continuam na estrada, diante do portão.
+- **Quintal da fazenda.** O terreiro de terra diante da casa e do galpão é transitável a partir da porteira. A carroça e os fardos bloqueiam, e a cerca sul bloqueia pela base.
+- **Outras aberturas em Grünwald.** O caminho atrás das bancas do mercado leva até as casas do norte. A margem oeste do riacho, entre o lago e o riacho, é acessível pelas pedras ao lado da cabeceira oeste da ponte. A faixa de grama a leste da cerca do trigal liga a estrada leste à faixa sul. O entulho e o pilar da ruína e os barris do ancoradouro bloqueiam onde estão desenhados.
 - **Viela da estalagem.** O caminho pintado entre a estalagem e a forja leva à margem do lago. Ele foi alargado para 30 a 36 px da pintura, o bastante para o corpo e para as rotas dos moradores.
 - **Ponte do ancoradouro.** O tabuleiro tem 31 px entre os guarda-corpos. A cabeceira oeste desce para a trilha de areia, que passa ao norte dos barris até o ancoradouro.
 - **Lavoura.** Os corredores pintados têm 15 a 18 px, menos que o corpo. A colisão abre três corredores de 30 px sobre os caminhos de terra. São o eixo norte, a faixa transversal e o eixo sul até a porteira. Os canteiros e a cerca continuam fechados.
@@ -33,7 +36,7 @@ Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos sólidos b
 - **Campo ao norte da ponte.** O gramado florido entre as pedras do riacho e as copas, a leste do riacho, é transitável a partir da cabeceira leste da ponte. A margem oeste do riacho continua fechada, porque a pintura não liga esse gramado a nenhum caminho.
 - **Sem sobreposição de telhados.** A colisão fecha todo o chão sob telhados e copas, então nenhum desenho precisa passar por cima do personagem. A sobreposição antiga do guarda-corpo da ponte cobria o personagem no tabuleiro e foi retirada, assim como as dos telhados.
 - **Acampamento.** A passagem entre o toco e a fogueira foi alargada para o corpo alcançar o centro.
-- **Vadronia.** Avenida, adro, escadaria, rua oeste, rua leste, pátio da Guilda, praça da esquina do mercado e pátio de cargas são transitáveis. Os corredores entre as bancas do mercado e os pátios internos dos quarteirões ficam fechados por serem mais estreitos que o corpo. A muralha fecha o campo fora dela, e o portão continua até a linha de viagem.
+- **Vadronia.** Avenida, adro, escadaria, rua oeste, rua leste, pátio da Guilda, praça da esquina do mercado e pátio de cargas são transitáveis. A rua diagonal e o jardim do bairro nordeste, a escadaria do bairro noroeste, a pracinha ajardinada a oeste e a rua leste até a torre também são transitáveis. Os corredores entre as bancas do mercado continuam fechados por serem mais estreitos que o corpo. A muralha fecha o campo fora dela, e o portão continua até a linha de viagem.
 
 ## Regenerar
 

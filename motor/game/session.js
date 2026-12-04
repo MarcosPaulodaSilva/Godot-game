@@ -31,7 +31,8 @@ const settledNicasia={...fieldNicasia,meet:villageAt(736,521),rainMeet:villageAt
 const stashSites={village:"village_stash",city:"city_stash"};
 const beltInterval=.9, noticeTime=3.5;
 // 2: colisão traçada sobre as pinturas (máscara em docs/arte/novos-mapas/colisao).
-const mapEdition=2;
+// 3: pátios, margens e ruas abertos; entulho da ruína e carroça no lugar desenhado.
+const mapEdition=3;
 const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
