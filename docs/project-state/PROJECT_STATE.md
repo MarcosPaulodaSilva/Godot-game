@@ -1,6 +1,8 @@
 # Estado atual — Projeto R
 
-Atualizado em 04/12/2026. Motor JavaScript 0.10.6. A pasta motor/ é a versão ativa.
+Atualizado em 04/12/2026. Motor JavaScript 0.10.7. A pasta motor/ é a versão ativa.
+
+Grünwald e Vadronia mostram amanhecer, entardecer e noite com transição gradual de luz. A chuva e a névoa acompanham o céu da jornada e aparecem na câmera ao ar livre. [Clima e rotinas](VIDA-SOCIAL.md#ciclo-do-dia-clima-e-casas).
 
 O arco rúnico na ruína ilumina a soleira. A confirmação de entrada agora é acionada de uma ponta à outra da parte transitável do arco. [Entrada da cripta](CRIPTA.md).
 

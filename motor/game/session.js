@@ -213,7 +213,6 @@ export class Session {
         harvested:Object.keys(this.harvested).filter(id=>this.harvested[id]),
         bridgeWork:this.campaign.flags.work??null,bridgeSurveyed:this.campaign.quests.inspect==="done",
         ceremony:!!this.campaign.flags.betrothed,
-        portalPhase:this.seconds%4/4,
         markedStone:this.campaign.quests.oldstone==="active" && !this.campaign.flags.old_stone &&
           distance(this.player,stone)<=112 && clearSegment(this.collision,this.player,stone,1)
       };
@@ -239,7 +238,7 @@ export class Session {
     const id=this.nearestInteraction();
     const interaction=id==="old_stone"?"Examinar pedra marcada":id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
     return {
-      zone:this.zone,environment:this.environment,
+      zone:this.zone,environment:{...this.environment,seconds:this.seconds},
       interaction,progress:this.sceneProgress(),
       walls:this.outdoors?[]:this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,

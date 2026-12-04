@@ -42,9 +42,11 @@ O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noit
 
 O céu alterna entre limpo, chuva e névoa de acordo com o relógio da jornada. O clima externo é compartilhado por Grünwald e Vadronia. As rotinas da rua podem passar para pontos protegidos durante a chuva. No salão, no Arquivo e na cripta, o estado local é interior. A reunião de Grünwald passa para pontos abrigados junto à estalagem e pode continuar na chuva. ESC → Mapa mostra dia, hora, período e clima local.
 
+A luz do amanhecer e do entardecer muda gradualmente. A noite ganha tons frios. Faixas suaves de névoa e gotas em movimento seguem o relógio do jogo e pausam com o menu. A interface permanece legível sobre a cena. A composição em camadas usa como referência a apresentação externa do RPG aberto Aldervale. [Capturas da praça](../arte/novos-mapas/outdoor-atmosphere-in-game.jpg) · [Projeto Aldervale](https://github.com/AegeanWorks/Aldervale).
+
 As sombras continuam ativas na madrugada. Nos últimos cinco segundos antes das 06h, param de atacar e somem na virada do dia. O guarda derrubado volta ao serviço ao amanhecer, com sua recuperação registrada no mesmo estado usado para interação. A passagem da meia-noite mantém a mesma noite. A espera e a viagem que passam das 06h aplicam a virada do dia.
 
-Os testes acompanharam a reunião com chuva, a retirada saudável e ferida até a porta, a retomada ao amanhecer e um save real da versão 0.7.5. A chuva, a névoa e a entrada nas casas foram avaliadas pelas regras de simulação. A animação e os efeitos ambientais em partida visível dependem da apresentação do mundo. [Relógio](../../motor/game/clock.js) · [Testes do ambiente](../../motor/tests/environment.mjs).
+Os testes acompanharam a reunião com chuva, a retirada saudável e ferida até a porta, a retomada ao amanhecer e um save real da versão 0.7.5. Os testes de desenho conferem a mudança gradual de luz, a chuva ligada ao relógio e o efeito restrito aos cenários externos. As capturas foram feitas no motor com o Laboratório. [Relógio](../../motor/game/clock.js) · [Testes do ambiente](../../motor/tests/environment.mjs).
 
 ## Vínculos com Konrad e Nicasia
 

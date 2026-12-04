@@ -1,6 +1,7 @@
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, regions } from "./regions.js";
+import { drawOutdoorAtmosphere } from "./atmosphere.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
 const assetsRoot=new URL("../",roots);
@@ -255,7 +256,7 @@ function drawMapArt(ctx,view,camera,images) {
   ctx.imageSmoothingQuality="high";
   ctx.drawImage(ground,-width/2,-height/2,width,height);
   ctx.imageSmoothingEnabled=false;
-  if (view.zone==="village") drawPortalLight(ctx,camera,view.progress.portalPhase);
+  if (view.zone==="village") drawPortalLight(ctx,camera,view.environment.seconds%4/4);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
   const props=fixtures(view);
   if (!map) for (const [x,y,w,h] of view.walls??[]) {
@@ -314,9 +315,7 @@ function drawMapArt(ctx,view,camera,images) {
     }
   }
   drawHeroImpact(ctx,p);
-  if (view.environment?.outdoors && view.environment.night) {
-    ctx.fillStyle="rgba(15,24,48,.28)";ctx.fillRect(-width/2,-height/2,width,height);
-  }
+  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height);
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     const x=crossingSite.x-10,y=crossingSite.y-16;
     const glow=ctx.createRadialGradient(x,y,0,x,y,44);

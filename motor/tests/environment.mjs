@@ -8,6 +8,7 @@ import { civicState } from "../game/community.js";
 import { regions } from "../game/regions.js";
 import { villageAt } from "../game/data/districts.js";
 import { nightSpawns, woundKonrad } from "../game/night-watch.js";
+import { drawOutdoorAtmosphere } from "../game/atmosphere.js";
 
 const moveTo=(s,id)=>Object.assign(s.player,{x:s.residents[id].x,y:s.residents[id].y});
 
@@ -58,9 +59,28 @@ test("chuva leva o encontro à cobertura e o castelo usa ambiente interno",()=>{
   assert.equal(s.weather,"chuva");
   assert.equal(s.view().environment.outdoors,false);
   assert.equal(s.view().environment.weather,null);
+  assert.doesNotThrow(()=>drawOutdoorAtmosphere(null,s.worldView().environment,null,600,420));
   moveTo(s,"kian");
   assert.match(s.interact("kian").context.text,/margem ainda estiver molhada/);
   assert.ok(Object.values(s.residents).every(a=>!a.covered));
+});
+
+test("a luz muda aos poucos e a animação da chuva usa o relógio da jornada",()=>{
+  const draw=(hour,weather,seconds)=>{
+    const fills=[],lines=[];
+    const ctx={fillRect(){fills.push(this.fillStyle);},save(){},restore(){},beginPath(){},rect(){},clip(){},
+      moveTo(x,y){lines.push([x,y]);},lineTo(){},stroke(){}};
+    drawOutdoorAtmosphere(ctx,{outdoors:true,hour,weather,seconds},null,600,420);
+    return {fills,lines};
+  };
+  assert.deepEqual(draw(12,"limpo",420),{fills:[],lines:[]});
+  assert.ok(draw(18.5,"limpo",420).fills.some(color=>color.startsWith("rgba(248,151,82,")));
+  const darkness=hour=>Number(draw(hour,"limpo",420).fills[0].slice(14,-1));
+  assert.ok(Math.abs(darkness(19.99)-darkness(20.01))<.01);
+  assert.ok(darkness(23)>darkness(20));
+  assert.ok(draw(12,"chuva",420).lines.length>0);
+  assert.deepEqual(draw(12,"chuva",420),draw(12,"chuva",420));
+  assert.notDeepEqual(draw(12,"chuva",420).lines,draw(12,"chuva",420.15).lines);
 });
 
 test("morador ferido caminha ao portal da casa e só então fica fora do mapa",()=>{
