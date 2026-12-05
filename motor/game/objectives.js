@@ -92,22 +92,28 @@ export function residentMarker(s) {
   const name=personName(id);
   if (typeof id!=="string" || !name) return null;
 
+  const flags=s.campaign.flags;
+  const duty=id==="konrad"?flags.konradDuty:null;
+  const post=duty==="wait"?flags.konradPost:null;
+  const postNote="Espera no posto combinado.";
   const resident=Object.hasOwn(s.residents,id)?s.residents[id]:null;
   if (resident && !resident.inside) {
+    const point={x:resident.x,y:resident.y};
+    if (duty==="follow") return {name,point,note:"Está acompanhando você."};
+    if (post) return {name,point,note:postNote};
     const meeting=resident.activity==="na reunião" || resident.activity==="conversando na praça";
     const note=resident.covered?(meeting?"Na reunião, ao abrigo da chuva.":"Ao abrigo da chuva."):
       meeting?"Na reunião dos moradores.":null;
-    return {name,point:{x:resident.x,y:resident.y},note};
+    return {name,point,note};
   }
 
-  const flags=s.campaign.flags;
-  const post=id==="konrad" && flags.konradDuty==="wait"?flags.konradPost:null;
   const zone=resident?s.zone:post?.zone??Object.keys(regions).find(zone=>Object.hasOwn(s.residentDefinitions(zone),id));
   if (!Object.hasOwn(regions,zone)) return null;
   if (zone!==s.zone) {
     const passage=nextPassageAccess(s.zone,zone,s.campaign,s.cleared);
     if (!passage) return {name,point:null,note:`Destino · ${regionNames[zone]}`};
-    return {name,point:passage.point,note:passage.restriction??`Próxima passagem · ${passage.point.name}`};
+    const direction=passage.restriction??`Próxima passagem · ${passage.point.name}`;
+    return {name,point:passage.point,note:post?`${postNote} ${direction}`:direction};
   }
   if (s.campaign.civic?.injuries?.[id])
     return {name,point:null,note:"Em recuperação. Volte quando retomar as atividades."};
