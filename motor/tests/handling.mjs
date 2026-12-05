@@ -136,6 +136,27 @@ test("um espaço do cinto sem estoque diz onde conseguir mais",()=>{
   assert.equal(menu.model().selected.id,"red_tonic");
 });
 
+test("cada espaço do cinto no inventário mostra quanto resta, inclusive 1 e 0",()=>{
+  const s=new Session();
+  s.campaign.bag.red_tonic=1;s.campaign.bag.stamina_tonic=4;delete s.campaign.bag.herbal_draught;
+  const menu=new Menus(s),panel=new MenuCanvas(menu),texts=[];
+  const ctx={...mockCanvas(),fillText(text,x,y){texts.push({text:String(text),x,y,color:this.fillStyle});}};
+  menu.key("KeyI");panel.draw(ctx,960,540);
+  // The number in the lower right corner of each belt space, read from where it was drawn.
+  const corner=index=>{
+    const r=beltCell(panel,index);
+    return texts.filter(t=>t.x>r.x+r.w/2 && t.x<r.x+r.w && t.y>r.y+r.h/2 && t.y<=r.y+r.h);
+  };
+  assert.deepEqual(corner(0).map(t=>t.text),["1"]);
+  assert.deepEqual(corner(1).map(t=>t.text),["4"]);
+  const empty=corner(2);
+  assert.deepEqual(empty.map(t=>t.text),["0"]);
+  assert.equal(empty[0].color,"#efaa8b");
+  // In the bag a single copy still has no number, so only the belt changes.
+  const bag=bagCell(panel,"red_tonic");
+  assert.equal(texts.filter(t=>t.x>bag.x+bag.w/2 && t.x<bag.x+bag.w && t.y>bag.y+bag.h/2 && t.y<=bag.y+bag.h).length,0);
+});
+
 test("largar no chão separa a pilha, junta montes próximos e E recolhe tudo com aviso no HUD",()=>{
   const storage=new MemoryStorage();
   const game=createGameControls({storage,slot:"jornada-3"}),s=game.session;
