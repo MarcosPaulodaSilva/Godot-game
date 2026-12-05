@@ -103,13 +103,14 @@ export class Menus {
       const source=this.selected && this.equipSlot && this.session.equipped[this.equipSlot]===this.selected?
         {kind:"slot",slot:this.equipSlot}:this.selected?{kind:"bag",id:this.selected}:null;
       if (source) this.openContext(source);
+      else this.askForItem();
       return true;
     }
-    if (code==="KeyE" && this.page==="inventory") {this.action("primary");return true;}
+    if (code==="KeyE" && this.page==="inventory") {if (!this.selected) this.askForItem();else this.action("primary");return true;}
     if (this.page==="inventory") {
       const slot=["Digit1","Digit2","Digit3"].indexOf(code.replace("Numpad","Digit"));
-      if (slot>=0) {this.action("belt",slot);return true;}
-      if (code==="Delete" || code==="Backspace") {this.action("drop");return true;}
+      if (slot>=0) {if (!this.selected) this.askForItem();else this.action("belt",slot);return true;}
+      if (code==="Delete" || code==="Backspace") {if (!this.selected) this.askForItem();else this.action("drop");return true;}
       if (code==="Minus" || code==="NumpadSubtract") {this.action("amount",-1);return true;}
       if (code==="Equal" || code==="NumpadAdd") {this.action("amount",1);return true;}
     }
@@ -432,6 +433,12 @@ export class Menus {
     if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;}}
     this.contextMenu={source,title:itemFor(id).name,actions,focus:0};
     return true;
+  }
+
+  // F, E, Delete and 1 2 3 act on the chosen item; with none chosen (the inventory just opened,
+  // the last one was dropped) the key says how to choose instead of doing nothing.
+  askForItem() {
+    this.notice={text:this.model().visible.length?"Escolha um item primeiro: setas, direcional ou clique.":"Nada na mochila nesta aba.",tone:"warn"};
   }
 
   pick(id) {
