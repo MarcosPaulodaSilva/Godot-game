@@ -45,7 +45,10 @@ for (const zone of ["village","city","hall","archives","crypt"]) {
     };
     key("Escape");
     game.advance(0);
-    for (let i=0;i<4;i++) key("Tab");
+    // Pick "map" by name, so the preview keeps working when the pause menu gains options.
+    const mapOption=game.controls.view().options?.indexOf("map")??-1;
+    if (mapOption<0) throw Error("O menu de pausa não tem a opção do mapa.");
+    for (let i=0;i<mapOption;i++) key("Tab");
     key("Enter");
     if (game.controls.view().zone!=="Grünwald") throw Error("O mapa não abriu pelo menu de pausa.");
     game.advance(0);
