@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createMapRuntime } from "../game/runtime.js";
-import { cityAt, districtScale, districts, villageAt } from "../game/data/districts.js";
+import { cityAt, districtScale, districts, toPainting, villageAt } from "../game/data/districts.js";
 import { clearSegment, route } from "../game/routes.js";
 
 const output=new URL("../../local-artifacts/collision-walk/",import.meta.url);
@@ -15,7 +15,7 @@ const dt=1/60;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
 const points=([x,y])=>({x,y});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-// Percursos e contatos em pixels das pinturas (1672 × 941), sobre a malha
+// Percursos e contatos em pixels das pinturas (Grünwald 1672 × 941, Vadronia 1920 × 1080), sobre a malha
 // traçada em docs/arte/novos-mapas/colisao.
 const routes={
   village:[
@@ -37,15 +37,12 @@ const routes={
     ["estrada real",[[952,554],[629,554],[372,566],[73,572]]]
   ],
   city:[
-    ["avenida, adro e escadaria",[[837,866],[837,781],[837,651],[837,522],[840,296],[845,223],[845,176]]],
-    ["pátio e fonte da Guilda",[[740,535],[575,525],[491,471],[488,447]]],
-    ["praça da esquina do mercado",[[752,600],[725,664],[686,678],[690,665]]],
-    ["rua leste até o pátio de cargas",[[900,500],[1228,500],[1228,545],[1205,615],[1130,660],[1100,682]]],
-    ["travessa leste do guindaste",[[1130,660],[1305,640],[1342,560],[1342,515],[1500,502]]],
-    ["rua oeste",[[740,535],[306,526],[160,520]]],
-    ["rua diagonal do bairro nordeste",[[1548,520],[1540,490],[1478,380],[1440,308],[1405,215]]],
-    ["escadaria do bairro noroeste",[[170,505],[192,440],[222,345],[268,300],[300,205]]],
-    ["rua leste até a torre",[[1570,622],[1580,780]]]
+    ["avenida, praça e escadaria",[[962,880],[962,760],[962,600],[880,560],[870,440],[962,380],[962,240],[962,160]]],
+    ["terraço da Guilda",[[870,470],[700,465],[530,452],[437,450],[437,405]]],
+    ["rua oeste e lateral do mercado",[[437,450],[250,452],[160,470],[184,560],[184,700],[184,755]]],
+    ["padaria e beira da avenida",[[962,600],[905,600],[905,650],[905,720],[905,775]]],
+    ["rua leste até a casa azul",[[1060,490],[1400,490],[1700,470],[1700,420],[1790,450]]],
+    ["frente do armazém",[[1062,700],[1100,790],[1265,792],[1350,805],[1320,850],[1250,880],[1360,882]]]
   ]
 };
 const pressure={
@@ -63,11 +60,12 @@ const pressure={
     ["base da pedra marcada",[356,300],[328,286]]
   ],
   city:[
-    ["canteiro da avenida",[839,360],[778,360]],
-    ["bancas do mercado",[686,678],[640,690]],
-    ["casa da esquina do mercado",[725,664],[725,620]],
-    ["muralha ao lado do portão",[837,860],[760,860]],
-    ["armazém do pátio de cargas",[1130,660],[1100,600]]
+    ["fonte da praça",[962,580],[962,520]],
+    ["mercado coberto",[380,455],[380,500]],
+    ["fachada da Guilda",[437,440],[437,380]],
+    ["armazém",[1260,800],[1260,740]],
+    ["cerca do pátio de cargas",[1360,800],[1420,800]],
+    ["torre ao lado do portão",[962,880],[860,880]]
   ]
 };
 
@@ -234,7 +232,7 @@ try {
     await writeFile(new URL(zone+".png",output),surface.encodeSync("png"));
     const summary={zone,nativeWindow:!!window,frames,seen:report.seen,moves:report.moves,
       contacts:report.contacts,dashProbes:report.dashProbes,cornerStops:report.cornerStops,
-      cornerPoints:report.corners.slice(0,20).map(p=>[Math.round(p.x/scale+836),Math.round(p.y/scale+470.5)]),checks,barriers};
+      cornerPoints:report.corners.slice(0,20).map(p=>toPainting(zone,[p.x,p.y])),checks,barriers};
     await writeFile(new URL(zone+".json",output),JSON.stringify(summary,null,2));
     console.log(JSON.stringify(summary));
     game.dispose();

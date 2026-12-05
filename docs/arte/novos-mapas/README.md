@@ -10,9 +10,11 @@ Na 0.10.5, a Pedra Marcada ganhou um contorno maior e um ponto de exame em solo 
 
 ## Vadronia
 
-O portão das caravanas abre para a avenida central, que chega ao adro dos Morigan. A escrivã trabalha perto do livro da Guilda. Mathilde circula entre a padaria e o mercado coberto, e Rikard faz a ronda das cargas entre a carroça e o armazém. O vão de cada arco corresponde ao ponto de viagem. No salão, a abertura para o Arquivo acompanha a conclusão da audiência.
+Na 0.10.22, Vadronia foi redesenhada como uma cidade compacta de 1920 × 1080 pixels. Cerca de 14 construções aparecem na mesma escala dos personagens: uma casa tem cerca de três vezes a altura do herói, e as portas têm a altura de uma pessoa. A pintura entra no mundo em escala 0,6, o que dá 1152 × 648 unidades, quase o tamanho de Grünwald na tela. Os personagens mantêm o tamanho que têm na vila. Antes, a capital ficava em escala 0,61 e os personagens eram reduzidos a 81%, e mesmo assim tinham a altura das casas.
 
-[Desenho de Vadronia](city.png) · [Captura no motor](city-in-game.png) · [Colisões sobre o desenho](city-hitboxes.png)
+O portão sul abre para a avenida, que passa pela praça da fonte e chega à escadaria do castelo. A rua transversal liga a Guilda, o mercado coberto, a padaria, a oficina e a casa do nordeste. Signe trabalha no terraço da Guilda, ao lado do livro. Mathilde fica entre a padaria e a avenida, com os sacos de farinha e o baú da jornada. Rikard cuida da frente do armazém, ao lado do pátio de cargas cercado. A passagem do castelo fica no alto da escadaria.
+
+[Desenho de Vadronia](city.png) · [Cidade nova no jogo, em 1920 × 1080](vadronia-compacta-no-jogo.jpg) · [Malha de colisão](colisao/city-malha.jpg) · [Prompt do desenho](fontes/PROMPTS.md#vadronia-compacta)
 
 Signe, Mathilde e Rikard têm frente, costas e perfis próprios nas dimensões dos moradores da capital. O motor mostrou as 12 poses nos locais de trabalho. O sprite muda conforme a direção da rotina ou da conversa. [Capturas e poses](city-residents-in-game.jpg) · [Atlas original](fontes/city-residents.png).
 
@@ -26,7 +28,7 @@ O salão tem um corredor de audiência entre o trono, as mesas de conselho e a l
 
 O protagonista tem frente, costas, perfil esquerdo e perfil direito. A caminhada alterna os dois passos com uma pose intermediária. A corrida tem dois passos próprios, e a esquiva baixa a postura sem mudar o ponto de apoio dos pés. A animação acompanha o movimento efetivo, inclusive nas paredes. Seis moradores usam as quatro vistas próprias descritas acima. A cripta distingue as câmaras pelo piso, pelos braseiros e pelos selos. [Corrida e esquiva](hero-motion-in-game.jpg) · [Arte e validação da cripta](../../project-state/CRIPTA.md).
 
-Desde a versão 0.10.2, os PNGs de 1672 × 941 são os próprios cenários externos. O preparo copia os arquivos para a pasta do motor. A câmera reduz as imagens proporcionalmente, com a capital em escala menor. Trechos dos mesmos PNGs cobrem quem caminha atrás de telhados, e os personagens mantêm as folhas de sprites.
+Desde a versão 0.10.2, as pinturas são os próprios cenários externos: Grünwald tem 1672 × 941 pixels e, desde a 0.10.22, Vadronia tem 1920 × 1080. O preparo copia os arquivos para a pasta do motor. A câmera reduz as imagens proporcionalmente, com a capital em escala menor. Trechos dos mesmos PNGs cobrem quem caminha atrás de telhados, e os personagens mantêm as folhas de sprites.
 
 Na 0.10.19, o canvas acompanha a resolução real da janela, até 3 pixels por ponto da tela lógica de 960 × 540. A câmera amplia o mundo 1,5 vez e mostra 640 × 360 unidades. O preparo recorta personagens com 168 pixels de altura, objetos com 240 pixels e o castelo com 420 pixels. Esses tamanhos são o triplo dos anteriores e ficam acima do tamanho em que aparecem na tela. As pinturas continuam com 1672 × 941 pixels. Na vila, cada pixel da pintura ocupa cerca de 2,3 pixels de uma tela de 1920 × 1080. [Captura em 1920 × 1080](camera-nativa-vila.jpg) · [Câmera](../../../motor/engine/camera.js) · [Resolução do canvas](../../../motor/engine/engine.js).
 
@@ -57,7 +59,7 @@ A 0.10.14 foi validada sobre a máscara nova. O teste de caminhada percorre 87 p
 
 [Relatório da 0.10.14, com antes e depois e a rodada no navegador](../../reports/colisao-sobre-pinturas/RELATORIO.md).
 
-Os trajetos cobrem a viela até a margem, o ancoradouro, a ponte, a forja, o portão do pátio, a lavoura, a fazenda, o acampamento, a ruína e a estrada real. Em Vadronia, cobrem a avenida, a escadaria, o pátio da Guilda, a praça do mercado, a rua leste, o pátio de cargas e a rua oeste.
+Os trajetos cobrem a viela até a margem, o ancoradouro, a ponte, a forja, o portão do pátio, a lavoura, a fazenda, o acampamento, a ruína e a estrada real. Em Vadronia, cobrem a avenida com a praça e a escadaria, o terraço da Guilda, a rua oeste ao lado do mercado, a beira da avenida junto à padaria, a rua leste até a casa azul e a frente do armazém.
 
 ```powershell
 npm --prefix motor run art:walk
