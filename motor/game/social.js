@@ -13,14 +13,17 @@ const cases={
 };
 const jobs={
   village_delivery:{giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
+    pickupLocation:"perto do poço da praça de Grünwald",
     offer:"O cesto de caldo ficou perto do poço. Leve ao Otto antes que esfrie. Ele sabe quem ainda não comeu.",
     pickup:"O cesto está quente e tem um pano dobrado protegendo os potes.",
     delivered:"Otto ainda está servindo jantar. Ele põe o cesto sobre a mesa antes de ir buscar os pratos.",pay:8},
   village_tools:{giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
+    pickupLocation:"no banco ao sul da forja de Grünwald",
     offer:"As tenazes estão no banco ao sul da forja. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
     pickup:"Você encontra as tenazes pesadas sobre o banco.",
     delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
   city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
+    pickupLocation:"na banca perto do pátio das carroças em Vadronia",
     offer:"Deixei um comprovante na banca perto do pátio. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
     delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
@@ -263,7 +266,14 @@ export function socialView(s,fame=s.journal().fame) {
     residents,
     region:socialRegion(s.zone),adjustment:regionalAdjustment(s.campaign,socialRegion(s.zone)),
     history:[...t.incidents].reverse(),
-    jobs:Object.entries(t.jobs).map(([id,record])=>({id,title:jobs[id].label,...record,
-      target:record.carrying?jobs[id].receiver:jobs[id].site}))
+    jobs:Object.entries(t.jobs).map(([id,record])=>{
+      const job=jobs[id];
+      const district=homeRegion(job.receiver)==="village"?"Grünwald":"Vadronia";
+      const next=record.carrying?`Leve a encomenda até ${label(job.receiver)} em ${district}.`:
+        `Recolha a encomenda ${job.pickupLocation}.`;
+      return {id,title:job.label,...record,
+        target:record.carrying?job.receiver:job.site,
+        next:record.status==="done"?null:next};
+    })
   };
 }

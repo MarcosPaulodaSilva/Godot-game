@@ -53,6 +53,36 @@ test("I e ESC abrem menus operáveis com teclado, clique, pausa e save",()=>{
   assert.equal(menu.model().missions[0].status,"bloqueada");
 });
 
+test("o Diário mostra o próximo passo da entrega, o prazo e a conclusão no histórico",()=>{
+  const s=new Session({slot:"laboratorio"}),menu=new Menus(s),canvas=new MenuCanvas(menu);
+  const text=()=>{
+    const ctx=mockCanvas();
+    assert.ok(canvas.draw(ctx,960,540));
+    return ctx.drawn.join(" ");
+  };
+  dock(s,"eliza");
+  s.interact("eliza","social:promise:village_delivery");
+  canvas.key("Escape");
+  assert.ok(menu.action("journal"));
+  assert.match(text(),/Recolha a encomenda perto do poço da praça de Grünwald/);
+  assert.match(text(),/Entregue até o amanhecer do dia 2/);
+
+  s.lab.visit("village","supply_crate");
+  s.interact("supply_crate","collect");
+  assert.match(text(),/Leve a encomenda até Otto em Grünwald/);
+  s.seconds=419.99;
+  s.step();
+  assert.match(text(),/Cesto para a estalagem · atrasado/);
+  assert.doesNotMatch(text(),/Entregue até o amanhecer/);
+
+  s.lab.setHour(8);s.lab.visit("village");
+  dock(s,"otto");
+  s.interact("otto","social:deliver:village_delivery");
+  assert.doesNotMatch(text(),/Cesto para a estalagem/);
+  assert.ok(menu.action("history"));
+  assert.match(text(),/Cesto para a estalagem · concluído/);
+});
+
 test("inventário mostra o ícone e a raridade sem mudar a seleção do item",async()=>{
   const icons=await loadItemIcons(url=>{
     accessSync(url);
