@@ -195,16 +195,37 @@ async function paint(look,id) {
   return c;
 }
 
+// A hooded cowl seen from the front: a peaked outer cloth, a shaded opening and a short cape.
+function hood(ctx,look) {
+  const outer=new Path2D();
+  outer.moveTo(0,-27);outer.bezierCurveTo(14,-26,22,-12,21,4);outer.lineTo(26,22);
+  outer.bezierCurveTo(10,27,-10,27,-26,22);outer.lineTo(-21,4);outer.bezierCurveTo(-22,-12,-14,-26,0,-27);
+  outer.closePath();
+  lit(ctx,outer,look.material,{x0:-26,x1:26,lo:.15,hi:.8,line:1.4});
+  const opening=new Path2D();
+  opening.moveTo(0,-15);opening.bezierCurveTo(10,-14,13,-3,12,8);opening.bezierCurveTo(6,13,-6,13,-12,8);
+  opening.bezierCurveTo(-13,-3,-10,-14,0,-15);opening.closePath();
+  const shade=ctx.createLinearGradient(0,-15,0,13);
+  shade.addColorStop(0,"#07090a");shade.addColorStop(1,rgb(tone(look.material,.12)));
+  ctx.fillStyle=shade;ctx.fill(opening);
+  ctx.lineWidth=1;ctx.strokeStyle=outline;ctx.stroke(opening);
+  ctx.strokeStyle=rgb(tone(look.material,.95),.7);ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(-7,-21);ctx.quadraticCurveTo(-15,-8,-15,6);ctx.stroke();
+  ctx.strokeStyle=rgb(tone(look.material,.2));ctx.beginPath();ctx.moveTo(-18,19);ctx.lineTo(18,19);ctx.stroke();
+}
+
 function vector(look) {
   const c=createCanvas(UNIT*SS,UNIT*SS),ctx=c.getContext("2d");
   ctx.scale(SS,SS);ctx.translate(UNIT/2,UNIT/2);
-  if (look.draw!=="shield") ctx.rotate(look.mirror?-Math.PI/4:Math.PI/4);
-  ({blade,bow,shield})[look.draw](ctx,look);
+  if (look.draw!=="shield" && look.draw!=="hood") ctx.rotate(look.mirror?-Math.PI/4:Math.PI/4);
+  ({blade,bow,shield,hood})[look.draw](ctx,look);
   return c;
 }
 
 // Epic and legendary pieces get a soft halo in the rarity colour, drawn behind the item.
-function finish(source,id,rarity) {
+// Blades share one scale, so a claymore fills the tile and a dagger does not; the icon is
+// then centred on a 48 px square. Everything else is fitted to 48 px on its longest side.
+function finish(source,id,rarity,fixed=null) {
   const halo={epic:"rgba(196,160,230,.55)",legendary:"rgba(240,196,132,.6)"}[rarity];
   const big=source.width>FINAL*2;
   const pad=halo?(big?24:6):0;
@@ -219,13 +240,25 @@ function finish(source,id,rarity) {
     x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
   }
   if (x1<=x0) throw new Error("Ícone vazio: "+id);
-  const sw=x1-x0+1,sh=y1-y0+1,scale=FINAL/Math.max(sw,sh);
-  const out=createCanvas(Math.max(1,Math.round(sw*scale)),Math.max(1,Math.round(sh*scale)));
+  const sw=x1-x0+1,sh=y1-y0+1,scale=fixed?Math.min(fixed,FINAL/Math.max(sw,sh)):FINAL/Math.max(sw,sh);
+  const dw=Math.max(1,Math.round(sw*scale)),dh=Math.max(1,Math.round(sh*scale));
+  const out=createCanvas(fixed?FINAL:dw,fixed?FINAL:dh);
   const octx=out.getContext("2d");
   octx.imageSmoothingQuality="high";
-  octx.drawImage(c,x0,y0,sw,sh,0,0,out.width,out.height);
+  octx.drawImage(c,x0,y0,sw,sh,fixed?Math.round((FINAL-dw)/2):0,fixed?Math.round((FINAL-dh)/2):0,dw,dh);
   return out;
 }
+
+const contentSide=canvas=>{
+  const px=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+  let x0=canvas.width,y0=canvas.height,x1=0,y1=0;
+  for (let y=0;y<canvas.height;y++) for (let x=0;x<canvas.width;x++) if (px[(y*canvas.width+x)*4+3]>8) {
+    x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+  }
+  return Math.max(x1-x0+1,y1-y0+1);
+};
+const bladeItems=Object.values(catalog.items).filter(item=>item.slot && itemLooks[item.id]?.draw==="blade");
+const bladeScale=FINAL/Math.max(...bladeItems.map(item=>contentSide(vector(itemLooks[item.id]))));
 
 const made=[];
 for (const item of Object.values(catalog.items)) {
@@ -233,7 +266,7 @@ for (const item of Object.values(catalog.items)) {
   if (!item.slot) continue;
   if (!look) throw new Error("Falta a aparência de "+item.id);
   const art=look.base?await paint(look,item.id):vector(look);
-  const icon=finish(art,item.id,item.rarity);
+  const icon=finish(art,item.id,item.rarity,look.draw==="blade"?bladeScale:null);
   await writeFile(new URL(item.id+".png",output),icon.encodeSync("png"));
   made.push(item.id);
 }

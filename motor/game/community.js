@@ -5,11 +5,32 @@ import data from "./data/reference.json" with {type:"json"};
 const goods={security:["bandit_token",7,"konrad"],supplies:["wolf_pelt",6,"otto"],medicine:["silverleaf",9,"elsbeth"]};
 const works={palisade:["security",11],infirmary:["medicine",10],storehouse:["supplies",9]};
 const keys=["security","supplies","medicine","morale"];
+const shadowInjuryCause="Ataque durante a retirada para casa";
 const done=(s,id)=>s.campaign.quests[id]==="done";
 const occupied=(s,id)=>s.campaign.bag[id]??0;
 const gift=(s,id,n=1)=>{s.campaign.bag[id]=occupied(s,id)+n;};
 const dayOf=s=>dayAt(s.seconds);
 const say=(text,choices=[])=>({text,choices:choices.map(([id,label])=>({id,label}))});
+
+// What the village does with a material, read from the same tables the actions above use.
+const reserveNames={security:"segurança",supplies:"suprimentos",medicine:"remédios"};
+const favorGifts={brunna:"red_tonic",gerda:"silverleaf"};
+export function communityItemUses(id) {
+  const uses=[];
+  for (const [key,[item,,npc]] of Object.entries(goods)) {
+    if (item!==id) continue;
+    uses.push({npc,text:`reforça as reservas de ${reserveNames[key]} de Grünwald`});
+    for (const [work,[metric]] of Object.entries(works))
+      if (metric===key) uses.push({npc:data.works[work].npc,text:`material para a obra ${data.works[work].name}`});
+    // Only the supply and medicine requests take items from the bag; the others count kills or coins.
+    if (!["supplies","medicine"].includes(key)) continue;
+    const board=[Object.hasOwn(data.daily,key) && `${data.daily[key].name} (2)`,Object.hasOwn(data.needs,key) && `${data.needs[key].name} (${data.needs[key].need})`].filter(Boolean);
+    if (board.length) uses.push({npc:"otto",text:`pedidos que podem aparecer no quadro: ${board.join(" e ")}`});
+  }
+  if (id==="silverleaf") uses.push({npc:null,text:"Cuida de moradores feridos"});
+  return uses;
+}
+export const communityItemSources=id=>Object.entries(favorGifts).filter(([,item])=>item===id).map(([npc])=>npc);
 
 export function civicState(s) {
   const civic=s.campaign.civic??={
@@ -34,13 +55,24 @@ export function recordNightDefense(s) {
   state.nightDefense.defeated++;
 }
 
+export function recordShadowInjury(s,id) {
+  const state=civicState(s);
+  if (state.injuries[id]) return;
+  state.injuries[id]={severity:2,day:dayOf(s),cause:shadowInjuryCause};
+  change(state,"medicine",-2);
+}
+
 export function finishVillageNight(s) {
   const state=civicState(s),day=dayOf(s)-1;
   const defeated=state.nightDefense?.day===day?state.nightDefense.defeated:0;
   const breaches=Object.keys(s.campaign.flags.raidReachedSquare??{}).length;
+  const wounded=Object.keys(state.injuries).filter(id=>{
+    const injury=state.injuries[id];
+    return injury.day===day && injury.cause===shadowInjuryCause;
+  });
   delete state.nightDefense;
-  if (!breaches && !defeated) return;
-  state.lastNight={day,defeated,breaches};
+  if (!breaches && !defeated && !wounded.length) return;
+  state.lastNight={day,defeated,breaches,wounded};
   if (defeated && !breaches) change(state,"morale",2);
 }
 

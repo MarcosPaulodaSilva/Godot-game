@@ -3,7 +3,7 @@ import test from "node:test";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptLayout, regions } from "../game/regions.js";
-import { outdoorPassages } from "../game/data/districts.js";
+import { outdoorPassages, toPainting } from "../game/data/districts.js";
 import { secondsAt } from "../game/clock.js";
 
 const STEP = 1 / 60;
@@ -48,7 +48,7 @@ function nearby(g,id) {
       clearSegment(g.collision,p,target,1) &&
       (clearSegment(g.collision,g.player,p,7) || route(g.collision,g.player,p,7).length))
       .sort((a,b)=>distance(g.player,a)-distance(g.player,b));
-    assert.ok(available.length,id+" sem acesso em "+Math.round(target.x/(g.zone==="city"?.61:.75)+836)+","+Math.round(target.y/(g.zone==="city"?.61:.75)+470.5)+" "+g.hour.toFixed(1)+"h "+target.activity);
+    assert.ok(available.length,id+" sem acesso em "+(g.zone==="village"||g.zone==="city"?toPainting(g.zone,[target.x,target.y]):[target.x,target.y])+" "+g.hour.toFixed(1)+"h "+target.activity);
     walk(g,available[0]);
 
   }

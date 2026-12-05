@@ -76,12 +76,17 @@ export function recordCareMemory(s,id) {
 }
 
 function nightReaction(id,night) {
+  const wounded=night.wounded?.map(label).join(", ");
   if (id==="konrad") {
     if (night.breaches) return night.defeated
       ?"Você derrubou sombra naquela ronda. Ainda assim, houve sombra que chegou à praça. Encontrei marcas junto ao poço."
       :"Houve sombra que chegou à praça. Encontrei marcas junto ao poço.";
+    if (!night.defeated && wounded) return "A praça ficou protegida, mas houve um ataque no caminho de casa. Elsbeth sabe quem se feriu.";
     return "Você enfrentou as sombras e nenhuma chegou à praça. Os moradores voltaram ao trabalho mais tranquilos.";
   }
+  if (id==="elsbeth" && night.wounded?.includes(id))
+    return "Uma sombra me alcançou no caminho de casa. Depois disso, deixei uma lamparina acesa na entrada.";
+  if (id==="elsbeth" && wounded) return `Depois da incursão, precisei atender ${wounded}. No escuro, a última parte do caminho de volta costuma ser a pior.`;
   if (id==="elsbeth") return night.breaches
     ?"Depois que as sombras chegaram à praça, deixei panos e remédios junto à porta do posto. Quem precisar pode me procurar."
     :"A praça ficou livre das sombras. Depois da sua ronda, o pessoal já se sente à vontade para se reunir de novo.";
@@ -275,12 +280,14 @@ export function socialView(s,fame=s.journal().fame) {
     day:care.day,text:`Você ajudou no tratamento de ${label(id)}.`
   }));
   const night=s.campaign.civic?.lastNight;
-  if (night) memories.push({
-    day:night.day,
-    text:night.breaches
+  if (night) {
+    const defense=night.breaches
       ?night.defeated?"Você enfrentou as sombras. Houve uma invasão da praça.":"Sombras chegaram à praça de Grünwald."
-      :"Você enfrentou as sombras. A praça ficou protegida e o ânimo da vila melhorou."
-  });
+      :night.defeated?"Você enfrentou as sombras. A praça ficou protegida e o ânimo da vila melhorou.":"";
+    const wounded=night.wounded?.map(label).join(", ");
+    const injuries=wounded?`As sombras feriram ${wounded} durante a retirada para casa.`:"";
+    memories.push({day:night.day,text:[defense,injuries].filter(Boolean).join(" ")});
+  }
   const residents=[];
   for (const [id,actor] of Object.entries(s.residents)) {
     const activity=actor.covered && actor.activity==="na reunião"?"na reunião sob a cobertura":actor.activity;

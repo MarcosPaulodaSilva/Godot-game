@@ -52,7 +52,7 @@ Em Grünwald, um morador que vê uma sombra próxima corre para casa. Se estiver
 
 Quando Konrad é derrubado, Elsbeth informa que ele fica em repouso até amanhecer. Nesse caso, os cuidados ficam por conta dela.
 
-Ao amanhecer, o Diário registra se sombras chegaram à praça e se o jogador derrotou alguma durante a incursão. Derrotar uma sombra sem invasão da praça naquela noite aumenta o ânimo da vila em 2. Konrad e Elsbeth comentam o resultado em **Outros assuntos**, e podem falar da noite anterior na reunião do entardecer. A última incursão registrada e os cuidados prestados aparecem em **ESC → Diário → Vida da vila → Acontecimentos em Grünwald**.
+Ao amanhecer, o Diário registra se sombras chegaram à praça, se o jogador derrotou alguma e quais moradores se feriram no caminho de casa. Derrotar uma sombra sem invasão da praça naquela noite aumenta o ânimo da vila em 2. Konrad e Elsbeth comentam o resultado em **Outros assuntos**. Se houve uma invasão ou o jogador defendeu a praça, eles também podem comentar o resultado na reunião do entardecer. A última incursão registrada e os cuidados prestados aparecem em **ESC → Diário → Vida da vila → Acontecimentos em Grünwald**.
 
 Depois de derrotar o Guardião pela primeira vez, Konrad, Brunna, Elsbeth, Otto e Gerda passam a conversar sobre o que a vitória significa para seu trabalho. O assunto fica disponível em **Outros assuntos**.
 

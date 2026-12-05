@@ -5,7 +5,8 @@ import { secondsAt } from "../game/clock.js";
 import { regions, buildCollision } from "../game/regions.js";
 import { route } from "../game/routes.js";
 import { Menus } from "../game/menus.js";
-import { marchShadow, woundKonrad } from "../game/night-watch.js";
+import { createEnemy } from "../game/combat.js";
+import { marchShadow, nightSpawns, woundKonrad } from "../game/night-watch.js";
 import { villageAt } from "../game/data/districts.js";
 
 function approach(s,id) {
@@ -177,6 +178,27 @@ test("uma invasão da praça é lembrada sem atribuir ao jogador os golpes de Ko
   s.lab.setHour(8);s.lab.visit("village");
   assert.match(talk(s,"konrad","social:watch").text,/chegou à praça/);
   assert.equal(s.view().social.memories[0].text,"Sombras chegaram à praça de Grünwald.");
+});
+
+test("a clínica e o Diário lembram um ferimento da noite mesmo sem invasão da praça",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(20.2);
+  s.lab.visit("village");
+  for (const [id] of nightSpawns) s.cleared[id]=true;
+  const [x,y]=villageAt(403,558);
+  Object.assign(s.residents.brunna,{x,y,inside:false});
+  s.enemies=[createEnemy(["shade-fixture","shadow",x+12,y])];
+  s.step();
+  assert.ok(s.campaign.civic.injuries.brunna);
+  s.save();
+  assert.ok(s.load());
+  s.seconds=419.99;
+  s.step();
+  assert.deepEqual(s.campaign.civic.lastNight,{day:1,defeated:0,breaches:0,wounded:["brunna"]});
+  assert.match(s.view().social.memories[0].text,/As sombras feriram Brunna/);
+  s.lab.setHour(8);s.lab.visit("village");
+  assert.match(talk(s,"elsbeth","social:watch").text,/precisei atender Brunna/);
+  assert.match(talk(s,"konrad","social:watch").text,/ataque no caminho de casa/);
 });
 
 test("o morador lembra do atendimento na clínica e comenta a recuperação",()=>{

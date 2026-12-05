@@ -9,12 +9,17 @@ const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
 for (const dir of ["prop","actor","terrain","icon"]) await mkdir(new URL(dir,output),{recursive:true});
 
+// Animation atlases keep one scale for every frame of the sheet, so a crouched or
+// striding pose is not enlarged to the full cell height (the head would grow mid-run).
+const uniformAtlases=new Set(["hero","hero-motion"]);
+
 async function atlas(name,rows,names,subfolder) {
   const image=await loadImage(fileURLToPath(new URL(name+".png",sources)));
   const canvas=createCanvas(image.width,image.height);
   const ctx=canvas.getContext("2d");
   ctx.drawImage(image,0,0);
   const pixels=ctx.getImageData(0,0,image.width,image.height).data;
+  const cuts=[];
   for (let i=0;i<names.length;i++) {
     if (!names[i]) continue;
     const row=Math.floor(i/4),col=i%4;
@@ -35,14 +40,18 @@ async function atlas(name,rows,names,subfolder) {
       x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
     }
     if (x1<=x0 || y1<=y0) throw Error("Célula vazia: "+names[i]);
-    const sw=x1-x0+1,sh=y1-y0+1;
-    // Cut at three times the old size: the camera zoom and the real-pixel canvas
-    // draw characters at about 120 screen pixels, so 56 px sprites were being enlarged.
-    const resolution=subfolder==="actor"?168:subfolder==="icon"?48:names[i]==="castle"?420:240;
-    const w=Math.round(sw*resolution/Math.max(sw,sh)),h=Math.round(sh*resolution/Math.max(sw,sh));
+    cuts.push({name:names[i],x0,y0,sw:x1-x0+1,sh:y1-y0+1});
+  }
+  // Cut at three times the old size: the camera zoom and the real-pixel canvas
+  // draw characters at about 120 screen pixels, so 56 px sprites were being enlarged.
+  const tallest=Math.max(...cuts.map(c=>c.sh));
+  for (const {name:id,x0,y0,sw,sh} of cuts) {
+    const resolution=subfolder==="actor"?168:subfolder==="icon"?48:id==="castle"?420:240;
+    const k=uniformAtlases.has(name)?resolution/tallest:resolution/Math.max(sw,sh);
+    const w=Math.round(sw*k),h=Math.round(sh*k);
     const cut=createCanvas(w,h);
     cut.getContext("2d").drawImage(image,x0,y0,sw,sh,0,0,w,h);
-    await writeFile(new URL(subfolder+"/"+names[i]+".png",output),cut.encodeSync("png"));
+    await writeFile(new URL(subfolder+"/"+id+".png",output),cut.encodeSync("png"));
   }
 }
 
@@ -131,46 +140,75 @@ await drawDetails("rampart",ctx=>{
 for (const zone of ["village","city"])
   await copyFile(new URL("../"+zone+".png",sources),new URL("terrain/"+zone+".png",output));
 
-{
-  const canvas=createCanvas(350,340),ctx=canvas.getContext("2d");
-  ctx.fillStyle="#282631";ctx.fillRect(0,0,canvas.width,canvas.height);
-  const next=makeRandom(930);
-  const floor=[[
-    "#514850","#50454c","#564951","#52454f"
-  ],["#424a51","#434b54","#4b5059","#4b4c54"],
-  ["#514b5b","#524b61","#554d60","#584e63"]];
-  for (let row=0;row<48;row++) {
-    const y=3+row*7,colors=floor[y>241?0:y>124?1:2];
-    for (let x=3-(row%2)*7;x<347;x+=14) {
-      ctx.fillStyle=colors[Math.floor(next()*colors.length)];ctx.fillRect(x,y,13,6);
-      ctx.fillStyle="rgba(187,167,171,.11)";ctx.fillRect(x+1,y+1,9,1);
-      ctx.fillStyle="rgba(24,23,30,.24)";ctx.fillRect(x+6,y+5,6,1);
-      if (next()<.13) {
-        ctx.fillStyle="rgba(21,21,26,.26)";ctx.fillRect(x+8,y+3,3,1);ctx.fillRect(x+10,y+4,1,1);
+// Interior floors are laid as flagstones of uneven length, two texture pixels per world
+// unit. The old running-bond bricks at half a pixel per unit read as a wall seen from the
+// front and were enlarged six times on screen.
+const floorScale=2;
+function flagstones(ctx,x0,y0,w,h,palette,next,{row=[16,24],slab=[20,38],seam="rgba(20,16,18,.55)"}={}) {
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+  for (let y=y0;y<y0+h;) {
+    const rh=row[0]+next()*(row[1]-row[0]);
+    for (let x=x0-next()*slab[1];x<x0+w;) {
+      const sw=slab[0]+next()*(slab[1]-slab[0]);
+      ctx.fillStyle=palette[Math.floor(next()*palette.length)];ctx.fillRect(x,y,sw,rh);
+      ctx.fillStyle="rgba(255,240,215,.07)";ctx.fillRect(x+1,y+1,sw-2,1.5);
+      ctx.fillStyle="rgba(10,8,10,.16)";ctx.fillRect(x+1,y+rh-2.5,sw-2,1.5);
+      for (let k=0;k<3;k++) if (next()<.55) {
+        ctx.fillStyle=next()<.5?"rgba(0,0,0,.07)":"rgba(255,255,255,.05)";
+        ctx.fillRect(x+2+next()*(sw-6),y+2+next()*(rh-6),1+next()*3,1+next()*2);
       }
+      if (next()<.12) {
+        ctx.strokeStyle="rgba(15,12,14,.35)";ctx.lineWidth=.6;ctx.beginPath();
+        const cx=x+sw*(.3+next()*.4);ctx.moveTo(cx,y+1);ctx.lineTo(cx+(next()-.5)*6,y+rh*.6);ctx.stroke();
+      }
+      ctx.fillStyle=seam;ctx.fillRect(x+sw-1,y,1.2,rh);
+      x+=sw;
     }
+    ctx.fillStyle=seam;ctx.fillRect(x0,y+rh-1,w,1.2);
+    y+=rh;
   }
-  ctx.strokeStyle="#34313d";ctx.lineWidth=4;ctx.strokeRect(1,1,348,338);
+  ctx.restore();
+}
+
+// Raised walls: a lit top edge, a dark face and a shadow cast on the floor below.
+function stoneWall(ctx,x,y,w,h,palette,next) {
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h+6);ctx.clip();
+  ctx.fillStyle="rgba(8,6,8,.35)";ctx.fillRect(x,y+h,w,6);
+  ctx.fillStyle="#2f2925";ctx.fillRect(x,y,w,h);
+  for (let band=0;band<h;band+=9) for (let bx=x-(band/9%2)*11;bx<x+w;bx+=22) {
+    ctx.fillStyle=palette[Math.floor(next()*palette.length)];ctx.fillRect(bx+.6,y+band+.6,20.8,7.8);
+    ctx.fillStyle="rgba(0,0,0,.22)";ctx.fillRect(bx+.6,y+band+6.8,20.8,1.6);
+  }
+  ctx.fillStyle="rgba(255,236,200,.22)";ctx.fillRect(x,y,w,2);
+  ctx.restore();
+}
+
+{
+  const canvas=createCanvas(700*floorScale,680*floorScale),ctx=canvas.getContext("2d");
+  ctx.scale(floorScale,floorScale);
+  ctx.fillStyle="#1f1d25";ctx.fillRect(0,0,700,680);
+  const next=makeRandom(930);
+  const floor=[["#514850","#4b434a","#564951","#4e434c"],
+    ["#414950","#3d454c","#4a4f58","#454a52"],
+    ["#4f495a","#4a4456","#544c60","#4e4759"]];
+  flagstones(ctx,4,482,692,194,floor[0],next);
+  flagstones(ctx,4,248,692,234,floor[1],next);
+  flagstones(ctx,4,4,692,244,floor[2],next);
+  ctx.fillStyle="rgba(15,13,18,.45)";ctx.fillRect(4,246,692,3);ctx.fillRect(4,480,692,3);
+  ctx.strokeStyle="#2b2833";ctx.lineWidth=8;ctx.strokeRect(2,2,696,676);
   await writeFile(new URL("terrain/crypt.png",output),canvas.encodeSync("png"));
 }
 
 for (const [zone,walls] of Object.entries(castleWalls)) {
-  const canvas=createCanvas(300,210),ctx=canvas.getContext("2d");
+  const canvas=createCanvas(600*floorScale,420*floorScale),ctx=canvas.getContext("2d");
   const royal=zone==="hall",next=makeRandom(royal?2026:2027);
-  ctx.translate(150,105);ctx.scale(.5,.5);
-  ctx.fillStyle=royal?"#57504a":"#55483c";ctx.fillRect(-300,-210,600,420);
-  const pavers=royal?["#8d8070","#867969","#83796c","#948674"]:["#7a6c5c","#83715e","#877767","#796959"];
-  for (let row=0;row<28;row++) {
-    const y=row*15-210;
-    for (let x=-324+(row%2)*15;x<300;x+=30) {
-      ctx.fillStyle=pavers[Math.floor(next()*pavers.length)];ctx.fillRect(x,y,29,14);
-      ctx.fillStyle="rgba(227,210,173,.14)";ctx.fillRect(x+1,y+1,27,2);
-      ctx.fillStyle="rgba(47,33,27,.18)";ctx.fillRect(x+8,y+12,11,1);
-    }
-  }
+  ctx.scale(floorScale,floorScale);ctx.translate(300,210);
+  ctx.fillStyle=royal?"#4b443e":"#4a3e34";ctx.fillRect(-300,-210,600,420);
+  const pavers=royal?["#8d8070","#857868","#80766a","#928472","#887b6b"]:["#7a6c5c","#806e5b","#857565","#776757","#7e705f"];
+  flagstones(ctx,-300,-210,600,420,pavers,next,{row:[18,26],slab:[24,44],seam:"rgba(40,30,26,.6)"});
   const runnerY=royal?-92:46,runnerWidth=royal?98:80;
   const fabric=royal?["#634041","#744b4a","#b99a68"]:["#424c42","#4c5a4c","#a69d69"];
-  ctx.fillStyle="#443a31";ctx.fillRect(-runnerWidth/2-4,runnerY+2,runnerWidth+8,187-runnerY);
+  ctx.fillStyle="rgba(30,22,18,.35)";ctx.fillRect(-runnerWidth/2-2,runnerY+3,runnerWidth+6,187-runnerY);
   ctx.fillStyle=fabric[0];ctx.fillRect(-runnerWidth/2,runnerY,runnerWidth,187-runnerY);
   ctx.fillStyle=fabric[1];ctx.fillRect(-runnerWidth/2+9,runnerY+9,runnerWidth-18,169-runnerY);
   ctx.strokeStyle=fabric[2];ctx.lineWidth=2;
@@ -180,14 +218,7 @@ for (const [zone,walls] of Object.entries(castleWalls)) {
     ctx.beginPath();ctx.moveTo(0,y-7);ctx.lineTo(7,y);ctx.lineTo(0,y+7);ctx.lineTo(-7,y);
     ctx.closePath();ctx.stroke();
   }
-  for (const [x,y,w,h] of walls) {
-    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-    ctx.fillStyle="#4e443b";ctx.fillRect(x,y,w,h);
-    for (let band=0;band<h;band+=11) for (let bx=x-(band%2)*14;bx<x+w;bx+=28) {
-      ctx.fillStyle=pavers[Math.floor(next()*pavers.length)];ctx.fillRect(bx,y+band,26,9);
-    }
-    ctx.fillStyle="rgba(31,25,25,.28)";ctx.fillRect(x,y+h-4,w,4);
-    ctx.restore();
-  }
+  const stones=royal?["#6f655a","#776b5f","#695f55"]:["#665748","#6d5d4d","#605242"];
+  for (const [x,y,w,h] of walls) stoneWall(ctx,x,y,w,h,stones,next);
   await writeFile(new URL("terrain/"+zone+".png",output),canvas.encodeSync("png"));
 }
