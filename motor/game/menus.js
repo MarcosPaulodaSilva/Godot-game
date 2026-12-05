@@ -261,10 +261,12 @@ export class Menus {
       if (name==="belt" && Number.isInteger(value) && value>=0 && value<beltSize) {
         if (!item) return false;
         if (!beltable(item)) {this.notice={text:"Só consumíveis vão para o cinto.",tone:"warn"};return false;}
-        const clear=s.beltSlots()[value]===item.id;
-        s.setBelt(value,clear?null:item.id);
-        this.notice={text:clear?`${item.name} saiu do cinto.`:`${item.name} no espaço ${value+1} do cinto.`,tone:"good"};
-        return true;
+        if (s.beltSlots()[value]===item.id) {
+          s.setBelt(value,null);
+          this.notice={text:`${item.name} saiu do cinto.`,tone:"good"};
+          return true;
+        }
+        return this.toBelt(value,item.id);
       }
       if (name==="unbelt" && Number.isInteger(value) && s.beltSlots()[value]) {
         const label=itemFor(s.beltSlots()[value]).name;
@@ -414,7 +416,7 @@ export class Menus {
     }
     if (item.effect) add("Usar","use");
     if (beltable(item)) {
-      for (let i=0;i<beltSize;i++) if (beltSlots[i]!==id) move(`Pôr no cinto · espaço ${i+1}`,{kind:"belt",index:i});
+      for (let i=0;i<beltSize;i++) if (beltSlots[i]!==id) move(this.beltChange(i,id).label||`Pôr no cinto · espaço ${i+1}`,{kind:"belt",index:i});
       const at=beltSlots.indexOf(id);
       if (at>=0) add(`Tirar do espaço ${at+1}`,"unbelt",at);
     }
@@ -439,6 +441,24 @@ export class Menus {
   // the last one was dropped) the key says how to choose instead of doing nothing.
   askForItem() {
     this.notice={text:this.model().visible.length?"Escolha um item primeiro: setas, direcional ou clique.":"Nada na mochila nesta aba.",tone:"warn"};
+  }
+
+  // An occupied belt space is not overwritten in silence: the action says the tonic there leaves
+  // the belt or trades places (the two spaces show below the list), and the notice confirms it.
+  beltChange(index,id) {
+    const slots=this.session.beltSlots(), there=slots[index], from=slots.indexOf(id);
+    if (!there || there===id) return {label:"",note:""};
+    const name=itemFor(there).name;
+    // Short labels keep the list beside the item without covering the sheet.
+    return from>=0?{label:`Trocar com o espaço ${index+1}`,note:`; ${name} passou para o ${from+1}`}:
+      {label:`Pôr no espaço ${index+1} · sai ${name}`,note:`, no lugar de ${name}`};
+  }
+
+  toBelt(index,id) {
+    const change=this.beltChange(index,id);
+    if (!this.session.setBelt(index,id)) return false;
+    this.notice={text:`${itemFor(id).name} no espaço ${index+1} do cinto${change.note}.`,tone:"good"};
+    return true;
   }
 
   pick(id) {
@@ -469,9 +489,7 @@ export class Menus {
     if (from.kind==="belt") {
       if (to.kind==="belt" && Number.isInteger(to.index)) {
         if (to.index===from.index) return false;
-        s.setBelt(to.index,id);
-        this.notice={text:`${item.name} no espaço ${to.index+1} do cinto.`,tone:"good"};
-        return true;
+        return this.toBelt(to.index,id);
       }
       // Dragging a shortcut off the belt only empties the space; the tonics stay in the bag.
       return this.action("unbelt",from.index);
@@ -479,9 +497,7 @@ export class Menus {
     if (to.kind==="belt") {
       if (!Number.isInteger(to.index) || to.index<0 || to.index>=beltSize) return false;
       if (!beltable(item)) {this.notice={text:"Só consumíveis vão para o cinto.",tone:"warn"};return false;}
-      s.setBelt(to.index,id);
-      this.notice={text:`${item.name} no espaço ${to.index+1} do cinto.`,tone:"good"};
-      return true;
+      return this.toBelt(to.index,id);
     }
     if (from.kind==="bag" && to.kind==="slot") {
       if (!Object.hasOwn(slotNames,to.slot)) return false;
