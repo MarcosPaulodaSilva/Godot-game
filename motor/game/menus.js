@@ -424,9 +424,11 @@ export class Menus {
       if (at>=0) add(`Tirar do espaço ${at+1}`,"unbelt",at);
     }
     if (droppable(item) && free>0) {
-      move("Largar 1 no chão",{kind:"ground"});
+      // "Largar todas" read wrong for a masculine item (dois tônicos), and a single copy
+      // read as if more were left; the sheet's button already says "Largar no chão".
+      move(free>1?"Largar 1 no chão":"Largar no chão",{kind:"ground"});
       actions.at(-1).place.from={...source,count:1};
-      if (free>1) {move(`Largar todas (${free})`,{kind:"ground"});actions.at(-1).place.from={...source,count:free};}
+      if (free>1) {move(`Largar a pilha (${free})`,{kind:"ground"});actions.at(-1).place.from={...source,count:free};}
     }
     return actions;
   }

@@ -311,9 +311,9 @@ test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo
   const {menu,panel,ctx,redraw}=open(s);
   const pelt=centre(bagCell(panel,"wolf_pelt"));
   assert.ok(panel.press(pelt.x,pelt.y,2));
-  assert.deepEqual(menu.model().contextMenu.actions,["Largar 1 no chão","Largar todas (3)"]);
+  assert.deepEqual(menu.model().contextMenu.actions,["Largar 1 no chão","Largar a pilha (3)"]);
   redraw();
-  assert.ok(ctx.drawn.includes("Largar todas (3)"));
+  assert.ok(ctx.drawn.includes("Largar a pilha (3)"));
   const first=panel.contextHits[0];
   assert.ok(panel.press(first.x+5,first.y+5));
   assert.equal(s.campaign.bag.wolf_pelt,2);
@@ -323,7 +323,7 @@ test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo
   // A press away from the menu closes it without acting.
   const ring=centre(bagCell(panel,"copper_ring"));
   panel.press(ring.x,ring.y,2);
-  assert.deepEqual(menu.model().contextMenu.actions,["Equipar em anel esquerdo","Equipar em anel direito","Largar 1 no chão"]);
+  assert.deepEqual(menu.model().contextMenu.actions,["Equipar em anel esquerdo","Equipar em anel direito","Largar no chão"]);
   redraw();
   assert.ok(panel.press(5,5));
   assert.equal(menu.model().contextMenu,null);
@@ -339,7 +339,7 @@ test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo
   // F opens the menu for the chosen item; Escape closes it before leaving the page.
   menu.action("select","stamina_tonic");
   menu.key("KeyF");
-  assert.deepEqual(menu.model().contextMenu.actions,["Usar","Trocar com o espaço 1","Trocar com o espaço 3","Tirar do espaço 2","Largar 1 no chão"]);
+  assert.deepEqual(menu.model().contextMenu.actions,["Usar","Trocar com o espaço 1","Trocar com o espaço 3","Tirar do espaço 2","Largar no chão"]);
   // Without a pointer, the list opens beside the chosen cell instead of over the sheet.
   redraw();
   const tonic=bagCell(panel,"stamina_tonic"),line=panel.contextHits[0];
@@ -407,7 +407,7 @@ test("no controle, Y abre as ações, o direcional escolhe e A confirma, inclusi
   for (let i=0;i<20 && game.view().selected?.id!=="stamina_tonic";i++) tap(15);
   assert.equal(game.view().selected.id,"stamina_tonic");
   tap(3);
-  assert.deepEqual(game.view().contextMenu.actions,["Usar","Trocar com o espaço 1","Trocar com o espaço 3","Tirar do espaço 2","Largar 1 no chão","Largar todas (2)"]);
+  assert.deepEqual(game.view().contextMenu.actions,["Usar","Trocar com o espaço 1","Trocar com o espaço 3","Tirar do espaço 2","Largar 1 no chão","Largar a pilha (2)"]);
   assert.equal(game.view().contextMenu.focus,0);
   tap(13);tap(13);
   assert.equal(game.view().contextMenu.focus,2);
