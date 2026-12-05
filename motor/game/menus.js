@@ -276,7 +276,10 @@ export class Menus {
         const id=s.beltSlots()[value];
         if (id && s.campaign.bag[id]>0) {this.pick(id);return true;}
         this.category="consumable";this.selected=null;this.equipSlot=null;
-        this.notice={text:id?`Sem ${itemFor(id).name} na mochila.`:`Arraste um consumível para o espaço ${value+1}.`,tone:"warn"};
+        // An empty shortcut also says where to get more, from the same lines as "Onde achar".
+        const where=id && itemContext(s,id).origins[0];
+        this.notice={text:!id?`Arraste um consumível para o espaço ${value+1}.`:
+          `Sem ${itemFor(id).name} na mochila.${where?` ${where}.`:""}`,tone:"warn"};
         return true;
       }
       if (name==="context") {

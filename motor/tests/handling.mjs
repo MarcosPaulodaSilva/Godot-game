@@ -119,6 +119,21 @@ test("o cinto aceita qualquer consumível pelo arrastar ou pelas teclas 1, 2 e 3
   assert.throws(()=>copy.restore(broken),/Cinto inválido/);
 });
 
+test("um espaço do cinto sem estoque diz onde conseguir mais",()=>{
+  // A new journey starts with the stamina tonic and the infusion on the belt but none in the bag.
+  const s=new Session();
+  const {menu}=open(s);
+  assert.equal(s.campaign.bag.stamina_tonic??0,0);
+  assert.ok(menu.action("beltSlot",1));
+  assert.equal(menu.model().notice.text,`Sem Tônico da Ronda na mochila. À venda com Otto por ${s.price("stamina_tonic","otto")} coroas.`);
+  assert.equal(menu.model().selected,null);
+  assert.ok(menu.action("beltSlot",2));
+  assert.match(menu.model().notice.text,/^Sem Infusão de Folha-prata na mochila\. À venda com Mathilde por \d+ coroas\.$/);
+  // With copies in the bag the space opens the sheet instead.
+  assert.ok(menu.action("beltSlot",0));
+  assert.equal(menu.model().selected.id,"red_tonic");
+});
+
 test("largar no chão separa a pilha, junta montes próximos e E recolhe tudo com aviso no HUD",()=>{
   const storage=new MemoryStorage();
   const game=createGameControls({storage,slot:"jornada-3"}),s=game.session;
