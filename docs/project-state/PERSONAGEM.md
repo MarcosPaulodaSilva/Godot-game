@@ -36,7 +36,7 @@ Os poderes ativos têm até três graduações e compartilham o intervalo de uso
 | Arco | Disparo rápido | Segure para carregar e solte para disparar. A carga aumenta dano e alcance até 0,9 s. |
 | Espadão | Golpe de duas mãos | Golpe mais pesado com maior dano e preparação mais longa. |
 
-Selecione uma adaga no inventário e escolha a mão. Cada golpe usa o dano da lâmina que atacou. A segunda mão aceita uma adaga quando a principal também usa uma adaga. O escudo acompanha a espada. Ao trocar a arma principal, uma peça incompatível da segunda mão volta à mochila. O espadão ocupa as duas mãos e alternar para o arco com Q guarda o conjunto corpo a corpo enquanto você mira. O arco exige linha de visão. Esquivar, trocar de arma e abrir um menu cancelam a carga.
+Selecione uma adaga no inventário e escolha a mão. Cada golpe usa o dano da lâmina que atacou. A segunda mão aceita uma adaga quando a principal também usa uma adaga. O escudo acompanha a espada. Ao trocar a arma principal, uma peça incompatível da segunda mão volta à mochila. O espadão ocupa as duas mãos e alternar para o arco com Q guarda o conjunto corpo a corpo enquanto você mira. O arco exige linha de visão. A esquiva comum e o Passo ligeiro cancelam a carga do arco, assim como trocar de arma ou abrir um menu.
 
 O desenho mostra as armas em uso e ergue o escudo enquanto o jogador defende. Nas adagas, acompanha a mão que golpeia. O arco mostra a flecha durante a carga e o disparo. Golpes corpo a corpo mostram a extensão e a abertura do ataque no instante do impacto. Os testes de controle verificam os estados usados para desenhar a guarda e a segunda adaga.
 
