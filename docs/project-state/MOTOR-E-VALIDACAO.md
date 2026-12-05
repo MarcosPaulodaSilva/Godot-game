@@ -76,6 +76,8 @@ Terceira revisão, na 0.10.25. As medições abaixo contam operações e não de
 
 A máscara de Grünwald tem 3.564 faixas horizontais com cerca de uma unidade de altura. Cada célula da grade guarda dezenas dessas faixas empilhadas. Agora as faixas de cada célula ficam ordenadas pelo topo, e a consulta usa busca binária para testar apenas as que cruzam a altura do corpo. Foram comparadas 200 mil consultas aleatórias em cada um dos cinco mapas, sem nenhuma diferença de resultado. Na cripta, cada bloco de alvenaria era desenhado tijolo por tijolo a cada quadro. Agora ele é pintado uma vez e copiado. Os halos de lampiões, braseiros e da lanterna da ponte usam o mesmo cache. As capturas dos seis cenários conferidos, entre eles a vila de dia e de noite, a cidade à noite, o salão, o Arquivo e a cripta, diferem no máximo 2 de 255 por canal em relação à 0.10.24. O quadro também deixou de consultar o tamanho do Canvas na página, o que forçava o navegador a recalcular o layout.
 
+Na 0.10.29, os portões da cripta e as marcas rúnicas do piso também passaram a usar o cache, com uma pintura para cada estado do portão. A cripta caiu de 419 para 114 chamadas ao Canvas por quadro. Em cinco posições da cripta, as capturas diferem no máximo 6 de 255 por canal.
+
 Os módulos herdados da primeira cena, `engine/scene.js`, `engine/assets.js`, `engine/input.js`, `game/world.js`, `game/entities.js` e `game/player.js`, junto com `game/data/grunwald.json` e `game/data/npcs.json`, saíram do motor. Nenhum arquivo do jogo os usava, e o histórico Git os conserva. O campo `walls` da leitura do mundo também saiu, porque o desenho não o usava.
 
 ```powershell

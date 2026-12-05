@@ -376,7 +376,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
   const props=fixtures(view,atmosphere);
   if (view.zone==="crypt") {
-    drawCryptFloorMarks(ctx);
+    drawCryptFloorMarks(ctx,paint);
     for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});
   }
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
@@ -398,9 +398,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,surfaces,scale):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint):drawProp(ctx,images,p)});
   for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
-    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level)});
+    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level,paint)});
   }
   if (view.zone==="hall") {
     const [top,bottom]=archiveDoor.span;
@@ -408,8 +408,8 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       view.progress.archiveOpen,"#a68c65")});
   }
   if (view.zone==="crypt") {
-    depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0)});
-    depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2)});
+    depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0,paint)});
+    depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2,paint)});
   }
   for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45)) {
     const directional=directionalResidents.has(a.id);
