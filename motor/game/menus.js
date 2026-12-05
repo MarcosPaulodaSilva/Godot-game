@@ -1,5 +1,5 @@
 import { campaignLetters, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
-import { journeyObjective, questMarkers } from "./objectives.js";
+import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
 import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
@@ -305,6 +305,10 @@ export class Menus {
       const ok=s.transfer(value?.id,value?.count??1,name==="deposit");
       if (ok) s.acknowledgeBag();
       return ok;
+    }
+    if (this.page==="map" && name==="clear_resident") {
+      delete s.campaign.trackedResident;
+      return true;
     }
     if (this.page==="journal") {
       if (name==="letter") return this.openLetter(value);
@@ -627,6 +631,7 @@ export class Menus {
     if (page==="map") {
       const district=districts[s.zone];
       return {page,zone:regionNames[s.zone],zoneId:s.zone,painted:district?district.size:null,environment:state.environment,tracked:questMarkers(s),
+        resident:residentMarker(s),
         size:[...regions[s.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,
         obstacles:s.collision.rects.map(rect=>({...rect})),passages:mapPassages(s.zone,s.campaign,s.cleared),
         terrain:district?{paths:district.paths,water:district.water}:null};
