@@ -394,3 +394,33 @@ test("no controle, Y abre as ações, o direcional escolhe e A confirma, inclusi
   assert.equal(game.view().contextMenu,null);
   assert.equal(game.view().page,"inventory","B closes the list before the inventory");
 });
+
+test("sem item escolhido, F, E, Delete e 1 2 3 dizem como escolher em vez de não fazer nada",()=>{
+  const s=new Session();
+  s.campaign.bag.wolf_pelt=2;
+  const menu=new Menus(s);
+  menu.key("KeyI");
+  const bag={...s.campaign.bag}, belt=[...s.beltSlots()], equipped={...s.equipped};
+  for (const code of ["KeyF","KeyE","Delete","Digit2"]) {
+    menu.notice=null;
+    assert.ok(menu.key(code));
+    assert.equal(menu.contextMenu,null);
+    assert.match(menu.model().notice.text,/Escolha um item primeiro/);
+  }
+  assert.deepEqual(s.campaign.bag,bag);
+  assert.deepEqual(s.beltSlots(),belt);
+  assert.deepEqual(s.equipped,equipped);
+  assert.deepEqual(s.piles(),[]);
+  // Once chosen, the same keys act on the item, and dropping the last one asks again.
+  menu.action("select","wolf_pelt");
+  assert.equal(menu.selected,"wolf_pelt");
+  assert.ok(menu.key("Delete"));
+  assert.equal(s.campaign.bag.wolf_pelt??0,0);
+  assert.equal(menu.selected,null);
+  menu.key("KeyF");
+  assert.match(menu.model().notice.text,/Escolha um item primeiro/);
+  // An empty tab says so instead.
+  menu.action("filter","materials");
+  menu.key("KeyE");
+  assert.match(menu.model().notice.text,/Nada na mochila nesta aba/);
+});
