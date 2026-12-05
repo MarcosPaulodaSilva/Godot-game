@@ -677,7 +677,9 @@ export class MenuCanvas {
         full.label("Rastreando · "+m.tracked.title,gold);
         if (m.tracked.note) full.label(m.tracked.note,dim);
       }
-      const [ww,wh]=m.size,scale=Math.min(.61,(right-left-16)/ww,300/wh);
+      const [ww,wh]=m.size;
+      const mapHeight=Math.max(130,Math.min(300,limit-top-full.height-39));
+      const scale=Math.min(.61,(right-left-16)/ww,mapHeight/wh);
       const mw=ww*scale,mh=wh*scale,ox=left+8,oy=top+full.height+12-offset;
       const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
       const line=(points)=>{
