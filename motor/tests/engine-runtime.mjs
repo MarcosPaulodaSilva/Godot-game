@@ -441,3 +441,18 @@ test("F1 liga o painel de depuração sem chegar aos controles do jogo",()=>{
   assert.equal(game.debug,false);
   game.dispose();
 });
+
+test("portões e marcas da cripta passam pelo cache e repintam quando o portão abre",async ()=>{
+  const {drawCryptGate,drawCryptFloorMarks}=await import("../game/crypt-art.js");
+  const keys=[];
+  const surfaces={draw:(ctx,key)=>{keys.push(key);return true;}};
+  const ctx={};
+  drawCryptGate(ctx,[-49,-326,98,29],false,2,{surfaces,scale:3});
+  drawCryptGate(ctx,[-49,-326,98,29],true,2,{surfaces,scale:3});
+  drawCryptFloorMarks(ctx,{surfaces,scale:3});
+  assert.equal(new Set(keys).size,3,"aberto e fechado são pinturas diferentes");
+  const calls=[];
+  const direct=new Proxy({},{get:(_,name)=>(...args)=>calls.push(name),set:()=>true});
+  drawCryptGate(direct,[0,0,40,10],false,0);
+  assert.ok(calls.includes("fillRect"),"sem cache, desenha direto");
+});
