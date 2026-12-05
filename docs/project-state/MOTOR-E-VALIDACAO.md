@@ -23,6 +23,7 @@
 - **Brilhos e halos.** Use `drawGlow(ctx, x, y, raio, "r,g,b", alfa, {surfaces, scale, stops})`, em `game/atmosphere.js`. O gradiente é pintado uma vez com intensidade total. O alfa escala o brilho, o que equivale a escalar cada parada de cor.
 - **Texto com quebra.** Use `wrapText(ctx, texto, largura)` com a fonte já definida. O resultado fica guardado para a mesma fonte, largura e texto.
 - **Novos obstáculos.** Use `CollisionWorld.addRect` e `addCircle`. A grade e as rotas em cache se atualizam sozinhas pela `revision`.
+- **Ferramentas em Node.** Use `createNodeGame({width, height, pixelRatio, ...})`, em `motor/art-tools/node-host.mjs`, para abrir o jogo completo num Canvas de `@napi-rs/canvas`. Ele já lê as imagens do disco, usa o slot "laboratorio" e liga o cache de superfícies como o navegador. Desde a 0.10.27, `art:preview`, `art:review`, `art:walk` e `bench:frame` usam esse host em vez de montar cada um o seu Canvas falso. As capturas do `art:preview` ficaram iguais às anteriores, com uma exceção: na cripta, as bordas de alguns tijolos se deslocam menos de um pixel, porque agora eles vêm do cache, como no navegador.
 - **Depuração.** F1 mostra FPS, tempo de lógica e de desenho, pior quadro, passos, densidade de pixels, tamanho do cache e a malha de colisão sobre o mapa. O host também pode ligar o painel com `game.debug = true` ou com a opção `debug: true`. A tecla não chega aos controles do jogo.
 
 ## Entrada, desenho e áudio
