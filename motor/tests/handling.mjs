@@ -221,3 +221,91 @@ test("o chão de cada mapa tem limite e o save recusa montes inválidos",()=>{
   quest.ground.village[0].id="bandit_token";
   assert.throws(()=>s.restore(quest),/Item no chão inválido/);
 });
+
+import { itemContext } from "../game/item-context.js";
+
+test("a ficha diz para que serve o item e onde achar mais, a partir das regras do jogo",()=>{
+  const s=new Session();
+  const pelt=itemContext(s,"wolf_pelt");
+  assert.deepEqual(pelt.origins,["Cai dos lobos das matas"]);
+  assert.ok(pelt.uses.includes("Otto: pedidos que podem aparecer no quadro: Reservas para o Armazém (2) e Despensa Baixa (3)"));
+  const token=itemContext(s,"bandit_token");
+  assert.equal(token.uses[0],'Missão "Ferro recuperado": Brunna pede 2, você tem 0');
+  // Only the supply and medicine requests take items, so the road alert is not listed for tokens.
+  assert.ok(!token.uses.some(u=>u.includes("Alerta na Estrada")));
+  s.campaign.quests.forge="done";
+  assert.ok(!itemContext(s,"bandit_token").uses.some(u=>u.startsWith("Missão")));
+  assert.ok(!itemContext(s,"iron_sword").origins.some(o=>o.startsWith("Recompensa")));
+  assert.ok(itemContext(s,"red_tonic").origins.includes(`À venda com Otto por ${s.price("red_tonic","otto")} coroas`));
+  assert.ok(itemContext(s,"hood").origins.includes("Baú da Sentinela, na cripta"));
+  assert.deepEqual(itemContext(s,"ancient_shard").uses,["Nenhum pedido aberto usa este item agora"]);
+  s.campaign.bag.silverleaf=1;
+  const {menu,panel,ctx,redraw}=open(s);
+  const leaf=centre(bagCell(panel,"silverleaf"));
+  panel.click(leaf.x,leaf.y);redraw();
+  assert.ok(ctx.drawn.includes("Serve para"));
+  assert.ok(ctx.drawn.includes("Onde achar"));
+  assert.ok(ctx.drawn.includes("Favor de Gerda"));
+  assert.equal(menu.model().selected.id,"silverleaf");
+});
+
+test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo que o gesto",()=>{
+  const s=new Session();
+  s.campaign.bag.wolf_pelt=3;s.campaign.bag.copper_ring=1;s.campaign.bag.stamina_tonic=1;
+  const {menu,panel,ctx,redraw}=open(s);
+  const pelt=centre(bagCell(panel,"wolf_pelt"));
+  assert.ok(panel.press(pelt.x,pelt.y,2));
+  assert.deepEqual(menu.model().contextMenu.actions,["Largar 1 no chão","Largar todas (3)"]);
+  redraw();
+  assert.ok(ctx.drawn.includes("Largar todas (3)"));
+  const first=panel.contextHits[0];
+  assert.ok(panel.press(first.x+5,first.y+5));
+  assert.equal(s.campaign.bag.wolf_pelt,2);
+  assert.equal(s.piles()[0].count,1);
+  assert.equal(menu.model().contextMenu,null);
+  redraw();
+  // A press away from the menu closes it without acting.
+  const ring=centre(bagCell(panel,"copper_ring"));
+  panel.press(ring.x,ring.y,2);
+  assert.deepEqual(menu.model().contextMenu.actions,["Equipar em anel esquerdo","Equipar em anel direito","Largar 1 no chão"]);
+  redraw();
+  assert.ok(panel.press(5,5));
+  assert.equal(menu.model().contextMenu,null);
+  panel.press(ring.x,ring.y,2);
+  menu.key("Digit2");
+  assert.equal(s.equipped.ring2,"copper_ring");
+  redraw();
+  const worn=centre(panel.drags.find(d=>d.source.kind==="slot" && d.source.slot==="ring2"));
+  panel.press(worn.x,worn.y,2);
+  assert.deepEqual(menu.model().contextMenu.actions,["Desequipar","Passar para Anel esquerdo","Largar no chão"]);
+  menu.key("Digit2");
+  assert.deepEqual([s.equipped.ring1,s.equipped.ring2],["copper_ring",undefined]);
+  // F opens the menu for the chosen item; Escape closes it before leaving the page.
+  menu.action("select","stamina_tonic");
+  menu.key("KeyF");
+  assert.deepEqual(menu.model().contextMenu.actions,["Usar","Pôr no cinto · espaço 1","Pôr no cinto · espaço 3","Tirar do espaço 2","Largar 1 no chão"]);
+  menu.key("Escape");
+  assert.equal(menu.model().contextMenu,null);
+  assert.equal(menu.page,"inventory");
+  menu.key("KeyF");menu.key("Digit2");
+  assert.deepEqual(s.beltSlots(),["stamina_tonic","red_tonic","herbal_draught"]);
+});
+
+test("o E escolhe o alvo à frente do herói quando há dois ao alcance",()=>{
+  const s=new Session();
+  s.campaign.bag.wolf_pelt=1;s.campaign.bag.red_tonic=3;
+  const p=s.player;
+  // Find an open spot away from the residents and sites.
+  p.facing="down";
+  const ahead=s.drop("wolf_pelt",1);
+  p.facing="up";
+  const behind=s.drop("red_tonic",1);
+  assert.notEqual(ahead.key,behind.key);
+  const front={x:p.x,y:p.y+12}, back={x:p.x,y:p.y-8};
+  Object.assign(s.pile(ahead.key),front);Object.assign(s.pile(behind.key),back);
+  assert.deepEqual(Object.keys(s.residents).filter(id=>s.canReach(s.residents[id])),[],"no resident within reach of the start");
+  p.facing="down";
+  assert.equal(s.nearestInteraction(),ahead.key,"the pile ahead wins though the other is closer");
+  p.facing="up";
+  assert.equal(s.nearestInteraction(),behind.key);
+});

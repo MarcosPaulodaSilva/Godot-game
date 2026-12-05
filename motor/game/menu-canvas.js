@@ -55,17 +55,38 @@ export class MenuCanvas {
     this.drops=[];
     this.drag=null;
     this.panelRect=null;
+    this.contextAt=null;
+    this.contextHits=[];
   }
   // A press on a draggable cell waits for the release: a short press is a click,
   // a press that travels carries the item. Everything else clicks right away.
-  press(x,y) {
+  press(x,y,button=0) {
     if (this.lastPage!==this.menus.page) return false;
+    // While the item menu is open, a press picks one of its lines or closes it.
+    if (this.menus.contextMenu) {
+      const line=this.contextHits.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
+      if (line && button===0) return this.activate(line);
+      this.menus.action("closeContext");
+      if (button!==2) return true;
+    }
+    // Right press on an item opens the actions that fit it, next to the pointer.
+    if (button===2) {
+      const cell=this.lastPage==="inventory" && this.drags.find(d=>x>=d.x && x<d.x+d.w && y>=d.y && y<d.y+d.h);
+      if (!cell) return false;
+      this.drag=null;
+      if (!this.menus.openContext(cell.source)) return false;
+      this.contextAt={x,y};
+      this.offsets.set("inventory:detail",0);
+      return true;
+    }
+    if (button!==0) return false;
     const source=this.lastPage==="inventory" && this.drags.find(d=>x>=d.x && x<d.x+d.w && y>=d.y && y<d.y+d.h);
     if (!source) return this.click(x,y);
     this.drag={source:source.source,item:source.item,x0:x,y0:y,x,y,moved:false};
     return true;
   }
   move(x,y) {
+    this.pointer={x,y};
     const d=this.drag;
     if (!d) return false;
     if (this.lastPage!==this.menus.page) {this.drag=null;return false;}
@@ -160,6 +181,7 @@ export class MenuCanvas {
     this.regions=[];
     this.drags=[];
     this.drops=[];
+    this.contextHits=[];
     if (m.page!=="inventory") this.drag=null;
     if (!m.page) {this.lastPage=null;return false;}
     if (this.lastPage!==m.page) {
@@ -401,6 +423,22 @@ export class MenuCanvas {
           iy+=4;
         }
         if (sel.stowed) line(`Volta à mochila · ${sel.stowed}`,dim,13);
+        // Where the item comes from and what Grünwald does with it, read from the game rules.
+        const contextLines=(title,rows)=>{
+          if (!rows.length) return;
+          iy+=2;line(title,gold,13,0);
+          // Bullets with a hanging indent, so a wrapped line never looks like a new entry.
+          for (const row of rows) {
+            wrap(ctx,row,infoW-14,13).forEach((part,i)=>{
+              if (iy+18>=sheet.top && iy<sheet.limit) {
+                if (!i) text("•",infoX+2,iy+14,dim,13);
+                text(part,infoX+14,iy+14,dim,13);
+              }
+              iy+=18;
+            });
+          }
+          iy+=4;
+        };
         const buyers=sel.sale.buyers.map(id=>shopNames[id]).join(" ou ");
         line(`${decimal(item.weight)} kg · ${sel.sale.value?`vale ${sel.sale.value} coroas com ${buyers}`:"não se vende"}`,dim,13);
         if (sel.use) act("Usar","use");
@@ -432,6 +470,9 @@ export class MenuCanvas {
             act(`Largar no chão${sel.amount>1?` · ${sel.amount}`:""}`,"drop");
           }
         }
+        iy+=4;
+        contextLines("Serve para",sel.context.uses);
+        contextLines("Onde achar",sel.context.origins);
       } else {
         line("Selecione um item na mochila ou uma peça no equipamento.",light,14);
         line("Um espaço vazio do equipamento mostra o que serve nele.",dim,13);
@@ -684,10 +725,31 @@ export class MenuCanvas {
         `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
       pause?"I · inventário e personagem     ESC · voltar ao jogo":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
-      m.page==="inventory"?(this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
-        "Setas · escolher     E · equipar ou usar     1 2 3 · cinto     Delete · largar     ESC · voltar"):
+      m.page==="inventory"?(m.contextMenu?"Clique numa ação ou aperte o número dela     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
+        "Setas · escolher    E · usar    F · ações    1 2 3 · cinto    Delete · largar    ESC · voltar"):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);
+    if (m.contextMenu && m.page==="inventory") {
+      // Item menu: a title and one line per action, kept inside the panel.
+      const lineH=26, mw=Math.max(200,...[m.contextMenu.title,...m.contextMenu.actions.map((a,i)=>`${i+1}  ${a}`)].map(str=>{
+        ctx.font="14px system-ui, sans-serif";return ctx.measureText(str).width+28;}));
+      const mh=30+m.contextMenu.actions.length*lineH+6;
+      const at=this.contextAt??{x:x+w/2,y:y+h/2};
+      const mx=Math.max(x+4,Math.min(x+w-mw-4,at.x+4)), my=Math.max(y+4,Math.min(y+h-mh-4,at.y+4));
+      ctx.fillStyle="rgba(8,13,15,.96)";ctx.fillRect(mx,my,mw,mh);
+      ctx.strokeStyle=gold;ctx.strokeRect(mx+.5,my+.5,mw-1,mh-1);
+      text(m.contextMenu.title,mx+12,my+20,gold,14);
+      m.contextMenu.actions.forEach((label,i)=>{
+        const ly=my+30+i*lineH;
+        const focused=this.hit.length===this.focus;
+        const hover=this.pointer && this.pointer.x>=mx && this.pointer.x<mx+mw && this.pointer.y>=ly && this.pointer.y<ly+lineH;
+        if (focused || hover) {ctx.fillStyle="#34474a";ctx.fillRect(mx+2,ly,mw-4,lineH);}
+        text(String(i+1),mx+12,ly+18,dim,13);
+        text(label,mx+30,ly+18,light,14);
+        const entry={x:mx,y:ly,w:mw,h:lineH,action:"context",value:i};
+        this.hit.push(entry);this.contextHits.push(entry);
+      });
+    } else this.contextAt=null;
     const d=this.drag;
     if (d?.moved && m.page==="inventory") {
       // The carried item follows the pointer; outside the panel it shows that it will be left on the ground.

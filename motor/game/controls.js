@@ -100,7 +100,7 @@ export function createGameControls(options={}) {
       }
       sound?.unlock();
       if (menus.page) {
-        const handled=button===0 && !!screen && panel.press(screen.x,screen.y);
+        const handled=(button===0 || button===2) && !!screen && panel.press(screen.x,screen.y,button);
         if (handled) clearActions();
         return handled;
       }

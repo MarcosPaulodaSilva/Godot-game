@@ -376,11 +376,17 @@ export class Session {
     return id!=="wedding" || !!flags.betrothed || flags.ending==="casamento";
   }
 
+  // E acts on the target the hero is facing: a target in front counts as up to 14 units closer
+  // and one behind as 14 units farther, so a pile at the feet does not steal a conversation ahead.
   nearestInteraction() {
     let nearest=null,best=Infinity;
+    const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];
     const check=(id,target)=>{
-      const d=distance(this.player,target);
-      if (d<best && this.canReach(target)) {nearest=id;best=d;}
+      const d=distance(p,target);
+      if (!this.canReach(target)) return;
+      const facing=d>.5?((target.x-p.x)*fx+(target.y-p.y)*fy)/d:0;
+      const score=d-14*facing;
+      if (score<best) {nearest=id;best=score;}
     };
     for (const [id,position] of Object.entries(regions[this.zone].sites))
       if (this.siteVisible(id)) check(id,point(position));
