@@ -2,6 +2,7 @@ import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
+import { wrapText } from "../engine/text-layout.js";
 
 const labels={pause:"Pausa",intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Diário",letter:"Correspondência",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
@@ -27,15 +28,7 @@ const figure=[["hands",0,0],["head",1,0],["amulet",2,0],["ring1",0,1],["torso",1
 
 function wrap(ctx,value,width,size=16) {
   ctx.font=`${size}px system-ui, sans-serif`;
-  const lines=[];
-  let line="";
-  for(const word of String(value??"").split(/\s+/)) {
-    const next=line ? line+" "+word : word;
-    if (line && ctx.measureText(next).width>width) {lines.push(line);line=word;}
-    else line=next;
-  }
-  if (line) lines.push(line);
-  return lines;
+  return wrapText(ctx,String(value??""),width);
 }
 
 export class MenuCanvas {
@@ -220,19 +213,13 @@ export class MenuCanvas {
     this.panelRect={x,y,w,h};
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-    // The speaker's face beside the conversation, cut from the top of their front view.
+    // The speaker's face beside the conversation, painted at up to three real pixels per point.
     const portrait=dialogue && this.icons?.get("portrait:"+m.speaker);
-    if (portrait && x>=126) {
-      const pw=108,ph=126,px=x-pw-10,py=y+h-ph;
-      const sh=portrait.height*.42,sw=Math.min(portrait.width,sh*pw/ph);
+    if (portrait && x>=134) {
+      const pw=120,ph=140,px=x-pw-10,py=y+h-ph;
       ctx.fillStyle="#132225";ctx.fillRect(px,py,pw,ph);
-      ctx.save();ctx.beginPath();ctx.rect(px+3,py+3,pw-6,ph-6);ctx.clip();
-      const glow=ctx.createRadialGradient?.(px+pw/2,py+ph*.45,4,px+pw/2,py+ph*.45,pw*.7);
-      glow?.addColorStop(0,"#2b4442");glow?.addColorStop(1,"#132225");
-      ctx.fillStyle=glow??"#1d3031";ctx.fillRect(px,py,pw,ph);
       ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-      ctx.drawImage(portrait,(portrait.width-sw)/2,0,sw,sh,px+3,py+8,pw-6,ph-8);
-      ctx.restore();
+      ctx.drawImage(portrait,px+2,py+2,pw-4,ph-4);
       ctx.strokeStyle=gold;ctx.strokeRect(px+.5,py+.5,pw-1,ph-1);
     }
     const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
@@ -677,7 +664,9 @@ export class MenuCanvas {
         full.label("Rastreando · "+m.tracked.title,gold);
         if (m.tracked.note) full.label(m.tracked.note,dim);
       }
-      const [ww,wh]=m.size,scale=Math.min(.61,(right-left-16)/ww,300/wh);
+      const [ww,wh]=m.size;
+      const mapHeight=Math.max(130,Math.min(300,limit-top-full.height-39));
+      const scale=Math.min(.61,(right-left-16)/ww,mapHeight/wh);
       const mw=ww*scale,mh=wh*scale,ox=left+8,oy=top+full.height+12-offset;
       const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
       const line=(points)=>{

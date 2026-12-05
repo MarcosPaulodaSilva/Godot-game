@@ -42,6 +42,7 @@ const isPile=id=>typeof id==="string" && id.startsWith(pilePrefix);
 // 3: pátios, margens e ruas abertos; entulho da ruína e carroça no lugar desenhado.
 // 4: Vadronia redesenhada, compacta e na escala dos personagens.
 const mapEdition=4;
+const retracedVillage=3;
 const redrawnCity=4;
 const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
@@ -282,7 +283,6 @@ export class Session {
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       objective:journeyObjective(this),letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),
-      walls:this.zone==="crypt"?this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         main,off,bowCharge:p.bowCharge,
@@ -1098,15 +1098,16 @@ export class Session {
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;
     const oldExterior=state.mapEdition===undefined && !!districts[zone];
-    const retraced=(state.mapEdition??0)<mapEdition;
+    const edition=state.mapEdition??0;
+    const oldVillage=edition<retracedVillage;
     // The old Vadronia coordinates point to other streets in the new painting.
-    const oldCity=(state.mapEdition??0)<redrawnCity;
+    const oldCity=edition<redrawnCity;
     const relocated=oldExterior || oldCity && zone==="city";
     if (oldCity && copy.ground.city) for (const pile of copy.ground.city) Object.assign(pile,point(regions.city.spawn));
     if (relocated || collision.blocked(copy.player.x,copy.player.y,7)) {
       Object.assign(copy.player,point(regions[copy.zone].spawn),{swing:null,dodge:0,guard:0});
     }
-    if (retraced) {
+    if (oldVillage) {
       const villageRoster=[...regions.village.enemies,...nightSpawns];
       const starts=new Map(villageRoster.map(([id,,x,y])=>[id,{x,y}]));
       for (const [id,enemy] of Object.entries(encounters.village?.living??{}))
@@ -1115,9 +1116,10 @@ export class Session {
         const position=starts.get(enemy.id);
         if (position) Object.assign(enemy,position,{spawnX:position.x,spawnY:position.y,marchKey:null,lastSeen:null,windup:0});
       }
-      const post=flags.konradPost;
-      if (post && districts[post.zone]) Object.assign(post,point(regions[post.zone].spawn));
     }
+    const post=flags.konradPost;
+    if (post && (post.zone==="village" && oldVillage || post.zone==="city" && oldCity))
+      Object.assign(post,point(regions[post.zone].spawn));
     if (oldExterior) copy.projectiles=[];
     if (following && !copy.residents.konrad) {
       copy.residents.konrad={x:copy.player.x,y:copy.player.y,r:6,inside:false,frame:0,activity:"acompanhando"};

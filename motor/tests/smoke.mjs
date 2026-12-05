@@ -264,9 +264,31 @@ test("saves da Vadronia antiga voltam ao portão, com moradores e pilhas na cida
   Object.assign(old.player,{x:cityAt(1250,620)[0],y:cityAt(1250,620)[1]});
   for (const actor of Object.values(old.residents)) Object.assign(actor,{x:cityAt(1500,700)[0],y:cityAt(1500,700)[1],inside:false});
   old.ground={city:[{key:"pile:wolf_pelt:1:0",id:"wolf_pelt",count:1,x:400,y:-200}]};
+  old.campaign.flags.konradPost={zone:"city",x:400,y:-200};
   s.restore(old);
   assert.deepEqual([s.player.x,s.player.y],regions.city.spawn);
   for (const [id,actor] of Object.entries(s.residents))
     if (!actor.inside) assert.equal(s.collision.blocked(actor.x,actor.y,actor.r),false,id);
   assert.deepEqual([s.ground.city[0].x,s.ground.city[0].y],regions.city.spawn);
+  assert.deepEqual([s.campaign.flags.konradPost.x,s.campaign.flags.konradPost.y],regions.city.spawn);
+});
+
+test("a troca de planta de Vadronia preserva o encontro e o posto de Konrad em Grünwald",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const [x,y]=villageAt(1490,472);
+  const [postX,postY]=villageAt(728,551);
+  Object.assign(s.enemies.find(enemy=>enemy.id==="bandit-1"),{x,y,hp:13,windup:.2});
+  const post={zone:"village",x:postX,y:postY};
+  s.campaign.flags.konradDuty="wait";
+  s.campaign.flags.konradPost={...post};
+  for (const zone of ["village","city"]) {
+    if (s.zone!==zone) s.lab.visit(zone);
+    const old=s.snapshot();
+    old.mapEdition=3;
+    s.restore(old);
+    const enemy=zone==="village"?s.enemies.find(e=>e.id==="bandit-1"):s.encounters.village.living["bandit-1"];
+    assert.deepEqual([enemy.x,enemy.y,enemy.hp],[x,y,13]);
+    if (zone==="village") assert.equal(enemy.windup,.2);
+    assert.deepEqual(s.campaign.flags.konradPost,post);
+  }
 });

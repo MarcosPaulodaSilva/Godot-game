@@ -1,49 +1,70 @@
+// Liga o motor (engine/) ao jogo: entrada do navegador, câmera, tremor de impacto,
+// desenho do mundo, HUD, painéis e o painel de depuração (F1).
 import { Engine } from "../engine/engine.js";
 import { createGameControls } from "./controls.js";
 import { drawMapHud, loadMapArt, portraitIds, residentSprite } from "./map-art.js";
 import { loadItemIcons } from "./item-art.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
+const debugKey="F1";
 const impactDuration=.13;
+const maximumAutoPixelRatio=3;
 // The camera shows 640 x 360 world units on the 960 x 540 logical screen, so the
 // characters read at about twice the old height and the window holds one district block.
 export const worldZoom=1.5;
 
+/**
+ * Carrega a arte dos mapas, ícones e retratos e devolve o jogo pronto para `start()`.
+ * `loadImage(url)` é fornecido pelo host (navegador ou @napi-rs/canvas).
+ */
 export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   const images=new Map();
   const load=url=>{
     if (!images.has(url.href)) images.set(url.href,loadImage(url));
     return images.get(url.href);
   };
-  const [drawWorld,itemIcons]=await Promise.all([loadMapArt(load),loadItemIcons(load)]);
-  // The pause map shows the outdoor paintings in miniature; the loader cache shares them with the scene.
-  for (const zone of ["village","city"])
-    itemIcons.set("terrain:"+zone,await load(new URL(`../assets/new-world/terrain/${zone}.png`,import.meta.url)));
-  // Conversation portraits are cut from each resident's front view.
-  for (const id of portraitIds()) {
-    const sprite=residentSprite(id);
-    if (sprite) itemIcons.set("portrait:"+id,await load(new URL(`../assets/new-world/actor/${sprite}.png`,import.meta.url)));
-  }
+  const asset=path=>load(new URL("../assets/new-world/"+path,import.meta.url));
+  const extras=[
+    // The pause map shows the outdoor paintings in miniature; the loader cache shares them with the scene.
+    ...["village","city"].map(zone=>["terrain:"+zone,`terrain/${zone}.png`]),
+    // Conversation portraits: each resident's face, enlarged from the original sheet (tools/arte/ampliar.py).
+    ...portraitIds().map(id=>[id,residentSprite(id)]).filter(([,sprite])=>sprite)
+      .map(([id,sprite])=>["portrait:"+id,`portrait/${sprite}.png`])
+  ];
+  // Todas as imagens carregam em paralelo.
+  const [drawWorld,itemIcons,loaded]=await Promise.all([
+    loadMapArt(load),
+    loadItemIcons(load),
+    Promise.all(extras.map(async ([key,path])=>[key,await asset(path)]))
+  ]);
+  for (const [key,image] of loaded) itemIcons.set(key,image);
   const drawHud=(ctx,view,w,h)=>drawMapHud(ctx,view,w,h,itemIcons);
-  const drawItems=(ctx,view,options)=>drawWorld(ctx,view,{...options,itemIcons});
+  const drawItems=(ctx,view,frame)=>drawWorld(ctx,view,{...frame,itemIcons});
   return createGameRuntime(canvas,{...options,drawWorld:drawItems,drawHud,itemIcons});
 }
 
-// Entry point for a host that already owns a canvas. Drawing the world is optional.
+/**
+ * Ponto de entrada para um host que já tem um Canvas. Desenhar o mundo é opcional.
+ * `drawWorld(ctx, view, {camera, alpha, atmosphere, surfaces, scale})` trabalha
+ * em coordenadas do mundo; `drawHud(ctx, view, w, h)` na tela lógica e pode devolver a
+ * área clicável da carta.
+ */
 export function createGameRuntime(canvas,{
-  width,height,pixelRatio,zoom=worldZoom,inputTarget=globalThis.window,scheduler,drawWorld,drawHud,getGamepad,title=true,...sessionOptions
+  width,height,pixelRatio,zoom=worldZoom,inputTarget=globalThis.window,scheduler,createSurface,
+  drawWorld,drawHud,getGamepad,title=true,debug=false,...sessionOptions
 }={}) {
-  const engine=new Engine(canvas,{width,height,pixelRatio,zoom,scheduler,inputTarget:null});
+  const engine=new Engine(canvas,{width,height,pixelRatio,zoom,scheduler,createSurface});
   const controls=createGameControls({...sessionOptions,title});
-  const {camera,assets}=engine;
-  const listeners=[];
-  let lastCollision,cursor,letterHit,impact=0,disposed=false,focused=true,stopped=false;
+  const {camera,surfaces}=engine;
+  // Everything the runtime attaches to the host, undone by dispose().
+  const cleanups=[];
+  let lastCollision,cursor,letterHit,impact=0,disposed=false,focused=true,stopped=false,showDebug=debug;
   const acceptsInput=()=>focused && !stopped;
 
   function watch(target,name,listener) {
     if (!target) return;
     target.addEventListener(name,listener);
-    listeners.push([target,name,listener]);
+    cleanups.push(()=>target.removeEventListener(name,listener));
   }
 
   function syncCamera(dt) {
@@ -80,8 +101,17 @@ export function createGameRuntime(canvas,{
     controls.clear();
   }
 
+  function insideLetter(x,y) {
+    return letterHit?.id && x>=letterHit.x && x<letterHit.x+letterHit.w && y>=letterHit.y && y<letterHit.y+letterHit.h;
+  }
+
   watch(inputTarget,"keydown",event=>{
     if (!acceptsInput()) return;
+    if (event.code===debugKey) {
+      if (!event.repeat) showDebug=!showDebug;
+      event.preventDefault();
+      return;
+    }
     if ((!event.repeat && controls.key(event.code,true)) || navigationKeys.has(event.code))
       event.preventDefault();
   });
@@ -97,9 +127,7 @@ export function createGameRuntime(canvas,{
     if (!acceptsInput() || event.button!==0 && event.button!==2) return;
     const point=pointerPosition(event);
     if (!point) return;
-    const {x,y}=point.screen;
-    if (!controls.panelOpen && event.button===0 && letterHit?.id &&
-        x>=letterHit.x && x<letterHit.x+letterHit.w && y>=letterHit.y && y<letterHit.y+letterHit.h) {
+    if (!controls.panelOpen && event.button===0 && insideLetter(point.screen.x,point.screen.y)) {
       controls.readLetter(letterHit.id);
       return;
     }
@@ -126,17 +154,51 @@ export function createGameRuntime(canvas,{
   watch(canvas,"contextmenu",event=>{if (acceptsInput()) event.preventDefault();});
 
   // In a browser the canvas backs each logical pixel with as many real pixels as the
-  // page shows, so a full-screen window draws text and art at native resolution.
+  // page shows, so a full-screen window draws text and art at native resolution. The
+  // size is read on resize only, never inside the frame, to avoid a layout per frame.
   const browserCanvas=typeof HTMLCanvasElement!=="undefined" && canvas instanceof HTMLCanvasElement;
   function fitResolution() {
     if (pixelRatio!=null || !browserCanvas) return;
     const rect=canvas.getBoundingClientRect();
     if (!rect.width) return;
-    const ratio=Math.min(3,rect.width*(globalThis.devicePixelRatio||1)/engine.width);
+    const ratio=Math.min(maximumAutoPixelRatio,rect.width*(globalThis.devicePixelRatio||1)/engine.width);
     if (Math.abs(ratio-engine.pixelRatio)>.01) engine.setPixelRatio(ratio);
   }
   fitResolution();
-  if (browserCanvas) watch(globalThis.window,"resize",fitResolution);
+  if (browserCanvas) {
+    watch(globalThis.window,"resize",fitResolution);
+    if (typeof ResizeObserver==="function") {
+      const observer=new ResizeObserver(fitResolution);
+      observer.observe(canvas);
+      cleanups.push(()=>observer.disconnect());
+    }
+  }
+
+  function drawDebug(ctx,view) {
+    const {stats}=engine,s=controls.session;
+    ctx.save();
+    camera.apply(ctx);
+    ctx.lineWidth=1/camera.zoom;
+    ctx.strokeStyle="rgba(255,80,80,.9)";
+    for (const r of s.collision.rects) ctx.strokeRect(r.x,r.y,r.w,r.h);
+    ctx.beginPath();
+    for (const c of s.collision.circles) {ctx.moveTo(c.x+c.r,c.y);ctx.arc(c.x,c.y,c.r,0,Math.PI*2);}
+    ctx.stroke();
+    ctx.strokeStyle="rgba(120,220,255,.95)";
+    ctx.beginPath();ctx.arc(s.player.x,s.player.y,s.player.r,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+    const lines=[
+      `${stats.fps} FPS · ${stats.frameMs.toFixed(2)} ms (lógica ${stats.updateMs.toFixed(2)} · desenho ${stats.drawMs.toFixed(2)})`,
+      `pior quadro ${stats.worstMs.toFixed(1)} ms · passos ${stats.steps} · ${engine.pixelRatio.toFixed(2)}x · cache ${surfaces.size}`,
+      `${s.zone} (${Math.round(s.player.x)}, ${Math.round(s.player.y)}) · obstáculos ${s.collision.rects.length+s.collision.circles.length}`+
+        ` · moradores ${view?.residents.length??0} · inimigos ${view?.enemies.length??0}`
+    ];
+    ctx.font="12px monospace";
+    ctx.fillStyle="rgba(8,12,14,.78)";
+    ctx.fillRect(engine.width-488,8,480,10+lines.length*15);
+    ctx.fillStyle="#e9f4d6";
+    lines.forEach((line,i)=>ctx.fillText(line,engine.width-480,22+i*15));
+  }
 
   syncCamera(0);
   engine.onUpdate=dt=>{
@@ -151,25 +213,28 @@ export function createGameRuntime(canvas,{
     syncCamera(dt);
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
-    fitResolution();
     syncCamera(0);
-    const view=drawWorld || drawHud ? controls.worldView():null;
+    const view=drawWorld || drawHud || showDebug ? controls.worldView():null;
     if (drawWorld) {
       ctx.save();
       try {
         const offset=impactOffset();
         if (offset) ctx.translate(offset,0);
         camera.apply(ctx);
-        drawWorld(ctx,view,{assets,camera,alpha,atmosphere:controls.atmosphere});
+        drawWorld(ctx,view,{camera,alpha,atmosphere:controls.atmosphere,surfaces,
+          scale:camera.zoom*engine.pixelRatio});
       } finally {ctx.restore();}
     }
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
     controls.drawPanel(ctx,w,h);
+    if (showDebug) drawDebug(ctx,view);
   };
 
   const runtime={
     controls,
     engine,
+    get debug() {return showDebug;},
+    set debug(value) {showDebug=!!value;},
     // The host calls this when the window changes size (real pixels per logical pixel).
     setPixelRatio:ratio=>engine.setPixelRatio(ratio),
     start() {
@@ -189,8 +254,7 @@ export function createGameRuntime(canvas,{
       disposed=true;
       runtime.stop();
       engine.dispose();
-      for (const [target,name,listener] of listeners) target.removeEventListener(name,listener);
-      listeners.length=0;
+      for (const cleanup of cleanups.splice(0)) cleanup();
     }
   };
   return runtime;

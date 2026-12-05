@@ -66,6 +66,8 @@ Os testes acompanharam a reunião com chuva, a retirada saudável e ferida até 
 
 ## Vínculos com Konrad e Nicasia
 
+Konrad relembra a ajuda com o ferimento em **Outros assuntos → Conversar sobre a ronda**. Nessa mesma conversa, ele ensina o sinal de recuo ou relembra os dois toques no escudo se o acordo já foi feito.
+
 Em **ESC → Diário → Vida da vila**, consulte o estágio e a lembrança dos dois vínculos. O mesmo painel mostra a atividade e o tom dos moradores com diálogo social na região.
 
 - Konrad aceita o primeiro convite após a missão da estrada e três pontos de fama em Grünwald. Uma pendência pessoal com ele pede reparação antes do primeiro convite. O companheiro lembra quando conseguiu dar cobertura em combate e quando recebeu ajuda com um ferimento. Se os dois combinaram o sinal de recuo, ele fica perto do jogador ferido em vez de correr na direção de um inimigo distante. Seguir, esperar e reassumir o posto continuam disponíveis.
