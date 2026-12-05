@@ -87,6 +87,9 @@ export class MenuCanvas {
   }
   move(x,y) {
     this.pointer={x,y};
+    // The pointer highlights an action of the item menu, like the arrows do.
+    const line=this.menus.contextMenu && this.contextHits.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
+    if (line) this.menus.contextMenu.focus=line.value;
     const d=this.drag;
     if (!d) return false;
     if (this.lastPage!==this.menus.page) {this.drag=null;return false;}
@@ -725,7 +728,7 @@ export class MenuCanvas {
         `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
       pause?"I · inventário e personagem     ESC · voltar ao jogo":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
-      m.page==="inventory"?(m.contextMenu?"Clique numa ação ou aperte o número dela     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
+      m.page==="inventory"?(m.contextMenu?"Clique, aperte o número ou use as setas e Enter     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
         "Setas · escolher    E · usar    F · ações    1 2 3 · cinto    Delete · largar    ESC · voltar"):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);
@@ -741,9 +744,7 @@ export class MenuCanvas {
       text(m.contextMenu.title,mx+12,my+20,gold,14);
       m.contextMenu.actions.forEach((label,i)=>{
         const ly=my+30+i*lineH;
-        const focused=this.hit.length===this.focus;
-        const hover=this.pointer && this.pointer.x>=mx && this.pointer.x<mx+mw && this.pointer.y>=ly && this.pointer.y<ly+lineH;
-        if (focused || hover) {ctx.fillStyle="#34474a";ctx.fillRect(mx+2,ly,mw-4,lineH);}
+        if (m.contextMenu.focus===i) {ctx.fillStyle="#34474a";ctx.fillRect(mx+2,ly,mw-4,lineH);}
         text(String(i+1),mx+12,ly+18,dim,13);
         text(label,mx+30,ly+18,light,14);
         const entry={x:mx,y:ly,w:mw,h:lineH,action:"context",value:i};

@@ -74,6 +74,11 @@ export class Menus {
       if (code==="Escape" || code==="KeyF" || code==="ContextMenu") {this.contextMenu=null;return true;}
       const index=["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7"].indexOf(code.replace("Numpad","Digit"));
       if (index>=0) {this.action("context",index);return true;}
+      // Keyboard and gamepad walk the list; Enter, E or A runs the highlighted action.
+      const menu=this.contextMenu, step={ArrowDown:1,ArrowRight:1,Tab:1,ArrowUp:-1,ArrowLeft:-1,FocusPrevious:-1}[code];
+      if (step) {menu.focus=(menu.focus+step+menu.actions.length)%menu.actions.length;return true;}
+      if (code==="Enter" || code==="KeyE" || code==="NumpadEnter") {this.action("context",menu.focus);return true;}
+      return true;
     }
     if (this.page==="intro") {
       if (code==="Escape" || code==="Enter") return this.action("begin");
@@ -422,7 +427,7 @@ export class Menus {
     if (!actions.length) {this.contextMenu=null;return false;}
     const id=source.kind==="belt"?this.session.beltSlots()[source.index]:source.kind==="slot"?this.session.equipped[source.slot]:source.id;
     if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;}}
-    this.contextMenu={source,title:itemFor(id).name,actions};
+    this.contextMenu={source,title:itemFor(id).name,actions,focus:0};
     return true;
   }
 
@@ -594,7 +599,7 @@ export class Menus {
       return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
         categories,category:this.category,slotFilter:this.category.startsWith("slot:")?slotNames[this.category.slice(5)]:null,
         sort:this.sortOrder,secondaryAction:derived.secondaryAction,notice:this.notice,
-        contextMenu:this.contextMenu?{title:this.contextMenu.title,actions:this.contextMenu.actions.map(a=>a.label)}:null,
+        contextMenu:this.contextMenu?{title:this.contextMenu.title,actions:this.contextMenu.actions.map(a=>a.label),focus:this.contextMenu.focus}:null,
         summary:{damage:derived.damage,defense:derived.defense,ward:derived.ward,hp:state.character.hp,maxHp:state.character.maxHp,
           stamina:state.character.stamina,maxStamina:state.character.maxStamina},
         equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),

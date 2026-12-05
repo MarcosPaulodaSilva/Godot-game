@@ -50,10 +50,10 @@ O inventário tem três colunas. A mochila é uma grade de ícones com a quantid
 |---|---|---|
 | Escolher na grade | Setas ou clique | Direcional para cima e para baixo |
 | Equipar, desequipar ou usar | E, botão da ficha ou arrastar até o espaço da figura | X |
-| Pôr um consumível no cinto | 1, 2 ou 3 com o item escolhido, ou arrastar até o espaço | — |
+| Pôr um consumível no cinto | 1, 2 ou 3 com o item escolhido, ou arrastar até o espaço | Y e escolher o espaço na lista |
 | Largar no chão | Delete, botão **Largar no chão** ou arrastar para fora do painel | Tab até o botão e A |
 | Mudar a quantidade a largar | − e +, ou os botões da ficha | Tab até os botões e A |
-| Ações do item | Botão direito no item, ou F com o item escolhido; o número escolhe a ação | — |
+| Ações do item | Botão direito no item, ou F com o item escolhido; o número ou as setas e Enter escolhem a ação | Y abre, o direcional escolhe, A confirma e B fecha |
 | Ver a peça vestida | Clique no espaço da figura | Tab e A |
 | Ver o que serve num espaço vazio | Clique no espaço vazio | Tab e A |
 | Rolar a mochila ou a ficha | Roda do mouse sobre a coluna, Page Up e Page Down | — |
@@ -84,7 +84,7 @@ Precedentes. A troca de atalhos entre espaços e o arrasto direto para a barra s
 
 ### Ações e sentido de cada item
 
-O botão direito num item da mochila, numa peça da figura ou num espaço do cinto abre a lista de ações que fazem sentido para ele. A mesma lista abre com F para o item escolhido. Um anel mostra Equipar em anel esquerdo e em anel direito, e uma adaga mostra as duas mãos. Um tônico mostra Usar, os espaços livres do cinto e Tirar do espaço. Uma pilha mostra Largar 1 e Largar todas. Cada ação faz o mesmo que o gesto de arrastar correspondente. O número ao lado escolhe a ação pelo teclado, e ESC fecha a lista sem sair do inventário. [Lista de ações](../arte/novos-mapas/manuseio-menu.jpg).
+O botão direito num item da mochila, numa peça da figura ou num espaço do cinto abre a lista de ações que fazem sentido para ele. A mesma lista abre com F para o item escolhido. Um anel mostra Equipar em anel esquerdo e em anel direito, e uma adaga mostra as duas mãos. Um tônico mostra Usar, os espaços livres do cinto e Tirar do espaço. Uma pilha mostra Largar 1 e Largar todas. Cada ação faz o mesmo que o gesto de arrastar correspondente. O número ao lado ou as setas com Enter escolhem a ação, e ESC fecha a lista sem sair do inventário. No controle, Y abre a lista, o direcional escolhe, A confirma e B fecha. Assim o controle também põe tônicos no cinto, troca anéis e larga itens. [Lista de ações](../arte/novos-mapas/manuseio-menu.jpg).
 
 A ficha mostra **Serve para** e **Onde achar**. As linhas são lidas das regras que movem os itens: as missões que pedem o item, as reservas, obras e pedidos possíveis do quadro de Otto, o cuidado de feridos, as lojas com o preço atual, os baús da cripta, os favores de Gerda e Brunna e o que cada inimigo deixa. Uma missão entregue sai da lista. Um item sem pedido aberto mostra "Nenhum pedido aberto usa este item agora", sem prometer um uso futuro que o jogo ainda não tem. [Ficha da Folha-prata](../arte/novos-mapas/manuseio-ficha.jpg) · [item-context.js](../../motor/game/item-context.js).
 

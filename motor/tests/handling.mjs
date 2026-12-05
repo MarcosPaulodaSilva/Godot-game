@@ -309,3 +309,27 @@ test("o E escolhe o alvo à frente do herói quando há dois ao alcance",()=>{
   p.facing="up";
   assert.equal(s.nearestInteraction(),behind.key);
 });
+
+test("no controle, Y abre as ações, o direcional escolhe e A confirma, inclusive para o cinto",()=>{
+  const game=createGameControls(),s=game.session;
+  s.campaign.bag.stamina_tonic=2;
+  const pad=pressed=>({axes:[0,0],buttons:Array.from({length:16},(_,i)=>({pressed:pressed.includes(i)}))});
+  const tap=i=>{game.gamepad(pad([i]));game.gamepad(pad([]));};
+  game.gamepad(pad([]));
+  tap(8);
+  assert.equal(game.view().page,"inventory");
+  game.drawPanel(mockCanvas(),960,540);
+  for (let i=0;i<20 && game.view().selected?.id!=="stamina_tonic";i++) tap(15);
+  assert.equal(game.view().selected.id,"stamina_tonic");
+  tap(3);
+  assert.deepEqual(game.view().contextMenu.actions,["Usar","Pôr no cinto · espaço 1","Pôr no cinto · espaço 3","Tirar do espaço 2","Largar 1 no chão","Largar todas (2)"]);
+  assert.equal(game.view().contextMenu.focus,0);
+  tap(13);tap(13);
+  assert.equal(game.view().contextMenu.focus,2);
+  tap(0);
+  assert.equal(game.view().contextMenu,null);
+  assert.deepEqual(s.beltSlots(),["red_tonic","herbal_draught","stamina_tonic"]);
+  tap(3);tap(1);
+  assert.equal(game.view().contextMenu,null);
+  assert.equal(game.view().page,"inventory","B closes the list before the inventory");
+});
