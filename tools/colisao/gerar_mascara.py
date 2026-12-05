@@ -1,5 +1,8 @@
 """Gera a máscara de colisão de Grünwald e Vadronia sobre as pinturas.
 
+Vadronia (desde a 0.10.20) é traçada só à mão: o chão começa livre e os
+contornos de `ajustes.json` marcam prédios, muralhas, árvores e objetos.
+Em Grünwald:
 1. Um classificador (floresta aleatória sobre cor e textura local) separa chão
    de objetos, treinado com as amostras de `rotulos.json`.
 2. Os ajustes manuais de `ajustes.json` corrigem portões, pontes, corredores e
@@ -20,8 +23,10 @@ here=pathlib.Path(__file__).resolve().parent
 paintings={'village':root/'docs/arte/novos-mapas/village.png','city':root/'docs/arte/novos-mapas/city.png'}
 out_dir=root/'docs/arte/novos-mapas/colisao'
 # Raio do corpo do jogador (7 px do mundo) convertido para pixels da pintura.
-scales={'village':.75,'city':.61}
-starts={'village':(727,531),'city':(837,781)}
+scales={'village':.75,'city':.6}
+starts={'village':(727,531),'city':(962,850)}
+# Zonas traçadas só com os contornos de ajustes.json.
+hand_traced={'city'}
 
 def classify(zone):
     import cv2
@@ -82,7 +87,7 @@ def apply_adjustments(zone,m):
 # Margem de jogo: sólidos grandes perdem alguns pixels de borda para que ruas
 # pintadas com a largura exata do corpo continuem transitáveis. Objetos pequenos
 # (postes, lampiões, barris) ficam intactos.
-margins={'village':0,'city':4}
+margins={'village':0,'city':0}
 
 def apply_margin(zone,m):
     k=margins[zone]
@@ -150,7 +155,10 @@ if __name__=='__main__':
     out_dir.mkdir(parents=True,exist_ok=True)
     for zone in zones:
         base=here/f'{zone}-classificada.png'
-        if '--sem-classificador' in sys.argv and base.exists():
+        if zone in hand_traced:
+            H,W=np.array(Image.open(paintings[zone])).shape[:2]
+            m=np.zeros((H,W),bool)
+        elif '--sem-classificador' in sys.argv and base.exists():
             m=np.array(Image.open(base))>0
         else:
             m=classify(zone)

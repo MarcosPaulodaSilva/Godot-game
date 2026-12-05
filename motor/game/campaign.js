@@ -81,6 +81,13 @@ function unlocked(s, id) {
 function finish(s,id) { s.quests[id] = "done"; }
 function give(s,id,count=1) { s.bag[id] = (s.bag[id] ?? 0) + count; }
 
+// Where the pieces handed out by recordCampaignEvent come from, shown on the item sheet.
+export const itemDrops = {
+  bandit_token:"Cai dos bandidos da estrada", wolf_pelt:"Cai dos lobos das matas",
+  silverleaf:"Colhida nos canteiros da margem do riacho",
+  guardian_clasp:"Deixado pelo Guardião Sem Nome, na cripta", ancient_shard:"Deixado pelo Guardião Sem Nome, na cripta"
+};
+
 export function recordCampaignEvent(s, kind) {
   switch(kind) {
     case "bandit": s.kills.bandit++; give(s,"bandit_token"); s.coins += 5; s.xp += 14; break;

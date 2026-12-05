@@ -10,6 +10,26 @@ const gift=(s,id,n=1)=>{s.campaign.bag[id]=occupied(s,id)+n;};
 const dayOf=s=>1+Math.floor(s.seconds/420);
 const say=(text,choices=[])=>({text,choices:choices.map(([id,label])=>({id,label}))});
 
+// What the village does with a material, read from the same tables the actions above use.
+const reserveNames={security:"segurança",supplies:"suprimentos",medicine:"remédios"};
+const favorGifts={brunna:"red_tonic",gerda:"silverleaf"};
+export function communityItemUses(id) {
+  const uses=[];
+  for (const [key,[item,,npc]] of Object.entries(goods)) {
+    if (item!==id) continue;
+    uses.push({npc,text:`reforça as reservas de ${reserveNames[key]} de Grünwald`});
+    for (const [work,[metric]] of Object.entries(works))
+      if (metric===key) uses.push({npc:data.works[work].npc,text:`material para a obra ${data.works[work].name}`});
+    // Only the supply and medicine requests take items from the bag; the others count kills or coins.
+    if (!["supplies","medicine"].includes(key)) continue;
+    const board=[Object.hasOwn(data.daily,key) && `${data.daily[key].name} (2)`,Object.hasOwn(data.needs,key) && `${data.needs[key].name} (${data.needs[key].need})`].filter(Boolean);
+    if (board.length) uses.push({npc:"otto",text:`pedidos que podem aparecer no quadro: ${board.join(" e ")}`});
+  }
+  if (id==="silverleaf") uses.push({npc:null,text:"Cuida de moradores feridos"});
+  return uses;
+}
+export const communityItemSources=id=>Object.entries(favorGifts).filter(([,item])=>item===id).map(([npc])=>npc);
+
 export function civicState(s) {
   const civic=s.campaign.civic??={
     metrics:{security:68,supplies:64,medicine:60,morale:66},works:{},relations:{},

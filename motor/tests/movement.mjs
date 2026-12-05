@@ -22,10 +22,10 @@ test("andar reto rente à ponta de um obstáculo desliza em vez de travar",()=>{
 // A "snag" is a spot where holding one direction does not move the body, although a
 // small sideways shift would let it pass. That is what reads as an invisible wall.
 function snags(zone,grid=8) {
-  const c=buildCollision(zone),s=districts[zone].scale,r=7;
+  const c=buildCollision(zone),{scale,source:[width,height]}=districts[zone],r=7;
   let free=0,count=0;
-  for (let py=4;py<941;py+=grid) for (let px=4;px<1672;px+=grid) {
-    const x=(px-836)*s,y=(py-470.5)*s;
+  for (let py=4;py<height;py+=grid) for (let px=4;px<width;px+=grid) {
+    const x=(px-width/2)*scale,y=(py-height/2)*scale;
     if (c.blocked(x,y,r)) continue;
     free++;
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {

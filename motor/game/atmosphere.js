@@ -5,13 +5,18 @@ const smooth=value=>{
 };
 const wrap=(value,period)=>((value%period)+period)%period;
 
-export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true) {
+// Night was a flat 32% veil, so 22h read like an overcast noon. It is now darker, and the
+// lamps, fires and windows painted into the scene open warm halos in it.
+const nightShade=.56;
+const lightStyle={lamp:[28,"255,200,110",.34],fire:[46,"255,150,70",.42],window:[16,"255,190,110",.3]};
+
+export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true,lights=[]) {
   if (!outdoors) return;
   const night=hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
   const dawn=smooth((hour-5.1)/1.3)*(1-smooth((hour-6.4)/1.8));
   const dusk=smooth((hour-16.6)/1.9)*(1-smooth((hour-18.5)/2.1));
   const warmth=Math.max(dawn,dusk)*(!effects || weather==="limpo" ? .16 : .055);
-  const shade=.32*night+(effects && weather==="chuva" ? .13 : 0);
+  const shade=nightShade*night+(effects && weather==="chuva" ? .13 : 0);
   const left=Math.max(-width/2,Math.floor((camera?.x??0)-(camera?.viewW??width)/2)-4);
   const top=Math.max(-height/2,Math.floor((camera?.y??0)-(camera?.viewH??height)/2));
   const right=Math.min(width/2,Math.ceil((camera?.x??0)+(camera?.viewW??width)/2)+4);
@@ -22,6 +27,22 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera
   if (shade>.001) {
     ctx.fillStyle=`rgba(16,27,63,${shade})`;
     ctx.fillRect(left,top,w,h);
+  }
+  const lit=Math.max(night,dusk*.45);
+  if (lit>.02 && lights.length) {
+    ctx.save();ctx.globalCompositeOperation="screen";
+    const flicker=effects?.9+.1*Math.sin((seconds??0)*7.3):1;
+    for (const {x,y,kind} of lights) {
+      const [radius,color,strength]=lightStyle[kind]??lightStyle.lamp;
+      if (x<left-radius || x>right+radius || y<top-radius || y>bottom+radius) continue;
+      const a=strength*lit*(kind==="fire"?flicker:1);
+      const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+      glow.addColorStop(0,`rgba(${color},${a})`);
+      glow.addColorStop(.45,`rgba(${color},${a*.45})`);
+      glow.addColorStop(1,`rgba(${color},0)`);
+      ctx.fillStyle=glow;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+    }
+    ctx.restore();
   }
   if (warmth>.001) {
     ctx.fillStyle=dawn>dusk?`rgba(248,185,145,${warmth})`:`rgba(248,151,82,${warmth})`;

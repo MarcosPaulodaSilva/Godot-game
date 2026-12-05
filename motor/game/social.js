@@ -23,8 +23,8 @@ const jobs={
     pickup:"Você encontra as tenazes pesadas sobre o banco.",
     delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
   city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
-    pickupLocation:"na banca perto do pátio das carroças em Vadronia",
-    offer:"Deixei um comprovante na banca perto do pátio. A Signe precisa do papel para conferir os pesos.",
+    pickupLocation:"em frente ao armazém de Vadronia, junto ao pátio de cargas",
+    offer:"Deixei um comprovante em frente ao armazém, junto ao pátio de cargas. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
     delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
 };

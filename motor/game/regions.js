@@ -1,5 +1,5 @@
 import { CollisionWorld } from "../engine/collision.js";
-import { cityAt, crossingSite, districtScale, districts, markedStone, outdoorPassages, paintingSize, villageAt } from "./data/districts.js";
+import { cityAt, crossingSite, districtScale, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, castleWalls } from "./data/castle-interiors.js";
 import villageMask from "./data/colisao-village.json" with {type:"json"};
 import cityMask from "./data/colisao-city.json" with {type:"json"};
@@ -13,7 +13,7 @@ const paintedMasks={village:villageMask,city:cityMask};
 const fixtureAspect={stone:100/83,chest:.75,crate:100/97,ledger:40/48};
 export const paintedFixtures={
   village:[["chest",[262,557],16],["crate",[758,530],15]],
-  city:[["ledger",[435,433],18],["ledger",[1100,668],17],["chest",[686,712],17],["crate",[690,650],17]]
+  city:[["ledger",[608,452],18],["ledger",[1360,860],17],["chest",[862,785],17],["crate",[862,662],17]]
 };
 export function fixtureRects(zone) {
   const at=zone==="village"?villageAt:cityAt;
@@ -31,7 +31,7 @@ export function fixtureRects(zone) {
 export function maskRects(zone) {
   const mask=paintedMasks[zone],scale=districtScale[zone];
   if (!mask) return [];
-  const [w,h]=paintingSize;
+  const [w,h]=mask.fonte;
   return mask.retangulos.map(([x,y,rw,rh])=>[(x-w/2)*scale,(y-h/2)*scale,rw*scale,rh*scale]);
 }
 
@@ -130,7 +130,7 @@ regions.village.sites=Object.fromEntries(Object.entries({
 regions.village.sites.old_stone=markedStone.approach;
 regions.city.spawn=outdoorPassages.city.arrival;
 regions.city.sites=Object.fromEntries(Object.entries({
-  wait_morning:[725,664],city_stash:[686,678],market_crate:[690,665],market_manifest:[1100,682]
+  wait_morning:[905,720],city_stash:[905,775],market_crate:[905,650],market_manifest:[1360,882]
 }).map(([id,xy])=>[id,cityAt(...xy)]));
 
 placeResident("village","konrad",villageAt,{home:[715,394],work:[781,546],
@@ -147,12 +147,12 @@ placeResident("village","henning",villageAt,{home:[671,707],work:[522,524],shelt
   meet:[660,552],rainMeet:[285,590],stops:[[500,526],[471,503]],errands:[[707,552]]});
 placeResident("village","eliza",villageAt,{home:[1018,742],work:[1086,739],shelter:[1023,746],
   meet:[796,553],rainMeet:[340,585],stops:[[1240,789],[1230,686]],errands:[[783,530]]});
-placeResident("city","signe",cityAt,{home:[488,447],work:[493,446],shelter:[484,448],
-  stops:[[490,464],[550,440]],errands:[[729,665]]});
-placeResident("city","mathilde",cityAt,{home:[716,664],work:[698,666],shelter:[723,665],
-  stops:[[736,662],[686,672]],errands:[[720,668],[704,668]]});
-placeResident("city","rikard",cityAt,{home:[1138,648],work:[1127,662],shelter:[1126,647],
-  stops:[[1136,689],[1151,644]],errands:[[927,658]]});
+placeResident("city","signe",cityAt,{home:[437,425],work:[575,458],shelter:[437,418],
+  stops:[[650,470],[437,446]],errands:[[185,520]]});
+placeResident("city","mathilde",cityAt,{home:[868,742],work:[868,700],shelter:[866,722],
+  stops:[[900,690],[870,620]],errands:[[185,600],[185,700]]});
+placeResident("city","rikard",cityAt,{home:[1350,805],work:[1290,805],shelter:[1265,790],
+  stops:[[1320,850],[1250,880]],errands:[[1020,840]]});
 
 const roadEnemies=[[1260,547],[1316,560],[1475,470],[1545,412],[1558,486],[1380,532]];
 regions.village.enemies=regions.village.enemies.map(([id,kind],i)=>[id,kind,...villageAt(...roadEnemies[i])]);
