@@ -5,6 +5,8 @@ import { Menus } from "../game/menus.js";
 import { MenuCanvas } from "../game/menu-canvas.js";
 import { createGameControls } from "../game/controls.js";
 import { MemoryStorage } from "../engine/save.js";
+import { combatStats } from "../game/progression.js";
+const combatSlow=s=>combatStats(s).heavy;
 
 function mockCanvas() {
   const drawn=[];
@@ -177,6 +179,36 @@ test("largar no chão separa a pilha, junta montes próximos e E recolhe tudo co
   assert.equal(s.campaign.bag.wolf_pelt,5);
   assert.equal(s.piles().length,0);
   assert.ok(game.worldView().notices.some(n=>n.text==="+5 Pele de Lobo"));
+});
+
+test("o HUD avisa quando a carga passa do limite e quando volta ao normal",()=>{
+  const game=createGameControls({storage:new MemoryStorage(),slot:"laboratorio"}),s=game.session;
+  const warned=()=>game.worldView().notices.filter(n=>/Sobrecarga|Carga normal/.test(n.text));
+  // The first frame only records the load.
+  game.tick(1/60);
+  assert.equal(warned().length,0);
+  s.campaign.bag.wolf_pelt=10;
+  assert.ok(s.drop("wolf_pelt",10));
+  // Fill the bag to just under the limit, then pick the pile up.
+  s.campaign.bag.iron_sword=Math.floor((s.capacity-s.carriedWeight)/3);
+  game.tick(1/60);
+  assert.ok(s.carriedWeight<=s.capacity && s.carriedWeight+2>s.capacity);
+  assert.equal(warned().length,0);
+  press(game,"KeyE");game.tick(1/60);
+  assert.ok(s.carriedWeight>s.capacity);
+  const over=warned().at(-1);
+  assert.equal(over.tone,"warn");
+  assert.match(over.text,/^Sobrecarga · [\d,]+ de [\d,]+ kg · mais lento e cansa mais$/);
+  assert.ok(combatSlow(s));
+  // The warning wins the HUD over the item gain and does not repeat while still overloaded.
+  game.tick(1/60);game.tick(1/60);
+  assert.equal(warned().length,1);
+  s.drop("iron_sword",s.campaign.bag.iron_sword);
+  game.tick(1/60);
+  assert.match(warned().at(-1).text,/^Carga normal de novo · /);
+  // Loading a save resets the reference without a message.
+  s.save();assert.ok(s.load());game.tick(1/60);
+  assert.equal(warned().length,0);
 });
 
 test("arrastar para fora do painel larga a quantidade escolhida ou a peça vestida",()=>{
