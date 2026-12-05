@@ -12,6 +12,7 @@ O teste não requer a instalação de pacotes do projeto. Os testes de save usam
 |---|---|
 | Sessão e comandos de simulação | [Regras do mundo](../docs/project-state/LOGICA-DO-MUNDO.md) e game/session.js |
 | Ciclo, entrada e integração da tela | [game/runtime.js](game/runtime.js) e [guia do motor](../docs/project-state/MOTOR-E-VALIDACAO.md) |
+| Serviços do motor: ciclo, câmera, colisão, cache de pinturas, texto e depuração (F1) | engine/ e [organização do motor](../docs/project-state/MOTOR-E-VALIDACAO.md#organização) |
 | Missões, fama, diálogos e desfechos | game/campaign.js |
 | Estradas, portal, colisões e pontos de interação | game/regions.js, game/data/districts.js e a [máscara de colisão](../docs/arte/novos-mapas/colisao/README.md) (game/data/colisao-*.json) |
 | Arte de Grünwald e Vadronia | [Plantas e sprites novos](../docs/arte/novos-mapas/README.md) e game/map-art.js |

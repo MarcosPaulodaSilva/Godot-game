@@ -283,7 +283,6 @@ export class Session {
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       objective:journeyObjective(this),letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),
-      walls:this.zone==="crypt"?this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         main,off,bowCharge:p.bowCharge,
