@@ -4,18 +4,13 @@
 // Compare duas versões rodando o script em dois checkouts (por exemplo, o commit
 // anterior num git worktree) e olhando as imagens lado a lado.
 import { mkdir, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { createMapRuntime } from "../game/runtime.js";
+import { createNodeGame } from "./node-host.mjs";
 
 const out=process.argv[2]??"local-artifacts/revisao-arte";
 await mkdir(out,{recursive:true});
 
 async function runtime(title) {
-  const surface=createCanvas(1920,1080),canvas=new EventTarget();
-  canvas.getContext=()=>surface.getContext("2d");
-  const game=await createMapRuntime(canvas,{width:960,height:540,pixelRatio:2,title,slot:"laboratorio",
-    inputTarget:null,loadImage:url=>loadImage(fileURLToPath(url))});
+  const {game,surface}=await createNodeGame({pixelRatio:2,title});
   const save=async name=>{game.advance(0);await writeFile(`${out}/${name}.png`,surface.encodeSync("png"));};
   return {game,session:game.controls.session,save};
 }
