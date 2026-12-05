@@ -51,6 +51,7 @@ test("atraso só pesa após assumir o compromisso e pode ser reparado",()=>{
   talk(s,"eliza","social:job:village_delivery");
   assert.equal(s.view().social.jobs.length,0);
   talk(s,"eliza","social:promise:village_delivery");
+  assert.ok(!talk(s,"eliza","topics").choices.some(o=>o.id==="social:followup:village_delivery"));
   assert.ok(s.view().targets.some(t=>t.id==="supply_crate"&&t.objective));
   s.seconds=419.99;
   s.step(1/60);
@@ -65,10 +66,16 @@ test("atraso só pesa após assumir o compromisso e pode ser reparado",()=>{
   const coins=s.campaign.coins;
   talk(s,"otto","social:deliver:village_delivery");
   assert.equal(s.campaign.coins,coins);
+  s.save();
+  assert.ok(s.load());
+  assert.ok(talk(s,"eliza","topics").choices.some(o=>o.id==="social:followup:village_delivery"));
+  assert.match(talk(s,"eliza","social:followup:village_delivery").text,/aquecer o caldo de novo/);
+  assert.equal(s.campaign.coins,coins);
   talk(s,"henning","social:promise:village_tools");
   talk(s,"forge_tools","collect");
   talk(s,"brunna","social:deliver:village_tools");
   assert.equal(s.journal().fame.village,1);
+  assert.match(talk(s,"henning","social:followup:village_tools").text,/fechou a ferradura/);
 });
 test("avisar a pessoa certa devolve a encomenda, acerta o atraso e permite aceitar novamente",()=>{
   const s=new Session({slot:"laboratorio"});

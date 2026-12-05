@@ -52,6 +52,14 @@ O mapa do ESC mostra as pinturas externas em miniatura. A legenda distingue pass
 - **Interiores.** O preparo desenha lajes de tamanhos variados, com duas unidades de textura por unidade do mundo, e paredes com topo iluminado e sombra no chão.
 - **Interface.** O mapa do ESC usa a pintura em miniatura, sem as listras da malha de colisão. O diálogo mostra o rosto de quem fala, recortado da vista de frente. O título deixa Grünwald visível atrás do nome do jogo.
 
+## Resolução do vilarejo e dos retratos (0.10.24)
+
+A pintura de Grünwald é desenhada a partir de uma versão com o dobro da resolução, 3344 × 1882 ([village-hd.jpg](village-hd.jpg)). Antes, cada pixel da pintura ocupava cerca de 2,3 pixels de uma tela de 1920 × 1080 e saía borrado. A versão ampliada foi feita com o modelo geral do Real-ESRGAN, que preserva a textura das pedras, telhados e madeira, e depois reduzida com Lanczos. A pintura original de 1672 × 941 continua sendo a referência das coordenadas, da colisão e das ferramentas de máscara. O `art:prepare` converte a versão ampliada para o cenário.
+
+Os rostos das conversas saem dos recortes em tamanho original das folhas de personagens. Eles são ampliados com o modelo de anime do Real-ESRGAN, sobre a cor do painel, e gravados com 360 × 420 pixels em `motor/assets/new-world/portrait/`. O quadro do diálogo passou para 120 × 140 pontos.
+
+[Ferramenta de ampliação](../../../tools/arte/ampliar.py) · [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN).
+
 ## Reproduzir as prévias
 
 ```powershell

@@ -18,8 +18,16 @@ export function drawCryptFloorMarks(ctx) {
   ctx.restore();
 }
 
-export function drawCryptMasonry(ctx,{x,y,w,h}) {
+// A crypt wall block: courses of stone with a lit upper edge. The pattern depends only on
+// the block's position and size, so each block is painted once and then reused.
+export function drawCryptMasonry(ctx,{x,y,w,h},surfaces,scale=1) {
   const left=x-w/2,top=y-h;
+  const paint=g=>paintMasonry(g,left,top,w,h);
+  if (surfaces) surfaces.draw(ctx,`masonry:${left}:${top}:${w}:${h}`,left,top,w,h,g=>{g.translate(-left,-top);paint(g);},scale);
+  else paint(ctx);
+}
+
+function paintMasonry(ctx,left,top,w,h) {
   const palette=stoneColors[top>141?0:top>-90?1:2];
   ctx.fillStyle="#24262e";ctx.fillRect(left,top,w,h);
   ctx.save();ctx.beginPath();ctx.rect(left+1,top+1,w-2,h-2);ctx.clip();

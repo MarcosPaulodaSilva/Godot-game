@@ -15,18 +15,24 @@ const jobs={
   village_delivery:{giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
     pickupLocation:"perto do poço da praça de Grünwald",
     offer:"O cesto de caldo ficou perto do poço. Leve ao Otto antes que esfrie. Ele sabe quem ainda não comeu.",
-    pickup:"O cesto está quente e tem um pano dobrado protegendo os potes.",
-    delivered:"Otto ainda está servindo jantar. Ele põe o cesto sobre a mesa antes de ir buscar os pratos.",pay:8},
+    pickup:"Um pano dobrado protege os potes no cesto.",
+    followup:"Otto separou uma tigela para quem voltava tarde da lavoura. Depois me trouxe o cesto vazio.",
+    lateFollowup:"Otto teve de aquecer o caldo de novo. Na próxima, me dê um toque cedo se o caminho atrasar.",
+    delivered:"Otto põe o cesto sobre o balcão e cobre os potes até a próxima refeição.",pay:8},
   village_tools:{giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
     pickupLocation:"no banco ao sul da forja de Grünwald",
     offer:"As tenazes estão no banco ao sul da forja. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
     pickup:"Você encontra as tenazes pesadas sobre o banco.",
+    followup:"A Brunna fechou a ferradura e guardou as tenazes no cavalete. Agora já sei onde buscar quando ela pedir.",
+    lateFollowup:"A ferradura teve de esperar a forja esquentar outra vez. Pelo menos a ferramenta voltou inteira.",
     delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
   city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
     pickupLocation:"em frente ao armazém de Vadronia, junto ao pátio de cargas",
     offer:"Deixei um comprovante em frente ao armazém, junto ao pátio de cargas. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
-    delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
+    followup:"Signe juntou o comprovante ao livro da feira. Agora já posso conferir o peso pela cópia da Guilda.",
+    lateFollowup:"Signe teve de reabrir a conta da feira para juntar o comprovante. Na próxima, me avise antes que ela feche o livro.",
+    delivered:"Signe fecha a conta da feira e põe o comprovante junto às outras entregas.",pay:10}
 };
 
 export function socialState(campaign) {
@@ -122,6 +128,8 @@ export function socialOptions(s,id) {
   for (const [key,job] of Object.entries(jobs)) {
     const record=t.jobs[key];
     if (job.giver===id && !record) list.push([`social:job:${key}`,"Oferecer ajuda · "+job.label]);
+    if (job.giver===id && record?.status==="done")
+      list.push([`social:followup:${key}`,"Perguntar como ficou a entrega"]);
     if (job.giver===id && ["promised","late"].includes(record?.status))
       list.unshift([`social:release:${key}`,"Avisar que não pode fazer a entrega"]);
     if (job.receiver===id && record?.carrying && ["promised","late"].includes(record.status))
@@ -207,12 +215,18 @@ export function socialAction(s,id,choice) {
     if (late) repair(s,`job:${subject}`,"Atraso acertado em conversa com "+label(id));
     return dialog(late?"O atraso está acertado. Vou cuidar da entrega daqui em diante.":"Combinado. Vou cuidar da entrega daqui em diante.");
   }
+  if (action==="followup") {
+    const job=Object.hasOwn(jobs,subject)?jobs[subject]:null;
+    const record=t.jobs[subject];
+    if (job?.giver!==id || record?.status!=="done") return null;
+    return dialog(record.late?job.lateFollowup:job.followup);
+  }
   if (action==="deliver") {
     const job=jobs[subject], record=t.jobs[subject];
     if (!Object.hasOwn(jobs,subject) || job.receiver!==id || !record?.carrying || !["promised","late"].includes(record.status))
       return dialog("A entrega ainda não chegou.");
     const late=record.status==="late";
-    record.status="done";record.carrying=false;
+    Object.assign(record,{status:"done",carrying:false,late});
     if (late) repair(s,`job:${subject}`,"Entrega atrasada acertada");
     const region=homeRegion(id);
     if (!late && (t.favors[region]??0)<4) {

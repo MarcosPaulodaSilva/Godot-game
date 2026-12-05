@@ -6,6 +6,7 @@ Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva,
 
 - Eliza, Henning e Rikard oferecem entregas com ponto de coleta, destinatário e pagamento. Prometer uma entrega coloca os pontos no mapa. Cumprir no prazo dá fama. Virar o dia com a entrega prometida registra uma pendência. Entregar depois quita a pendência e paga pelo trabalho.
 - Em **ESC → Diário → Compromissos**, consulte onde recolher a encomenda, quem deve recebê-la depois da coleta e o dia do prazo. Entregas concluídas aparecem no histórico.
+- Após a entrega, pergunte como ela ficou em **Outros assuntos** com quem ofereceu o trabalho. Eliza, Henning e Rikard contam o que aconteceu e comentam se o prazo passou. O histórico também indica quando a entrega foi concluída com atraso.
 - Em Vadronia, o comprovante de Rikard fica em frente ao armazém, junto ao pátio de cargas. Depois da coleta, a marca no mapa acompanha Signe.
 - Se precisar desistir, volte a quem ofereceu o trabalho e escolha **Avisar que não pode fazer a entrega** em **Outros assuntos**. Ao confirmar, você devolve o que já recolheu, encerra o compromisso, acerta o atraso se houver e abre mão do pagamento. Se voltar a aceitar a tarefa, precisa buscar o material de novo.
 - Retirar um tônico da reserva da estalagem ou do mercado avisa a perda de dois pontos antes da escolha. O responsável passa a desconfiar. Devolver uma unidade ou pagar a reposição acerta o prejuízo.

@@ -80,7 +80,7 @@ test("o Diário mostra o próximo passo da entrega, o prazo e a conclusão no hi
   s.interact("otto","social:deliver:village_delivery");
   assert.doesNotMatch(text(),/Cesto para a estalagem/);
   assert.ok(menu.action("history"));
-  assert.match(text(),/Cesto para a estalagem · concluído/);
+  assert.match(text(),/Cesto para a estalagem · concluído com atraso/);
 });
 
 test("inventário mostra o ícone e a raridade sem mudar a seleção do item",async()=>{

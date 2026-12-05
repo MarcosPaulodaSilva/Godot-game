@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { buildCollision } from "../game/regions.js";
+import { buildCollision, regions } from "../game/regions.js";
 import { route } from "../game/routes.js";
 import { Session } from "../game/session.js";
 import { createGameControls } from "../game/controls.js";
@@ -24,12 +24,10 @@ function measure(label,prepare,run) {
 }
 
 const points=Array.from({length:80000},()=>[random()*1100-550,random()*620-310,2+Math.floor(random()*9)]);
-const destinations=[
-  [[-510,-25],[410,105]],[[-268,-18],[518,-171]],[[360,188],[-566,13]],
-  [[-159,30],[380,22]],[[262,161],[-214,-45]],[[0,90],[-491,-114]],
-  [[-566,13],[315,-48]],[[357,237],[-498,-67]],[[525,-178],[-351,100]],
-  [[400,-195],[-334,73]],[[-18,101],[480,146]],[[-445,-273],[513,191]]
-].map(pair=>pair.map(([x,y])=>({x,y})));
+// Pairs of real sites of the village painting (walkable by construction), so the search
+// keeps measuring full routes when the map art changes.
+const sites=Object.values(regions.village.sites).map(([x,y])=>({x,y}));
+const destinations=sites.flatMap((a,i)=>[[a,sites[(i+3)%sites.length]],[a,sites[(i+5)%sites.length]]]).slice(0,12);
 
 const cases=[
   measure("80 mil consultas de colisão",()=>buildCollision("village"),col=>
@@ -37,6 +35,7 @@ const cases=[
   measure("96 buscas de rota em Grünwald",()=>buildCollision("village"),col=>{
     let steps=0;
     for (let i=0;i<8;i++) for (const [a,b] of destinations) steps+=route(col,a,b,6).length;
+    if (!steps) throw new Error("Nenhuma rota encontrada: os pontos de teste não estão no mapa.");
     return steps;
   }),
   measure("2 minutos de simulação em Grünwald",()=>new Session(),s=>{

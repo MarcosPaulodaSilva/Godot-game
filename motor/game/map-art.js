@@ -5,7 +5,8 @@ import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-i
 import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
-import { drawOutdoorAtmosphere } from "./atmosphere.js";
+import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
+import { wrapText } from "../engine/text-layout.js";
 import { paintedLights } from "./data/lights.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
@@ -221,7 +222,8 @@ export async function loadMapArt(loadImage) {
   const images=new Map(await Promise.all([...names].map(async name=>[
     name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))
   ])));
-  return (ctx,view,{camera,atmosphere=true,itemIcons})=>drawMapArt(ctx,view,camera,images,atmosphere,itemIcons);
+  // frame: {camera, atmosphere, itemIcons, surfaces, scale}; see createGameRuntime.
+  return (ctx,view,frame={})=>drawMapArt(ctx,view,images,frame);
 }
 
 function insideCamera(camera,x,y,w) {
@@ -301,13 +303,12 @@ function paintedThreshold(ctx,x,y,w,h,open,accent) {
   ctx.strokeRect(x+2,y+2,w-4,h-4);
 }
 
-function drawWarmLights(ctx,camera,props) {
+const warmStops=[[0,.24,"246,176,94"],[1,0,"235,143,70"]];
+function drawWarmLights(ctx,camera,props,paint) {
+  const warm={...paint,stops:warmStops};
   for (const {x,y,light} of props) {
     if (!light || !insideCamera(camera,x,y,light)) continue;
-    const glow=ctx.createRadialGradient(x,y-7,0,x,y-7,light);
-    glow.addColorStop(0,"rgba(246,176,94,.24)");
-    glow.addColorStop(1,"rgba(235,143,70,0)");
-    ctx.fillStyle=glow;ctx.fillRect(x-light,y-7-light,light*2,light*2);
+    drawGlow(ctx,x,y-7,light,"246,176,94",1,warm);
   }
 }
 
@@ -361,7 +362,8 @@ function sceneLights(zone) {
     points.map(([x,y])=>{const [wx,wy]=at(x,y);return {x:wx,y:wy,kind};}));
 }
 
-function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
+function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1}) {
+  const paint={surfaces,scale};
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
@@ -377,7 +379,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
     drawCryptFloorMarks(ctx);
     for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});
   }
-  if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props);
+  if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
   const depth=[];
   for (const {outline,y,left,top,w,h} of map?.roofs??[]) {
@@ -396,7 +398,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,surfaces,scale):drawProp(ctx,images,p)});
   for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level)});
   }
@@ -450,12 +452,9 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
     }
   }
   drawHeroImpact(ctx,p);
-  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,sceneLights(view.zone));
+  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,sceneLights(view.zone),paint);
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
-    const x=crossingSite.x-10,y=crossingSite.y-16;
-    const glow=ctx.createRadialGradient(x,y,0,x,y,44);
-    glow.addColorStop(0,"rgba(245,197,103,.31)");glow.addColorStop(1,"rgba(245,197,103,0)");
-    ctx.fillStyle=glow;ctx.fillRect(x-44,y-44,88,88);
+    drawGlow(ctx,crossingSite.x-10,crossingSite.y-16,44,"245,197,103",.31,paint);
   }
 }
 
@@ -468,17 +467,9 @@ export function drawMapHud(ctx,view,w,h,icons) {
   if (view.objective) {
     const {title,instruction,progress}=view.objective;
     const width=Math.min(345,w-34);
-    const lines=[];
     ctx.font="13px system-ui, sans-serif";
-    for (const paragraph of [instruction,progress?.map(q=>`${q.label} ${q.have}/${q.need}`).join(" · ")].filter(Boolean)) {
-      let line="";
-      for (const word of paragraph.split(/\s+/)) {
-        const next=line?line+" "+word:word;
-        if (line && ctx.measureText(next).width>width-20) {lines.push(line);line=word;}
-        else line=next;
-      }
-      if (line) lines.push(line);
-    }
+    const lines=[instruction,progress?.map(q=>`${q.label} ${q.have}/${q.need}`).join(" · ")]
+      .filter(Boolean).flatMap(paragraph=>wrapText(ctx,paragraph,width-20));
     const height=30+17*lines.length;
     ctx.fillStyle="rgba(22,29,29,.88)";ctx.fillRect(17,noticeY,width,height);
     ctx.fillStyle="#dcb77c";ctx.fillRect(17,noticeY,2,height);

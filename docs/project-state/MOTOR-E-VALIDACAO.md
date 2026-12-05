@@ -1,5 +1,30 @@
 # Motor e validação
 
+## Organização
+
+`motor/engine/` guarda os serviços sem regra de jogo. Nenhum arquivo dessa pasta importa `game/`. A ligação entre os dois lados fica em `game/runtime.js`.
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `engine/engine.js` | Ciclo: Canvas, densidade de pixels, câmera, passo fixo e os ganchos `onUpdate(dt)` e `onDraw(ctx, w, h, alpha)` |
+| `engine/frame-clock.js` | Passo fixo de 1/60 s com até seis passos de recuperação por quadro |
+| `engine/frame-stats.js` | FPS e tempo médio de lógica e de desenho, usados pelo painel F1 |
+| `engine/camera.js` | Câmera com suavização, limites do mapa e arredondamento ao pixel real |
+| `engine/collision.js` | Corpos circulares contra retângulos e círculos, com grade espacial |
+| `engine/surface-cache.js` | Pinturas reaproveitadas entre quadros, na densidade de pixels da tela |
+| `engine/text-layout.js` | Quebra de linhas com memória, usada pelo HUD e pelos painéis |
+| `engine/save.js` e `engine/file-storage.js` | Slots com cópia de segurança e gravação atômica em disco |
+
+`engine/index.js` exporta tudo isso num só lugar.
+
+### Como estender
+
+- **Desenho que se repete.** Use `frame.surfaces.draw(ctx, chave, x, y, w, h, pintar, frame.scale)` no `drawWorld`. A pintura roda uma vez por chave e densidade de pixels. Depois cada quadro faz só um `drawImage`. A chave precisa mudar sempre que o desenho mudar. A alvenaria da cripta usa a posição e o tamanho do bloco como chave. Sem fábrica de superfícies, o cache pinta direto no Canvas com o mesmo resultado.
+- **Brilhos e halos.** Use `drawGlow(ctx, x, y, raio, "r,g,b", alfa, {surfaces, scale, stops})`, em `game/atmosphere.js`. O gradiente é pintado uma vez com intensidade total. O alfa escala o brilho, o que equivale a escalar cada parada de cor.
+- **Texto com quebra.** Use `wrapText(ctx, texto, largura)` com a fonte já definida. O resultado fica guardado para a mesma fonte, largura e texto.
+- **Novos obstáculos.** Use `CollisionWorld.addRect` e `addCircle`. A grade e as rotas em cache se atualizam sozinhas pela `revision`.
+- **Depuração.** F1 mostra FPS, tempo de lógica e de desenho, pior quadro, passos, densidade de pixels, tamanho do cache e a malha de colisão sobre o mapa. O host também pode ligar o painel com `game.debug = true` ou com a opção `debug: true`. A tecla não chega aos controles do jogo.
+
 ## Entrada, desenho e áudio
 
 O ponto de entrada JavaScript recebe um Canvas do aplicativo. O mesmo ciclo coordena controles, simulação, câmera, áudio e painéis. A simulação avança em passos de 1/60 de segundo, independentemente da frequência de desenho. Cada quadro processa até seis passos de recuperação. Perder o foco pausa a simulação e o áudio, cancela ataques carregados e limpa a entrada. Na retomada, o controle precisa voltar à posição neutra antes de mover ou atacar. Os comandos de combate pressionados no menu não chegam ao jogo quando o painel fecha entre quadros.
@@ -7,13 +32,13 @@ O ponto de entrada JavaScript recebe um Canvas do aplicativo. O mesmo ciclo coor
 ```js
 import { createGameRuntime } from "./motor/game/runtime.js";
 
-const game = createGameRuntime(canvas, { storage, drawWorld, createVoice, getGamepad });
+const game = createGameRuntime(canvas, { storage, drawWorld, createVoice, getGamepad, createSurface });
 game.start();
 // Ao encerrar a tela:
 game.dispose();
 ```
 
-`storage` fornece `getItem` e `setItem`. O padrão é memória temporária. `drawWorld(ctx, view, { assets, camera, alpha })` recebe uma cópia dos dados de desenho e trabalha em coordenadas do mundo. Os painéis são desenhados em seguida. `createVoice` e `getGamepad` são opcionais. A trilha tenta iniciar uma vez e aguarda uma interação de teclado ou mouse se o aplicativo bloquear a reprodução automática. Para simular tempo sem iniciar um agendador, use `game.advance(segundos)`. A frequência de quadros varia com a tela, e o agendamento depende do aplicativo. [Documentação do requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
+`storage` fornece `getItem` e `setItem`. O padrão é memória temporária. `drawWorld(ctx, view, { camera, alpha, atmosphere, surfaces, scale })` recebe uma cópia dos dados de desenho e trabalha em coordenadas do mundo. `scale` é a ampliação total do mundo em pixels reais, ou seja, o zoom da câmera vezes a densidade do Canvas. `createSurface(w, h)` é opcional. No navegador, o motor usa `OffscreenCanvas`. Em Node, as ferramentas passam `createCanvas` de `@napi-rs/canvas`. No navegador, a densidade do Canvas é recalculada quando a janela ou o Canvas mudam de tamanho, e não mais a cada quadro. Os painéis são desenhados em seguida. `createVoice` e `getGamepad` são opcionais. A trilha tenta iniciar uma vez e aguarda uma interação de teclado ou mouse se o aplicativo bloquear a reprodução automática. Para simular tempo sem iniciar um agendador, use `game.advance(segundos)`. A frequência de quadros varia com a tela, e o agendamento depende do aplicativo. [Documentação do requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
 
 Se um quadro agendado falhar, o motor encerra o ciclo e entrega a exceção ao aplicativo. A transformação do Canvas é restaurada. O aplicativo pode chamar `start()` após corrigir a causa, ou `dispose()` para soltar a entrada.
 
@@ -40,10 +65,25 @@ Segunda revisão. Ao pressionar **E**, a busca usa apenas a posição e a visibi
 | 96 buscas de rota em Grünwald | 22,69 ms | 18,64 ms |
 | Dois minutos de simulação em Grünwald | 62,32 ms | 61,52 ms |
 
+Terceira revisão, na 0.10.25. As medições abaixo contam operações e não dependem da velocidade do computador.
+
+| Cenário | 0.10.24 | 0.10.25 |
+|---|---:|---:|
+| Testes exatos de colisão por consulta em Grünwald, 80 mil consultas | 36,7 | 6,6 |
+| Testes exatos de colisão por consulta em Vadronia | 6,9 | 4,9 |
+| Chamadas ao Canvas por quadro na cripta, em 1920 × 1080 | 1.847 | 543 |
+
+A máscara de Grünwald tem 3.564 faixas horizontais com cerca de uma unidade de altura. Cada célula da grade guarda dezenas dessas faixas empilhadas. Agora as faixas de cada célula ficam ordenadas pelo topo, e a consulta usa busca binária para testar apenas as que cruzam a altura do corpo. Foram comparadas 200 mil consultas aleatórias em cada um dos cinco mapas, sem nenhuma diferença de resultado. Na cripta, cada bloco de alvenaria era desenhado tijolo por tijolo a cada quadro. Agora ele é pintado uma vez e copiado. Os halos de lampiões, braseiros e da lanterna da ponte usam o mesmo cache. As capturas dos seis cenários conferidos, entre eles a vila de dia e de noite, a cidade à noite, o salão, o Arquivo e a cripta, diferem no máximo 2 de 255 por canal em relação à 0.10.24. O quadro também deixou de consultar o tamanho do Canvas na página, o que forçava o navegador a recalcular o layout.
+
+Os módulos herdados da primeira cena, `engine/scene.js`, `engine/assets.js`, `engine/input.js`, `game/world.js`, `game/entities.js` e `game/player.js`, junto com `game/data/grunwald.json` e `game/data/npcs.json`, saíram do motor. Nenhum arquivo do jogo os usava, e o histórico Git os conserva. O campo `walls` da leitura do mundo também saiu, porque o desenho não o usava.
+
 ```powershell
 npm --prefix motor run bench
+npm --prefix motor run bench:frame
 npm --prefix motor test
 ```
+
+`bench:frame` desenha 600 quadros por mapa num Canvas real e informa a média e o percentil 95 de cada quadro. A opção `-- --sem-cache` desliga o cache de superfícies para comparação. Os tempos de parede do Canvas em Node variam entre execuções e têm pausas internas da biblioteca. Por isso, as contagens acima são a referência principal. O teste de rotas do `bench` passou a usar os pontos reais da vila e falha se nenhuma rota for encontrada. Antes, as coordenadas antigas caíam fora do mapa e a medição registrava zero passos.
 
 ## Saves e cobertura dos testes
 

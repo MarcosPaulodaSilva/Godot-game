@@ -132,6 +132,8 @@ test("o comprovante sai do pátio de cargas e chega a Signe a pé na nova Vadron
     assert.equal(g.campaign.coins,coins+10);
     assert.equal(g.journal().fame.city,fame+1);
     assert.equal(g.view().social.jobs[0].status,"done");
+    assert.match(talk(g,"rikard","social:followup:city_slip").text,/livro da feira/);
+    assert.equal(g.campaign.coins,coins+10);
   }
 });
 
