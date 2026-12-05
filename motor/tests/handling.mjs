@@ -339,7 +339,7 @@ test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo
   // F opens the menu for the chosen item; Escape closes it before leaving the page.
   menu.action("select","stamina_tonic");
   menu.key("KeyF");
-  assert.deepEqual(menu.model().contextMenu.actions,["Usar","Pôr no cinto · espaço 1","Pôr no cinto · espaço 3","Tirar do espaço 2","Largar 1 no chão"]);
+  assert.deepEqual(menu.model().contextMenu.actions,["Usar","Trocar com o espaço 1","Trocar com o espaço 3","Tirar do espaço 2","Largar 1 no chão"]);
   // Without a pointer, the list opens beside the chosen cell instead of over the sheet.
   redraw();
   const tonic=bagCell(panel,"stamina_tonic"),line=panel.contextHits[0];
@@ -350,6 +350,30 @@ test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo
   assert.equal(menu.page,"inventory");
   menu.key("KeyF");menu.key("Digit2");
   assert.deepEqual(s.beltSlots(),["stamina_tonic","red_tonic","herbal_draught"]);
+  assert.equal(menu.model().notice.text,"Tônico da Ronda no espaço 1 do cinto; Tônico Rubro passou para o 2.");
+});
+
+test("pôr no cinto um tônico num espaço ocupado avisa qual atalho sai ou troca de lugar",()=>{
+  const s=new Session();
+  s.campaign.bag.herbal_draught=1;
+  s.setBelt(2,null);
+  const {menu}=open(s);
+  menu.action("select","herbal_draught");
+  menu.key("KeyF");
+  // The infusion is off the belt: spaces 1 and 2 would push their tonic out, space 3 is free.
+  assert.deepEqual(menu.model().contextMenu.actions.slice(1,4),
+    ["Pôr no espaço 1 · sai Tônico Rubro","Pôr no espaço 2 · sai Tônico da Ronda","Pôr no cinto · espaço 3"]);
+  menu.key("Digit3");
+  assert.equal(menu.model().contextMenu,null);
+  assert.deepEqual(s.beltSlots(),["red_tonic","herbal_draught",null]);
+  assert.equal(menu.model().notice.text,"Infusão de Folha-prata no espaço 2 do cinto, no lugar de Tônico da Ronda.");
+  // The number keys of the inventory say the same, and a free space needs no note.
+  menu.key("Digit3");
+  assert.deepEqual(s.beltSlots(),["red_tonic",null,"herbal_draught"]);
+  assert.equal(menu.model().notice.text,"Infusão de Folha-prata no espaço 3 do cinto.");
+  menu.key("Digit1");
+  assert.equal(menu.model().notice.text,"Infusão de Folha-prata no espaço 1 do cinto; Tônico Rubro passou para o 3.");
+  assert.deepEqual(s.beltSlots(),["herbal_draught",null,"red_tonic"]);
 });
 
 test("o E escolhe o alvo à frente do herói quando há dois ao alcance",()=>{
@@ -383,7 +407,7 @@ test("no controle, Y abre as ações, o direcional escolhe e A confirma, inclusi
   for (let i=0;i<20 && game.view().selected?.id!=="stamina_tonic";i++) tap(15);
   assert.equal(game.view().selected.id,"stamina_tonic");
   tap(3);
-  assert.deepEqual(game.view().contextMenu.actions,["Usar","Pôr no cinto · espaço 1","Pôr no cinto · espaço 3","Tirar do espaço 2","Largar 1 no chão","Largar todas (2)"]);
+  assert.deepEqual(game.view().contextMenu.actions,["Usar","Trocar com o espaço 1","Trocar com o espaço 3","Tirar do espaço 2","Largar 1 no chão","Largar todas (2)"]);
   assert.equal(game.view().contextMenu.focus,0);
   tap(13);tap(13);
   assert.equal(game.view().contextMenu.focus,2);
