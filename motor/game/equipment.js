@@ -7,6 +7,8 @@ export const rarityOrder=["common","uncommon","rare","epic","legendary"];
 // so a space shows the stack without holding items of its own.
 export const belt=["red_tonic","stamina_tonic","herbal_draught"];
 export const beltSize=belt.length;
+// Stock a shop only sells after a story flag. The item sheet reads the same list to say when it opens.
+export const lockedStock=[{shop:"brunna",id:"warden_blade",flag:"guardian",after:"depois que o Guardião Sem Nome cair"}];
 export const beltable=item=>item?.type==="consumable" && !!item.effect;
 // Quest pieces and unique finds stay with the player; everything else can be left on the ground.
 export const droppable=item=>!!item && item.type!=="quest" && !item.unique;

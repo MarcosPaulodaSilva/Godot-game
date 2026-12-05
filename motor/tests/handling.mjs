@@ -223,6 +223,7 @@ test("o chão de cada mapa tem limite e o save recusa montes inválidos",()=>{
 });
 
 import { itemContext } from "../game/item-context.js";
+import { catalog } from "../game/equipment.js";
 
 test("a ficha diz para que serve o item e onde achar mais, a partir das regras do jogo",()=>{
   const s=new Session();
@@ -239,6 +240,14 @@ test("a ficha diz para que serve o item e onde achar mais, a partir das regras d
   assert.ok(itemContext(s,"red_tonic").origins.includes(`À venda com Otto por ${s.price("red_tonic","otto")} coroas`));
   assert.ok(itemContext(s,"hood").origins.includes("Baú da Sentinela, na cripta"));
   assert.deepEqual(itemContext(s,"ancient_shard").uses,["Nenhum pedido aberto usa este item agora"]);
+  // Every item has somewhere to come from: the starting kit, a shop that opens later, or a reward already received.
+  assert.deepEqual(itemContext(s,"rusty_sword").origins,["Veio com você desde a chegada à vila"]);
+  assert.deepEqual(itemContext(s,"warden_blade").origins,["À venda com Brunna depois que o Guardião Sem Nome cair"]);
+  s.campaign.flags.guardian=true;
+  assert.deepEqual(itemContext(s,"warden_blade").origins,[`À venda com Brunna por ${s.price("warden_blade","brunna")} coroas`]);
+  s.campaign.quests.oldstone="done";
+  assert.deepEqual(itemContext(s,"old_amulet").origins,['Recebido em "Pedra que não tem nome"']);
+  for (const id of Object.keys(catalog.items)) assert.ok(itemContext(s,id).origins.length,`${id} sem Onde achar`);
   s.campaign.bag.silverleaf=1;
   const {menu,panel,ctx,redraw}=open(s);
   const leaf=centre(bagCell(panel,"silverleaf"));

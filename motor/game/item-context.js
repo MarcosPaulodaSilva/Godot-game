@@ -1,12 +1,13 @@
 // "Onde achar" and "Serve para" on the item sheet. Everything here is read from the rules that
 // already move items (missions, the village board, works, shops, crypt chests and enemy drops),
 // so the sheet cannot promise a use the game does not have.
-import { chapters, itemDrops } from "./campaign.js";
+import { chapters, createCampaign, itemDrops } from "./campaign.js";
 import { communityItemSources, communityItemUses } from "./community.js";
-import { catalog, itemFor } from "./equipment.js";
+import { catalog, itemFor, lockedStock } from "./equipment.js";
 
 const lootSources={chest:"Baú da Sentinela, na cripta",branch:"Baú do desvio, na cripta",reliquary:"Relicário do Guardião, na cripta"};
 const limit=5;
+const startingKit=new Set(Object.keys(createCampaign().bag));
 
 export function itemContext(session,id) {
   const item=itemFor(id);
@@ -23,6 +24,12 @@ export function itemContext(session,id) {
     if (session.stock(shop).includes(id)) origins.push(`À venda com ${name(shop)} por ${session.price(id,shop)} coroas`);
   for (const channel of item.loot??[]) origins.push(lootSources[channel]);
   for (const npc of communityItemSources(id)) origins.push(`Favor de ${name(npc)}`);
+  for (const entry of lockedStock)
+    if (entry.id===id && !session.stock(entry.shop).includes(id)) origins.push(`À venda com ${name(entry.shop)} ${entry.after}`);
+  if (startingKit.has(id)) origins.push("Veio com você desde a chegada à vila");
+  // A one-time reward already received still tells where the piece came from.
+  if (!origins.length)
+    for (const mission of missions) if (mission.reward.item===id) origins.push(`Recebido em "${mission.title}"`);
 
   for (const mission of missions) {
     if (mission.reward.take!==id || quests[mission.id]==="done") continue;
