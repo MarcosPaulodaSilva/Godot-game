@@ -106,7 +106,11 @@ test("um encaminhamento marca a moradora no mapa durante a rotina sem trocar a m
   assert.deepEqual(initial.point,{x:s.residents.brunna.x,y:s.residents.brunna.y});
   assert.ok(quest);
 
+  s.lab.setHour(14.4); s.lab.visit("village");
+  assert.match(menu.model().resident.note,/abrigo da chuva/);
+  assert.deepEqual(menu.model().resident.point,{x:s.residents.brunna.x,y:s.residents.brunna.y});
   s.lab.setHour(19); s.lab.visit("village");
+  assert.match(menu.model().resident.note,/reunião/);
   assert.notDeepEqual(menu.model().resident.point,initial.point);
   assert.equal(menu.model().tracked.title,quest.title);
   s.lab.setHour(21); s.lab.visit("village");
@@ -131,6 +135,9 @@ test("a marca de Nicasia indica a passagem para o Arquivo e acompanha a ida a Gr
   talk(s,"beatrice","social:locate:nicasia");
   menu.key("Escape"); assert.ok(menu.action("map"));
   assert.deepEqual(menu.model().resident.point,nextPassage("hall","archives"));
+  assert.match(menu.model().resident.note,/abre após a audiência/);
+  s.campaign.quests.audience="done";
+  assert.match(menu.model().resident.note,/Próxima passagem · Arquivo/);
   s.campaign.quests.survey="done";
   assert.deepEqual(menu.model().resident.point,nextPassage("hall","village"));
   s.lab.visit("village");

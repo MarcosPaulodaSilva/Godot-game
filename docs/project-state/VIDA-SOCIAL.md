@@ -40,7 +40,7 @@ O escalonamento de destinos por horário foi comparado com a proposta de agenda 
 
 Em **Outros assuntos**, pergunte pela pessoa indicada na conversa e escolha a opção de marcá-la no mapa. Em **ESC → Mapa**, o círculo acompanha o morador enquanto ele está disponível. Se estiver em outra região, a marca aponta para a próxima passagem. À noite, o mapa pode indicar onde esperar o amanhecer. Se a pessoa estiver recolhida em recuperação, o mapa orienta a voltar quando ela retomar a rotina.
 
-A marca fica no save e pode ser removida no mapa. Cada novo encaminhamento marcado substitui o anterior. O objetivo da campanha continua com seu próprio rastreio.
+O mapa informa se a pessoa está na reunião ou ao abrigo da chuva. Se uma passagem estiver fechada, mostra a condição de abertura. A marca fica no save e pode ser removida no mapa. Cada novo encaminhamento marcado substitui o anterior. O objetivo da campanha continua com seu próprio rastreio.
 
 O OpenMW usa marcadores personalizados no mapa local. No Projeto R, a marca é ligada à pessoa mencionada na conversa e acompanha a posição dela. [Marcadores no mapa do OpenMW](https://github.com/OpenMW/openmw/blob/master/apps/openmw/mwgui/windowmanagerimp.cpp).
 

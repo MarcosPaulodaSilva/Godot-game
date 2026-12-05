@@ -310,7 +310,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
-  const actorScale=(map?.scale??districts.village.scale)/districts.village.scale;
+  const actorScale=map?.actorScale??1;
   ctx.imageSmoothingEnabled=!!map;
   ctx.imageSmoothingQuality="high";
   ctx.drawImage(ground,-width/2,-height/2,width,height);

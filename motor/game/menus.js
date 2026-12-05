@@ -1,5 +1,6 @@
 import { campaignLetters, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
 import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
+import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
@@ -38,6 +39,7 @@ export class Menus {
     this.sortOrder="type";
     this.equipSlot=null;
     this.amount=1;
+    this.contextMenu=null;
     this.notice=null;
     this.chapter=session.journal().currentChapter;
     this.journalHistory=false;
@@ -66,6 +68,18 @@ export class Menus {
   }
 
   key(code) {
+    // The item menu answers first: Escape closes it without leaving the inventory.
+    if (this.page!=="inventory") this.contextMenu=null;
+    if (this.contextMenu) {
+      if (code==="Escape" || code==="KeyF" || code==="ContextMenu") {this.contextMenu=null;return true;}
+      const index=["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7"].indexOf(code.replace("Numpad","Digit"));
+      if (index>=0) {this.action("context",index);return true;}
+      // Keyboard and gamepad walk the list; Enter, E or A runs the highlighted action.
+      const menu=this.contextMenu, step={ArrowDown:1,ArrowRight:1,Tab:1,ArrowUp:-1,ArrowLeft:-1,FocusPrevious:-1}[code];
+      if (step) {menu.focus=(menu.focus+step+menu.actions.length)%menu.actions.length;return true;}
+      if (code==="Enter" || code==="KeyE" || code==="NumpadEnter") {this.action("context",menu.focus);return true;}
+      return true;
+    }
     if (this.page==="intro") {
       if (code==="Escape" || code==="Enter") return this.action("begin");
       return code==="KeyI";
@@ -84,6 +98,12 @@ export class Menus {
     if (this.page==="dialogue" && code==="KeyE") {
       const primary=this.dialogue.choices[0];
       if (["accept","turn_in","invite"].includes(primary.id)) return this.action("choose",primary.id);
+    }
+    if (this.page==="inventory" && (code==="KeyF" || code==="ContextMenu")) {
+      const source=this.selected && this.equipSlot && this.session.equipped[this.equipSlot]===this.selected?
+        {kind:"slot",slot:this.equipSlot}:this.selected?{kind:"bag",id:this.selected}:null;
+      if (source) this.openContext(source);
+      return true;
     }
     if (code==="KeyE" && this.page==="inventory") {this.action("primary");return true;}
     if (this.page==="inventory") {
@@ -259,6 +279,13 @@ export class Menus {
         this.notice={text:id?`Sem ${itemFor(id).name} na mochila.`:`Arraste um consumível para o espaço ${value+1}.`,tone:"warn"};
         return true;
       }
+      if (name==="context") {
+        const entry=this.contextMenu?.actions[value];
+        this.contextMenu=null;
+        if (!entry) return false;
+        return entry.place?this.place(entry.place.from,entry.place.to):this.action(entry.action,entry.value);
+      }
+      if (name==="closeContext") {this.contextMenu=null;return true;}
       if (name==="place") return this.place(value?.from,value?.to);
       if (name==="character") {this.page="character";return true;}
     }
@@ -358,6 +385,56 @@ export class Menus {
     }
     return false;
   }
+  // The actions that make sense for one item, in the order a player reaches for them.
+  contextActions(source) {
+    const s=this.session, beltSlots=s.beltSlots();
+    const id=source?.kind==="belt"?beltSlots[source.index]:source?.kind==="slot"?s.equipped[source.slot]:source?.id;
+    const item=itemFor(id);
+    if (!item) return [];
+    const actions=[], add=(label,action,value)=>actions.push({label,action,value}),
+      move=(label,to)=>actions.push({label,place:{from:source,to}});
+    if (source.kind==="belt") {
+      if (s.campaign.bag[id]>0) add("Ver na ficha","beltSlot",source.index);
+      add(`Tirar do espaço ${source.index+1}`,"unbelt",source.index);
+      return actions;
+    }
+    const free=s.freeCount(id);
+    if (source.kind==="slot") {
+      add("Desequipar","unequip",source.slot);
+      if (item.slot==="ring") move(`Passar para ${slotNames[source.slot==="ring1"?"ring2":"ring1"]}`,{kind:"slot",slot:source.slot==="ring1"?"ring2":"ring1"});
+      if (isDagger(item)) move(`Passar para ${slotNames[source.slot==="main"?"secondary":"main"]}`,{kind:"slot",slot:source.slot==="main"?"secondary":"main"});
+      if (droppable(item)) move("Largar no chão",{kind:"ground"});
+      return actions;
+    }
+    if (item.slot && free>0) {
+      const targets=item.slot==="ring"?["ring1","ring2"]:isDagger(item)?["main","secondary"]:[targetSlot(s.equipped,item)];
+      for (const slot of targets)
+        if (fitsSlot(item,slot) && withEquipped({...s.equipped},id,slot))
+          move(targets.length>1?`Equipar em ${slotNames[slot].toLowerCase()}`:"Equipar",{kind:"slot",slot});
+    }
+    if (item.effect) add("Usar","use");
+    if (beltable(item)) {
+      for (let i=0;i<beltSize;i++) if (beltSlots[i]!==id) move(`Pôr no cinto · espaço ${i+1}`,{kind:"belt",index:i});
+      const at=beltSlots.indexOf(id);
+      if (at>=0) add(`Tirar do espaço ${at+1}`,"unbelt",at);
+    }
+    if (droppable(item) && free>0) {
+      move("Largar 1 no chão",{kind:"ground"});
+      actions.at(-1).place.from={...source,count:1};
+      if (free>1) {move(`Largar todas (${free})`,{kind:"ground"});actions.at(-1).place.from={...source,count:free};}
+    }
+    return actions;
+  }
+
+  openContext(source) {
+    const actions=this.contextActions(source);
+    if (!actions.length) {this.contextMenu=null;return false;}
+    const id=source.kind==="belt"?this.session.beltSlots()[source.index]:source.kind==="slot"?this.session.equipped[source.slot]:source.id;
+    if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;}}
+    this.contextMenu={source,title:itemFor(id).name,actions,focus:0};
+    return true;
+  }
+
   pick(id) {
     this.selected=id;this.equipSlot=null;
     this.amount=Math.max(1,this.session.freeCount(id));
@@ -519,18 +596,20 @@ export class Menus {
           use:effect?{problem:s.useProblem(item.id),heal:effect.heal?effect.heal+state.character.derived.tonicBonus:0,
             stamina:effect.stamina??0,key:s.beltSlots().indexOf(item.id)+1}:null,
           amount:Math.min(this.amount,Math.max(1,item.free)),
-          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,Math.min(this.amount,Math.max(1,item.free)))}};
+          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,Math.min(this.amount,Math.max(1,item.free)))},
+          context:itemContext(s,item.id)};
       }
       const derived=state.character.derived;
       return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
         categories,category:this.category,slotFilter:this.category.startsWith("slot:")?slotNames[this.category.slice(5)]:null,
         sort:this.sortOrder,secondaryAction:derived.secondaryAction,notice:this.notice,
+        contextMenu:this.contextMenu?{title:this.contextMenu.title,actions:this.contextMenu.actions.map(a=>a.label),focus:this.contextMenu.focus}:null,
         summary:{damage:derived.damage,defense:derived.defense,ward:derived.ward,hp:state.character.hp,maxHp:state.character.maxHp,
           stamina:state.character.stamina,maxStamina:state.character.maxStamina},
         equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),
         belt:s.beltSlots().map((id,index)=>({index,id,item:itemFor(id),count:id?state.bag.find(row=>row.id===id)?.count??0:0})),
         actions:["select","slot","move","primary","equip","unequip","use","character","filter","sort","ringSlot","handSlot",
-          "amount","drop","belt","beltSlot","unbelt","place"]};
+          "amount","drop","belt","beltSlot","unbelt","place","context","closeContext"]};
     }
     if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset","skills","inventory"]};
     if (page==="skills") return {page,...state.character.skills,attributes:state.character.attributes};

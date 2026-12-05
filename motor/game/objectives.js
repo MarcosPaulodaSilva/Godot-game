@@ -1,5 +1,5 @@
 import { guidedMission, nicasiaVisitsVillage } from "./campaign.js";
-import { nextPassage, regionNames, regions } from "./regions.js";
+import { nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 
 const site=(zone,id)=>({zone,id});
@@ -93,16 +93,21 @@ export function residentMarker(s) {
   if (typeof id!=="string" || !name) return null;
 
   const resident=Object.hasOwn(s.residents,id)?s.residents[id]:null;
-  if (resident && !resident.inside)
-    return {name,point:{x:resident.x,y:resident.y},note:null};
+  if (resident && !resident.inside) {
+    const meeting=resident.activity==="na reunião" || resident.activity==="conversando na praça";
+    const note=resident.covered?(meeting?"Na reunião, ao abrigo da chuva.":"Ao abrigo da chuva."):
+      meeting?"Na reunião dos moradores.":null;
+    return {name,point:{x:resident.x,y:resident.y},note};
+  }
 
   const flags=s.campaign.flags;
   const post=id==="konrad" && flags.konradDuty==="wait"?flags.konradPost:null;
   const zone=resident?s.zone:post?.zone??Object.keys(regions).find(zone=>Object.hasOwn(s.residentDefinitions(zone),id));
   if (!Object.hasOwn(regions,zone)) return null;
   if (zone!==s.zone) {
-    const passage=nextPassage(s.zone,zone);
-    return {name,point:passage,note:passage?`Próxima passagem · ${passage.name}`:`Destino · ${regionNames[zone]}`};
+    const passage=nextPassageAccess(s.zone,zone,s.campaign,s.cleared);
+    if (!passage) return {name,point:null,note:`Destino · ${regionNames[zone]}`};
+    return {name,point:passage.point,note:passage.restriction??`Próxima passagem · ${passage.point.name}`};
   }
   if (s.campaign.civic?.injuries?.[id])
     return {name,point:null,note:"Em recuperação. Volte quando retomar as atividades."};
