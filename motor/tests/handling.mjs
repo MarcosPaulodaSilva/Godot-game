@@ -253,6 +253,35 @@ test("arrastar para fora do painel larga a quantidade escolhida ou a peça vesti
   assert.deepEqual(s.piles().map(p=>p.id).sort(),["hood","red_tonic"]);
 });
 
+test("a quantidade da ficha acompanha a pilha quando ela muda, e o Delete larga o que a ficha mostra",()=>{
+  const s=new Session();
+  s.campaign.bag.red_tonic=3;s.campaign.bag.wolf_pelt=2;
+  const menu=new Menus(s);
+  menu.key("KeyI");menu.action("select","red_tonic");
+  assert.equal(menu.model().selected.amount,3);
+  // A tonic drunk from the belt during the fight: the sheet and Delete follow the 2 left.
+  s.campaign.bag.red_tonic=2;
+  assert.equal(menu.model().selected.amount,2);
+  assert.equal(menu.model().selected.drop.problem,null);
+  assert.ok(menu.key("Delete"));
+  assert.equal(menu.model().notice.tone,"good");
+  assert.equal(s.campaign.bag.red_tonic,undefined);
+  assert.equal(s.piles()[0].count,2);
+  // The whole stack keeps meaning the whole stack when more arrive.
+  menu.action("select","wolf_pelt");
+  s.campaign.bag.wolf_pelt=5;
+  assert.equal(menu.model().selected.amount,5);
+  // A smaller number the player chose stays, and shrinks only when the stack does.
+  menu.action("amount",-3);
+  assert.equal(menu.model().selected.amount,2);
+  s.campaign.bag.wolf_pelt=7;
+  assert.equal(menu.model().selected.amount,2);
+  s.campaign.bag.wolf_pelt=1;
+  assert.equal(menu.model().selected.amount,1);
+  assert.ok(menu.key("Delete"));
+  assert.equal(s.campaign.bag.wolf_pelt,undefined);
+});
+
 test("na cripta, o espólio largado continua em risco e uma nova expedição limpa o chão",()=>{
   const s=new Session();
   s.beginExpedition();
