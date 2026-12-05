@@ -15,6 +15,9 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, s
 import { Laboratory } from "./laboratory.js";
 import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective } from "./objectives.js";
+import { itemIcon } from "./item-art.js";
+
+const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;};
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
@@ -283,6 +286,8 @@ export class Session {
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         main,off,bowCharge:p.bowCharge,
+        mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
+        offIcon:off?iconFor(this.equipped.secondary):null,
         attack:swing?{mode:swing.mode,action:swing.action,hand:swing.hand,time:swing.time,reach:swing.reach,
           cone:swing.cone,aim:{...swing.aim}}:null},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)

@@ -6,6 +6,7 @@ import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-ar
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawOutdoorAtmosphere } from "./atmosphere.js";
+import { paintedLights } from "./data/lights.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
 const assetsRoot=new URL("../",roots);
@@ -28,7 +29,23 @@ const faces={
 };
 const foes={wolf:"wolf",hound:"hound",husk:"shade",shadow:"shade",rune_wisp:"wisp",rune_shard:"shard",
   archer:"archer",sentry:"sentinel",captain:"colossus",guardian:"guardian",veteran:"outlaw",bandit:"outlaw"};
-const largeEnemies={guardian:68,captain:52,sentry:48,hound:31,wolf:30,rune_shard:27,rune_wisp:29};
+export const portraitIds=()=>[...directionalResidents,...Object.keys(faces)];
+// Sprite used for a resident's face in conversations: the front view of their own art.
+export function residentSprite(id) {
+  if (directionalResidents.has(id)) return id+"-down";
+  return faces[id]??null;
+}
+
+// Drawn heights in world units. A village door is about 25 units tall, so people stay
+// near 34 units: still readable at the 1.5 zoom, no longer twice the size of a doorway.
+const heroHeight=36,residentHeight=34,enemyHeight=36;
+const largeEnemies={guardian:60,captain:46,sentry:42,hound:27,wolf:26,rune_shard:24,rune_wisp:26};
+// Small differences in build, so the cast is not all one height.
+const residentBuild={konrad:1.05,julian:1.03,falkenberg:1.03,otto:1.02,henning:1.02,rikard:1.02,
+  gerda:.96,mathilde:.96,signe:.97,eliza:.97,elsbeth:.95,nicasia:.98,brunna:.99};
+// The run and dodge sheet was painted larger than the standing sheet; this factor makes the
+// heads match (measured on the front views: 48 px against 55 px across the head).
+const heroMotionScale=.88;
 
 export function makeRandom(seed) {
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -43,8 +60,13 @@ function sprite(ctx,img,x,y,w,h){
   ctx.drawImage(img,Math.round(x-w/2),Math.round(y-h),Math.round(w),Math.round(h));
 }
 
+// The flat 48 px stand-ins drawn by prepare-maps were replaced by painted props of the
+// same family: an opened chest is the painted chest, dimmed once emptied.
+const paintedStandIns={stoneAltar:"stone",awning:"tent",plants:"flowers",ledger:"archiveLectern",chestOpen:"chest"};
+
 function drawProp(ctx,images,p) {
-  const image=images.get(p.key??"prop/"+p.sprite);
+  const standIn=paintedStandIns[p.sprite];
+  const image=images.get(p.key??"prop/"+(standIn??p.sprite));
   if (!image) return;
   // Quest herbs: a pulsing glow and a marker make the small leaves readable on painted grass.
   if (p.herb!=null) {
@@ -59,10 +81,14 @@ function drawProp(ctx,images,p) {
     ctx.fillStyle="#bfe6a0";ctx.fill();ctx.strokeStyle="#2f3a2a";ctx.lineWidth=1;ctx.stroke();
     ctx.restore();
   }
-  const h=p.height??p.w*image.height/image.width;
+  const h=(!standIn && p.height)||p.w*image.height/image.width;
   if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
-  sprite(ctx,image,p.x,p.y,p.w,h);
+  if (p.sprite==="chestOpen") {
+    ctx.save();ctx.filter="brightness(.6) saturate(.55)";ctx.globalAlpha=.92;
+    sprite(ctx,image,p.x,p.y,p.w,h);
+    ctx.restore();
+  } else sprite(ctx,image,p.x,p.y,p.w,h);
   if (p.clue) {
     const x=p.x,y=Math.round(p.y-h)-9;
     ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();
@@ -90,14 +116,31 @@ function gearSprite(ctx,images,name,x,y,w,angle=0) {
   ctx.restore();
 }
 
-function drawHero(ctx,images,p,height,scale) {
+// The hero holds the same painted art the inventory shows. Inventory icons are drawn on
+// a diagonal: blades point up and to the right with the grip at the lower left, knives
+// point up and to the left, and bows bulge toward the upper left. Blade icons share one
+// scale on a 48 px square (a claymore fills it, a sword covers 85%, knives 60%), so one
+// held size keeps their real proportions. Grips are given as fractions of the square.
+const bladeIcon=18,iconPose={sword:[-Math.PI/4,.19,.81],greatsword:[-Math.PI/4,.11,.89],
+  daggers:[-3*Math.PI/4,.73,.73],bow:[-3*Math.PI/4,.5,.5]};
+function heldIcon(ctx,icon,family,x,y,scale,angle) {
+  const [base,gx,gy]=iconPose[family];
+  const size=(family==="bow"?24:bladeIcon)*scale;
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(angle-base);
+  ctx.drawImage(icon,-gx*size,-gy*size,size,size);
+  ctx.restore();
+}
+
+function drawHero(ctx,images,p,height,scale,icons) {
   const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
   const dashing=p.animation==="dodge";
   const running=p.animation==="run";
   const row=p.animation==="walk"?(walkRows[p.frame-1]??0):0;
   const movement=dashing?"dash":running?(p.frame<=2?"run-a":"run-b"):null;
   const spriteKey=movement?`hero-${movement}-${direction}`:`hero-${row*4+facings[direction]}`;
-  const bodyHeight=dashing?height*.88:height;
+  // Frames keep the sheet's scale: a crouched dodge is shorter, the head stays the same size.
+  const frame=images.get("actor/"+spriteKey);
+  const bodyHeight=height*(frame?frame.height/168:1)*(movement?heroMotionScale:1);
   const aim=p.attack?.aim;
   const angle=aim?Math.atan2(aim.y,aim.x):facingAngles[direction];
   const forwardX=Math.cos(angle),forwardY=Math.sin(angle);
@@ -114,13 +157,17 @@ function drawHero(ctx,images,p,height,scale) {
     const push=(shield && p.animation==="block"?12:charging || attacking?9:dashing || running?6:3)*scale;
     const x=p.x-forwardY*side*6*scale+forwardX*push;
     const y=originY+forwardX*side*4*scale+forwardY*push*.53;
+    const icon=icons?.get(off?p.offIcon:p.mainIcon);
     if (shield) {
-      gearSprite(ctx,images,"shield",x,y,(p.animation==="block"?14:11)*scale);
+      const size=(p.animation==="block"?16:13)*scale;
+      if (icon) ctx.drawImage(icon,Math.round(x-size/2),Math.round(y-size/2),size,size);
+      else gearSprite(ctx,images,"shield",x,y,(p.animation==="block"?14:11)*scale);
       return;
     }
     const [name,w]=weaponSprites[held];
     const rotation=name==="bow"?angle:attacking?angle+(active ? .36 : -.82)*side:angle+.83*side;
-    gearSprite(ctx,images,name,x,y,w*scale,rotation);
+    if (icon && iconPose[held]) heldIcon(ctx,icon,held,x,y,scale,rotation);
+    else gearSprite(ctx,images,name,x,y,w*scale,rotation);
     if (name==="bow" && charging) {
       const drawn=Math.min(1,p.bowCharge/bowDrawTime);
       gearSprite(ctx,images,"arrow",x-forwardX*drawn*8*scale,y-forwardY*drawn*8*scale,17*scale,angle);
@@ -163,8 +210,8 @@ function drawHeroImpact(ctx,p) {
 
 export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
-    "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern","prop/awning",
-    "prop/plants","prop/crate","prop/chestOpen","prop/stoneAltar","prop/ledger","icon/silverleaf"]);
+    "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern",
+    "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
@@ -306,6 +353,14 @@ function drawPile(ctx,pile,icons,scale,phase) {
   ctx.restore();
 }
 
+const lightCache={};
+function sceneLights(zone) {
+  if (lightCache[zone]) return lightCache[zone];
+  const at=zone==="village"?villageAt:zone==="city"?cityAt:null;
+  return lightCache[zone]=!at?[]:Object.entries(paintedLights[zone]??{}).flatMap(([kind,points])=>
+    points.map(([x,y])=>{const [wx,wy]=at(x,y);return {x:wx,y:wy,kind};}));
+}
+
 function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
@@ -359,7 +414,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
     const facing=Object.hasOwn(facings,a.facing)?a.facing:"down";
     const key=directional?`${a.id}-${facing}`:faces[a.id]??"worker";
     depth.push({y:a.y,draw:()=>{
-      const height=38*actorScale;
+      const height=residentHeight*(residentBuild[a.id]??1)*actorScale;
       actor(ctx,images,a,key,height,!directional && facing==="left");
       if (view.objective?.resident!==a.id) return;
       ctx.fillStyle="#f2d198";
@@ -371,7 +426,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
   }
   for (const e of view.enemies) if (insideCamera(camera,e.x,e.y,82))
     depth.push({y:e.y,draw:()=>{
-      const height=(largeEnemies[e.kind]??40)*actorScale;
+      const height=(largeEnemies[e.kind]??enemyHeight)*actorScale;
       actor(ctx,images,e,foes[e.kind]??"outlaw",height,e.facing==="left");
       if (e.windup>0 || e.hp<e.maxHp) {
         const y=e.y-height-5;
@@ -383,7 +438,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
   for (const pile of view.ground??[]) if (insideCamera(camera,pile.x,pile.y,20))
     depth.push({y:pile.y-.5,draw:()=>drawPile(ctx,pile,itemIcons,actorScale,pulse)});
   const p=view.player;
-  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,41*actorScale,actorScale)});
+  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {
@@ -395,7 +450,7 @@ function drawMapArt(ctx,view,camera,images,atmosphere,itemIcons) {
     }
   }
   drawHeroImpact(ctx,p);
-  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere);
+  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,sceneLights(view.zone));
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     const x=crossingSite.x-10,y=crossingSite.y-16;
     const glow=ctx.createRadialGradient(x,y,0,x,y,44);

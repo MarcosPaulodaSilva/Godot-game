@@ -40,6 +40,18 @@ O mapa do ESC usa a planta do cenário para desenhar caminhos e água. Os símbo
 
 [Instruções de geração da arte](fontes/PROMPTS.md) · [Planta da versão jogável](../../../motor/game/data/districts.js) · [Código de colisões](../../../motor/game/regions.js) · [Máscaras e ajustes](colisao/README.md)
 
+## Revisão de arte da 0.10.23
+
+[Antes e depois na câmera do jogo](revisao-arte-antes-depois.jpg).
+
+- **Escala.** Uma porta da vila mede cerca de 25 unidades, e os moradores tinham 38. Agora os moradores têm 34 e o herói 36, com variação de porte por personagem (`residentBuild` em [map-art.js](../../../motor/game/map-art.js)). Vadronia usa a escala própria da pintura compacta (`actorScale` em [districts.js](../../../motor/game/data/districts.js)).
+- **Quadros do herói.** As folhas `hero` e `hero-motion` são recortadas numa escala única por folha, e a altura de cada quadro acompanha a pose. A folha de movimento foi pintada maior, e o fator 0,88 iguala as cabeças, medidas nas vistas de frente (48 px contra 55 px).
+- **Armas na mão.** O herói desenha o ícone do item equipado. Os ícones de lâminas dividem uma escala única em [item-icons.mjs](../../../motor/art-tools/item-icons.mjs): o montante ocupa o quadro, a espada 85% e as facas 60%. O capuz ganhou desenho próprio, e a calça de capitão ficou em aço escuro.
+- **Objetos provisórios.** O baú aberto passou a ser o baú pintado escurecido. O livro da Guilda virou o atril do Arquivo, o altar virou a pedra marcada, o abrigo da ponte virou a barraca e as flores da cerimônia usam o canteiro pintado.
+- **Noite.** O véu noturno passou de 32% para 56%. Os seis lampiões de Vadronia, as tochas do castelo, o forno da padaria e as fogueiras e janelas de Grünwald foram marcados à mão sobre as pinturas em [lights.js](../../../motor/game/data/lights.js).
+- **Interiores.** O preparo desenha lajes de tamanhos variados, com duas unidades de textura por unidade do mundo, e paredes com topo iluminado e sombra no chão.
+- **Interface.** O mapa do ESC usa a pintura em miniatura, sem as listras da malha de colisão. O diálogo mostra o rosto de quem fala, recortado da vista de frente. O título deixa Grünwald visível atrás do nome do jogo.
+
 ## Reproduzir as prévias
 
 ```powershell

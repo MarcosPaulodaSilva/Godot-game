@@ -192,20 +192,49 @@ export class MenuCanvas {
       if (["pause","dialogue","journal","letter"].includes(m.page)) this.offsets.set(m.page,0);
     }
     ctx.save();
-    const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter";
+    const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter",title=m.page==="title";
     ctx.fillStyle=dialogue?"rgba(9,15,18,.16)":"rgba(9,15,18,.76)";
+    if (title) {
+      // The title opens on Grünwald itself: the scene stays visible behind a soft vignette,
+      // with the name set large and a short column of choices in the lower corner.
+      const shade=ctx.createLinearGradient?.(0,0,width*.7,0);
+      shade?.addColorStop(0,"rgba(9,15,18,.82)");shade?.addColorStop(.55,"rgba(9,15,18,.38)");shade?.addColorStop(1,"rgba(9,15,18,.08)");
+      ctx.fillStyle=shade??"rgba(9,15,18,.4)";
+    }
     ctx.fillRect(0,0,width,height);
-    const w=Math.min(dialogue || letter?690:pause?408:860,width-28);
+    if (title) {
+      ctx.fillStyle="rgba(0,0,0,.45)";ctx.font="bold 64px Georgia, 'Times New Roman', serif";ctx.fillText("Projeto R",62,152);
+      ctx.fillStyle=gold;ctx.fillText("Projeto R",58,148);
+      ctx.font="italic 26px Georgia, 'Times New Roman', serif";ctx.fillStyle="#e9dcc0";ctx.fillText("Vadronia",62,190);
+      ctx.fillStyle=gold;ctx.fillRect(60,206,150,2);
+    }
+    const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28);
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
     const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
-      pause?123+m.options.length*39:
+      pause?123+m.options.length*39:title?214:
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
-    const h=Math.min(desiredHeight,height-28),x=(width-w)/2,y=dialogue?height-h-14:(height-h)/2;
+    const h=Math.min(desiredHeight,height-28),x=title?Math.min(58,(width-w)/2):(width-w)/2,
+      y=dialogue?height-h-14:title?Math.max(230,height-h-44):(height-h)/2;
     if (w<250 || h<(dialogue?120:210)) {ctx.restore();return false;}
     this.panelRect={x,y,w,h};
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    // The speaker's face beside the conversation, cut from the top of their front view.
+    const portrait=dialogue && this.icons?.get("portrait:"+m.speaker);
+    if (portrait && x>=126) {
+      const pw=108,ph=126,px=x-pw-10,py=y+h-ph;
+      const sh=portrait.height*.42,sw=Math.min(portrait.width,sh*pw/ph);
+      ctx.fillStyle="#132225";ctx.fillRect(px,py,pw,ph);
+      ctx.save();ctx.beginPath();ctx.rect(px+3,py+3,pw-6,ph-6);ctx.clip();
+      const glow=ctx.createRadialGradient?.(px+pw/2,py+ph*.45,4,px+pw/2,py+ph*.45,pw*.7);
+      glow?.addColorStop(0,"#2b4442");glow?.addColorStop(1,"#132225");
+      ctx.fillStyle=glow??"#1d3031";ctx.fillRect(px,py,pw,ph);
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+      ctx.drawImage(portrait,(portrait.width-sw)/2,0,sw,sh,px+3,py+8,pw-6,ph-8);
+      ctx.restore();
+      ctx.strokeStyle=gold;ctx.strokeRect(px+.5,py+.5,pw-1,ph-1);
+    }
     const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
     const text=(str,at,yPos,color=light,size=16)=>{
       ctx.font=`${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.fillText(String(str),at,yPos);
@@ -271,7 +300,7 @@ export class MenuCanvas {
       if (action && (!area || yPos>=area.top && yPos+size<=area.limit)) this.hit.push({x:at,y:yPos,w:size,h:size,action,value});
     };
     const heading=dialogue?m.context?.name??m.speakerName??"Conversa":
-      m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page;
+      m.page==="slots" && m.launching?"Escolher jornada":title?"Jornada":labels[m.page]??m.page;
     text(heading,left,y+37,gold,25);
     if (dialogue && m.context?.role) {
       ctx.font="14px system-ui, sans-serif";
@@ -657,7 +686,17 @@ export class MenuCanvas {
         for (const point of points.slice(1)) ctx.lineTo(...project(...point));
       };
       ctx.fillStyle="#253d35"; ctx.fillRect(ox,oy,mw,mh);
-      if (m.terrain) {
+      // Outdoors the map is the scene's own painting in miniature; buildings, roads and water
+      // read from the art. The traced collision strips used before left light seams between rows.
+      const painting=m.painted && this.icons?.get("terrain:"+m.zoneId);
+      if (painting) {
+        const [pw,ph]=m.painted,[px0,py0]=project(-pw/2,-ph/2);
+        ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+        ctx.drawImage(painting,px0,py0,pw*mw/ww,ph*mh/wh);
+        ctx.fillStyle="rgba(12,18,20,.18)";ctx.fillRect(ox,oy,mw,mh);
+        ctx.restore();
+      } else if (m.terrain) {
         ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
         ctx.lineCap="round";ctx.lineJoin="round";
         for (const path of m.terrain.paths) {
@@ -668,8 +707,12 @@ export class MenuCanvas {
         ctx.restore();
       }
       ctx.fillStyle="#637065";
-      for(const block of m.obstacles) ctx.fillRect(ox+(.5+block.x/ww)*mw,oy+(.5+block.y/wh)*mh,block.w*mw/ww,block.h*mh/wh);
-      for (const polygon of m.terrain?.water??[]) {
+      // Whole device pixels with a pixel of overlap, so adjacent mask rows join without seams.
+      if (!painting) for(const block of m.obstacles) {
+        const x0=Math.floor(ox+(.5+block.x/ww)*mw),y0=Math.floor(oy+(.5+block.y/wh)*mh);
+        ctx.fillRect(x0,y0,Math.ceil(block.w*mw/ww)+1,Math.ceil(block.h*mh/wh)+1);
+      }
+      if (!painting) for (const polygon of m.terrain?.water??[]) {
         line(polygon);ctx.closePath();ctx.fillStyle="#396474";ctx.fill();
       }
       const objectives=(m.tracked?.points??[]).map(p=>({...p,objective:true}));

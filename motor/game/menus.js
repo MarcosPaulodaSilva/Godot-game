@@ -626,7 +626,7 @@ export class Menus {
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") {
       const district=districts[s.zone];
-      return {page,zone:regionNames[s.zone],environment:state.environment,tracked:questMarkers(s),
+      return {page,zone:regionNames[s.zone],zoneId:s.zone,painted:district?district.size:null,environment:state.environment,tracked:questMarkers(s),
         size:[...regions[s.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,
         obstacles:s.collision.rects.map(rect=>({...rect})),passages:mapPassages(s.zone,s.campaign,s.cleared),
         terrain:district?{paths:district.paths,water:district.water}:null};
