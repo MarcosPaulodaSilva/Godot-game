@@ -100,8 +100,7 @@ export class Menus {
       if (["accept","turn_in","invite"].includes(primary.id)) return this.action("choose",primary.id);
     }
     if (this.page==="inventory" && (code==="KeyF" || code==="ContextMenu")) {
-      const source=this.selected && this.equipSlot && this.session.equipped[this.equipSlot]===this.selected?
-        {kind:"slot",slot:this.equipSlot}:this.selected?{kind:"bag",id:this.selected}:null;
+      const source=this.selectedSource();
       if (source) this.openContext(source);
       else this.askForItem();
       return true;
@@ -221,7 +220,11 @@ export class Menus {
       }
       if (name==="primary" && item) {
         if (item.effect) return this.action("use");
-        if (!item.slot) return false;
+        if (!item.slot) {
+          // E (X on the gamepad) on a pelt or a quest piece used to do nothing at all.
+          this.notice={text:`${item.name} não se usa nem se veste. Veja na ficha para que serve.`,tone:"warn"};
+          return false;
+        }
         const slot=this.equipSlot??targetSlot(s.equipped,item);
         return this.action(s.equipped[slot]===item.id?"unequip":"equip",slot);
       }
@@ -428,9 +431,23 @@ export class Menus {
     return actions;
   }
 
+  // The chosen item as F sees it: the worn piece when it was picked on the figure, else the bag.
+  selectedSource() {
+    const s=this.session, id=this.selected;
+    if (!id) return null;
+    const slot=this.equipSlot??(s.freeCount(id)?null:slots.find(k=>s.equipped[k]===id));
+    return slot && s.equipped[slot]===id?{kind:"slot",slot}:{kind:"bag",id};
+  }
+
   openContext(source) {
     const actions=this.contextActions(source);
-    if (!actions.length) {this.contextMenu=null;return false;}
+    if (!actions.length) {
+      this.contextMenu=null;
+      // A quest piece has nothing to do; F and the right button used to stay silent on it.
+      const item=source?.kind==="bag"?itemFor(source.id):null;
+      if (item) this.notice={text:`${item.name} não se usa, não se veste e fica com você.`,tone:"warn"};
+      return false;
+    }
     const id=source.kind==="belt"?this.session.beltSlots()[source.index]:source.kind==="slot"?this.session.equipped[source.slot]:source.id;
     if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;}}
     this.contextMenu={source,title:itemFor(id).name,actions,focus:0};
@@ -622,7 +639,18 @@ export class Menus {
           context:itemContext(s,item.id)};
       }
       const derived=state.character.derived;
-      return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
+      // The footer lists only the keys that do something for the chosen item, like the action list.
+      const keys=["Setas · escolher"];
+      if (selected) {
+        const it=selected.item;
+        if (it.effect) keys.push("E · usar");
+        else if (it.slot) keys.push(selected.equipped?"E · desequipar":"E · equipar");
+        if (this.contextActions(this.selectedSource()).length) keys.push("F · ações");
+        if (beltable(it)) keys.push("1 2 3 · cinto");
+        if (selected.drop.allowed && selected.free>0) keys.push("Delete · largar");
+      }
+      keys.push("ESC · voltar");
+      return {page,keys,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
         categories,category:this.category,slotFilter:this.category.startsWith("slot:")?slotNames[this.category.slice(5)]:null,
         sort:this.sortOrder,secondaryAction:derived.secondaryAction,notice:this.notice,
         contextMenu:this.contextMenu?{title:this.contextMenu.title,actions:this.contextMenu.actions.map(a=>a.label),focus:this.contextMenu.focus}:null,

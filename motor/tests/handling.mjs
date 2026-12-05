@@ -448,3 +448,34 @@ test("sem item escolhido, F, E, Delete e 1 2 3 dizem como escolher em vez de nã
   menu.key("KeyE");
   assert.match(menu.model().notice.text,/Nada na mochila nesta aba/);
 });
+
+test("o rodapé do inventário lista só as teclas que fazem algo com o item escolhido, e E ou F num item sem ação explicam",()=>{
+  const s=new Session();
+  s.campaign.bag.wolf_pelt=2;s.campaign.bag.iron_sword=1;s.campaign.bag.ancient_shard=1;
+  const menu=new Menus(s);
+  menu.key("KeyI");
+  const keys=id=>{menu.action("select",id);return menu.model().keys;};
+  menu.selected=null;
+  assert.deepEqual(menu.model().keys,["Setas · escolher","ESC · voltar"]);
+  assert.deepEqual(keys("red_tonic"),["Setas · escolher","E · usar","F · ações","1 2 3 · cinto","Delete · largar","ESC · voltar"]);
+  assert.deepEqual(keys("iron_sword"),["Setas · escolher","E · equipar","F · ações","Delete · largar","ESC · voltar"]);
+  // The worn sword has no free copy, so Delete is not offered; E takes it off.
+  assert.deepEqual(keys("rusty_sword"),["Setas · escolher","E · desequipar","F · ações","ESC · voltar"]);
+  assert.deepEqual(keys("wolf_pelt"),["Setas · escolher","F · ações","Delete · largar","ESC · voltar"]);
+  assert.deepEqual(keys("ancient_shard"),["Setas · escolher","ESC · voltar"]);
+  // E on something that is neither used nor worn says so instead of doing nothing.
+  menu.action("select","wolf_pelt");menu.notice=null;
+  menu.key("KeyE");
+  assert.match(menu.model().notice.text,/Pele de Lobo não se usa nem se veste/);
+  assert.equal(s.campaign.bag.wolf_pelt,2);
+  // F on a quest piece with no action explains why no list opens.
+  menu.action("select","ancient_shard");menu.notice=null;
+  menu.key("KeyF");
+  assert.equal(menu.contextMenu,null);
+  assert.match(menu.model().notice.text,/Fragmento do Guardião não se usa, não se veste e fica com você/);
+  menu.action("select","wolf_pelt");
+  // The panel draws the same list.
+  const panel=new MenuCanvas(menu),ctx=mockCanvas();
+  panel.draw(ctx,960,540);
+  assert.ok(ctx.drawn.includes("Setas · escolher    F · ações    Delete · largar    ESC · voltar"));
+});

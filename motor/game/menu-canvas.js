@@ -761,7 +761,7 @@ export class MenuCanvas {
       pause?"I · inventário e personagem     ESC · voltar ao jogo":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
       m.page==="inventory"?(m.contextMenu?"Clique, aperte o número ou use as setas e Enter     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
-        "Setas · escolher    E · usar    F · ações    1 2 3 · cinto    Delete · largar    ESC · voltar"):
+        m.keys.join("    ")):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);
     if (m.contextMenu && m.page==="inventory") {
