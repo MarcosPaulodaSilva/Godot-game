@@ -293,6 +293,11 @@ test("o botão direito e o F abrem as ações do item, e cada ação faz o mesmo
   menu.action("select","stamina_tonic");
   menu.key("KeyF");
   assert.deepEqual(menu.model().contextMenu.actions,["Usar","Pôr no cinto · espaço 1","Pôr no cinto · espaço 3","Tirar do espaço 2","Largar 1 no chão"]);
+  // Without a pointer, the list opens beside the chosen cell instead of over the sheet.
+  redraw();
+  const tonic=bagCell(panel,"stamina_tonic"),line=panel.contextHits[0];
+  assert.ok(line.x>=tonic.x+tonic.w && line.x<tonic.x+tonic.w+12,"the list starts right after the cell");
+  assert.ok(line.y>=tonic.y && line.y<tonic.y+tonic.h,"the list lines up with the cell");
   menu.key("Escape");
   assert.equal(menu.model().contextMenu,null);
   assert.equal(menu.page,"inventory");
