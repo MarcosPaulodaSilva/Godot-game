@@ -857,8 +857,12 @@ export class Session {
       return {text:"Elsbeth tratou seus ferimentos.",choices:[]};
     }
     if (id==="otto" && choice==="pelts") {
-      const n=bag.wolf_pelt??0;bag.wolf_pelt=0;this.campaign.coins+=n*7;
-      return {text:n?`Otto comprou ${n} peles.`:"Você ainda não tem peles para vender.",choices:[]};
+      const count=bag.wolf_pelt??0;
+      if (!count) return {text:"Você ainda não tem peles para vender.",choices:[]};
+      bag.wolf_pelt=0;
+      this.campaign.coins+=count*sellValue(itemFor("wolf_pelt"));
+      this.acknowledgeBag();
+      return {text:`Otto comprou ${count} peles.`,choices:[]};
     }
     if (id==="otto" && choice==="rest") {
       if (this.campaign.coins<8) return {text:"O descanso custa 8 coroas.",choices:[]};
@@ -878,6 +882,7 @@ export class Session {
     if (count<=equippedCopies(this.equipped,id)) return false;
     this.campaign.bag[id]--;
     this.campaign.coins+=sellValue(item);
+    this.acknowledgeBag();
     return true;
   }
 
@@ -890,6 +895,7 @@ export class Session {
     if (this.campaign.coins<cost || item.unique && held) return false;
     this.campaign.coins-=cost;
     this.campaign.bag[id]=(this.campaign.bag[id]??0)+1;
+    this.acknowledgeBag();
     return true;
   }
 
@@ -911,6 +917,7 @@ export class Session {
     if ((from[id]??0)-reserved<count) return false;
     from[id]-=count;
     to[id]=(to[id]??0)+count;
+    this.acknowledgeBag();
     return true;
   }
 
@@ -1035,18 +1042,17 @@ export class Session {
   // Items and coins that arrive during play, in a dialogue or from a chest are announced on
   // the HUD. Trades and the stash reset the reference, because the player made those changes.
   noticeGains() {
-    const now={...this.campaign.bag,$coins:this.campaign.coins};
     const before=this.seenBag;
-    this.seenBag=now;
+    this.acknowledgeBag();
     if (!before) return;
-    for (const [id,count] of Object.entries(now)) {
+    for (const [id,count] of Object.entries(this.seenBag)) {
       const gain=count-(before[id]??0);
       if (gain<=0) continue;
       if (id==="$coins") this.notify(`+${gain} coroas`,"coins");
       else if (itemFor(id)) this.notify(`+${gain} ${itemFor(id).name}`,"item");
     }
   }
-  acknowledgeBag() {this.seenBag=null;}
+  acknowledgeBag() {this.seenBag={...this.campaign.bag,$coins:this.campaign.coins};}
 
   consumeItem(id) {
     this.campaign.bag[id]--;

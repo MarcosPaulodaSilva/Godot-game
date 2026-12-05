@@ -302,9 +302,7 @@ export class Menus {
       if (name==="character") {this.page="character";return true;}
     }
     if (this.page==="stash" && (name==="deposit" || name==="withdraw")) {
-      const ok=s.transfer(value?.id,value?.count??1,name==="deposit");
-      if (ok) s.acknowledgeBag();
-      return ok;
+      return s.transfer(value?.id,value?.count??1,name==="deposit");
     }
     if (this.page==="journal") {
       if (name==="letter") return this.openLetter(value);
@@ -321,7 +319,6 @@ export class Menus {
     if (this.page==="shop" && (name==="buy" || name==="sell")) {
       const ok=name==="buy"?s.buy(value,this.shop):s.sell(value,this.shop);
       const item=itemFor(value);
-      if (ok) s.acknowledgeBag();
       this.notice=ok?{text:`${name==="buy"?"Comprou":"Vendeu"} ${item.name}.`,tone:"good"}:
         name==="buy" && item?{text:s.campaign.coins<s.price(value,this.shop)?"Coroas insuficientes.":"Não está disponível.",tone:"warn"}:null;
       return ok;

@@ -154,10 +154,28 @@ test("comércio mostra preço de venda, ignora peças vestidas e marca melhorias
   assert.equal(m.sell.find(row=>row.id==="wolf_pelt").value,7);
 });
 
+test("a venda de todas as peles a Otto aparece só na conversa",()=>{
+  const s=new Session({slot:"laboratorio"}),menu=new Menus(s);
+  s.campaign.bag.wolf_pelt=3;
+  dock(s,"otto");
+  s.step();
+  const coins=s.campaign.coins;
+  assert.ok(menu.talk("otto","pelts"));
+  assert.match(menu.model().text,/Otto comprou 3 peles/);
+  assert.equal(s.campaign.bag.wolf_pelt,0);
+  assert.equal(s.campaign.coins,coins+21);
+  assert.ok(menu.key("Escape"));
+  s.step();
+  assert.deepEqual(s.worldView().notices,[]);
+});
+
 test("o baú move uma peça ou a pilha inteira",()=>{
   const s=new Session({slot:"laboratorio"}),menu=new Menus(s),panel=new MenuCanvas(menu);
   s.campaign.bag.stamina_tonic=4;
   s.lab.visit("village","village_stash");
+  s.campaign.bag.wolf_pelt=1;
+  const pile=s.drop("wolf_pelt");
+  assert.ok(pile);
   assert.ok(menu.key("KeyE"));
   assert.equal(menu.page,"stash");
   panel.draw(mockCanvas(),960,540);
@@ -169,6 +187,11 @@ test("o baú move uma peça ou a pilha inteira",()=>{
   const one=panel.hit.find(h=>h.action==="withdraw" && h.value.id==="stamina_tonic" && h.value.count===1);
   assert.ok(panel.click(one.x+2,one.y+2));
   assert.equal(s.campaign.bag.stamina_tonic,1);
+  assert.ok(menu.key("Escape"));
+  assert.ok(menu.key("Escape"));
+  assert.ok(menu.talk(pile.key));
+  s.step();
+  assert.deepEqual(s.worldView().notices.map(n=>n.text),["+1 Pele de Lobo"]);
 });
 
 test("cada peça de equipamento tem ícone próprio, e descrições e nomes não se repetem",()=>{
