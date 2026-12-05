@@ -462,6 +462,7 @@ export class Session {
     if (!Number.isFinite(dt) || dt<=0 || dt>0.05) throw new RangeError("Passo de simulação inválido");
     if (this.pendingTravel?.allowed) return;
     this.noticeGains();
+    this.noticeLoad();
     const before={ x:this.player.x,y:this.player.y };
     const day=dayAt(this.seconds);
     this.seconds+=dt;
@@ -1048,6 +1049,17 @@ export class Session {
     }
   }
   acknowledgeBag() {this.seenBag=null;}
+  // Crossing the weight limit slows the hero, so the HUD says so at that moment, also after a
+  // purchase or a pickup, like the burdened messages of NetHack. Loading a save stays quiet.
+  noticeLoad() {
+    const heavy=this.carriedWeight>this.capacity, before=this.seenHeavy;
+    this.seenHeavy=heavy;
+    if (before===undefined || before===heavy) return;
+    const kg=n=>n.toLocaleString("pt-BR",{maximumFractionDigits:2});
+    const load=`${kg(this.carriedWeight)} de ${kg(this.capacity)} kg`;
+    if (heavy) this.notify(`Sobrecarga · ${load} · mais lento e cansa mais`,"warn");
+    else this.notify(`Carga normal de novo · ${load}`,"info");
+  }
 
   consumeItem(id) {
     this.campaign.bag[id]--;
@@ -1155,6 +1167,7 @@ export class Session {
     this.restore(state);
     this.notices=[];
     this.seenBag=null;
+    this.seenHeavy=undefined;
     return true;
   }
 }
