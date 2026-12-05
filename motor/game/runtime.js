@@ -19,10 +19,10 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   // The pause map shows the outdoor paintings in miniature; the loader cache shares them with the scene.
   for (const zone of ["village","city"])
     itemIcons.set("terrain:"+zone,await load(new URL(`../assets/new-world/terrain/${zone}.png`,import.meta.url)));
-  // Conversation portraits are cut from each resident's front view.
+  // Conversation portraits: each resident's face, enlarged from the original sheet (tools/arte/ampliar.py).
   for (const id of portraitIds()) {
     const sprite=residentSprite(id);
-    if (sprite) itemIcons.set("portrait:"+id,await load(new URL(`../assets/new-world/actor/${sprite}.png`,import.meta.url)));
+    if (sprite) itemIcons.set("portrait:"+id,await load(new URL(`../assets/new-world/portrait/${sprite}.png`,import.meta.url)));
   }
   const drawHud=(ctx,view,w,h)=>drawMapHud(ctx,view,w,h,itemIcons);
   const drawItems=(ctx,view,options)=>drawWorld(ctx,view,{...options,itemIcons});

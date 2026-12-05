@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { heroMotionSprites, makeRandom, residentAtlases } from "../game/map-art.js";
@@ -8,6 +8,8 @@ import { inventoryAtlas } from "../game/item-art.js";
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
 const output=new URL("../assets/new-world/",import.meta.url);
 for (const dir of ["prop","actor","terrain","icon"]) await mkdir(new URL(dir,output),{recursive:true});
+const portraitSources=new URL("../../local-artifacts/retratos-fonte/",import.meta.url);
+await mkdir(portraitSources,{recursive:true});
 
 // Animation atlases keep one scale for every frame of the sheet, so a crouched or
 // striding pose is not enlarged to the full cell height (the head would grow mid-run).
@@ -52,6 +54,12 @@ async function atlas(name,rows,names,subfolder) {
     const cut=createCanvas(w,h);
     cut.getContext("2d").drawImage(image,x0,y0,sw,sh,0,0,w,h);
     await writeFile(new URL(subfolder+"/"+id+".png",output),cut.encodeSync("png"));
+    // Full-size cut for the conversation portraits (tools/arte/ampliar.py enlarges the faces).
+    if (subfolder==="actor") {
+      const native=createCanvas(sw,sh);
+      native.getContext("2d").drawImage(image,x0,y0,sw,sh,0,0,sw,sh);
+      await writeFile(new URL(id+".png",portraitSources),native.encodeSync("png"));
+    }
   }
 }
 
@@ -137,8 +145,17 @@ await drawDetails("rampart",ctx=>{
   for (let x=0;x<152;x+=13) ctx.fillRect(x,5,7,6);
 },152,35);
 
-for (const zone of ["village","city"])
-  await copyFile(new URL("../"+zone+".png",sources),new URL("terrain/"+zone+".png",output));
+// The scene uses the enlarged painting (tools/arte/ampliar.py) when it exists. Collision
+// tools and painting coordinates keep using the original size.
+for (const zone of ["village","city"]) {
+  const hd=new URL("../"+zone+"-hd.jpg",sources);
+  if (await access(hd).then(()=>true,()=>false)) {
+    const image=await loadImage(fileURLToPath(hd));
+    const canvas=createCanvas(image.width,image.height);
+    canvas.getContext("2d").drawImage(image,0,0);
+    await writeFile(new URL("terrain/"+zone+".png",output),canvas.encodeSync("png"));
+  } else await copyFile(new URL("../"+zone+".png",sources),new URL("terrain/"+zone+".png",output));
+}
 
 // Interior floors are laid as flagstones of uneven length, two texture pixels per world
 // unit. The old running-bond bricks at half a pixel per unit read as a wall seen from the
