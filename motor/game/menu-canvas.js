@@ -2,6 +2,7 @@ import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
+import { wrapText } from "../engine/text-layout.js";
 
 const labels={pause:"Pausa",intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Diário",letter:"Correspondência",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
@@ -27,15 +28,7 @@ const figure=[["hands",0,0],["head",1,0],["amulet",2,0],["ring1",0,1],["torso",1
 
 function wrap(ctx,value,width,size=16) {
   ctx.font=`${size}px system-ui, sans-serif`;
-  const lines=[];
-  let line="";
-  for(const word of String(value??"").split(/\s+/)) {
-    const next=line ? line+" "+word : word;
-    if (line && ctx.measureText(next).width>width) {lines.push(line);line=word;}
-    else line=next;
-  }
-  if (line) lines.push(line);
-  return lines;
+  return wrapText(ctx,String(value??""),width);
 }
 
 export class MenuCanvas {

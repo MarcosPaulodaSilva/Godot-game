@@ -1,3 +1,5 @@
+import { SurfaceCache } from "../engine/surface-cache.js";
+
 const clamp01=value=>Math.max(0,Math.min(1,value));
 const smooth=value=>{
   const t=clamp01(value);
@@ -10,7 +12,31 @@ const wrap=(value,period)=>((value%period)+period)%period;
 const nightShade=.56;
 const lightStyle={lamp:[28,"255,200,110",.34],fire:[46,"255,150,70",.42],window:[16,"255,190,110",.3]};
 
-export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true,lights=[]) {
+const glowStops=[[0,1],[1,0]];
+const lampStops=[[0,1],[.45,.45],[1,0]];
+// Without a surface cache the glows are painted directly, with the same result.
+const directPaint=new SurfaceCache(null);
+
+/**
+ * A soft radial glow of `color` ("r,g,b") centred on (x, y). Each stop is
+ * [offset, strength] or [offset, strength, "r,g,b"] for a stop of another colour. The gradient is painted once
+ * per colour, radius and stops at full strength and reused; `alpha` scales it, which is
+ * exactly what scaling every colour stop would give.
+ */
+export function drawGlow(ctx,x,y,radius,color,alpha,{stops=glowStops,surfaces=directPaint,scale=1}={}) {
+  if (alpha<=0 || radius<=0) return;
+  const previous=ctx.globalAlpha;
+  ctx.globalAlpha=previous*Math.min(1,alpha);
+  surfaces.draw(ctx,`glow:${color}:${radius}:${stops}`,x-radius,y-radius,radius*2,radius*2,g=>{
+    const gradient=g.createRadialGradient(radius,radius,0,radius,radius,radius);
+    for (const [offset,strength,tint=color] of stops) gradient.addColorStop(offset,`rgba(${tint},${strength})`);
+    g.fillStyle=gradient;
+    g.fillRect(0,0,radius*2,radius*2);
+  },Math.min(2,scale));
+  ctx.globalAlpha=previous;
+}
+
+export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true,lights=[],paint={}) {
   if (!outdoors) return;
   const night=hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
   const dawn=smooth((hour-5.1)/1.3)*(1-smooth((hour-6.4)/1.8));
@@ -32,15 +58,11 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera
   if (lit>.02 && lights.length) {
     ctx.save();ctx.globalCompositeOperation="screen";
     const flicker=effects?.9+.1*Math.sin((seconds??0)*7.3):1;
+    const lamp={...paint,stops:lampStops};
     for (const {x,y,kind} of lights) {
       const [radius,color,strength]=lightStyle[kind]??lightStyle.lamp;
       if (x<left-radius || x>right+radius || y<top-radius || y>bottom+radius) continue;
-      const a=strength*lit*(kind==="fire"?flicker:1);
-      const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
-      glow.addColorStop(0,`rgba(${color},${a})`);
-      glow.addColorStop(.45,`rgba(${color},${a*.45})`);
-      glow.addColorStop(1,`rgba(${color},0)`);
-      ctx.fillStyle=glow;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+      drawGlow(ctx,x,y,radius,color,strength*lit*(kind==="fire"?flicker:1),lamp);
     }
     ctx.restore();
   }
