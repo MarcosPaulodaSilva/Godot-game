@@ -60,6 +60,10 @@ Os rostos das conversas saem dos recortes em tamanho original das folhas de pers
 
 [Ferramenta de ampliação](../../../tools/arte/ampliar.py) · [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN).
 
+## Revisão de arte periódica
+
+`npm --prefix motor run art:review` grava em `local-artifacts/revisao-arte/` as capturas usadas na revisão de arte. Elas mostram cada zona de dia, Grünwald e Vadronia às 22h, uma conversa com retrato e a tela de título, todas na câmera do jogo em 1920 × 1080. Para comparar duas versões, rode o script também num `git worktree` do commit anterior e veja as imagens lado a lado.
+
 ## Reproduzir as prévias
 
 ```powershell
