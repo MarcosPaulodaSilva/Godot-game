@@ -722,6 +722,11 @@ export class MenuCanvas {
         full.label(bond.detail,dim);
         if (bond.location) full.label(bond.location,dim);
       }
+      if (m.social.memories.length) {
+        full.label("Acontecimentos em Grünwald",gold);
+        for (const memory of m.social.memories)
+          full.label(`Dia ${memory.day} · ${memory.text}`,dim);
+      }
       if (m.social.residents.length) {
         full.label("Moradores da região",gold);
         for (const person of m.social.residents)

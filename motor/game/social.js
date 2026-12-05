@@ -1,8 +1,9 @@
 import { houses } from "./houses.js";
+import { dayAt } from "./clock.js";
 import people from "./data/social.json" with {type:"json"};
 
 const villageIds=["konrad","brunna","elsbeth","gerda","otto","henning","eliza"];
-const dayFor=s=>1+Math.floor(s.seconds/420);
+const dayFor=s=>dayAt(s.seconds);
 export const socialRegion=zone=>zone==="village"||zone==="crypt"?"village":"city";
 const homeRegion=id=>villageIds.includes(id)?"village":"city";
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -24,6 +25,13 @@ const jobs={
     offer:"Deixei um comprovante na banca perto do pátio. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
     delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
+};
+const cryptReactions={
+  konrad:"Você encontrou a saída depois de passar pelo Guardião. Se for descer de novo, me diga por onde voltou. Quero saber para onde mandar alguém se você se atrasar.",
+  brunna:"Traga de volta as peças que racharem lá embaixo. O lugar da fratura me diz se foi o golpe ou se o ferro já saiu ruim da forja.",
+  elsbeth:"Agora sei que alguém consegue voltar lá de baixo. Quero saber quanto tempo levou, para calcular quando a gente ainda pode mandar socorro.",
+  otto:"A notícia chegou antes de você. O último viajante que me falou daquele arco ficou sentado aqui até criar coragem de voltar pela estrada.",
+  gerda:"Você jura que havia sinais também do lado de dentro? Vou levar uma cópia da pedra da margem à estalagem. Podemos comparar as duas."
 };
 
 export function socialState(campaign) {
@@ -61,6 +69,30 @@ export function personalAdjustment(campaign,id) {
 }
 const label=id=>people[id]?.name??id;
 export const personName=id=>people[id]?.name;
+
+export function recordCareMemory(s,id) {
+  const memories=socialState(s.campaign).careMemories??={};
+  memories[id]={day:dayFor(s)};
+}
+
+function nightReaction(id,night) {
+  const wounded=night.wounded?.map(label).join(", ");
+  if (id==="konrad") {
+    if (night.breaches) return night.defeated
+      ?"Você derrubou sombra naquela ronda. Ainda assim, houve sombra que chegou à praça. Encontrei marcas junto ao poço."
+      :"Houve sombra que chegou à praça. Encontrei marcas junto ao poço.";
+    if (!night.defeated && wounded) return "A praça ficou protegida, mas houve um ataque no caminho de casa. Elsbeth sabe quem se feriu.";
+    return "Você enfrentou as sombras e nenhuma chegou à praça. Os moradores voltaram ao trabalho mais tranquilos.";
+  }
+  if (id==="elsbeth" && night.wounded?.includes(id))
+    return "Uma sombra me alcançou no caminho de casa. Depois disso, deixei uma lamparina acesa na entrada.";
+  if (id==="elsbeth" && wounded) return `Depois da incursão, precisei atender ${wounded}. No escuro, a última parte do caminho de volta costuma ser a pior.`;
+  if (id==="elsbeth") return night.breaches
+    ?"Depois que as sombras chegaram à praça, deixei panos e remédios junto à porta do posto. Quem precisar pode me procurar."
+    :"A praça ficou livre das sombras. Depois da sua ronda, o pessoal já se sente à vontade para se reunir de novo.";
+  return null;
+}
+
 export function socialPrice(s,npc) {
   const fame=s.journal().fame[homeRegion(npc)];
   return 1-clamp(fame*.03,-.15,.15);
@@ -114,6 +146,11 @@ export function socialOptions(s,id) {
   if (!Object.hasOwn(people,id)) return [];
   const t=socialState(s.campaign),profile=people[id];
   const list=[["social:news","Perguntar como vão as coisas"],...profile.referrals.map(([target,title])=>[`social:ask:${target}`,title])];
+  if (s.zone==="village" && s.campaign.civic?.lastNight && ["konrad","elsbeth"].includes(id))
+    list.unshift(["social:watch","Falar sobre a última incursão"]);
+  if (t.careMemories?.[id]) list.unshift(["social:care","Perguntar pelo ferimento"]);
+  if (s.campaign.flags.guardian && Object.hasOwn(cryptReactions,id))
+    list.push(["social:crypt","Falar sobre a vitória na cripta"]);
   for (const [key,issue] of Object.entries(t.debts))
     if (issue.person===id) list.push([`social:repair:${key}`,"Conversar sobre: "+issue.reason]);
   for (const [key,job] of Object.entries(jobs)) {
@@ -149,6 +186,17 @@ export function socialAction(s,id,choice) {
   if (!profile || typeof choice!=="string" || !choice.startsWith("social:")) return null;
   const [,action,subject,...parts]=choice.split(":");
   const key=[subject,...parts].join(":");
+  if (action==="care" && t.careMemories?.[id]) {
+    return dialog(s.campaign.civic?.injuries[id]
+      ?"Seu cuidado ajudou. Vou poupar o ferimento até poder voltar ao trabalho."
+      :"Já consigo voltar ao serviço. Agradeço a ajuda com o tratamento.");
+  }
+  if (action==="watch" && s.zone==="village" && s.campaign.civic?.lastNight) {
+    const reaction=nightReaction(id,s.campaign.civic.lastNight);
+    if (reaction) return dialog(reaction);
+  }
+  if (action==="crypt" && s.campaign.flags.guardian && Object.hasOwn(cryptReactions,id))
+    return dialog(cryptReactions[id]);
   if (action==="news") {
     const flags=s.campaign.flags;
     const finished=s.campaign.quests;
@@ -228,6 +276,18 @@ export function socialAction(s,id,choice) {
 
 export function socialView(s,fame=s.journal().fame) {
   const t=socialState(s.campaign);
+  const memories=Object.entries(t.careMemories??{}).map(([id,care])=>({
+    day:care.day,text:`Você ajudou no tratamento de ${label(id)}.`
+  }));
+  const night=s.campaign.civic?.lastNight;
+  if (night) {
+    const defense=night.breaches
+      ?night.defeated?"Você enfrentou as sombras. Houve uma invasão da praça.":"Sombras chegaram à praça de Grünwald."
+      :night.defeated?"Você enfrentou as sombras. A praça ficou protegida e o ânimo da vila melhorou.":"";
+    const wounded=night.wounded?.map(label).join(", ");
+    const injuries=wounded?`As sombras feriram ${wounded} durante a retirada para casa.`:"";
+    memories.push({day:night.day,text:[defense,injuries].filter(Boolean).join(" ")});
+  }
   const residents=[];
   for (const [id,actor] of Object.entries(s.residents)) {
     const activity=actor.covered && actor.activity==="na reunião"?"na reunião sob a cobertura":actor.activity;
@@ -242,7 +302,7 @@ export function socialView(s,fame=s.journal().fame) {
     }
   }
   return {
-    residents,
+    residents,memories:memories.sort((a,b)=>b.day-a.day),
     region:socialRegion(s.zone),adjustment:regionalAdjustment(s.campaign,socialRegion(s.zone)),
     history:[...t.incidents].reverse(),
     jobs:Object.entries(t.jobs).map(([id,record])=>({id,title:jobs[id].label,...record,
