@@ -8,7 +8,7 @@ As condições de abertura dos portões e o registro de prêmios seguem o uso de
 
 ## Ao perder a luta na cripta
 
-A derrota ainda cobra coroas e parte do XP acumulado no nível atual. A metade dos materiais e consumíveis recém-adquiridos que ainda estiverem na mochila é retirada, arredondada para baixo por tipo de item. Objetos de missão e peças permanentes ficam com o jogador. Consumir um tônico encontrado reduz o espólio em risco. Chegar à vila pela entrada ou vencer e usar a saída coloca o espólio em segurança.
+A derrota ainda cobra coroas e parte do XP acumulado no nível atual. Para cada material ou consumível recém-adquirido, some o que está em risco na mochila e no chão da cripta. O resgate retira metade desse total, arredondada para baixo. O espólio restante fica protegido nessa incursão. Objetos de missão e peças permanentes ficam com o jogador. Consumir um tônico encontrado reduz o espólio em risco. Chegar à vila pela entrada ou vencer e usar a saída também protege o espólio nos dois lugares.
 
 Depois de um resgate, inimigos sobreviventes da cripta voltam à vida cheia. As vitórias e os baús da mesma incursão continuam registrados. O Guardião libera a saída normal e os prêmios únicos continuam ligados à primeira vitória.
 
