@@ -68,7 +68,7 @@ export const itemLooks={
   castle_shield:shield("heater","steel","gold",{face:"plain",emblem:"chevron",emblemColor:"crimson"}),
   stone_shield:shield("heater","stone","iron",{face:"plain",emblem:"rune",emblemColor:"rune",boss:"stone"}),
   // Head
-  hood:worn("head","moss",{strength:.9}),
+  hood:{draw:"hood",material:"moss"},
   crypt_coif:worn("head","stone"),
   watch_helm:worn("head","steel",{strength:.5}),
   sentry_helm:worn("head","bronze",{strength:.8}),
@@ -89,7 +89,7 @@ export const itemLooks={
   linen_legs:worn("legs","linen"),
   travel_legs:worn("legs","moss",{strength:.25}),
   stone_leggings:worn("legs","stone"),
-  captain_legs:worn("legs","iron"),
+  captain_legs:worn("legs","darkSteel",{strength:.92,gamma:.85}),
   warden_legs:worn("legs","bronze",{strength:.8}),
   // Boots
   worn_boots:worn("boots","ash",{strength:.75}),

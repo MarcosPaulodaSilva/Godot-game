@@ -50,9 +50,10 @@ function repair(s,key,reason) {
   history(s,issue.region,issue.person,issue.amount,reason);
   return true;
 }
-export function recordMissedUrgent(s,need) {
+export function recordMissedUrgent(s,need,title) {
   const id=need==="medicine"?"elsbeth":need==="security"?"konrad":"otto";
-  debt(s,`urgent:${id}`,id,1,"Pedido urgente assumido e deixado sem resposta");
+  const key=id==="otto"?`urgent:${id}:${need}`:`urgent:${id}`;
+  debt(s,key,id,1,`Pedido urgente deixado sem resposta · ${title}`);
 }
 export function regionalAdjustment(campaign,region) {
   const t=campaign.social;

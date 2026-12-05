@@ -16,6 +16,9 @@ import { Laboratory } from "./laboratory.js";
 import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
+import { itemIcon } from "./item-art.js";
+
+const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;};
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
@@ -38,7 +41,10 @@ const pileLimit=24, pileMerge=18, pilePrefix="pile:";
 const isPile=id=>typeof id==="string" && id.startsWith(pilePrefix);
 // 2: colisão traçada sobre as pinturas (máscara em docs/arte/novos-mapas/colisao).
 // 3: pátios, margens e ruas abertos; entulho da ruína e carroça no lugar desenhado.
-const mapEdition=3;
+// 4: Vadronia redesenhada, compacta e na escala dos personagens.
+const mapEdition=4;
+const retracedVillage=3;
+const redrawnCity=4;
 const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
@@ -282,6 +288,8 @@ export class Session {
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         main,off,bowCharge:p.bowCharge,
+        mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
+        offIcon:off?iconFor(this.equipped.secondary):null,
         attack:swing?{mode:swing.mode,action:swing.action,hand:swing.hand,time:swing.time,reach:swing.reach,
           cone:swing.cone,aim:{...swing.aim}}:null},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
@@ -377,11 +385,17 @@ export class Session {
     return id!=="wedding" || !!flags.betrothed || flags.ending==="casamento";
   }
 
+  // E acts on the target the hero is facing: a target in front counts as up to 14 units closer
+  // and one behind as 14 units farther, so a pile at the feet does not steal a conversation ahead.
   nearestInteraction() {
     let nearest=null,best=Infinity;
+    const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];
     const check=(id,target)=>{
-      const d=distance(this.player,target);
-      if (d<best && this.canReach(target)) {nearest=id;best=d;}
+      const d=distance(p,target);
+      if (!this.canReach(target)) return;
+      const facing=d>.5?((target.x-p.x)*fx+(target.y-p.y)*fy)/d:0;
+      const score=d-14*facing;
+      if (score<best) {nearest=id;best=score;}
     };
     for (const [id,position] of Object.entries(regions[this.zone].sites))
       if (this.siteVisible(id)) check(id,point(position));
@@ -1083,11 +1097,16 @@ export class Session {
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;
     const oldExterior=state.mapEdition===undefined && !!districts[zone];
-    const retraced=(state.mapEdition??0)<mapEdition;
-    if (oldExterior || collision.blocked(copy.player.x,copy.player.y,7)) {
+    const edition=state.mapEdition??0;
+    const oldVillage=edition<retracedVillage;
+    // The old Vadronia coordinates point to other streets in the new painting.
+    const oldCity=edition<redrawnCity;
+    const relocated=oldExterior || oldCity && zone==="city";
+    if (oldCity && copy.ground.city) for (const pile of copy.ground.city) Object.assign(pile,point(regions.city.spawn));
+    if (relocated || collision.blocked(copy.player.x,copy.player.y,7)) {
       Object.assign(copy.player,point(regions[copy.zone].spawn),{swing:null,dodge:0,guard:0});
     }
-    if (retraced) {
+    if (oldVillage) {
       const villageRoster=[...regions.village.enemies,...nightSpawns];
       const starts=new Map(villageRoster.map(([id,,x,y])=>[id,{x,y}]));
       for (const [id,enemy] of Object.entries(encounters.village?.living??{}))
@@ -1096,9 +1115,10 @@ export class Session {
         const position=starts.get(enemy.id);
         if (position) Object.assign(enemy,position,{spawnX:position.x,spawnY:position.y,marchKey:null,lastSeen:null,windup:0});
       }
-      const post=flags.konradPost;
-      if (post && districts[post.zone]) Object.assign(post,point(regions[post.zone].spawn));
     }
+    const post=flags.konradPost;
+    if (post && (post.zone==="village" && oldVillage || post.zone==="city" && oldCity))
+      Object.assign(post,point(regions[post.zone].spawn));
     if (oldExterior) copy.projectiles=[];
     if (following && !copy.residents.konrad) {
       copy.residents.konrad={x:copy.player.x,y:copy.player.y,r:6,inside:false,frame:0,activity:"acompanhando"};
@@ -1116,15 +1136,15 @@ export class Session {
     const injuries=civicState(restored).injuries;
     for (const [id,actor] of Object.entries(residents)) {
       const def=definitions[id];
-      if (oldExterior && id==="konrad" && following) {
+      if (relocated && id==="konrad" && following) {
         Object.assign(actor,{x:player.x,y:player.y,inside:false,marchKey:null});
         continue;
       }
-      if (oldExterior && id==="konrad" && flags.konradDuty==="wait" && flags.konradPost?.zone===zone) {
+      if (relocated && id==="konrad" && flags.konradDuty==="wait" && flags.konradPost?.zone===zone) {
         Object.assign(actor,{x:flags.konradPost.x,y:flags.konradPost.y,inside:false,marchKey:null});
         continue;
       }
-      if (!def || !oldExterior && !collision.blocked(actor.x,actor.y,actor.r) &&
+      if (!def || !relocated && !collision.blocked(actor.x,actor.y,actor.r) &&
           (!actor.inside || !isNight(restored.hour) && !injuries[id])) continue;
       // A household entrance can move without making a resident reappear during the night.
       const position=restored.initialResident(id,def);

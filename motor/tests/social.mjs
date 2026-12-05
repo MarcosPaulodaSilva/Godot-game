@@ -196,6 +196,50 @@ test("carregar um save com a contribuição antiga já paga reconhece a ajuda",(
   assert.equal(s.campaign.xp,xp+34);
 });
 
+test("Otto ainda pode acertar uma pendência genérica de save antigo",()=>{
+  const s=new Session({slot:"laboratorio"});
+  talk(s,"otto","topics");
+  s.campaign.social.debts["urgent:otto"]={
+    person:"otto",region:"village",amount:1,reason:"Pedido urgente assumido e deixado sem resposta"
+  };
+  s.save();
+  assert.ok(s.load());
+  assert.ok(talk(s,"otto","topics").choices.some(o=>o.id==="social:repair:urgent:otto"));
+  talk(s,"otto","social:ack:urgent:otto");
+  assert.equal(s.journal().fame.village,0);
+});
+
+test("dois pedidos diferentes de Otto têm pendências e reparações próprias",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  const state=s.campaign.civic;
+  state.metrics.supplies=35;
+  talk(s,"otto","urgent:accept");
+  assert.equal(state.urgent.id,"supplies");
+  s.seconds=419.99;
+  s.step();
+
+  state.metrics.morale=29;
+  s.lab.setHour(8);s.lab.visit("village");
+  talk(s,"otto","urgent:accept");
+  assert.equal(state.urgent.id,"morale");
+  s.seconds=839.99;
+  s.step();
+  s.lab.setHour(8);s.lab.visit("village");
+  s.save();
+  assert.ok(s.load());
+  const topics=talk(s,"otto","topics").choices;
+  assert.match(topics.find(o=>o.id==="social:repair:urgent:otto:supplies")?.label??"",/Despensa Baixa/);
+  assert.match(topics.find(o=>o.id==="social:repair:urgent:otto:morale")?.label??"",/Fundo Comunitário/);
+  assert.equal(s.journal().fame.village,-1);
+  const apology=talk(s,"otto","social:repair:urgent:otto:supplies").choices[0];
+  talk(s,"otto",apology.id);
+  assert.equal(s.journal().fame.village,0);
+  assert.ok(talk(s,"otto","topics").choices.some(o=>o.id==="social:repair:urgent:otto:morale"));
+  talk(s,"otto","social:ack:urgent:otto:morale");
+  assert.equal(s.journal().fame.village,1);
+});
+
 test("urgência aceita e não atendida tem uma conversa de reparação",()=>{
   const s=new Session({slot:"laboratorio"});
   s.campaign.quests.road="done";

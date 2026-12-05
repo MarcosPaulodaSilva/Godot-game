@@ -8,8 +8,9 @@ import { MenuCanvas } from "./menu-canvas.js";
 const padActions=[[0,"Space"],[2,"KeyQ"],[3,"KeyR"],[4,"ShiftLeft"],[5,"mouse0"],[6,"mouse2"],
   [14,"Digit1"],[12,"Digit2"],[15,"Digit3"]];
 const beltKeys=[["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"]];
-// In the inventory, X equips or uses the selected item, like E on the keyboard.
-const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[8,"KeyI"],[9,"Escape"],[12,"FocusPrevious"],
+// In the inventory, X equips or uses the selected item, like E on the keyboard, and Y opens the
+// item actions, like F.
+const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[3,"KeyF"],[8,"KeyI"],[9,"Escape"],[12,"FocusPrevious"],
   [13,"Tab"],[14,"ArrowUp"],[15,"ArrowDown"]];
 
 // Menus consume input before the simulation, including in tests without a canvas.
@@ -100,7 +101,7 @@ export function createGameControls(options={}) {
       }
       sound?.unlock();
       if (menus.page) {
-        const handled=button===0 && !!screen && panel.press(screen.x,screen.y);
+        const handled=(button===0 || button===2) && !!screen && panel.press(screen.x,screen.y,button);
         if (handled) clearActions();
         return handled;
       }
