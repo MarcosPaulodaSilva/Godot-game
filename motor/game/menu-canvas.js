@@ -68,7 +68,7 @@ export class MenuCanvas {
       if (!cell) return false;
       this.drag=null;
       if (!this.menus.openContext(cell.source)) return false;
-      this.contextAt={x,y};
+      this.contextAt={x,y,menu:this.menus.contextMenu};
       this.offsets.set("inventory:detail",0);
       return true;
     }
@@ -769,7 +769,13 @@ export class MenuCanvas {
       const lineH=26, mw=Math.max(200,...[m.contextMenu.title,...m.contextMenu.actions.map((a,i)=>`${i+1}  ${a}`)].map(str=>{
         ctx.font="14px system-ui, sans-serif";return ctx.measureText(str).width+28;}));
       const mh=30+m.contextMenu.actions.length*lineH+6;
-      const at=this.contextAt??{x:x+w/2,y:y+h/2};
+      // F and the gamepad open the list beside the item's cell, so it stays next to the
+      // item and leaves the sheet readable; the mouse opens it at the pointer.
+      const source=this.menus.contextMenu.source;
+      const cell=this.drags.find(d=>d.source.kind===source.kind &&
+        d.source.id===source.id && d.source.slot===source.slot && d.source.index===source.index);
+      const pointer=this.contextAt?.menu===this.menus.contextMenu?this.contextAt:null;
+      const at=pointer??(cell?{x:cell.x+cell.w,y:cell.y}:{x:x+w/2,y:y+h/2});
       const mx=Math.max(x+4,Math.min(x+w-mw-4,at.x+4)), my=Math.max(y+4,Math.min(y+h-mh-4,at.y+4));
       ctx.fillStyle="rgba(8,13,15,.96)";ctx.fillRect(mx,my,mw,mh);
       ctx.strokeStyle=gold;ctx.strokeRect(mx+.5,my+.5,mw-1,mh-1);
