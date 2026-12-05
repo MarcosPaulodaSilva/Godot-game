@@ -489,10 +489,12 @@ export function drawMapHud(ctx,view,w,h,icons) {
     letterHit={id:view.letter.id,x,y,w:width,h:height};
     if (!inline) noticeY+=height+7;
   }
-  // The original belt keys stay available even when individual slots are empty.
+  // An empty belt space is hidden, but each space keeps its place (1 left, 2 middle, 3 right,
+  // like the d-pad), so running out of one tonic never slides another under the wrong key.
   const size=34,y0=h-17-size;
-  for (const [i,slot] of (view.belt??[]).filter(slot=>slot.count>0).entries()) {
-    const x0=17+i*(size+6);
+  for (const slot of view.belt??[]) {
+    if (!(slot.count>0)) continue;
+    const x0=17+(slot.key-1)*(size+6);
     ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
     ctx.strokeStyle="#8a7a55";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
     const icon=icons?.get(slot.id);
