@@ -111,6 +111,32 @@ test("geometria dos pontos de diálogo, entradas e spawns",()=>{
   }
 });
 
+test("o comprovante sai do pátio de cargas e chega a Signe a pé na nova Vadronia",()=>{
+  for (const [hour,weather] of [[8,"limpo"],[14.4,"chuva"]]) {
+    const g=new Session({slot:"laboratorio"});
+    g.lab.setHour(hour);
+    g.lab.visit("city");
+    assert.equal(g.localWeather,weather);
+    const coins=g.campaign.coins, fame=g.journal().fame.city;
+    assert.match(talk(g,"rikard","social:job:city_slip").text,/armazém, junto ao pátio de cargas/);
+    talk(g,"rikard","social:promise:city_slip");
+    assert.match(g.view().social.jobs[0].next,/armazém de Vadronia/);
+    assert.ok(g.view().targets.some(target=>target.id==="market_manifest" && target.objective));
+    assert.equal(g.interactionName("market_manifest"),"Comprovante da feira");
+    talk(g,"market_manifest","collect");
+    assert.equal(g.view().social.jobs[0].target,"signe");
+    assert.match(g.view().social.jobs[0].next,/Signe em Vadronia/);
+    g.save();
+    assert.ok(g.load());
+    assert.match(talk(g,"signe","social:deliver:city_slip").text,/fecha a conta/);
+    assert.equal(g.campaign.coins,coins+10);
+    assert.equal(g.journal().fame.city,fame+1);
+    assert.equal(g.view().social.jobs[0].status,"done");
+    assert.match(talk(g,"rikard","social:followup:city_slip").text,/livro da feira/);
+    assert.equal(g.campaign.coins,coins+10);
+  }
+});
+
 test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   const g=new Session({slot:"laboratorio"});
   let rescues=0;

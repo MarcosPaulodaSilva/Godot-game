@@ -55,7 +55,7 @@ const siteNames={
   ...cryptSites,
   old_stone:"Pedra marcada",crossing:"Travessia",village_stash:"Baú da jornada",city_stash:"Baú da jornada",
   village_crate:"Reserva da estalagem",supply_crate:"Caixote da praça",forge_tools:"Ferramentas da forja",
-  market_crate:"Sacos de farinha",market_manifest:"Registro dos carregamentos",
+  market_crate:"Sacos de farinha",market_manifest:"Comprovante da feira",
   wait_morning:"Esperar até de manhã",wedding:"Praça da vila",herb_north:"Ervas da margem",
   herb_south:"Ervas da horta",herb_east:"Ervas da estrada"
 };

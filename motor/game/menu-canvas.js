@@ -571,6 +571,16 @@ export class MenuCanvas {
         if (m.guide.progress.length) full.label(m.guide.progress.map(p=>`${p.label} ${p.have}/${p.need}`).join(" · "),dim);
       }
       if (!m.history && !m.guide) full.label("Capítulo concluído.");
+      const jobs=m.social.jobs.filter(job=>m.history || job.status!=="done");
+      if (jobs.length) {
+        full.label("Compromissos",gold);
+        for (const job of jobs) {
+          const status={promised:"em andamento",late:"atrasado",done:job.late?"concluído com atraso":"concluído"}[job.status];
+          full.label(`${job.title} · ${status}`);
+          if (job.next) full.label(job.next,dim);
+          if (job.status==="promised") full.label(`Entregue até o amanhecer do dia ${job.day+1}.`,dim);
+        }
+      }
       for (const letter of m.letters) full.btn(`Carta de ${letter.from}`,"letter",letter.id,null,
         letter.unread?{note:"Nova"}:{});
       full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`,dim);
@@ -596,10 +606,6 @@ export class MenuCanvas {
         full.label(m.expedition.objective);
         for (const stage of m.expedition.stages)
           full.label(`${stage.name} · ${stage.cleared?"vencido":"adiante"}`,dim);
-      }
-      if (m.history && m.social.jobs.length) {
-        full.label("Compromissos",gold);
-        for (const job of m.social.jobs) full.label(`${job.title} · ${{promised:"em andamento",late:"atrasado",done:"concluído"}[job.status]}`);
       }
     } else if (m.page==="letter") {
       full.label(m.title,gold);
