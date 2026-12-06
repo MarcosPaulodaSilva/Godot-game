@@ -98,7 +98,7 @@
       "effect": {
         "heal": 40
       },
-      "desc": "Recupera 40 PV.",
+      "desc": "Xarope rubro de raízes amargas que fecha cortes e devolve a vida.",
       "weight": 0.35
     },
     "wolf_pelt": {
@@ -1100,7 +1100,7 @@
       "rarity": "common",
       "price": 12,
       "weight": 0.35,
-      "desc": "Recupera 42 pontos de fôlego.",
+      "desc": "Bebida forte de quem passa a noite de guarda. Devolve o fôlego.",
       "effect": {
         "stamina": 42
       }
@@ -1112,7 +1112,7 @@
       "rarity": "uncommon",
       "price": 26,
       "weight": 0.45,
-      "desc": "Recupera 26 PV e 24 de fôlego.",
+      "desc": "Folhas-prata fervidas devagar. Devolvem um pouco de vida e de fôlego.",
       "effect": {
         "heal": 26,
         "stamina": 24

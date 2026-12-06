@@ -555,3 +555,28 @@ test("o rodapé mostra − e + só quando a pilha tem mais de uma cópia livre, 
   menu.action("select","rusty_sword");
   assert.ok(!menu.model().keys.includes("− + · quantidade"));
 });
+
+test("a ficha do tônico mostra a cura com os atributos e de onde vem o extra",()=>{
+  const s=new Session();
+  const {menu,ctx,redraw}=open(s);
+  menu.action("select","red_tonic");
+  redraw();
+  // With the starting attributes the heal is the tonic's own and needs no breakdown.
+  assert.equal(menu.model().selected.use.heal,40);
+  assert.ok(ctx.drawn.includes("Recupera 40 PV"));
+  assert.ok(!ctx.drawn.some(t=>/do tônico \+/.test(t)));
+  // Intelligence 7 and Vitality 7 add 2×2+1 = 5, the same extra the drink gives in play.
+  s.attributes.int=7;s.attributes.vit=7;
+  redraw();
+  assert.equal(menu.model().selected.use.heal,45);
+  assert.ok(ctx.drawn.includes("Recupera 45 PV"));
+  assert.ok(ctx.drawn.join(" ").includes("40 de base + 5 de Vitalidade e Inteligência"));
+  s.player.hp=10;
+  assert.ok(s.use("red_tonic"));
+  assert.equal(s.player.hp,55);
+  // The descriptions carry no numbers, so they never contradict the computed line.
+  for (const id of ["red_tonic","stamina_tonic","herbal_draught"]) {
+    menu.action("select",id);
+    assert.doesNotMatch(menu.model().selected.item.desc,/\d/);
+  }
+});
