@@ -9,7 +9,7 @@ import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, 
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
-import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
+import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, openWorks, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, levelInfo, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
@@ -34,7 +34,7 @@ const fieldNicasia={home:villageAt(315,574),work:villageAt(689,221),
 const settledNicasia={...fieldNicasia,meet:villageAt(736,521),rainMeet:villageAt(300,592),errands:[
   {from:13,to:14.5,point:villageAt(245,572),activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
-const beltInterval=.9, noticeTime=3.5;
+const beltInterval=.9, noticeTime=3.5, purseHint=150;
 // Piles closer than this merge into one when an item is dropped.
 const pileMerge=18;
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
@@ -1143,9 +1143,19 @@ export class Session {
     for (const [id,count] of Object.entries(this.seenBag)) {
       const gain=count-(before[id]??0);
       if (gain<=0) continue;
-      if (id==="$coins") this.notify(`+${gain} coroas`,"coins");
+      if (id==="$coins") {this.notify(`+${gain} coroas`,"coins");this.noticePurse(before.$coins??0);}
       else if (itemFor(id)) this.notify(`+${gain} ${itemFor(id).name}`,"item");
     }
+  }
+  // Crowns piled up with nowhere obvious to go: crossing 150 points to the works that still take
+  // them, once a day. Playtests ended the campaign with 345 to 472 crowns unspent.
+  noticePurse(before) {
+    const coins=this.campaign.coins,day=dayAt(this.seconds),flags=this.campaign.flags;
+    if (before>=purseHint || coins<purseHint || flags.purseHintDay===day) return;
+    const works=openWorks(this);
+    if (!works.length) return;
+    flags.purseHintDay=day;
+    this.notify(`Bolsa com ${coins} coroas · ${works.map(w=>`${w.name} (${personName(w.npc)??w.npc})`).join(", ")} aceita${works.length>1?"m":""} contribuições`,"info");
   }
   acknowledgeBag() {this.seenBag={...this.campaign.bag,$coins:this.campaign.coins};}
   // Crossing the weight limit slows the hero, so the HUD says so at that moment, also after a

@@ -426,6 +426,12 @@ export function communityAction(s,npc,choice) {
   return null;
 }
 
+// Works that still take crowns, with who takes them: the purse reminder names them.
+export function openWorks(s) {
+  const t=civicState(s);
+  return Object.entries(data.works).filter(([id,def])=>project(t,id).level<def.max).map(([,def])=>({name:def.name,npc:def.npc}));
+}
+
 export function communityView(s) {
   const t=civicState(s);
   const daily=currentDaily(s,t),urgent=currentUrgent(s,t);
