@@ -78,11 +78,19 @@ function walk(dest, { maxFrames=2400, tolerance=1.6 }={}) {
   return frames;
 }
 
+// Waiting for someone (indoors or at night): a person still turns to face whatever attacks.
+function idle(count) {
+  for (let k=0;k<count;k++) {
+    const threat = g.enemies.find(e => e.hp>0 && !e.fading && e.engaged && !gaveUp.has(e.id) && distance(e,g.player) < 90);
+    if (threat) fight(threat.id, true);
+    tick({});
+  }
+}
 function nearby(id) {
   for (let attempt=0, guard=0; attempt<30 && guard++<120; attempt++) {
     const site = regions[g.zone].sites[id];
     const actor = g.residents[id];
-    if (!actor && !site) { for (let k=0;k<600;k++) tick({}); continue; }
+    if (!actor && !site) { idle(600); continue; }
     const target = actor ?? { x:site[0], y:site[1] };
     if (actor && (g.hour>=20 || g.hour<6)) {
       const [x,y] = regions[g.zone].sites.wait_morning;
@@ -95,7 +103,7 @@ function nearby(id) {
       stats.injuredBlock = [...(stats.injuredBlock??[]), {id, day:1+Math.floor(g.seconds/420), hour:+g.hour.toFixed(1), cost:8+hurt.severity*4}];
       nearby("elsbeth"); g.interact("elsbeth", `clinic:${id}:gold`); continue;
     }
-    if (target.inside) { const h0=g.seconds; for (let k=0;k<900;k++) tick({}); stats.waitedInside=(stats.waitedInside??0)+(g.seconds-h0); attempt--; continue; }
+    if (target.inside) { const h0=g.seconds; idle(900); stats.waitedInside=(stats.waitedInside??0)+(g.seconds-h0); attempt--; continue; }
     const spots = [17,13,22].flatMap(d => Array.from({length:8},(_,i)=>({x:target.x+Math.cos(i*Math.PI/4)*d,y:target.y+Math.sin(i*Math.PI/4)*d})));
     const open = spots.filter(p => !g.collision.blocked(p.x,p.y,9) && clearSegment(g.collision,p,target,1) &&
       (clearSegment(g.collision,g.player,p,7) || route(g.collision,g.player,p,7).length)).sort((a,b)=>distance(g.player,a)-distance(g.player,b));
