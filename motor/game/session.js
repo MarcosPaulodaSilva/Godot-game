@@ -1024,20 +1024,23 @@ export class Session {
     if (!Number.isSafeInteger(count) || count<=0) return "Escolha quantas unidades largar.";
     if (this.freeCount(id)<count) return this.freeCount(id)?`Só ${this.freeCount(id)} estão livres na mochila.`:"Desequipe a peça antes de largá-la.";
     if (this.pendingTravel?.allowed) return "Termine a travessia antes de largar itens.";
-    const near=this.piles().some(pile=>pile.id===id && distance(pile,this.player)<=pileMerge);
-    if (!near && this.piles().length>=pileLimit) return "Já há itens demais no chão por aqui.";
+    if (this.piles().length>=pileLimit && !this.dropLanding(id).pile) return "Já há itens demais no chão por aqui.";
     return null;
   }
-  // The pile lands a short step in front of the player, or at the feet against a wall, and
-  // joins a pile of the same item nearby. It stays on this map in the save until picked up.
-  drop(id,count=1) {
-    if (this.dropProblem(id,count)) return null;
+  dropLanding(id) {
     const p=this.player;
     const ahead={down:[0,17],up:[0,-14],left:[-15,0],right:[15,0]}[p.facing]??[0,0];
     let spot={x:p.x+ahead[0],y:p.y+ahead[1]};
     if (this.collision.blocked(spot.x,spot.y,4) || !clearSegment(this.collision,p,spot,1)) spot={x:p.x,y:p.y};
+    const pile=this.piles().find(other=>other.id===id && distance(other,spot)<=pileMerge && this.canReach(other));
+    return {spot,pile};
+  }
+  // The pile lands a short step in front of the player, or at the feet against a wall.
+  // It stays on this map in the save until picked up.
+  drop(id,count=1) {
+    if (this.dropProblem(id,count)) return null;
+    let {spot,pile}=this.dropLanding(id);
     const piles=this.ground[this.zone]??=[];
-    let pile=piles.find(other=>other.id===id && distance(other,spot)<=pileMerge);
     if (!pile) {
       pile={key:`${pilePrefix}${id}:${Math.round(this.seconds*1000)}:${piles.length}`,id,count:0,x:Math.round(spot.x),y:Math.round(spot.y)};
       piles.push(pile);
