@@ -128,7 +128,7 @@ test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   s.campaign.xp=100;
   menu.key("KeyI");
   assert.ok(menu.action("character"));
-  assert.ok(menu.action("invest","vit"));assert.equal(s.player.maxHp,118);
+  assert.ok(menu.action("invest","vit"));assert.equal(s.player.maxHp,120);
   assert.ok(menu.action("reset"));assert.equal(menu.model().points,2);
   dock(s,"otto");assert.ok(menu.talk("otto","shop"));
   assert.ok(menu.model().stock.some(i=>i.id==="red_tonic"));

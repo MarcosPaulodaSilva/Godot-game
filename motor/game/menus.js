@@ -4,7 +4,7 @@ import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
-import { combatStats } from "./progression.js";
+import { combatStats, levelInfo } from "./progression.js";
 import { dayAt } from "./clock.js";
 
 const pauseOptions=["resume","journal","map","slots","settings"];
@@ -157,7 +157,7 @@ export class Menus {
     const campaign=state.campaign??{};
     const parts=[];
     try {parts.push(`Capítulo ${chapterNumber(campaign)}`);} catch { /* an older record may lack quests */ }
-    parts.push(`Dia ${dayAt(state.seconds??0)}`,`Nível ${1+Math.floor((campaign.xp??0)/100)}`);
+    parts.push(`Dia ${dayAt(state.seconds??0)}`,`Nível ${levelInfo(campaign.xp??0).level}`);
     if (regionNames[state.zone]) parts.push(regionNames[state.zone]);
     return parts.join(" · ");
   }
@@ -711,7 +711,7 @@ export class Menus {
         categories,category:this.category,slotFilter:this.category.startsWith("slot:")?slotNames[this.category.slice(5)]:null,
         sort:this.sortOrder,secondaryAction:derived.secondaryAction,notice:this.notice,
         contextMenu:this.contextMenu?{title:this.contextMenu.title,actions:this.contextMenu.actions.map(a=>a.label),focus:this.contextMenu.focus}:null,
-        summary:{damage:derived.damage,defense:derived.defense,ward:derived.ward,hp:state.character.hp,maxHp:state.character.maxHp,
+        summary:{damage:derived.damage,defense:derived.defense,reduction:derived.reduction,ward:derived.ward,hp:state.character.hp,maxHp:state.character.maxHp,
           stamina:state.character.stamina,maxStamina:state.character.maxStamina},
         equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),
         belt:s.beltSlots().map((id,index)=>({index,id,item:itemFor(id),count:id?state.bag.find(row=>row.id===id)?.count??0:0})),
