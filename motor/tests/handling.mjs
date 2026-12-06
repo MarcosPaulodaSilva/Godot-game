@@ -616,3 +616,19 @@ test("largar perto de uma parede mantém o item do lado do personagem",()=>{
   assert.ok(s.pickUp(near.key));
   assert.equal(s.pile(far.key).count,1);
 });
+
+test("o analógico tem zona morta redonda: um empurrão quase horizontal mantém o ângulo",()=>{
+  const game=createGameControls({slot:"laboratorio"}),s=game.session;
+  s.lab.visit("crypt");s.enemies=[];
+  const stick=(x,y)=>({axes:[x,y],buttons:Array.from({length:16},()=>({pressed:false}))});
+  game.gamepad(stick(0,0));
+  const start={x:s.player.x,y:s.player.y};
+  game.gamepad(stick(.12,.12));
+  for (let i=0;i<20;i++) game.tick(1/60);
+  assert.equal(Math.hypot(s.player.x-start.x,s.player.y-start.y),0,"dentro da zona morta, o herói não anda");
+  game.gamepad(stick(.9,.17));
+  for (let i=0;i<20;i++) game.tick(1/60);
+  const dx=s.player.x-start.x,dy=s.player.y-start.y;
+  assert.ok(dx>10,"anda para a direita");
+  assert.ok(dy>dx*.1,"e um pouco para baixo, como o analógico pede (antes, o eixo y abaixo de 0,2 sumia)");
+});

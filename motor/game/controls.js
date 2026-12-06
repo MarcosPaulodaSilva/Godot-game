@@ -15,7 +15,7 @@ const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[3,"KeyF"],[8,"KeyI"],[9,"Esc
 
 // A press that lands a little before the hero is free (the end of a swing, a dodge) is
 // kept this long and fires as soon as it can, so quick combos are not lost.
-const bufferTime=.16;
+const bufferTime=.16, stickDeadZone=.2;
 const confirmKeys=new Set(["Enter","KeyE","KeyF","Space","Delete"]);
 const stoneZones=new Set(["hall","archives","crypt","city"]);
 // Notices on the HUD and the sound that goes with each tone (Session.notify).
@@ -126,9 +126,12 @@ export function createGameControls(options={}) {
     gamepad(gamepad) {
       const axis=i=>{
         const value=gamepad?.axes?.[i]??0;
-        return Number.isFinite(value) && Math.abs(value)>.2?value:0;
+        return Number.isFinite(value)?value:0;
       };
-      const x=axis(0),y=axis(1);
+      // A round dead zone on the stick's length, not one per axis: a push a little off the
+      // horizontal keeps its angle instead of snapping to the axis ("Doing thumbstick dead zones right").
+      const rawX=axis(0),rawY=axis(1),tilted=Math.hypot(rawX,rawY)>stickDeadZone;
+      const x=tilted?rawX:0,y=tilted?rawY:0;
       const buttons=Array.from({length:16},(_,i)=>!!gamepad?.buttons?.[i]?.pressed);
       if (padNeedsNeutral) {
         if (x || y || buttons.some(Boolean)) return;
