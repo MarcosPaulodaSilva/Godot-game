@@ -2,18 +2,10 @@
 // num Canvas real (@napi-rs/canvas), em 960 x 540 com densidade 1, andando em quatro direções.
 // Uso: npm --prefix motor run bench:frame [-- 600] [-- --sem-cache]
 import { performance } from "node:perf_hooks";
-import { fileURLToPath } from "node:url";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { createMapRuntime } from "../game/runtime.js";
+import { createNodeGame } from "../art-tools/node-host.mjs";
 
 const frames=Number(process.argv.slice(2).find(arg=>/^\d+$/.test(arg))??600);
-const surface=createCanvas(960,540);
-const canvas=new EventTarget();
-canvas.getContext=()=>surface.getContext("2d");
-canvas.getBoundingClientRect=()=>({left:0,top:0,width:960,height:540});
-const game=await createMapRuntime(canvas,{width:960,height:540,pixelRatio:1,title:false,
-  slot:"laboratorio",loadImage:url=>loadImage(fileURLToPath(url)),
-  createSurface:process.argv.includes("--sem-cache")?null:(w,h)=>createCanvas(w,h)});
+const {game}=await createNodeGame({cache:!process.argv.includes("--sem-cache")});
 const s=game.controls.session;
 const round=n=>Math.round(n*100)/100;
 const results=[];
