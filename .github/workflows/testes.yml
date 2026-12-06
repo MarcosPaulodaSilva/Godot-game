@@ -1,0 +1,29 @@
+# Runs the same suite agents run locally. A pull request merges into main only when it passes.
+name: Testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: motor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: motor/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Caminhada pelos mapas
+        run: npm run art:walk
