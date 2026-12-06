@@ -1,58 +1,224 @@
-const effectFile={attack:"swing.wav",bow:"arrow.wav",guard:"guard.wav",parry:"parry.wav",hurt:"hurt.wav",treasure:"chest.wav"};
-const musicFile={title:"title.ogg",village:"village.ogg",city:"city.ogg",hall:"castle.ogg",archives:"castle.ogg",crypt:"crypt.ogg",guardian:"guardian.ogg"};
+// Áudio do jogo: música por região com transição, ambiente (chuva, noite, pássaros, cripta),
+// tambores de combate e efeitos curtos com variação de altura e distância.
+// As vozes vêm do host (`createVoice(caminho)`, como `new Audio`). Em Node, os testes passam
+// vozes silenciosas em memória. Os efeitos sintetizados são gerados por
+// art-tools/sound-effects.mjs (`npm --prefix motor run audio:prepare`).
 
-// Audio instances are supplied by the host. Node fixtures use silent in-memory voices.
+// volume: mixagem relativa do efeito; pitch: variação aleatória da velocidade (±);
+// voices: quantas cópias podem soar juntas; gap: intervalo mínimo entre dois disparos.
+export const effectSounds={
+  attack:{file:"swing.wav",volume:.5,pitch:.07,voices:3},
+  bow:{file:"arrow.wav",volume:.55,pitch:.05,voices:2},
+  spell:{file:"spell.wav",volume:.5,pitch:.04},
+  guard:{file:"guard.wav",volume:.65,pitch:.05},
+  parry:{file:"parry.wav",volume:.85},
+  hurt:{file:"hurt.wav",volume:.75,pitch:.05},
+  treasure:{file:"chest.wav",volume:.75},
+  hit:{file:"hit.wav",volume:.6,pitch:.1,voices:4},
+  heavyHit:{file:"hit-heavy.wav",volume:.7,pitch:.06,voices:2},
+  kill:{file:"kill.wav",volume:.65,pitch:.06,voices:2},
+  vanish:{file:"vanish.wav",volume:.5,pitch:.08,voices:2},
+  dash:{file:"dash.wav",volume:.4,pitch:.08},
+  stepEarth:{file:"step-earth.wav",volume:.2,pitch:.14,voices:2,gap:.12},
+  stepStone:{file:"step-stone.wav",volume:.18,pitch:.14,voices:2,gap:.12},
+  telegraph:{file:"telegraph.wav",volume:.55,pitch:.04,voices:2,gap:.2},
+  shot:{file:"arrow.wav",volume:.3,pitch:.1,voices:2,gap:.08},
+  orb:{file:"orb.wav",volume:.35,pitch:.08,voices:2,gap:.08},
+  coins:{file:"coins.wav",volume:.45,pitch:.03,gap:.1},
+  pickup:{file:"pickup.wav",volume:.45,pitch:.03,gap:.1},
+  drink:{file:"drink.wav",volume:.5,pitch:.05},
+  levelUp:{file:"levelup.wav",volume:.6},
+  quest:{file:"quest.wav",volume:.55,gap:.3},
+  uiMove:{file:"ui-move.wav",volume:.3,pitch:.02,voices:2,gap:.035},
+  uiOpen:{file:"ui-open.wav",volume:.4},
+  uiClose:{file:"ui-close.wav",volume:.35},
+  uiConfirm:{file:"ui-confirm.wav",volume:.38,gap:.05},
+  uiDeny:{file:"ui-deny.wav",volume:.4,gap:.15}
+};
+
+// Faixas por cena. gain iguala o volume percebido: castle.ogg e city.ogg foram mixadas
+// uns 10 dB abaixo das outras (volume médio medido com ffmpeg volumedetect).
+export const musicTracks={
+  title:{file:"title.ogg",gain:.33},
+  village:{file:"village.ogg",gain:.31},
+  city:{file:"city.ogg",gain:.95},
+  hall:{file:"castle.ogg",gain:1},
+  archives:{file:"castle.ogg",gain:1},
+  crypt:{file:"crypt.ogg",gain:.31},
+  guardian:{file:"guardian.ogg",gain:.33}
+};
+const ambienceBeds={
+  rain:{file:"amb-rain.wav",gain:.45},
+  night:{file:"amb-night.wav",gain:.4},
+  birds:{file:"amb-birds.wav",gain:.3},
+  crypt:{file:"amb-crypt.wav",gain:.5}
+};
+const drums={file:"combat-drums.wav",gain:.55};
+const musicLevel=.8;
+// Hearing range in world units: full volume up to near, silent past far.
+const near=90,far=420;
+const combatRange=230,combatHold=2.2;
+
+export function guardianBattle(session) {
+  return session.zone==="crypt" && session.player.y< -120 && session.enemies.some(e=>e.kind==="guardian"&&e.hp>0);
+}
+// A fight is on when a foe close to the hero is hunting it or winding up a blow.
+export function inCombat(session) {
+  const p=session.player;
+  return session.enemies.some(e=>e.hp>0 && !e.fading && (e.engaged || e.windup>0 || e.lastSeen) &&
+    Math.hypot(e.x-p.x,e.y-p.y)<=combatRange);
+}
+export function ambienceFor(session,atTitle) {
+  if (atTitle) return null;
+  if (session.zone==="crypt") return "crypt";
+  if (!session.outdoors) return null;
+  if (session.localWeather==="chuva") return "rain";
+  const {night,period}=session.environment;
+  if (night || period==="madrugada") return "night";
+  return "birds";
+}
+
+// A looping layer that fades between files, so a change of scene never cuts the sound.
+class Layer {
+  constructor(sound,fade) {
+    this.sound=sound;
+    this.fade=fade;
+    this.file=null;
+    this.voice=null;
+    this.level=0;
+    this.attempted=false;
+    this.fading=[];
+  }
+  update(file,volume,dt,fadeIn=this.fade,fadeOut=this.fade) {
+    if (file!==this.file) {
+      if (this.voice) this.fading.push({voice:this.voice,level:this.level,volume:this.voice.volume});
+      this.file=file;
+      this.voice=file?this.sound.createVoice(this.sound.base+file):null;
+      this.level=0;
+      this.attempted=false;
+      if (this.voice) this.voice.loop=true;
+    }
+    this.fading=this.fading.filter(old=>{
+      old.level=Math.max(0,old.level-dt/fadeOut);
+      if (old.level<=0) {old.voice.pause();return false;}
+      old.voice.volume=old.volume*old.level;
+      return true;
+    });
+    if (!this.voice) return;
+    if (volume<=0) {
+      if (!this.voice.paused) this.voice.pause();
+      this.attempted=false;
+      this.level=0;
+      this.voice.volume=0;
+      return;
+    }
+    this.level=Math.min(1,this.level+dt/fadeIn);
+    this.voice.volume=Math.min(1,volume*this.level);
+    this.start();
+  }
+  start() {
+    if (!this.voice?.paused || this.attempted) return;
+    this.attempted=true;
+    this.sound.play(this.voice);
+  }
+  unlock() {
+    if (!this.voice?.paused) return;
+    this.attempted=false;
+    this.start();
+  }
+  stop() {
+    this.voice?.pause();
+    this.attempted=false;
+    for (const old of this.fading) old.voice.pause();
+    this.fading=[];
+  }
+}
+
 export class GameSound {
   constructor(createVoice,base="assets/audio/") {
     this.createVoice=createVoice;
     this.base=base;
-    this.track=null;
-    this.music=null;
-    this.musicAttempted=false;
-    this.effects=new Map();
+    this.music=new Layer(this,.9);
+    this.ambience=new Layer(this,1.4);
+    this.drums=new Layer(this,1.2);
+    this.combatHold=0;
+    this.pools=new Map();
+    this.lastPlayed=new Map();
+    this.clock=0;
+    this.seed=0x2f6e2b1;
   }
+  // The current music voice, read by hosts and tests.
+  get track() {return this.music.file;}
   play(voice) {
     try {voice.play()?.catch(()=>{});} catch { /* A host may require a user gesture. */ }
   }
-  apply(session,prefs,events=[],atTitle=false) {
-    const battle=session.zone==="crypt" && session.player.y< -120 && session.enemies.some(e=>e.kind==="guardian"&&e.hp>0);
-    const track=musicFile[atTitle?"title":battle?"guardian":session.zone];
-    if (track!==this.track) {
-      this.music?.pause();
-      this.track=track;
-      this.music=track?this.createVoice(this.base+track):null;
-      this.musicAttempted=false;
-      if (this.music) this.music.loop=true;
-    }
-    if (this.music) {
-      this.music.volume=prefs.master*.65;
-      if (prefs.master===0) {
-        if (!this.music.paused) this.music.pause();
-        this.musicAttempted=false;
-      } else this.startMusic();
-    }
-    for (const event of new Set(events)) {
-      if (!Object.hasOwn(effectFile,event) || prefs.master*prefs.sfx===0) continue;
-      let voice=this.effects.get(event);
-      if (!voice) {voice=this.createVoice(this.base+effectFile[event]);this.effects.set(event,voice);}
-      voice.volume=prefs.master*prefs.sfx*.7;
+  random() {
+    this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;
+    return this.seed/4294967296;
+  }
+  // events: names from effectSounds, or {sound, x, y} for sounds placed in the world.
+  apply(session,prefs,events=[],atTitle=false,{dt=1/60,paused=false}={}) {
+    this.clock+=dt;
+    const master=prefs.master??1,music=(prefs.music??1)*master,sfx=(prefs.sfx??1)*master;
+    const battle=!atTitle && guardianBattle(session);
+    const track=musicTracks[atTitle?"title":battle?"guardian":session.zone];
+    const fighting=!atTitle && !battle && !paused && inCombat(session);
+    this.combatHold=fighting?combatHold:Math.max(0,this.combatHold-dt);
+    const combat=this.combatHold>0;
+    const night=!atTitle && session.outdoors && session.environment.night;
+    // The regional theme steps back for the pause menu, the night and the war drums.
+    const duck=(paused?.55:1)*(night?.75:1)*(combat?.6:1);
+    this.music.update(track?.file??null,music*musicLevel*(track?.gain??0)*duck,dt);
+    const bed=ambienceBeds[ambienceFor(session,atTitle)];
+    this.ambience.update(bed?.file??null,sfx*(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt);
+    this.drums.update(combat?drums.file:null,music*drums.gain,dt,1.2,2.5);
+    if (!sfx) return;
+    const heard=new Set();
+    for (const event of events) {
+      const name=typeof event==="string"?event:event?.sound;
+      const spec=effectSounds[name];
+      if (!spec) continue;
+      const placed=typeof event==="object" && Number.isFinite(event.x) && Number.isFinite(event.y);
+      const distance=placed?Math.hypot(event.x-session.player.x,event.y-session.player.y):0;
+      const reach=distance<=near?1:Math.max(0,1-(distance-near)/(far-near));
+      // One copy per frame: five arrows landing together read as one louder hit.
+      if (!reach || heard.has(name)) continue;
+      if (spec.gap && this.clock-(this.lastPlayed.get(name)??-Infinity)<spec.gap) continue;
+      heard.add(name);
+      this.lastPlayed.set(name,this.clock);
+      const voice=this.voiceFor(name,spec);
+      voice.volume=Math.min(1,sfx*spec.volume*reach*(event.volume??1));
+      if (spec.pitch) {
+        voice.preservesPitch=false;
+        voice.playbackRate=1+(this.random()*2-1)*spec.pitch;
+      }
       voice.currentTime=0;
       this.play(voice);
     }
   }
-  startMusic() {
-    if (!this.music?.paused || this.music.volume===0 || this.musicAttempted) return;
-    this.musicAttempted=true;
-    this.play(this.music);
+  voiceFor(name,spec) {
+    let pool=this.pools.get(name);
+    if (!pool) {pool={voices:[],next:0};this.pools.set(name,pool);}
+    const idle=pool.voices.find(v=>v.paused || v.ended);
+    if (idle) return idle;
+    if (pool.voices.length<(spec.voices??1)) {
+      const voice=this.createVoice(this.base+spec.file);
+      pool.voices.push(voice);
+      return voice;
+    }
+    const voice=pool.voices[pool.next%pool.voices.length];
+    pool.next++;
+    return voice;
   }
   unlock() {
-    if (!this.music?.paused) return;
-    this.musicAttempted=false;
-    this.startMusic();
+    this.music.unlock();
+    this.ambience.unlock();
+    this.drums.unlock();
   }
   stop() {
-    this.music?.pause();
-    this.musicAttempted=false;
-    for (const v of this.effects.values()) v.pause();
+    this.music.stop();
+    this.ambience.stop();
+    this.drums.stop();
+    for (const pool of this.pools.values()) for (const v of pool.voices) v.pause();
   }
 }
