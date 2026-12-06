@@ -28,7 +28,8 @@ for (const zone of zones) for (const hour of [10,23]) {
     if (zone==="crypt") session.beginExpedition();
     session.lab.visit(zone);
     session.lab.setHour(hour);
-    for (let i=0;i<4;i++) game.advance(1/60);
+    // Past the fade from black that opens a new place (runtime arrival).
+    for (let i=0;i<30;i++) game.advance(1/60);
     const {colors,light}=frameSummary(surface);
     // A blank or single-colour frame means the painting or the scene failed to draw.
     assert.ok(colors>40,`${zone}: só ${colors} cores`);
@@ -42,7 +43,7 @@ test("a noite escurece os mapas externos",()=>{
   for (const hour of [12,0]) {
     session.lab.visit("village");
     session.lab.setHour(hour);
-    game.advance(1/60);
+    for (let i=0;i<30;i++) game.advance(1/60);
     brightness[hour]=frameSummary(surface).light;
   }
   assert.ok(brightness[0]<brightness[12]*.85,JSON.stringify(brightness));
