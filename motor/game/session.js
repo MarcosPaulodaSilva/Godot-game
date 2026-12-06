@@ -1129,7 +1129,7 @@ export class Session {
   // Momentary events for sound and impact effects (hits, parries, chests). They are not
   // saved; the controls drain them every frame, and only the last few wait for a reader.
   cue(type,data={}) {
-    this.feedback.push({type,...data});
+    this.feedback.push({...data,type});
     if (this.feedback.length>48) this.feedback.shift();
   }
   drainFeedback() {return this.feedback.splice(0);}

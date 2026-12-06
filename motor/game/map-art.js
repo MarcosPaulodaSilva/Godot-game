@@ -93,15 +93,21 @@ function drawProp(ctx,images,p) {
   }
 }
 
-function actor(ctx,images,entity,name,height,mirror=false) {
+// glow (0 to 1): a body that was just struck flashes bright for a moment (impact.js).
+function actor(ctx,images,entity,name,height,mirror=false,glow=0) {
   const img=images.get("actor/"+name);
   if (!img) return;
   const w=height*img.width/img.height;
   const x=Math.round(entity.x),y=Math.round(entity.y);
   shadow(ctx,x,y,w*.43,Math.max(2,w*.13));
-  if (!mirror) {sprite(ctx,img,x,y,w,height);return;}
-  ctx.save();ctx.translate(x*2,0);ctx.scale(-1,1);
+  ctx.save();
+  if (mirror) {ctx.translate(x*2,0);ctx.scale(-1,1);}
   sprite(ctx,img,x,y,w,height);
+  if (glow>0) {
+    ctx.globalCompositeOperation="lighter";
+    ctx.globalAlpha=Math.min(1,glow)*.85;
+    sprite(ctx,img,x,y,w,height);
+  }
   ctx.restore();
 }
 
@@ -128,7 +134,7 @@ function heldIcon(ctx,icon,family,x,y,scale,angle) {
   ctx.restore();
 }
 
-function drawHero(ctx,images,p,height,scale,icons) {
+function drawHero(ctx,images,p,height,scale,icons,glow=0) {
   const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
   const dashing=p.animation==="dodge";
   const running=p.animation==="run";
@@ -176,7 +182,7 @@ function drawHero(ctx,images,p,height,scale,icons) {
   };
   const drawGear=()=>{hand(p.main,false);hand(p.off,true);};
   if (direction==="up") drawGear();
-  actor(ctx,images,p,spriteKey,bodyHeight);
+  actor(ctx,images,p,spriteKey,bodyHeight,false,glow);
   if (direction!=="up") drawGear();
 }
 
@@ -358,7 +364,7 @@ function sceneLights(zone) {
     points.map(([x,y])=>{const [wx,wy]=at(x,y);return {x:wx,y:wy,kind};}));
 }
 
-function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1}) {
+function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0}) {
   const paint={surfaces,scale};
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
@@ -425,7 +431,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   for (const e of view.enemies) if (insideCamera(camera,e.x,e.y,82))
     depth.push({y:e.y,draw:()=>{
       const height=(largeEnemies[e.kind]??enemyHeight)*actorScale;
-      actor(ctx,images,e,foes[e.kind]??"outlaw",height,e.facing==="left");
+      actor(ctx,images,e,foes[e.kind]??"outlaw",height,e.facing==="left",flash(e.id));
       if (e.windup>0 || e.hp<e.maxHp) {
         const y=e.y-height-5;
         ctx.fillStyle="#2e2630";ctx.fillRect(e.x-12,y,24,3);
@@ -436,7 +442,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   for (const pile of view.ground??[]) if (insideCamera(camera,pile.x,pile.y,20))
     depth.push({y:pile.y-.5,draw:()=>drawPile(ctx,pile,itemIcons,actorScale,pulse)});
   const p=view.player;
-  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons)});
+  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,flash("player"))});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {

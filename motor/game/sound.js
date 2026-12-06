@@ -159,6 +159,11 @@ export class GameSound {
   // events: names from effectSounds, or {sound, x, y} for sounds placed in the world.
   apply(session,prefs,events=[],atTitle=false,{dt=1/60,paused=false}={}) {
     this.clock+=dt;
+    // After the first track, load one copy of each effect so the first blow is not late.
+    if (!this.warmed) {
+      this.warmed=true;
+      queueMicrotask?.(()=>this.warm());
+    }
     const master=prefs.master??1,music=(prefs.music??1)*master,sfx=(prefs.sfx??1)*master;
     const battle=!atTitle && guardianBattle(session);
     const track=musicTracks[atTitle?"title":battle?"guardian":session.zone];
@@ -194,6 +199,14 @@ export class GameSound {
       }
       voice.currentTime=0;
       this.play(voice);
+    }
+  }
+  warm() {
+    for (const [name,spec] of Object.entries(effectSounds)) {
+      if (this.pools.has(name)) continue;
+      const voice=this.createVoice(this.base+spec.file);
+      try {voice.preload="auto";} catch { /* Optional on hosts without media loading. */ }
+      this.pools.set(name,{voices:[voice],next:0});
     }
   }
   voiceFor(name,spec) {

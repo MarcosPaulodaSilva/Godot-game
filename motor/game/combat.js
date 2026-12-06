@@ -216,7 +216,11 @@ export function stepCombat(session, dt, input) {
   if ((p.guard || p.bowCharge!=null) && aimPoint?.d) face(p,aimPoint);
   const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
   const aim=aimPoint?.d ? aimPoint : facing;
-  if (input.dash && !p.dodge && !p.swing && spend(p,kit.dodgeCost)) {
+  // A dodge may cut short the recovery of a blow that already landed (dodge cancel),
+  // but never its wind-up: committing to a swing still has a cost.
+  const recovering=p.swing && p.swing.struck && p.swing.time< -.06;
+  if (input.dash && !p.dodge && (!p.swing || recovering) && spend(p,kit.dodgeCost)) {
+    p.swing=null;
     p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null;
     p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
     cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
@@ -343,7 +347,7 @@ export function stepCombat(session, dt, input) {
         e.recovery=enraged?.64:.9;
         if (def.projectile && line.d<=def.reach+10 && clearSight(col,e,line)) {
           const spread=e.id==="crypt-sentry"?[-.24,0,.24]:[0];
-          cue(session,"shot",{x:e.x,y:e.y,type:def.projectile});
+          cue(session,"shot",{x:e.x,y:e.y,projectile:def.projectile});
           const speed=def.projectile==="orb"?125:200;
           for (const angle of spread) {
             const x=line.x*Math.cos(angle)-line.y*Math.sin(angle);
