@@ -48,7 +48,7 @@ game.dispose();
 
 ### Leitura da tela
 
-Desde a 0.10.57, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
+Desde a 0.10.58, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
 
 - **Inimigos.** A até 230 unidades do herói (`foeSight`), cada inimigo tem uma marca vermelha aos pés e uma barra de vida com borda; longe, a marca fica fraca e a barra só aparece com dano ou golpe em preparo. O golpe em preparo (`windup`) deixa a marca e um "!" âmbar. Inimigos grandes com nome (`name`, só na cripta: Colosso de Basalto e Guardião Sem Nome) ganham faixa com nome e vida no alto da tela, à direita dos painéis do HUD.
 - **Objetivo.** `view.guide` traz os pontos de `questMarkers` na região atual (o morador, o lugar, o inimigo ou a próxima passagem). O mais perto vira um losango sobre o lugar, ou uma seta na borda da tela quando está fora dela. Moradores-alvo já têm o losango próprio.
@@ -57,7 +57,7 @@ Desde a 0.10.57, o que o jogador precisa ver sem ler o manual é desenhado por `
 - **HUD.** Vida até 30% pulsa a borda do painel; fôlego abaixo de 25% fica âmbar; a habilidade do R mostra o nome ao lado do espaço quando cabe antes do aviso do E.
 - **Painéis longos.** A figura do inventário, o cinto e o resumo formam uma coluna com rolagem própria (`inventory:doll`). Toda coluna ou página com conteúdo abaixo mostra "▼ mais abaixo".
 
-Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.57.jpg).
+Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.58.jpg).
 
 ### Som e sensação de impacto
 
@@ -68,6 +68,10 @@ Desde a 0.10.51, o combate e a simulação avisam o que aconteceu por `Session.c
 Golpes do herói empurram inimigos leves 3 unidades (7 nos golpes pesados) mais a interrupção da arma; o Colosso e o Guardião não se movem. Um ataque apertado até 0,16 s antes de o herói ficar livre sai assim que possível, e o mesmo vale para a esquiva. A esquiva pode cortar a recuperação de um golpe que já acertou, nunca a preparação.
 
 `GameSound` mistura três camadas em laço com transição: a música da cena (0,9 s de troca, ganho por faixa porque castle.ogg e city.ogg foram mixadas uns 10 dB abaixo das outras), o ambiente (pássaros de dia, grilos e vento à noite, chuva quando chove, correntes de ar e gotas na cripta; nenhum no salão e no Arquivo) e tambores de combate quando um inimigo a até 230 unidades caça o herói. A música baixa na pausa, à noite ao ar livre e sob os tambores. Os efeitos têm cópias simultâneas, variação de altura, intervalo mínimo e volume pela distância (cheio até 90 unidades, mudo a partir de 420). Também soam passos (terra na vila; pedra na capital, no salão, no Arquivo e na cripta), menus, avisos do HUD conforme o tom (missão, coroas, item, tônico, recusa, jornada salva), magias e subida de nível. Opções tem "Volume da música" separado; "Volume dos efeitos e ambiente" cobre efeitos e ambiente. Validação: `motor/tests/game-feel.mjs`, sem audição manual.
+
+### Animação dos personagens
+
+Desde a 0.10.57, inimigos e moradores, que têm um único quadro pintado por direção, se movem por transformações desse quadro em `game/actor-motion.js` (só apresentação, fora do save). `actorPose` dá a pose: salto a cada passo com balanço e achatamento ao pousar (bípedes, os pesados com passo mais lento, lobos e cães em galope), respiração parada com fase própria por personagem, flutuação das criaturas de runa e das sombras com a sombra no chão encolhendo, agachamento e tremor crescente durante a preparação do golpe (`windup`) com o corpo avermelhando nos últimos dois terços, avanço quando o golpe sai, recuo contra o herói ao apanhar e, na morte, queda de lado (lobos, cães, bandidos, veteranos, arqueiras) ou dissolução para cima (sombras, criaturas rúnicas, Sentinela, Colosso e Guardião) em 0,62 s. `MotionTracker`, um por renderizador, lembra entre quadros a velocidade, a passada, o início da preparação e os corpos que saíram da view; esvazia ao trocar de região. O herói, que tem quadros pintados de andar, correr e esquivar, ganhou só respiração parada, o avanço do golpe e o recuo ao apanhar. Uma troca de região abre de um fade do preto de 0,38 s (`runtime.arrival`). Referência: antecipação e "squash and stretch" dos princípios de animação (Thomas e Johnston, *The Illusion of Life*). Validação: `motor/tests/animation.mjs` e capturas quadro a quadro, sem partida manual.
 
 Se um quadro agendado falhar, o motor encerra o ciclo e entrega a exceção ao aplicativo. A transformação do Canvas é restaurada. O aplicativo pode chamar `start()` após corrigir a causa, ou `dispose()` para soltar a entrada.
 

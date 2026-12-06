@@ -8,6 +8,7 @@ import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } f
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { wrapText } from "../engine/text-layout.js";
 import { paintedLights } from "./data/lights.js";
+import { MotionTracker, actorPose, deathTime, gaitOf } from "./actor-motion.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
 const assetsRoot=new URL("../",roots);
@@ -94,19 +95,48 @@ function drawProp(ctx,images,p) {
 }
 
 // glow (0 to 1): a body that was just struck flashes bright for a moment (impact.js).
-function actor(ctx,images,entity,name,height,mirror=false,glow=0) {
+// pose: procedural motion from actor-motion.js (step, breath, wind-up, recoil, fall).
+function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint=null) {
   const img=images.get("actor/"+name);
   if (!img) return;
   const w=height*img.width/img.height;
   const x=Math.round(entity.x),y=Math.round(entity.y);
-  shadow(ctx,x,y,w*.43,Math.max(2,w*.13));
+  if (!pose) {
+    shadow(ctx,x,y,w*.43,Math.max(2,w*.13));
+    ctx.save();
+    if (mirror) {ctx.translate(x*2,0);ctx.scale(-1,1);}
+    sprite(ctx,img,x,y,w,height);
+    if (glow>0) {
+      ctx.globalCompositeOperation="lighter";
+      ctx.globalAlpha=Math.min(1,glow)*.85;
+      sprite(ctx,img,x,y,w,height);
+    }
+    ctx.restore();
+    return;
+  }
+  if (pose.alpha<=0) return;
+  const gx=x+pose.dx,gy=y+pose.dy;
   ctx.save();
-  if (mirror) {ctx.translate(x*2,0);ctx.scale(-1,1);}
-  sprite(ctx,img,x,y,w,height);
+  ctx.globalAlpha=pose.alpha;
+  if (pose.shadow>0) shadow(ctx,gx,gy,w*.43*(.6+.4*pose.shadow),Math.max(2,w*.13)*(.6+.4*pose.shadow));
+  ctx.translate(gx,gy-pose.lift);
+  ctx.rotate(pose.tilt);
+  ctx.scale(pose.sx*(mirror?-1:1),pose.sy);
+  ctx.drawImage(img,-w/2,-height,w,height);
+  // Danger wash: the body reddens and pulses while it gathers a blow.
+  if (pose.warn>0 && paint?.surfaces?.create) {
+    const key=`warn:${name}:${Math.round(w)}x${Math.round(height)}`;
+    ctx.globalAlpha=pose.alpha*pose.warn*(.32+.18*Math.sin((paint.time??0)*24));
+    paint.surfaces.draw(ctx,key,-w/2,-height,w,height,g=>{
+      g.drawImage(img,0,0,w,height);
+      g.globalCompositeOperation="source-atop";
+      g.fillStyle="#ff5a3c";g.fillRect(0,0,w,height);
+    },paint.scale);
+  }
   if (glow>0) {
     ctx.globalCompositeOperation="lighter";
-    ctx.globalAlpha=Math.min(1,glow)*.85;
-    sprite(ctx,img,x,y,w,height);
+    ctx.globalAlpha=pose.alpha*Math.min(1,glow)*.85;
+    ctx.drawImage(img,-w/2,-height,w,height);
   }
   ctx.restore();
 }
@@ -134,7 +164,31 @@ function heldIcon(ctx,icon,family,x,y,scale,angle) {
   ctx.restore();
 }
 
-function drawHero(ctx,images,p,height,scale,icons,glow=0) {
+// The hero has painted frames for walking, running and the dodge; the pose adds breath when
+// standing, the lean of a blow and the recoil of a hit on top of them.
+function heroPose(p,time,glow,recoil) {
+  const idle=p.animation==="idle" || p.animation==="block" || p.animation==="bow_draw";
+  const breath=idle?Math.sin(time*2.1):0;
+  const pose={dx:0,dy:0,sx:1-breath*.006,sy:1+breath*.014};
+  const hit=p.attack;
+  if (hit?.aim) {
+    const k=hit.time>0?-Math.min(1,hit.time/.12)*.6:Math.max(0,1+hit.time/.18);
+    pose.dx+=hit.aim.x*2.4*k;pose.dy+=hit.aim.y*1.4*k;
+    if (k>0) {pose.sx+=.03*k;pose.sy-=.02*k;}
+  }
+  if (recoil>0) {pose.sx+=.08*recoil;pose.sy-=.08*recoil;}
+  return pose;
+}
+
+function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0) {
+  const pose=heroPose(p,time,glow,recoil);
+  ctx.save();
+  ctx.translate(p.x+pose.dx,p.y+pose.dy);ctx.scale(pose.sx,pose.sy);ctx.translate(-p.x,-p.y);
+  drawHeroBody(ctx,images,p,height,scale,icons,glow);
+  ctx.restore();
+}
+
+function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
   const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
   const dashing=p.animation==="dodge";
   const running=p.animation==="run";
@@ -225,7 +279,9 @@ export async function loadMapArt(loadImage) {
     name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))
   ])));
   // frame: {camera, atmosphere, itemIcons, surfaces, scale}; see createGameRuntime.
-  return (ctx,view,frame={})=>drawMapArt(ctx,view,images,frame);
+  // The tracker remembers each body between frames (steps, wind-ups, the fallen).
+  const motion=new MotionTracker();
+  return (ctx,view,frame={})=>drawMapArt(ctx,view,images,frame,motion);
 }
 
 function insideCamera(camera,x,y,w) {
@@ -364,8 +420,12 @@ function sceneLights(zone) {
     points.map(([x,y])=>{const [wx,wy]=at(x,y);return {x:wx,y:wy,kind};}));
 }
 
-function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0}) {
-  const paint={surfaces,scale};
+function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0},motion=new MotionTracker()) {
+  const time=view.environment?.seconds??0;
+  const paint={surfaces,scale,time};
+  // Bodies always move: the wind-up and the fall are combat signals, not decoration.
+  const animate=true;
+  motion.frame(view.zone,time);
   const map=districts[view.zone];
   const ground=images.get("terrain/"+view.zone);
   const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
@@ -413,13 +473,17 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0,paint)});
     depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2,paint)});
   }
-  for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45)) {
+  const hero=view.player;
+  for (const a of view.residents) {
     const directional=directionalResidents.has(a.id);
     const facing=Object.hasOwn(facings,a.facing)?a.facing:"down";
     const key=directional?`${a.id}-${facing}`:faces[a.id]??"worker";
+    const state=motion.track("r:"+a.id,{x:a.x,y:a.y,facing,kind:"resident"});
+    if (!insideCamera(camera,a.x,a.y,45)) continue;
     depth.push({y:a.y,draw:()=>{
       const height=residentHeight*(residentBuild[a.id]??1)*actorScale;
-      actor(ctx,images,a,key,height,!directional && facing==="left");
+      const pose=animate?actorPose(state,time,gaitOf("resident")):null;
+      actor(ctx,images,a,key,height,!directional && facing==="left",0,pose,paint);
       if (view.panel || view.objective?.resident!==a.id) return;
       ctx.fillStyle="#f2d198";
       ctx.strokeStyle="#20262c";
@@ -430,19 +494,34 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   }
   // Foes close enough to matter show their life and a red mark under the feet, so a
   // wolf on painted grass or a glyph creature on the crypt floor reads as hostile at once.
-  const near=e=>Math.hypot(e.x-view.player.x,e.y-view.player.y)<foeSight;
-  for (const e of view.enemies) if (insideCamera(camera,e.x,e.y,82))
+  const near=e=>Math.hypot(e.x-hero.x,e.y-hero.y)<foeSight;
+  for (const e of view.enemies) {
+    const height=(largeEnemies[e.kind]??enemyHeight)*actorScale;
+    const name=foes[e.kind]??"outlaw",mirror=e.facing==="left",hit=flash(e.id);
+    const state=motion.track("e:"+e.id,{x:e.x,y:e.y,windup:e.windup,facing:e.facing,hit,kind:e.kind,
+      toward:hero,look:{sprite:name,height,mirror}});
+    if (!insideCamera(camera,e.x,e.y,82)) continue;
     depth.push({y:e.y,draw:()=>{
-      const height=(largeEnemies[e.kind]??enemyHeight)*actorScale;
+      const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
       if (!e.fading) foeRing(ctx,e,height,near);
-      actor(ctx,images,e,foes[e.kind]??"outlaw",height,e.facing==="left",flash(e.id));
-      if (!e.fading) foeBar(ctx,e,height,near);
+      actor(ctx,images,e,name,height,mirror,hit,pose,paint);
+      if (!e.fading) foeBar(ctx,e,height+(pose?.lift??0),near);
+    }});
+  }
+  motion.settle(id=>id.startsWith("e:"));
+  // Fallen foes topple or come apart for a moment instead of vanishing on the killing blow.
+  if (animate) for (const body of motion.fallen) if (insideCamera(camera,body.x,body.y,82))
+    depth.push({y:body.y-.25,draw:()=>{
+      const pose=actorPose({seed:body.seed,side:body.side,death:body.age/deathTime,dissolve:body.dissolve},time,gaitOf(body.kind));
+      actor(ctx,images,body,body.sprite,body.height,body.mirror,0,pose,paint);
     }});
   const pulse=atmosphere?(1-Math.cos((view.environment.seconds%1.6)/1.6*Math.PI*2))/2:.5;
   for (const pile of view.ground??[]) if (insideCamera(camera,pile.x,pile.y,20))
     depth.push({y:pile.y-.5,draw:()=>drawPile(ctx,pile,itemIcons,actorScale,pulse)});
   const p=view.player;
-  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,flash("player"))});
+  const heroGlow=flash("player"),heroState=motion.track("hero",{x:p.x,y:p.y,hit:heroGlow,kind:"hero"});
+  depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,heroGlow,
+    animate?time:0,animate?heroState.recoil:0)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {

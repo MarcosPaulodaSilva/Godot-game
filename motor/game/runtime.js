@@ -60,6 +60,8 @@ export function createGameRuntime(canvas,{
   // Everything the runtime attaches to the host, undone by dispose().
   const cleanups=[];
   const fx=new ImpactFeedback();
+  const arrivalTime=.38;
+  let arrival=0;
   let lastCollision,cursor,letterHit,disposed=false,focused=true,stopped=false,showDebug=debug;
   const acceptsInput=()=>focused && !stopped;
 
@@ -71,7 +73,11 @@ export function createGameRuntime(canvas,{
 
   function syncCamera(dt) {
     const {collision,player}=controls.session;
-    if (collision!==lastCollision) fx.clear();
+    if (collision!==lastCollision) {
+      fx.clear();
+      // A new place opens from black instead of cutting: doors, the road and the crypt stairs.
+      if (lastCollision) arrival=arrivalTime;
+    }
     camera.bounds=collision.bounds;
     camera.follow(player,dt,collision!==lastCollision);
     lastCollision=collision;
@@ -215,6 +221,7 @@ export function createGameRuntime(canvas,{
     // Hit stop: the world holds still for a few hundredths of a second after a blow lands,
     // while the shake and the sparks keep moving.
     if (fx.hitstop>0 && !controls.panelOpen) {fx.update(dt);return;}
+    arrival=Math.max(0,arrival-dt);
     if (getGamepad) controls.gamepad(getGamepad());
     if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
     controls.tick(dt);
@@ -236,6 +243,11 @@ export function createGameRuntime(canvas,{
         fx.drawWorld(ctx);
       } finally {ctx.restore();}
       if (!controls.panelOpen) fx.drawScreen(ctx,w,h,view.player);
+      if (arrival>0) {
+        const k=arrival/arrivalTime;
+        ctx.fillStyle=`rgba(8,9,12,${(k*k).toFixed(3)})`;
+        ctx.fillRect(0,0,w,h);
+      }
     }
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
     controls.drawPanel(ctx,w,h);
@@ -247,6 +259,8 @@ export function createGameRuntime(canvas,{
     engine,
     // Impact effects (hit stop, shake, sparks), read by the visual checks.
     impact:fx,
+    // Seconds left of the fade from black that opens a new place.
+    get arrival() {return arrival;},
     get debug() {return showDebug;},
     set debug(value) {showDebug=!!value;},
     // The host calls this when the window changes size (real pixels per logical pixel).
