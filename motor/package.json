@@ -14,7 +14,8 @@
     "art:prepare": "node art-tools/prepare-maps.mjs",
     "art:preview": "node art-tools/preview-maps.mjs",
     "art:walk": "node art-tools/walk-maps.mjs",
-    "art:items": "node art-tools/item-icons.mjs"
+    "art:items": "node art-tools/item-icons.mjs",
+    "playtest": "node bench/playtest.mjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1"
