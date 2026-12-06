@@ -114,3 +114,16 @@ test("uma escolha paga o próximo nível de uma obra, sem um clique por parcela"
   assert.match(s.interact("konrad","work:palisade:level").text,/não está disponível/);
   assert.equal(state.works.palisade.progress,36);
 });
+
+test("a bolsa cheia lembra das obras uma vez por dia",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.acknowledgeBag();
+  s.campaign.coins=140;s.noticeGains();
+  assert.ok(!s.notices.some(n=>/Bolsa com/.test(n.text)),"abaixo de 150, nenhum lembrete");
+  s.campaign.coins=160;s.noticeGains();
+  const hint=s.notices.find(n=>/Bolsa com 160 coroas/.test(n.text));
+  assert.ok(hint,"cruzar 150 lembra das obras");
+  assert.match(hint.text,/Paliçada da Estrada \(Konrad\)/);
+  s.campaign.coins=100;s.noticeGains();s.campaign.coins=170;s.noticeGains();
+  assert.equal(s.notices.filter(n=>/Bolsa com/.test(n.text)).length,1,"só uma vez no mesmo dia");
+});
