@@ -660,6 +660,8 @@ export class Menus {
         else if (it.slot) keys.push(selected.equipped?"E · desequipar":"E · equipar");
         if (this.contextActions(this.selectedSource()).length) keys.push("F · ações");
         if (beltable(it)) keys.push("1 2 3 · cinto");
+        // − and + change how many Delete drops, so they only show for a stack that can be dropped.
+        if (selected.drop.allowed && selected.free>1) keys.push("− + · quantidade");
         if (selected.drop.allowed && selected.free>0) keys.push("Delete · largar");
       }
       keys.push("ESC · voltar");

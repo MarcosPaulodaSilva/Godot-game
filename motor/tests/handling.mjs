@@ -507,11 +507,11 @@ test("o rodapé do inventário lista só as teclas que fazem algo com o item esc
   const keys=id=>{menu.action("select",id);return menu.model().keys;};
   menu.selected=null;
   assert.deepEqual(menu.model().keys,["Setas · escolher","ESC · voltar"]);
-  assert.deepEqual(keys("red_tonic"),["Setas · escolher","E · usar","F · ações","1 2 3 · cinto","Delete · largar","ESC · voltar"]);
+  assert.deepEqual(keys("red_tonic"),["Setas · escolher","E · usar","F · ações","1 2 3 · cinto","− + · quantidade","Delete · largar","ESC · voltar"]);
   assert.deepEqual(keys("iron_sword"),["Setas · escolher","E · equipar","F · ações","Delete · largar","ESC · voltar"]);
   // The worn sword has no free copy, so Delete is not offered; E takes it off.
   assert.deepEqual(keys("rusty_sword"),["Setas · escolher","E · desequipar","F · ações","ESC · voltar"]);
-  assert.deepEqual(keys("wolf_pelt"),["Setas · escolher","F · ações","Delete · largar","ESC · voltar"]);
+  assert.deepEqual(keys("wolf_pelt"),["Setas · escolher","F · ações","− + · quantidade","Delete · largar","ESC · voltar"]);
   assert.deepEqual(keys("ancient_shard"),["Setas · escolher","ESC · voltar"]);
   // E on something that is neither used nor worn says so instead of doing nothing.
   menu.action("select","wolf_pelt");menu.notice=null;
@@ -527,5 +527,31 @@ test("o rodapé do inventário lista só as teclas que fazem algo com o item esc
   // The panel draws the same list.
   const panel=new MenuCanvas(menu),ctx=mockCanvas();
   panel.draw(ctx,960,540);
-  assert.ok(ctx.drawn.includes("Setas · escolher    F · ações    Delete · largar    ESC · voltar"));
+  assert.ok(ctx.drawn.includes("Setas · escolher    F · ações    − + · quantidade    Delete · largar    ESC · voltar"));
+});
+
+test("o rodapé mostra − e + só quando a pilha tem mais de uma cópia livre, e as teclas mudam o que o Delete larga",()=>{
+  const s=new Session();
+  s.campaign.bag.wolf_pelt=3;
+  const menu=new Menus(s);
+  menu.key("KeyI");
+  menu.action("select","wolf_pelt");
+  assert.ok(menu.model().keys.includes("− + · quantidade"));
+  // The keys the footer names do what it says: two presses of − leave 1, and Delete drops that one.
+  menu.key("Minus");menu.key("NumpadSubtract");
+  assert.equal(menu.model().selected.amount,1);
+  menu.key("Equal");
+  assert.equal(menu.model().selected.amount,2);
+  menu.key("Minus");
+  menu.key("Delete");
+  assert.equal(s.campaign.bag.wolf_pelt,2);
+  menu.key("Delete");menu.key("Delete");
+  // With the last copy there is nothing to choose, so the hint leaves the footer.
+  s.campaign.bag.wolf_pelt=1;
+  menu.action("select","wolf_pelt");
+  assert.deepEqual(menu.model().keys,["Setas · escolher","F · ações","Delete · largar","ESC · voltar"]);
+  // A worn sword with a spare copy counts only the free one.
+  s.campaign.bag.rusty_sword=2;
+  menu.action("select","rusty_sword");
+  assert.ok(!menu.model().keys.includes("− + · quantidade"));
 });
