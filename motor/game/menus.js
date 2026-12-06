@@ -39,6 +39,7 @@ export class Menus {
     this.sortOrder="type";
     this.equipSlot=null;
     this.amount=1;
+    this.wholeStack=false;
     this.contextMenu=null;
     this.notice=null;
     this.chapter=session.journal().currentChapter;
@@ -200,7 +201,7 @@ export class Menus {
       // The equipment figure: a worn piece opens its sheet, an empty slot lists what fits it.
       if (name==="slot" && Object.hasOwn(slotNames,value)) {
         const id=s.equipped[value];
-        if (id) {this.pick(id);this.equipSlot=value;this.amount=1;}
+        if (id) {this.pick(id);this.equipSlot=value;this.amount=1;this.wholeStack=false;}
         else {this.category="slot:"+value;this.selected=null;this.equipSlot=null;}
         return true;
       }
@@ -256,10 +257,11 @@ export class Menus {
       }
       if (name==="amount" && item) {
         const free=Math.max(1,s.freeCount(this.selected));
-        this.amount=value==="all"?free:Math.max(1,Math.min(free,this.amount+(Number.isInteger(value)?value:0)));
+        this.amount=value==="all"?free:Math.max(1,Math.min(free,this.chosenAmount()+(Number.isInteger(value)?value:0)));
+        this.wholeStack=this.amount===free;
         return true;
       }
-      if (name==="drop") return this.dropSelected(Number.isInteger(value)?value:this.amount);
+      if (name==="drop") return this.dropSelected(Number.isInteger(value)?value:this.chosenAmount());
       // 1, 2 and 3 in the inventory put the chosen consumable in that belt space, or take it out.
       if (name==="belt" && Number.isInteger(value) && value>=0 && value<beltSize) {
         if (!item) return false;
@@ -451,7 +453,7 @@ export class Menus {
       return false;
     }
     const id=source.kind==="belt"?this.session.beltSlots()[source.index]:source.kind==="slot"?this.session.equipped[source.slot]:source.id;
-    if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;}}
+    if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;this.wholeStack=false;}}
     this.contextMenu={source,title:itemFor(id).name,actions,focus:0};
     return true;
   }
@@ -483,9 +485,18 @@ export class Menus {
   pick(id) {
     this.selected=id;this.equipSlot=null;
     this.amount=Math.max(1,this.session.freeCount(id));
+    this.wholeStack=true;
   }
 
-  dropSelected(count=this.amount) {
+  // The quantity on the sheet. It starts on the whole free stack and follows the stack when it
+  // grows or shrinks (a tonic drunk with 1, a pile picked up); a smaller number the player chose
+  // stays, but never above what is free, so Delete drops exactly what the sheet shows.
+  chosenAmount(id=this.selected) {
+    const free=Math.max(1,this.session.freeCount(id));
+    return this.wholeStack?free:Math.min(this.amount,free);
+  }
+
+  dropSelected(count=this.chosenAmount()) {
     const s=this.session, item=itemFor(this.selected);
     if (!item) return false;
     const problem=s.dropProblem(this.selected,count);
@@ -493,7 +504,7 @@ export class Menus {
     s.drop(this.selected,count);
     this.notice={text:`${count>1?count+" × ":""}${item.name} no chão · E recolhe`,tone:"good"};
     if (!s.freeCount(this.selected)) this.selected=null;
-    else this.amount=Math.min(this.amount,s.freeCount(this.selected));
+    else this.amount=this.chosenAmount();
     return true;
   }
 
@@ -541,7 +552,7 @@ export class Menus {
         if (!this.dropSelected(1)) {Object.assign(s.equipped,worn);s.updateStats();return false;}
         return true;
       }
-      const count=Math.min(Math.max(1,from.count??this.amount),s.freeCount(id));
+      const count=Math.min(Math.max(1,from.count??this.chosenAmount(id)),s.freeCount(id));
       this.pick(id);
       return this.dropSelected(count);
     }
@@ -568,7 +579,7 @@ export class Menus {
     Object.assign(s.equipped,next);
     s.player.bowCharge=null;
     s.updateStats();
-    this.pick(A);this.equipSlot=b;this.amount=1;
+    this.pick(A);this.equipSlot=b;this.amount=1;this.wholeStack=false;
     this.notice={text:`${itemA.name} em ${slotNames[b].toLowerCase()}.`,tone:"good"};
     return true;
   }
@@ -636,8 +647,8 @@ export class Menus {
           sale:{value:sellValue(item.item),buyers:["brunna","otto","mathilde"].filter(shop=>buyerAccepts(shop,item.item))},
           use:effect?{problem:s.useProblem(item.id),heal:effect.heal?effect.heal+state.character.derived.tonicBonus:0,
             stamina:effect.stamina??0,key:s.beltSlots().indexOf(item.id)+1}:null,
-          amount:Math.min(this.amount,Math.max(1,item.free)),
-          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,Math.min(this.amount,Math.max(1,item.free)))},
+          amount:this.chosenAmount(item.id),
+          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,this.chosenAmount(item.id))},
           context:itemContext(s,item.id)};
       }
       const derived=state.character.derived;
