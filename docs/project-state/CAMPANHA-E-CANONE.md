@@ -59,6 +59,8 @@ O capítulo soma 265 XP e 155 coroas. Leif e Elara usam figuras do elenco recolo
 
 Desde a 0.10.54, os atacantes da emboscada crescem 8% por nível do herói, até +80%, e a expedição em que o Fragmento ainda não chegou ao relicário desperta a cripta inteira (+48%), para o Guardião ser o clímax do capítulo. [Medição](../reports/equilibrio-capitulo-4/RELATORIO.md#ajuste-da-01054).
 
+A [proposta do Capítulo 5](CAPITULO-5-PROPOSTA.md) registra como a sucessão será decidida: Beatrice ouve o reino, o jogador influencia, e o irmão que não herda recebe um posto ao lado do outro.
+
 Depois da conversa com Nicasia, o HUD e o Diário mostram o cartão "Enquanto as Casas decidem": a sucessão fica para depois e seguem abertos o quadro de Otto, as obras de Grünwald e novas expedições à cripta. Antes, o HUD ficava sem objetivo e o Diário só dizia "Capítulo concluído.", e não dava para saber se faltava algo. O cartão some quando houver um Capítulo 5. [Regra](../../motor/game/objectives.js) · [Teste](../../motor/tests/treaty.mjs).
 
 ## A conferência do Capítulo 3

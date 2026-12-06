@@ -4,6 +4,8 @@
 
 Atualizado em 06/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Proposta do Capítulo 5, O herdeiro de Vadronia (06/12/2026, só documentação): Beatrice ouve o reino antes de escrever um nome no livro da Coroa. O resultado soma as posições das Casas, as vozes de cinco moradores, o irmão que o jogador acompanha numa prova e o relato final; o irmão que não herda vira Marechal da Estrada Real ou Chanceler do Tesouro, e o protagonista recebe um posto, não a coroa. A implementação segue em quatro etapas. [Proposta](CAPITULO-5-PROPOSTA.md).
+
 Revisão de 06/12/2026, sem mudar o jogo: as coroas que sobram no fim do Capítulo 4 (345 a 367 na partida simulada) têm destino nas três obras de Grünwald, que pedem cerca de 250 coroas para terminar; o jogador simulado só não contribui com elas. A recompensa do capítulo fica como está. A partida simulada deixou de contar duas vezes uma luta que começa durante a aproximação. [Relatório](../reports/equilibrio-capitulo-4/RELATORIO.md#coroas-no-fim-revisão-de-06122026).
 
 Na 0.10.54, o Capítulo 4 ficou mais difícil. Os três atacantes da emboscada crescem 8% de vida e dano por nível do herói, até +80%, e a expedição que leva o Fragmento ao relicário desperta a cripta inteira (+48%). Na partida simulada, o Guardião passou a tirar de 37 a 218 PV, contra 18 a 104 antes, e a emboscada até 77 PV, contra 27. As 12 partidas terminam o capítulo. O save não mudou. Validação: 263 testes e playtest nos quatro perfis com três sementes, sem partida manual. [Ajuste](../reports/equilibrio-capitulo-4/RELATORIO.md#ajuste-da-01054).
