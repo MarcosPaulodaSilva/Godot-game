@@ -1,5 +1,7 @@
 # Estado atual — Projeto R
 
+> Registro geral e histórico de revisões. Para uma tarefa específica, use o [índice por área](../START_HERE.md) e a documentação do sistema; pesquise aqui pelo termo ou versão e leia somente o trecho necessário. Os relatos de validação pertencem às versões indicadas, não são garantia de uma nova execução.
+
 Atualizado em 06/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
 Na 0.10.44, as falas dos quatro capítulos foram revisadas. A cripta e o arco aparecem no Diário com o nome do cânone, Cripta do Marco Partido, no lugar de Pedra-Muda, que vinha do protótipo HTML, e a Lâmina de Pedra-Muda virou Lâmina Rúnica. As inscrições da cripta continuam ilegíveis, e os avisos de combate passaram a ser riscos a carvão deixados por quem voltou de lá. O pedido de Nicasia, o sim, a amizade e o reencontro no Arquivo ganharam falas próprias. No Conselho, Maren e Adela justificam o apoio pelo que de fato aconteceu na escolta e no tratado. Brunna não agradece mais pela estrada antes de ela ser limpa, e Elara, Signe, Otto e Henry tiveram falas reescritas. [Revisão das falas](CAMPANHA-E-CANONE.md#revisão-das-falas-01044).

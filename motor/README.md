@@ -1,5 +1,7 @@
 # Projeto R no motor JavaScript
 
+Para localizar código ou testes por tarefa sem carregar este guia inteiro, use o [índice seletivo](../docs/START_HERE.md#mapa-por-tarefa). Os exemplos de simulação abaixo são referências de validações anteriores.
+
 O motor usa módulos JavaScript e Node.js 22 ou superior. A sessão em `game/session.js` conecta regras, dados, colisões e saves. A apresentação do mundo e os painéis Canvas usam esse mesmo estado. Os [mapas da vila e da capital](../docs/arte/novos-mapas/README.md) têm capturas e um teste de caminhada reproduzível.
 
 ```powershell
