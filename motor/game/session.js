@@ -6,7 +6,7 @@ import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampai
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
-import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
+import { createEnemy, createFighter, cryptActor, cryptWake, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, villageChatter } from "./community.js";
@@ -466,8 +466,9 @@ export class Session {
     const nightHere=zone==="village" && isNight(this.hour);
     const extra=nightHere?nightSpawns.filter(([id])=>!nearSunrise(this.seconds) || living[id]):[];
     const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone)];
+    const might=zone==="crypt"?cryptWake(this.campaign.expedition?.number):1;
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
-      const e=createEnemy(def),old=living[e.id];
+      const e=createEnemy(def,might),old=living[e.id];
       if (old) {
         const location=collision.blocked(old.x,old.y,e.r)?{x:e.x,y:e.y}:{x:old.x,y:old.y};
         Object.assign(e,old,location);

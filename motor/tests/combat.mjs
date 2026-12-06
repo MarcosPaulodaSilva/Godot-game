@@ -81,3 +81,65 @@ test("a lanterna da travessia desacelera uma sombra em perseguição",()=>{
   assert.ok(unlit>0);
   assert.ok(Math.abs(unlit/2-lit)<1e-8);
 });
+
+test("a lâmina acerta o corpo desenhado do Guardião, não só o ponto dos pés",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  const {x,y}=g.player;
+  const reach=g.view().character?.attack?.reach;
+  // Sword reach is about 55: the Guardian's center sits beyond it, its body does not.
+  const guardian=createEnemy(["target","guardian",x,y-62]);
+  guardian.recovery=5;
+  g.enemies=[guardian];
+  g.step(1/60,{attack:true,aim:guardian});
+  for(let i=0;i<24;i++) g.step(1/60);
+  assert.ok(guardian.hp<guardian.maxHp,"o golpe deveria alcançar o corpo do Guardião "+reach);
+  const wolf=createEnemy(["small","wolf",x,y-62]);
+  wolf.recovery=5;
+  g.enemies=[wolf];
+  for(let i=0;i<30;i++) g.step(1/60);
+  g.step(1/60,{attack:true,aim:wolf});
+  for(let i=0;i<24;i++) g.step(1/60);
+  assert.equal(wolf.hp,wolf.maxHp,"um lobo à mesma distância continua fora do alcance");
+});
+
+test("corpos não se sobrepõem: lobos se afastam e o herói não atravessa o Colosso",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  const {x,y}=g.player;
+  const a=createEnemy(["a","wolf",x+40,y-40]),b=createEnemy(["b","wolf",x+40,y-40]);
+  a.recovery=b.recovery=2;
+  g.enemies=[a,b];
+  for(let i=0;i<20;i++) g.step(1/60);
+  assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=8,"dois lobos no mesmo ponto se separam");
+  const colossus=createEnemy(["c","captain",x,y-30]);
+  colossus.recovery=5;
+  g.enemies=[colossus];
+  for(let i=0;i<40;i++) g.step(1/60,{y:-1});
+  assert.ok(Math.hypot(g.player.x-colossus.x,g.player.y-colossus.y)>=14,"o herói para diante do Colosso");
+  const before={x:colossus.x,y:colossus.y};
+  assert.ok(Math.hypot(before.x-colossus.spawnX,before.y-colossus.spawnY)<1,"o Colosso não é empurrado pelo herói");
+});
+
+test("a arqueira recua quando o herói chega perto e atira quando encurralada",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  g.enemies=[];g.player.x=0;g.player.y=40;
+  const archer=createEnemy(["arq","archer",0,10]);
+  archer.engaged=true;
+  g.enemies=[archer];
+  g.step(1/60);
+  for(let i=0;i<20;i++) g.step(1/60);
+  assert.ok(Math.hypot(archer.x-g.player.x,archer.y-g.player.y)>32,"a arqueira abriu distância");
+  for(let i=0;i<120;i++) g.step(1/60);
+  assert.ok(g.projectiles.length>0 || archer.windup>0 || archer.recovery>0,"depois do recuo ela atira");
+});
+
+test("cada nova expedição desperta a cripta um pouco mais",async ()=>{
+  const {cryptWake}=await import("../game/combat.js");
+  assert.equal(cryptWake(1),1);
+  assert.equal(cryptWake(3),1.24);
+  assert.equal(cryptWake(40),1.48);
+  const tough=createEnemy(["g","guardian",0,0],cryptWake(3));
+  assert.equal(tough.maxHp,Math.round(280*1.24));
+});

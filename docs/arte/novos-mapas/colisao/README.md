@@ -49,4 +49,6 @@ npm --prefix motor test
 npm --prefix motor run art:walk
 ```
 
+`npm --prefix motor run art:preview` grava em `local-artifacts/novos-mapas/` uma captura de cada mapa com a malha em vermelho e os corpos dos inimigos em amarelo. Desde a 0.10.45, a sobreposição usa a mesma câmera do mundo, inclusive no salão, no Arquivo e na cripta. Antes, nos mapas maiores que a tela, ela saía deslocada do desenho.
+
 Para corrigir uma área, acrescente uma linha em `ajustes.json` com o retângulo, o polígono ou a faixa em pixels da pintura. A base classificada também pode ser pintada num editor de imagem. Substitua `tools/colisao/<zona>-classificada.png` e rode com `--sem-classificador`: os ajustes, o fechamento de bolsões, o arredondamento e a exportação são refeitos.

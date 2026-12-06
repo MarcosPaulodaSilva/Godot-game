@@ -4,6 +4,7 @@ import { Engine } from "../engine/engine.js";
 import { createGameControls } from "./controls.js";
 import { drawMapHud, loadMapArt, portraitIds, residentSprite } from "./map-art.js";
 import { loadItemIcons } from "./item-art.js";
+import { hurtRadius } from "./combat.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 const debugKey="F1";
@@ -189,6 +190,11 @@ export function createGameRuntime(canvas,{
     ctx.stroke();
     ctx.strokeStyle="rgba(120,220,255,.95)";
     ctx.beginPath();ctx.arc(s.player.x,s.player.y,s.player.r,0,Math.PI*2);ctx.stroke();
+    // Hurtboxes: where each foe takes a hit (combat.js hurtRadius).
+    ctx.strokeStyle="rgba(255,200,90,.95)";
+    ctx.beginPath();
+    for (const e of s.enemies) if (e.hp>0) {const r=hurtRadius(e);ctx.moveTo(e.x+r,e.y);ctx.arc(e.x,e.y,r,0,Math.PI*2);}
+    ctx.stroke();
     ctx.restore();
     const lines=[
       `${stats.fps} FPS · ${stats.frameMs.toFixed(2)} ms (lógica ${stats.updateMs.toFixed(2)} · desenho ${stats.drawMs.toFixed(2)})`,
