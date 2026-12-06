@@ -176,3 +176,21 @@ test("o inimigo que perde o herói se recupera no caminho de volta ao posto",()=
   for (let i=0;i<300;i++) g.step(1/60);
   assert.equal(far.hp,far.maxHp);
 });
+
+test("o tônico apertado no meio do golpe espera as mãos livres e é bebido logo depois",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");g.enemies=[];
+  g.player.hp=40;
+  const before=g.campaign.bag.red_tonic;
+  g.step(1/60,{attack:true});
+  assert.ok(g.player.swing,"o golpe começou");
+  g.step(1/60,{belt:0});
+  assert.equal(g.campaign.bag.red_tonic,before,"com as mãos ocupadas, o gole espera");
+  let frames=0;
+  while (g.campaign.bag.red_tonic===before && frames++<40) g.step(1/60);
+  assert.equal(g.campaign.bag.red_tonic,before-1,"bebe assim que o golpe termina");
+  assert.ok(g.player.hp>40);
+  g.step(1/60,{attack:true});g.step(1/60,{belt:0});
+  for (let i=0;i<120;i++) g.step(1/60);
+  assert.equal(g.campaign.bag.red_tonic,before-1,"durante o intervalo do cinto o pedido expira em vez de gastar outro");
+});
