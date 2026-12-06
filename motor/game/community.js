@@ -63,18 +63,88 @@ export function recordShadowInjury(s,id) {
   change(state,"medicine",-2);
 }
 
+// Nights the player spends in Grünwald are played out on the map. A night spent elsewhere,
+// asleep at the inn or waiting for the morning is settled at dawn by the village's own defense:
+// the security reserve, Konrad on his rounds and the lantern at the crossing.
+const watchedNight=20;
+const villagers=["otto","gerda","brunna","henning","eliza","elsbeth"];
+export function recordNightPresence(s,dt) {
+  const state=civicState(s),day=dayOf(s);
+  if (state.nightWatch?.day!==day) state.nightWatch={day,seconds:0};
+  state.nightWatch.seconds+=dt;
+}
+export function konradGuardsVillage(s) {
+  const flags=s.campaign.flags;
+  if (flags.konradHp===0) return false;
+  const duty=flags.konradDuty??"post";
+  return duty==="post" || duty==="wait" && (flags.konradPost?.zone??"village")==="village";
+}
+export function nightOutlook(s,state=civicState(s)) {
+  const guard=konradGuardsVillage(s);
+  const lit=s.campaign.flags.work==="lanterna" && done(s,"inspect");
+  const strength=state.metrics.security+(guard?12:0)+(lit?4:0);
+  return {guard,strength,risk:strength>=52?"firme":strength>=42?"frágil":"exposta"};
+}
+
+// In the morning Elsbeth walks to the door of a neighbour who is recovering at home.
+export function elsbethRounds(def,injuries,definitions) {
+  const patient=Object.keys(injuries??{}).find(id=>id!=="elsbeth" && definitions[id]?.home);
+  if (!def || !patient || injuries.elsbeth) return def;
+  return {...def,errands:[{from:7.5,to:9.5,point:definitions[patient].home,
+    activity:`visitando ${personName(patient)??patient} em recuperação`}]};
+}
+
 export function finishVillageNight(s) {
-  const state=civicState(s),day=dayOf(s)-1;
+  const state=civicState(s),day=dayOf(s)-1,flags=s.campaign.flags;
   const defeated=state.nightDefense?.day===day?state.nightDefense.defeated:0;
-  const breaches=Object.keys(s.campaign.flags.raidReachedSquare??{}).length;
+  let breaches=Object.keys(flags.raidReachedSquare??{}).length;
   const wounded=Object.keys(state.injuries).filter(id=>{
     const injury=state.injuries[id];
     return injury.day===day && injury.cause===shadowInjuryCause;
   });
+  const watched=state.nightWatch?.day===day && state.nightWatch.seconds>=watchedNight;
   delete state.nightDefense;
+  delete state.nightWatch;
+  let absent=false,guard;
+  if (!watched && !breaches && day>=1) {
+    const outlook=nightOutlook(s,state);
+    guard=outlook.guard;
+    if (outlook.risk!=="firme") {
+      absent=true;breaches=1;
+      // advanceCivic charges the reserves for each new breach, as it does after a night on the map.
+      flags.nightBreaches=(flags.nightBreaches??0)+1;
+      const exposed=villagers.filter(id=>!state.injuries[id]);
+      if (outlook.risk==="exposta" && exposed.length) {
+        const id=exposed[(day*7)%exposed.length];
+        state.injuries[id]={severity:2,day,cause:shadowInjuryCause};
+        change(state,"medicine",-2);
+        wounded.push(id);
+      }
+    }
+  }
   if (!breaches && !defeated && !wounded.length) return;
   state.lastNight={day,defeated,breaches,wounded};
+  if (absent) Object.assign(state.lastNight,{absent,guard,reported:false});
   if (defeated && !breaches) change(state,"morale",2);
+}
+
+// Each reserve settles, at its usual daily pace, on what the village sustains by itself.
+// Contributions lift a reserve above that level for a few days; works, finished missions and
+// the support of a House raise the level itself, and wounded neighbours lower the spirits.
+const dailyPace={security:s=>done(s,"road")?2:.5,supplies:()=>2,medicine:s=>done(s,"herbs")?2.5:1,morale:()=>1};
+export function villageTargets(s,state=civicState(s)) {
+  const flags=s.campaign.flags,guardian=flags.guardian?1:0;
+  const pledge=flags.housePledge;
+  const support=key=>pledge?.metric===key && Number.isFinite(pledge.amount)?Math.round(pledge.amount/2):0;
+  const level=id=>state.works[id]?.level??0;
+  const helped=Object.keys(data.quests).filter(id=>done(s,id)).length;
+  const wounded=Object.keys(state.injuries).length;
+  return {
+    security:44+(done(s,"road")?12:0)+6*level("palisade")+6*guardian+support("security"),
+    supplies:46+(done(s,"road")?6:0)+(done(s,"delivery")?6:0)+6*level("storehouse")+support("supplies"),
+    medicine:44+(done(s,"herbs")?10:0)+6*level("infirmary")+support("medicine"),
+    morale:48+2*Math.min(5,helped)+2*Math.min(5,levelSum(state))+5*guardian-3*wounded+support("morale")
+  };
 }
 
 function relation(s,id) {
@@ -184,6 +254,12 @@ export function recordCivicKill(s,kind) {
 
 export function advanceCivic(s) {
   const state=civicState(s),day=dayOf(s),breaches=s.campaign.flags.nightBreaches??0;
+  if (s.zone==="village" && state.lastNight?.reported===false) {
+    state.lastNight.reported=true;
+    const wounded=state.lastNight.wounded.map(id=>personName(id)??id).join(", ");
+    s.notify?.(wounded?`Durante a noite, sombras chegaram à praça e feriram ${wounded}.`:
+      "Durante a noite, sombras chegaram à praça de Grünwald.","warn");
+  }
   if (s.zone==="village") {
     recordDiscovery(s,"village");
     if (s.player.x>306) recordDiscovery(s,"bridge");
@@ -206,10 +282,11 @@ export function advanceCivic(s) {
   if (day>state.lastDay) {
     const days=day-state.lastDay;
     settleUrgentRequest(s,state);
-    change(state,"security",days*(done(s,"road")?2:0.5));
-    change(state,"supplies",days*2);
-    change(state,"medicine",days*(done(s,"herbs")?2.5:1));
-    change(state,"morale",days);
+    const targets=villageTargets(s,state);
+    for (const key of keys) {
+      const gap=targets[key]-state.metrics[key];
+      change(state,key,Math.sign(gap)*Math.min(Math.abs(gap),days*dailyPace[key](s)));
+    }
     state.metrics.security=Math.max(state.metrics.security,34+8*project(state,"palisade").level);
     state.metrics.supplies=Math.max(state.metrics.supplies,32+8*project(state,"storehouse").level);
     state.metrics.medicine=Math.max(state.metrics.medicine,30+8*project(state,"infirmary").level);
@@ -348,7 +425,7 @@ export function communityView(s) {
     places:Object.entries(t.places).map(([id,info])=>({id,...data.places[id],...info})),
     bestiary:t.kills,memories:Object.entries(t.memories).map(([id,info])=>({id,...data.memories[id],...info})),
     titles:Object.entries(data.titles).map(([id,def])=>({id,...def,unlocked:!!t.titles[id]})),
-    activeTitle:t.title,injuries:t.injuries
+    activeTitle:t.title,injuries:t.injuries,targets:villageTargets(s,t),night:nightOutlook(s,t)
   };
 }
 
@@ -364,13 +441,22 @@ export function villageChatter(s,start=false) {
     defense:{pair:["konrad","elsbeth"],lines:[["konrad","O viajante enfrentou as sombras. Nenhuma chegou à praça."],
       ["elsbeth","Bom saber. Hoje o pessoal pode ficar na praça até eu fechar o posto."]]},
     road:{pair:["gerda","otto"],lines:[["gerda","As rodas passaram na margem alta sem arrancar outra estaca."],
-      ["otto","Então amanhã eu consigo receber a farinha antes de pôr o caldo no fogo."]]}
+      ["otto","Então amanhã eu consigo receber a farinha antes de pôr o caldo no fogo."]]},
+    security:{pair:["konrad","elsbeth"],lines:[["konrad","A paliçada não segura outra noite como a de ontem. Vou pedir ajuda no quadro de Otto."],
+      ["elsbeth","Peça logo. Prefiro gastar pano com cerca do que com curativo."]]},
+    supplies:{pair:["otto","eliza"],lines:[["otto","A despensa não fecha a semana. Amanhã o caldo vai sair mais ralo."],
+      ["eliza","Eu colho o que der nos canteiros do sul. Uma pele de lobo também ajudaria a trocar por farinha."]]},
+    medicine:{pair:["elsbeth","gerda"],lines:[["elsbeth","Sobraram três frascos no posto. Estou guardando para quem não consegue andar."],
+      ["gerda","Na margem ainda tem Folha-prata. Quem for colher, que deixe o broto novo."]]},
+    morale:{pair:["gerda","eliza"],lines:[["gerda","Hoje quase ninguém falou na reunião."],
+      ["eliza","Gente cansada fica quieta. Uma boa notícia da estrada resolveria mais que discurso."]]}
   };
+  const low=keys.filter(key=>t.metrics[key]<48).sort((a,b)=>t.metrics[a]-t.metrics[b])[0];
   const stories=s.campaign.social?.debts??{};
   const lastNight=t.lastNight?.day===day-1?t.lastNight:null;
   const variant=t.chatter?.day===day?t.chatter.variant:
     stories["property:village_crate"]?"stores":lastNight?.breaches?"watch":lastNight?.defeated?"defense":
-      done(s,"inspect")?"road":"usual";
+      low ?? (done(s,"inspect")?"road":"usual");
   const conversation=news[variant]??data.chatter[day%data.chatter.length];
   if (t.chatter?.day!==day) {
     if (!start) return null;

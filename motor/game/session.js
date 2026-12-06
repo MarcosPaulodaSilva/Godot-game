@@ -9,7 +9,7 @@ import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, 
 import { createEnemy, createFighter, cryptActor, cryptWake, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
-import { advanceCivic, civicState, communityAction, communityOptions, communityView, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, villageChatter } from "./community.js";
+import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
@@ -398,6 +398,12 @@ export class Session {
     return regions[zone].residents;
   }
 
+  // A resident's day can bend to what happens in the village, such as Elsbeth's morning visit.
+  routine(id,definitions) {
+    const def=definitions[id];
+    return id==="elsbeth" && this.zone==="village"?elsbethRounds(def,civicState(this).injuries,definitions):def;
+  }
+
   initialResident(id,def) {
     const injured=civicState(this).injuries[id];
     if (id==="konrad" && this.zone==="village" && isNight(this.hour) && this.campaign.flags.konradHp!==0) {
@@ -476,8 +482,10 @@ export class Session {
       if (e.kind==="shadow" && nearSunrise(this.seconds)) e.fading=true;
       return e;
     });
-    this.residents=Object.fromEntries(Object.entries(this.residentDefinitions(zone))
-      .map(([id,def])=>[id,this.initialResident(id,def)]));
+    const definitions=this.residentDefinitions(zone);
+    this.residents=Object.fromEntries(Object.keys(definitions)
+      .map(id=>[id,this.initialResident(id,this.routine(id,definitions))]));
+    this.sky=this.localWeather;
     const guardFlags=this.campaign.flags;
     const post=guardFlags.konradPost;
     let guardPosition;
@@ -517,7 +525,15 @@ export class Session {
       advanceSocial(this);advanceCivic(this);this.updateStats();
     }
     const hour=this.hour,night=isNight(hour),weather=this.localWeather;
+    if (weather!==this.sky) {
+      if (weather && this.sky) {
+        const place=this.zone==="village"?"Grünwald":"Vadronia";
+        this.notify({chuva:`A chuva começa a cair sobre ${place}.`,névoa:`Uma névoa baixa cobre ${place}.`,limpo:`O tempo abre sobre ${place}.`}[weather]);
+      }
+      this.sky=weather;
+    }
     if (this.zone==="village" && night) {
+      if (!nearSunrise(this.seconds)) recordNightPresence(this,dt);
       if (nearSunrise(this.seconds)) {
         for (const enemy of this.enemies) if (enemy.kind==="shadow") {
           enemy.fading=true;
@@ -536,7 +552,7 @@ export class Session {
     const injuries=civicState(this).injuries;
     const shadows=this.zone==="village" && night?this.enemies.filter(e=>e.kind==="shadow" && e.hp>0 && !e.fading):[];
     for (const [id,actor] of Object.entries(this.residents)) {
-      const def=definitions[id];
+      const def=this.routine(id,definitions);
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
       } else if (def) {

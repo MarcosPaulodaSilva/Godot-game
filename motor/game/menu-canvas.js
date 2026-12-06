@@ -1,6 +1,7 @@
 import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
+import { fameTier } from "./social.js";
 import { itemIcon } from "./item-art.js";
 import { wrapText } from "../engine/text-layout.js";
 
@@ -614,7 +615,7 @@ export class MenuCanvas {
       }
       for (const letter of m.letters) full.btn(`Carta de ${letter.from}`,"letter",letter.id,null,
         letter.unread?{note:"Nova"}:{});
-      full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`,dim);
+      full.label(`Fama · Grünwald ${m.fame.village} (${fameTier(m.fame.village)}) · Vadronia ${m.fame.city} (${fameTier(m.fame.city)})`,dim);
       full.btn(m.history?"Voltar às missões atuais":"Histórico e outros capítulos","history");
       if (!m.history) full.btn("Vida da vila","community");
       if (m.history) {
@@ -805,7 +806,14 @@ export class MenuCanvas {
         for (const event of m.social.history.slice(0,6))
           full.label(`Dia ${event.day} · ${event.region==="village"?"Grünwald":"Vadronia"} · ${event.amount>0?"+":""}${event.amount} · ${event.reason}`);
       }
-      for (const [id,n] of Object.entries(m.metrics)) full.label(`${metrics[id]} ${Math.round(n)}`);
+      full.label("Reservas de Grünwald",gold);
+      for (const [id,n] of Object.entries(m.metrics)) {
+        const goal=m.targets?.[id], now=Math.round(n);
+        const trend=goal==null || Math.abs(goal-n)<1?"estável":goal>n?`sobe até ${Math.round(goal)}`:`cai até ${Math.round(goal)}`;
+        full.label(`${metrics[id]} ${now} · ${trend}`);
+      }
+      if (m.night) full.label(`Noite sem você · ${m.night.guard?"Konrad na ronda":"Konrad fora da ronda"} · defesa ${m.night.risk}`,
+        m.night.risk==="firme"?dim:bad);
       for (const p of m.projects) full.label(`${p.name} · nível ${p.level}/${p.max}`,gold);
       if (m.daily) full.label(m.daily.name+" · "+m.daily.status);
       if (m.urgent) full.label(m.urgent.name+" · "+m.urgent.status);
