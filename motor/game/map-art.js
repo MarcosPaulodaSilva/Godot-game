@@ -26,7 +26,7 @@ const directionalResidents=new Set(Object.values(residentAtlases).flat());
 const faces={
   brunna:"brunna",elsbeth:"elsbeth",gerda:"gerda",otto:"otto",henning:"worker",eliza:"carrier",
   kian:"clerk",henry:"noble",julian:"guard",falkenberg:"guard",
-  eichenwald:"noble",silberhain:"clerk"
+  eichenwald:"noble",silberhain:"clerk",leif:"leif",elara:"elara"
 };
 const foes={wolf:"wolf",hound:"hound",husk:"shade",shadow:"shade",rune_wisp:"wisp",rune_shard:"shard",
   archer:"archer",sentry:"sentinel",captain:"colossus",guardian:"guardian",veteran:"outlaw",bandit:"outlaw"};
@@ -42,7 +42,7 @@ export function residentSprite(id) {
 const heroHeight=36,residentHeight=34,enemyHeight=36;
 const largeEnemies={guardian:60,captain:46,sentry:42,hound:27,wolf:26,rune_shard:24,rune_wisp:26};
 // Small differences in build, so the cast is not all one height.
-const residentBuild={konrad:1.05,julian:1.03,falkenberg:1.03,otto:1.02,henning:1.02,rikard:1.02,
+const residentBuild={konrad:1.05,julian:1.03,falkenberg:1.03,leif:1.04,elara:.97,otto:1.02,henning:1.02,rikard:1.02,
   gerda:.96,mathilde:.96,signe:.97,eliza:.97,elsbeth:.95,nicasia:.98,brunna:.99};
 // The run and dodge sheet was painted larger than the standing sheet; this factor makes the
 // heads match (measured on the front views: 48 px against 55 px across the head).

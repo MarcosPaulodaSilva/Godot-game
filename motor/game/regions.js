@@ -91,6 +91,28 @@ export const regions = {
 };
 
 
+// Chapter 4 guests (campaign.js chapterFourCast decides who is where). The delegations
+// lodge at the Guild in the capital and at the inn in Grünwald.
+export const guestResidents={
+  city:{
+    leif:{home:[-295,-146],work:[-160,-50],job:"observando o pátio da Guilda",offset:5,stops:[[-130,-55,"conferindo o mapa da estrada"],[-250,-50,"conversando com os condutores"]]},
+    elara:{home:[-295,-146],work:[-18,58],job:"examinando as bancas da feira",offset:11,stops:[[2,36,"lendo os rótulos das ervas"],[-28,118,"observando o movimento da feira"]]}
+  },
+  village:{
+    escort:{
+      julian:{home:[-291,-61],work:[-522,94],job:"vigiando a Estrada Real",offset:1,stops:[[-500,100,"conferindo a curva da estrada"],[-540,88,"protegendo a delegação"]]},
+      elara:{home:[-291,-61],work:[-548,98],job:"esperando a escolta",offset:11,stops:[[-556,90,"observando a estrada"],[-530,104,"ajustando o capuz"]]}
+    },
+    stone:{
+      julian:{home:[-291,-61],work:[-462,12],job:"vigiando a margem",offset:1,stops:[[-440,14,"olhando a estrada"],[-480,10,"esperando Elara"]]},
+      elara:{home:[-291,-61],work:[-500,10],job:"observando a Pedra Marcada",offset:11,stops:[[-512,12,"comparando os entalhes"],[-490,14,"desenhando os traços"]]}
+    }
+  }
+};
+// The ambush on the Royal Road during the escort, just inside the west entrance of Grünwald.
+export const ambushSpawns=[["ambush-1","bandit",-412,94],["ambush-2","veteran",-392,102],["ambush-3","archer",-462,134]];
+
+
 
 const exits = {
   village: [

@@ -327,7 +327,7 @@ export class Menus {
         if (!this.journalHistory) this.chapter=s.journal().currentChapter;
         return true;
       }
-      if (name==="chapter" && [1,2,3].includes(value)) {this.chapter=value;this.journalHistory=true;return true;}
+      if (name==="chapter" && Number.isInteger(value) && value>=1 && value<=chapters.length) {this.chapter=value;this.journalHistory=true;return true;}
       if (name==="track") return s.trackQuest(value);
     }
     if (this.page==="community" && name==="title") return s.selectTitle(value);

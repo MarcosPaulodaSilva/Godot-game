@@ -1,0 +1,194 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Session } from "../game/session.js";
+import { Menus } from "../game/menus.js";
+import { campaignLetters, chapterNumber, createCampaign, interactCampaign } from "../game/campaign.js";
+import { councilScores, decideStances } from "../game/houses.js";
+import { questMarkers } from "../game/objectives.js";
+
+const chapterThree=["road","herbs","forge","oldstone","voices","guardian","invitation","register","flour","caravan",
+  "audience","dispatch","release","delivery","survey","plans","flood","relief","field_review","work","inspect",
+  "confidence","delegations","council","ending"];
+const done=ids=>Object.fromEntries(ids.map(id=>[id,"done"]));
+const moveTo=(s,id)=>Object.assign(s.player,{x:s.residents[id].x,y:s.residents[id].y});
+
+function afterChapterThree(ending="amizade",extra=[]) {
+  const s=new Session({slot:"laboratorio"});
+  Object.assign(s.campaign.quests,done(chapterThree),done(extra));
+  Object.assign(s.campaign.flags,{guardian:true,ending,work:"abrigo",reportWitnesses:"anonimo",
+    housePledge:{id:"eichenwald",metric:"supplies",amount:16}});
+  s.campaign.bag.ancient_shard=1;
+  s.lab.setHour(11);
+  return s;
+}
+
+test("o Capítulo 4 começa quando a resposta a Nicasia se resolve",()=>{
+  const c=createCampaign();
+  Object.assign(c.quests,done(chapterThree.filter(id=>id!=="ending")));
+  assert.equal(chapterNumber(c),3);
+  c.flags.endingDeferred=true;
+  assert.equal(chapterNumber(c),3,"adiar a resposta mantém o Capítulo 3");
+  c.flags.betrothed=true;
+  assert.equal(chapterNumber(c),3,"o noivado espera os votos na praça");
+  c.quests.ending="done";
+  assert.equal(chapterNumber(c),4);
+  const letter=campaignLetters(c).find(l=>l.id==="summons");
+  assert.ok(letter?.unread);
+  interactCampaign(c,"beatrice");
+  assert.equal(c.quests.summons,"done");
+  assert.equal(campaignLetters(c).find(l=>l.id==="summons").unread,false);
+});
+
+test("o tratado de Henry precisa dos números de Rikard e Otto",()=>{
+  const c=createCampaign();
+  Object.assign(c.quests,done(chapterThree),done(["summons","north_guests"]));
+  assert.match(interactCampaign(c,"henry").text,/dois números/);
+  assert.equal(c.quests.treaty_counts,"active");
+  assert.match(interactCampaign(c,"henry","comprovado").text,/Ainda faltam/);
+  assert.match(interactCampaign(c,"rikard").text,/três carroças/);
+  assert.match(interactCampaign(c,"otto").text,/Doze camas/);
+  const prompt=interactCampaign(c,"henry");
+  assert.deepEqual(prompt.choices.map(o=>o.id),["abrigo","escolta","comprovado"]);
+  const {coins,xp}=c;
+  interactCampaign(c,"henry","escolta");
+  assert.equal(c.flags.treatyPromise,"escolta");
+  assert.equal(c.quests.treaty_counts,"done");
+  assert.equal(c.coins,coins+20);
+  assert.equal(c.xp,xp+25);
+});
+
+test("cada Casa declara uma posição a partir do que viu",()=>{
+  const state=(flags)=>({flags:{housePledge:{id:"falkenberg"},...flags}});
+  assert.deepEqual(councilScores(state({})),{falkenberg:1,eichenwald:-1,silberhain:0},"a afinidade da bíblia");
+  assert.deepEqual(councilScores(state({treatyPromise:"escolta",escortPlan:"avancar",councilTestimony:"ambos"})),
+    {falkenberg:0,eichenwald:-1,silberhain:0});
+  const s=state({treatyPromise:"comprovado",escortPlan:"proteger",councilTestimony:"julian"});
+  const speeches=decideStances(s);
+  assert.equal(speeches.length,3);
+  assert.deepEqual(s.flags.houseStances,{falkenberg:"julian",eichenwald:"julian",silberhain:"julian"},"um relato inclina quem estava indeciso");
+  const henry=state({treatyPromise:"abrigo",escortPlan:"avancar",councilTestimony:"henry",housePledge:{id:"silberhain"}});
+  decideStances(henry);
+  assert.deepEqual(henry.flags.houseStances,{falkenberg:"julian",eichenwald:"henry",silberhain:"henry"});
+});
+
+test("Leif e Elara chegam com a convocação e partem depois do Conselho",()=>{
+  const s=afterChapterThree();
+  s.lab.visit("city");
+  assert.equal(s.residents.leif,undefined);
+  s.campaign.quests.summons="done";
+  s.lab.visit("city");
+  assert.ok(s.residents.leif && s.residents.elara);
+  assert.ok(s.view().targets.some(t=>t.id==="leif" && t.name==="Leif"));
+  s.campaign.quests.house_council="done";
+  s.lab.visit("city");
+  assert.equal(s.residents.leif,undefined);
+  assert.equal(s.residents.elara,undefined);
+});
+
+test("a emboscada só aparece durante a escolta e conta cada inimigo uma vez",()=>{
+  const s=afterChapterThree("amizade",["summons","north_guests","pine_guests"]);
+  s.lab.visit("village");
+  assert.ok(!s.enemies.some(e=>e.id.startsWith("ambush-")));
+  Object.assign(s.campaign.flags,{escortPlan:"avancar"});
+  s.campaign.quests.escort="active";
+  s.lab.visit("hall");
+  assert.equal(s.residents.julian,undefined,"Julian saiu do salão para a escolta");
+  s.lab.visit("village");
+  const ambush=s.enemies.filter(e=>e.id.startsWith("ambush-"));
+  assert.equal(ambush.length,3);
+  assert.ok(s.residents.julian && s.residents.elara);
+  const markers=questMarkers(s,s.view().chapter.missions.find(m=>m.id==="escort"));
+  assert.equal(markers.points.length,3,"o mapa aponta os três atacantes");
+  ambush[0].hp=0;
+  s.defeated(ambush[0]);
+  s.defeated(ambush[0]);
+  assert.equal(s.campaign.flags.ambushDefeated,1);
+  s.lab.visit("city");
+  s.lab.visit("village");
+  assert.equal(s.enemies.filter(e=>e.id.startsWith("ambush-")).length,2,"quem caiu não volta");
+  for (const e of s.enemies.filter(e=>e.id.startsWith("ambush-"))) {e.hp=0;s.defeated(e);}
+  moveTo(s,"julian");
+  assert.match(s.interact("julian").text,/rápido demais/);
+  assert.equal(s.campaign.quests.escort,"done");
+  s.lab.visit("city");
+  s.lab.visit("village");
+  assert.ok(!s.enemies.some(e=>e.id.startsWith("ambush-")));
+  assert.ok(s.residents.elara,"Elara fica para ver a Pedra Marcada");
+});
+
+test("o relicário pede o Fragmento e mantém o baú da expedição",()=>{
+  const s=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
+  s.beginExpedition();
+  s.lab.visit("crypt");
+  s.cleared["crypt-guardian"]=true;
+  const [x,y]=[57,-242];
+  Object.assign(s.player,{x,y:y+20});
+  delete s.campaign.bag.ancient_shard;
+  const missing=s.interact("crypt_reliquary");
+  assert.match(missing.text,/não está com ele/);
+  assert.ok(missing.choices.some(o=>o.id==="claim"));
+  s.campaign.bag.ancient_shard=1;
+  const offer=s.interact("crypt_reliquary");
+  assert.deepEqual(offer.choices.map(o=>o.id),["claim","shard"]);
+  assert.match(s.interact("crypt_reliquary","shard").text,/três traços/);
+  assert.equal(s.campaign.quests.shard_door,"done");
+  assert.equal(s.campaign.bag.ancient_shard,1,"o fragmento continua com o jogador");
+  assert.match(s.interact("crypt_reliquary","claim").text,/encontrou/);
+});
+
+test("saves do fim do Capítulo 3 seguem para o Capítulo 4 e guardam os hóspedes",()=>{
+  const s=afterChapterThree("casamento");
+  s.lab.visit("village");
+  const old=structuredClone(s.snapshot());
+  const g=new Session({slot:"laboratorio"});
+  g.restore(old);
+  assert.equal(g.journal().currentChapter,4);
+  assert.ok(g.residents.nicasia,"casada, Nicasia continua em Grünwald até a convocação");
+  g.campaign.quests.summons="done";
+  g.lab.visit("city");
+  const mid=structuredClone(g.snapshot());
+  delete mid.residents.leif;
+  const h=new Session({slot:"laboratorio"});
+  h.restore(mid);
+  assert.ok(h.residents.leif,"a carga recoloca Leif na cidade");
+  h.campaign.quests.house_council="done";
+  h.restore(structuredClone(h.snapshot()));
+  assert.equal(h.residents.leif,undefined,"e o tira depois do Conselho");
+});
+
+test("o diário mostra o quarto capítulo e a posição das Casas",()=>{
+  const s=afterChapterThree("amizade",["summons","north_guests","pine_guests","kings_ledger","treaty_counts",
+    "escort","old_marks","shard_door","hypotheses","kian_night"]);
+  Object.assign(s.campaign.flags,{treatyPromise:"comprovado",escortPlan:"proteger"});
+  s.lab.visit("hall");
+  moveTo(s,"beatrice");
+  s.interact("beatrice","julian");
+  const journal=s.journal();
+  assert.equal(journal.chapters,4);
+  assert.equal(journal.title,"O tratado do rei");
+  assert.ok(journal.crownFriend);
+  assert.deepEqual(journal.stances.map(h=>h.stance),["julian","julian","julian"]);
+  const menu=new Menus(s);
+  menu.page="pause";
+  assert.ok(menu.action("journal"));
+  assert.ok(menu.action("chapter",4));
+  assert.equal(menu.model().chapter,4);
+  assert.equal(menu.model().stances.length,3);
+  assert.equal(menu.action("chapter",5),false);
+  assert.ok(s.journal().fame.city>=8);
+});
+
+test("os pontos dos hóspedes e da emboscada ficam em chão alcançável",async()=>{
+  const { route }=await import("../game/routes.js");
+  const { ambushSpawns, buildCollision, guestResidents, regions }=await import("../game/regions.js");
+  const spots={city:Object.values(guestResidents.city),
+    village:[...Object.values(guestResidents.village.escort),...Object.values(guestResidents.village.stone)]};
+  for (const [zone,defs] of Object.entries(spots)) {
+    const c=buildCollision(zone);
+    const [sx,sy]=regions[zone].spawn;
+    for (const def of defs) for (const [x,y] of [def.work,...def.stops])
+      assert.ok(route(c,{x:sx,y:sy},{x,y},7).length,`${zone} ${x},${y}`);
+  }
+  const c=buildCollision("village");
+  for (const [id,,x,y] of ambushSpawns) assert.ok(!c.blocked(x,y,9),id);
+});

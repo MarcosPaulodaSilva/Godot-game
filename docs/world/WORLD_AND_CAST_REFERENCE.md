@@ -15,6 +15,7 @@ Falkenberg, Eichenwald e Silberhain são Grandes Casas com interesses distintos.
 - Grünwald e a Cripta do Marco Partido estabelecem a fama do protagonista e o convite dos Morigan.
 - A conferência em Vadronia trata das caravanas interrompidas e abre o caminho para a primeira remessa.
 - Nicasia conduz a investigação da travessia após a cheia. A decisão sobre a relação acontece depois da prestação de contas a Beatrice.
+- No tratado do rei, Leif Haldren e Elara Nachtwald visitam Vadronia, o diário de Heinrich traz uma pista sem resposta e as Grandes Casas declaram posição sobre a sucessão. [Capítulo 4](../project-state/CAMPANHA-E-CANONE.md#o-tratado-do-rei-capítulo-4).
 
 ## Mistérios em aberto
 

@@ -148,5 +148,25 @@
     "wary":"Se faltou com alguém na estrada, procure essa pessoa antes de prometer ajuda em outro lugar.",
     "news":"Henry prefere registro, eu prefiro que haja alguém para ajudar no trajeto. Dá para testar os dois.",
     "referrals":[["rikard","Quem conduz as carroças","Rikard conhece os condutores que percorreram a rota esta semana. Comece por ele."]]
+  },
+  "leif":{
+    "name":"Leif","role":"Príncipe de Migriard",
+    "work":"Em Migriard a gente mede uma cidade pelo que ela faz com quem chega cansado. Aqui ainda estou medindo.",
+    "evening":"Quando escurece, procuro a janela acesa mais próxima. É hábito de casa.",
+    "rain":"Chuva? Lá em cima isso seria neve até o joelho. Ainda assim, quem conduz uma carroça merece um telhado.",
+    "trusted":"Você cumpre o que diz. Em Migriard, isso abre mais portas do que um título.",
+    "wary":"Prometa menos e cumpra tudo. É assim que se ganha confiança no norte.",
+    "news":"Sigrid me pediu duas coisas: voltar com o tratado e voltar com histórias verdadeiras sobre quem cuida desta estrada.",
+    "referrals":[["henry","O tratado de passagem","Henry está fazendo as contas do acordo. Ele quer números antes de promessas."]]
+  },
+  "elara":{
+    "name":"Elara","role":"Princesa de Vitehria",
+    "work":"Feira boa é a que vende ervas de sombra. Ainda não encontrei nenhuma aqui. Talvez seja um bom sinal.",
+    "evening":"Em casa, ninguém apaga a última fogueira sem necessidade. Aqui as lanternas fazem esse papel.",
+    "rain":"A chuva apaga trilhas. Por isso, em Vitehria, a gente deixa marcas em pedras e não na lama.",
+    "trusted":"Você olha antes de tocar. Pouca gente de fora faz isso.",
+    "wary":"Ainda estou decidindo o que dizer de você ao meu pai.",
+    "news":"Metade da corte de Vitehria quer abrir as portas. A outra metade quer trancá-las. Eu vim ver o que existe do outro lado.",
+    "referrals":[["julian","A escolta","Julian insiste em me acompanhar até Grünwald. Converse com ele sobre o plano."]]
   }
 }
