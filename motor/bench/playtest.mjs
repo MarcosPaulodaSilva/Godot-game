@@ -146,6 +146,9 @@ function fight(id, ambush=false) {
     const spots = [70,60,80,50,40,30].flatMap(d => Array.from({length:16},(_,i)=>({x:enemy.x+Math.cos(i*Math.PI/8)*d,y:enemy.y+Math.sin(i*Math.PI/8)*d})));
     const open = spots.filter(p => !g.collision.blocked(p.x,p.y,9) && clearSegment(g.collision,p,enemy,2)).sort((a,b)=>distance(g.player,a)-distance(g.player,b));
     if (open.length) walk(open[0]);
+    // On the way, walk() may already have fought this enemy (it attacks while we approach):
+    // that fight was recorded there, so recording it again here would count it twice.
+    if (!enemy.hp) { currentFight = null; return; }
   }
   let hold = {}, wait = 0, guardFor = 0;
   for (let ticks=0; ticks<60*120 && enemy.hp>0; ticks++) {
