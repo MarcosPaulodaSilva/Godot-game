@@ -699,7 +699,7 @@ export class MenuCanvas {
         sell.btn(row.item.name,"sell",row.id,row.item,{h:38,sub:`${row.free} na mochila`,note:`+${row.value} c`,noteColor:good});
       size=Math.max(wares.height,sell.height);
     } else if (m.page==="settings") {
-      for (const [key,display] of Object.entries({master:"Volume geral",sfx:"Volume dos efeitos",shake:"Tremor de impacto",atmosphere:"Atmosfera animada"})) {
+      for (const [key,display] of Object.entries({master:"Volume geral",music:"Volume da música",sfx:"Volume dos efeitos e ambiente",shake:"Tremor de impacto",atmosphere:"Atmosfera animada"})) {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
         full.btn(`${display} · ${typeof n==="boolean"?(n?"Ligada":"Desligada"):Math.round(n*100)+"%"}`,"set",{key,setting:next});
       }

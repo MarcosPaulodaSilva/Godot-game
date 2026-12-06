@@ -19,6 +19,7 @@ Na tabela, **G** = `motor/game/`, **E** = `motor/engine/`, **D** = `docs/project
 | Inventário, comércio, baú, itens no chão, cinto | G/session.js, G/menus.js, G/menu-canvas.js, G/item-context.js | [Personagem](project-state/PERSONAGEM.md): Equipamento e carga, Manusear itens, Ações e sentido; `setBelt`, `drop`, `pickUp`, `noticeLoad`, `contextActions` |
 | Atributos, habilidades, armas, combate | G/combat.js, G/session.js | [Personagem](project-state/PERSONAGEM.md): Atributos e habilidades, Controles por equipamento |
 | Interface, HUD, teclado, mouse, controle, som | G/runtime.js, G/menus.js, G/menu-canvas.js, G/controls.js, G/sound.js | [Motor](project-state/MOTOR-E-VALIDACAO.md): Entrada, desenho e áudio |
+| Sensação de jogo: impacto, pausa no acerto, tremor, partículas, música e efeitos | G/impact.js, G/sound.js, G/controls.js, G/runtime.js, `Session.cue`, motor/art-tools/sound-effects.mjs, motor/tests/game-feel.mjs | [Motor](project-state/MOTOR-E-VALIDACAO.md): Som e sensação de impacto |
 | NPCs, reputação, relações e dia/noite | G/residents.js, G/routes.js, G/social.js, G/bonds.js, G/community.js | [Vida social](project-state/VIDA-SOCIAL.md): Rotinas por personagem, Ciclo do dia, Vínculos, Reações |
 | Viagem, cura, resgate e simulação | G/session.js, G/regions.js | [Regras do mundo](project-state/LOGICA-DO-MUNDO.md): Ao viajar ou recuar, Cura e resgate, Rastreio |
 | Cripta, portões, encontros | G/session.js, G/regions.js, G/combat.js | [Cripta](project-state/CRIPTA.md): Rotas e encontros, Retomada e testes |

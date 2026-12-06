@@ -72,7 +72,9 @@ test("preferências visuais separam o tremor do mundo, o HUD e a atmosfera",()=>
   assert.equal(off.atmosphere,false);
   assert.equal(on.atmosphere,true);
   assert.equal(off.moves.length,1);
-  assert.deepEqual(on.moves[0],[3,0]);
+  // The shake follows the blow: the bandit stands to the right, so the view jolts left.
+  assert.equal(on.moves[0][1],0);
+  assert.ok(on.moves[0][0]<=-2 && on.moves[0][0]>=-3,String(on.moves[0]));
   assert.equal(on.moves.length,2);
   assert.equal(on.atHud,0);
   assert.equal(off.damage,on.damage);

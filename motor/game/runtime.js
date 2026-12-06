@@ -5,10 +5,10 @@ import { createGameControls } from "./controls.js";
 import { drawMapHud, loadMapArt, portraitIds, residentSprite } from "./map-art.js";
 import { loadItemIcons } from "./item-art.js";
 import { hurtRadius } from "./combat.js";
+import { ImpactFeedback } from "./impact.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 const debugKey="F1";
-const impactDuration=.13;
 const maximumAutoPixelRatio=3;
 // The camera shows 640 x 360 world units on the 960 x 540 logical screen, so the
 // characters read at about twice the old height and the window holds one district block.
@@ -59,7 +59,8 @@ export function createGameRuntime(canvas,{
   const {camera,surfaces}=engine;
   // Everything the runtime attaches to the host, undone by dispose().
   const cleanups=[];
-  let lastCollision,cursor,letterHit,impact=0,disposed=false,focused=true,stopped=false,showDebug=debug;
+  const fx=new ImpactFeedback();
+  let lastCollision,cursor,letterHit,disposed=false,focused=true,stopped=false,showDebug=debug;
   const acceptsInput=()=>focused && !stopped;
 
   function watch(target,name,listener) {
@@ -70,21 +71,20 @@ export function createGameRuntime(canvas,{
 
   function syncCamera(dt) {
     const {collision,player}=controls.session;
-    if (collision!==lastCollision) impact=0;
+    if (collision!==lastCollision) fx.clear();
     camera.bounds=collision.bounds;
     camera.follow(player,dt,collision!==lastCollision);
     lastCollision=collision;
   }
 
   function impactOffset() {
-    if (!impact || !controls.shake || controls.panelOpen) return 0;
-    const level=impact/impactDuration;
-    const phase=Math.floor((impactDuration-impact)*42);
-    return Math.round((phase%2===0?1:-1)*3*level*controls.shake);
+    if (!controls.shake || controls.panelOpen) return {x:0,y:0};
+    return fx.offset();
   }
 
   function aimPosition(x,y) {
-    return camera.screenToWorld(x-impactOffset(),y);
+    const offset=impactOffset();
+    return camera.screenToWorld(x-offset.x,y-offset.y);
   }
 
   function pointerPosition(event) {
@@ -98,7 +98,7 @@ export function createGameRuntime(canvas,{
 
   function clearInput() {
     cursor=undefined;
-    impact=0;
+    fx.clear();
     controls.clear();
   }
 
@@ -212,13 +212,14 @@ export function createGameRuntime(canvas,{
   syncCamera(0);
   engine.onUpdate=dt=>{
     if (!acceptsInput()) return;
+    // Hit stop: the world holds still for a few hundredths of a second after a blow lands,
+    // while the shake and the sparks keep moving.
+    if (fx.hitstop>0 && !controls.panelOpen) {fx.update(dt);return;}
     if (getGamepad) controls.gamepad(getGamepad());
     if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
-    const hp=controls.session.player.hp;
     controls.tick(dt);
-    if (!controls.shake || controls.panelOpen) impact=0;
-    else if (controls.session.player.hp<hp) impact=impactDuration;
-    else impact=Math.max(0,impact-dt);
+    fx.take(controls.drainFeedback(),{shake:controls.panelOpen?0:controls.shake});
+    fx.update(dt);
     syncCamera(dt);
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
@@ -228,11 +229,13 @@ export function createGameRuntime(canvas,{
       ctx.save();
       try {
         const offset=impactOffset();
-        if (offset) ctx.translate(offset,0);
+        if (offset.x || offset.y) ctx.translate(offset.x,offset.y);
         camera.apply(ctx);
         drawWorld(ctx,view,{camera,alpha,atmosphere:controls.atmosphere,surfaces,
-          scale:camera.zoom*engine.pixelRatio});
+          scale:camera.zoom*engine.pixelRatio,flash:id=>fx.flash(id)});
+        fx.drawWorld(ctx);
       } finally {ctx.restore();}
+      if (!controls.panelOpen) fx.drawScreen(ctx,w,h,view.player);
     }
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
     controls.drawPanel(ctx,w,h);
@@ -242,6 +245,8 @@ export function createGameRuntime(canvas,{
   const runtime={
     controls,
     engine,
+    // Impact effects (hit stop, shake, sparks), read by the visual checks.
+    impact:fx,
     get debug() {return showDebug;},
     set debug(value) {showDebug=!!value;},
     // The host calls this when the window changes size (real pixels per logical pixel).
