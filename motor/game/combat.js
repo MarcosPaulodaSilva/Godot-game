@@ -30,6 +30,9 @@ export const hurtRadius=e=>bodies[e.kind]??e.r??7;
 const kiters={archer:48,rune_wisp:40};
 // Each new expedition wakes the crypt a little more (12% per return, up to +48%).
 export const cryptWake=number=>1+Math.min(4,Math.max(0,(number??1)-1))*.12;
+// The chapter 4 ambush is paid for by someone who knows the hero's name: its three attackers
+// grow with the hero's level (8% a level, up to +80%), so the escort is a fight at level 11.
+export const ambushMight=level=>1+Math.min(.8,Math.max(0,(level??1)-1)*.08);
 
 const cryptAppearances={
   sentry:{name:"Sentinela dos Glifos",sprite:"rune_sentry",size:38,material:"anéis de pedra flutuantes e um núcleo luminoso"},

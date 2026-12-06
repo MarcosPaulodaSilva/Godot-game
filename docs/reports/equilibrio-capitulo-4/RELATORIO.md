@@ -32,3 +32,24 @@ Todas as 12 partidas terminaram o capítulo, e nenhuma caiu durante ele.
 1. Escalar a emboscada com o nível do herói, ou trocar os três atacantes por uma patrulha das Casas rivais com veterano e arqueira mais fortes.
 2. Dar à segunda expedição o despertar máximo da cripta, para o Guardião do Capítulo 4 ser a luta de clímax que o capítulo promete.
 3. Trocar parte das coroas do capítulo por fama ou itens únicos das delegações (Migriard e Vitehria), já que o dinheiro não tem destino.
+
+## Ajuste da 0.10.54
+
+As duas primeiras sugestões entraram. Os três atacantes da emboscada ganham 8% de vida e dano por nível do herói, até +80% (no nível 11, o veterano tem 117 PV e bate 41). Enquanto o Fragmento não chega ao relicário, a cripta fica no despertar máximo (+48%), e o Guardião dessa expedição é a luta de clímax do capítulo. A sugestão 3 (coroas) fica em aberto.
+
+| Perfil | Semente | PV perdidos na emboscada | Pior luta com o Guardião | Tônicos no cap. 4 |
+|---|---|---|---|---|
+| ruim | 1 | 8 | 186 | 6 |
+| ruim | 2 | 31 | 218 | 7 |
+| ruim | 3 | 77 | 69 | 3 |
+| iniciante | 1 | 20 | 37 | 0 |
+| iniciante | 2 | 45 | 104 | 5 |
+| iniciante | 3 | 47 | 78 | 2 |
+| médio | 1 | 33 | 91 | 3 |
+| médio | 2 | 7 | 57 | 0 |
+| médio | 3 | 9 | 82 | 4 |
+| hábil | 1 | 0 | 65 | 0 |
+| hábil | 2 | 45 | 62 | 1 |
+| hábil | 3 | 9 | 84 | 0 |
+
+As 12 partidas terminam o capítulo sem cair nele. O Guardião passou de 18–104 para 37–218 PV, e o perfil ruim bebe de 3 a 7 tônicos. A emboscada passou de 0–27 para 0–77 PV. O herói ainda termina com 345 a 367 coroas.

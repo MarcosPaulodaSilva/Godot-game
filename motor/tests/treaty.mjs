@@ -231,3 +231,29 @@ test("depois do Conselho o HUD e o Diário dizem que a história pausa e o que s
   const fresh=new Session({slot:"laboratorio"});
   assert.equal(journeyObjective(fresh,null),null,"fora do fim da campanha, sem missão continua sem cartão");
 });
+
+test("a emboscada cresce com o nível do herói e o Fragmento desperta a cripta inteira",async()=>{
+  const {ambushMight,cryptWake}=await import("../game/combat.js");
+  assert.equal(ambushMight(1),1);
+  assert.ok(Math.abs(ambushMight(11)-1.8)<1e-9);
+  assert.equal(ambushMight(30),1.8,"o reforço tem teto");
+  const s=afterChapterThree("amizade",["summons","north_guests","pine_guests"]);
+  Object.assign(s.campaign.flags,{escortPlan:"proteger"});
+  s.campaign.quests.escort="active";
+  s.campaign.xp=1000;
+  s.lab.visit("village");
+  const veteran=s.enemies.find(e=>e.id==="ambush-2");
+  assert.equal(veteran.maxHp,Math.round(65*ambushMight(s.level)));
+  assert.ok(veteran.maxHp>65,"no nível do Capítulo 4 o veterano da emboscada não é o da estrada");
+  assert.equal(s.enemies.find(e=>e.id==="bandit-1")?.maxHp??42,42,"os bandidos da estrada não mudam");
+  // Segunda expedição: com o Fragmento a caminho do relicário, o Guardião vem no despertar máximo.
+  const c=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
+  c.beginExpedition();
+  c.lab.visit("crypt");
+  const guardian=c.enemies.find(e=>e.kind==="guardian");
+  assert.equal(guardian.might,cryptWake(5));
+  c.campaign.quests.shard_door="done";
+  c.lab.visit("village");
+  c.lab.visit("crypt");
+  assert.equal(c.enemies.find(e=>e.kind==="guardian").might??1,cryptWake(c.campaign.expedition.number),"depois do relicário a cripta volta ao normal");
+});
