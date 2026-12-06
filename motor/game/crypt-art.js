@@ -8,7 +8,18 @@ function rune(ctx,x,y,width,height) {
   ctx.lineTo(x-width,y);ctx.closePath();ctx.stroke();
 }
 
-export function drawCryptFloorMarks(ctx) {
+// Draws `paint` (in world coordinates) inside the box (x, y, w, h) through the surface
+// cache when there is one, so static crypt details cost one drawImage per frame.
+function cached(ctx,{surfaces,scale=1}={},key,x,y,w,h,paint) {
+  if (!surfaces) return paint(ctx);
+  surfaces.draw(ctx,key,x,y,w,h,g=>{g.translate(-x,-y);paint(g);},scale);
+}
+
+export function drawCryptFloorMarks(ctx,cache) {
+  cached(ctx,cache,"crypt:floor-marks",-72,-260,144,500,paintFloorMarks);
+}
+
+function paintFloorMarks(ctx) {
   ctx.save();ctx.lineWidth=2;
   for (const [y,r,color] of [[211,46,"#655650"],[12,51,"#536169"],[-224,66,"#594e66"]]) {
     ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(0,y,r,r*.47,0,0,Math.PI*2);ctx.stroke();
@@ -20,11 +31,9 @@ export function drawCryptFloorMarks(ctx) {
 
 // A crypt wall block: courses of stone with a lit upper edge. The pattern depends only on
 // the block's position and size, so each block is painted once and then reused.
-export function drawCryptMasonry(ctx,{x,y,w,h},surfaces,scale=1) {
+export function drawCryptMasonry(ctx,{x,y,w,h},cache) {
   const left=x-w/2,top=y-h;
-  const paint=g=>paintMasonry(g,left,top,w,h);
-  if (surfaces) surfaces.draw(ctx,`masonry:${left}:${top}:${w}:${h}`,left,top,w,h,g=>{g.translate(-left,-top);paint(g);},scale);
-  else paint(ctx);
+  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}`,left,top,w,h,g=>paintMasonry(g,left,top,w,h));
 }
 
 function paintMasonry(ctx,left,top,w,h) {
@@ -41,7 +50,12 @@ function paintMasonry(ctx,left,top,w,h) {
   ctx.restore();
 }
 
-export function drawCryptGate(ctx,[x,y,w,h],open,level) {
+export function drawCryptGate(ctx,span,open,level,cache) {
+  const [x,y,w,h]=span;
+  cached(ctx,cache,`crypt:gate:${span}:${open?1:0}:${level}`,x-2,y-2,w+4,h+4,g=>paintGate(g,span,open,level));
+}
+
+function paintGate(ctx,[x,y,w,h],open,level) {
   ctx.save();
   if (open) {
     ctx.fillStyle=thresholds[level];ctx.fillRect(x,y,w,h);

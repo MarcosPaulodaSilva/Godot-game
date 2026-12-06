@@ -172,6 +172,34 @@ test("arco carrega até soltar, respeita paredes e cancela carga ao sair da mira
   assert.equal(target.hp,hp);
 });
 
+test("Passo ligeiro cancela a carga do arco e o próximo disparo recebe o bônus",()=>{
+  const {controls,s,target,press,click,advance,key,equip}=arena(110);
+  s.campaign.xp=100;
+  s.attributes.dex=7;
+  assert.ok(s.trainSkill("step"));
+  assert.ok(s.bindSkill("step"));
+  equip("shortbow");
+  key("KeyQ");advance(1);
+  press(2,true);advance(10);
+  assert.ok(s.player.bowCharge>0);
+
+  controls.key("KeyW",true);
+  key("KeyR");advance(1);
+  controls.key("KeyW",false);
+  assert.ok(s.player.dodge>0);
+  assert.equal(s.player.bowCharge,null);
+
+  advance(14);
+  assert.equal(s.player.dodge,0);
+  press(2,false);advance(6);
+  assert.equal(s.player.swing,null);
+  assert.equal(target.hp,target.maxHp);
+
+  const quickShot=combatStats(s).damage;
+  click(0);advance(20);
+  assert.equal(target.hp,target.maxHp-quickShot-8);
+});
+
 test("um save antigo converte cada par em duas adagas apenas uma vez",()=>{
   const storage=new MemoryStorage(),s=new Session({storage});
   const previous=s.snapshot();

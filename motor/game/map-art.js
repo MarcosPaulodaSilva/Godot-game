@@ -376,7 +376,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
   const props=fixtures(view,atmosphere);
   if (view.zone==="crypt") {
-    drawCryptFloorMarks(ctx);
+    drawCryptFloorMarks(ctx,paint);
     for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});
   }
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
@@ -398,9 +398,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,surfaces,scale):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint):drawProp(ctx,images,p)});
   for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
-    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level)});
+    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level,paint)});
   }
   if (view.zone==="hall") {
     const [top,bottom]=archiveDoor.span;
@@ -408,8 +408,8 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       view.progress.archiveOpen,"#a68c65")});
   }
   if (view.zone==="crypt") {
-    depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0)});
-    depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2)});
+    depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0,paint)});
+    depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2,paint)});
   }
   for (const a of view.residents) if (insideCamera(camera,a.x,a.y,45)) {
     const directional=directionalResidents.has(a.id);
@@ -489,10 +489,12 @@ export function drawMapHud(ctx,view,w,h,icons) {
     letterHit={id:view.letter.id,x,y,w:width,h:height};
     if (!inline) noticeY+=height+7;
   }
-  // The original belt keys stay available even when individual slots are empty.
+  // An empty belt space is hidden, but each space keeps its place (1 left, 2 middle, 3 right,
+  // like the d-pad), so running out of one tonic never slides another under the wrong key.
   const size=34,y0=h-17-size;
-  for (const [i,slot] of (view.belt??[]).filter(slot=>slot.count>0).entries()) {
-    const x0=17+i*(size+6);
+  for (const slot of view.belt??[]) {
+    if (!(slot.count>0)) continue;
+    const x0=17+(slot.key-1)*(size+6);
     ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
     ctx.strokeStyle="#8a7a55";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
     const icon=icons?.get(slot.id);

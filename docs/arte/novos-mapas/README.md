@@ -16,7 +16,7 @@ O portão sul abre para a avenida, que passa pela praça da fonte e chega à esc
 
 [Desenho de Vadronia](city.png) · [Cidade nova no jogo, em 1920 × 1080](vadronia-compacta-no-jogo.jpg) · [Malha de colisão](colisao/city-malha.jpg) · [Prompt do desenho](fontes/PROMPTS.md#vadronia-compacta)
 
-Signe, Mathilde e Rikard têm frente, costas e perfis próprios nas dimensões dos moradores da capital. O motor mostrou as 12 poses nos locais de trabalho. O sprite muda conforme a direção da rotina ou da conversa. [Capturas e poses](city-residents-in-game.jpg) · [Atlas original](fontes/city-residents.png).
+Signe, Mathilde e Rikard têm frente, costas e perfis próprios. O sprite muda conforme a direção da rotina ou da conversa. A captura mostra os três nos postos da cidade compacta, ao lado do herói em 1920 × 1080: Signe no terraço da Guilda, Mathilde entre a padaria e a avenida, e Rikard na frente do armazém. [Moradores na cidade nova](city-residents-in-game.jpg) · [Atlas original](fontes/city-residents.png).
 
 Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreira, o livro e as vestes da regente preservados como referência de identidade. O novo atlas foi conferido na ronda, no Arquivo e no salão. [Capturas e poses](story-residents-in-game.jpg) · [Atlas original](fontes/story-residents.png).
 
@@ -59,6 +59,10 @@ A pintura de Grünwald é desenhada a partir de uma versão com o dobro da resol
 Os rostos das conversas saem dos recortes em tamanho original das folhas de personagens. Eles são ampliados com o modelo de anime do Real-ESRGAN, sobre a cor do painel, e gravados com 360 × 420 pixels em `motor/assets/new-world/portrait/`. O quadro do diálogo passou para 120 × 140 pontos.
 
 [Ferramenta de ampliação](../../../tools/arte/ampliar.py) · [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN).
+
+## Revisão de arte periódica
+
+`npm --prefix motor run art:review` grava em `local-artifacts/revisao-arte/` as capturas usadas na revisão de arte. Elas mostram cada zona de dia, Grünwald e Vadronia às 22h, uma conversa com retrato e a tela de título, todas na câmera do jogo em 1920 × 1080. Para comparar duas versões, rode o script também num `git worktree` do commit anterior e veja as imagens lado a lado.
 
 ## Reproduzir as prévias
 

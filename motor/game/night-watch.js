@@ -1,4 +1,4 @@
-import { civicState } from "./community.js";
+import { civicState, recordShadowInjury } from "./community.js";
 import { crossingSite } from "./regions.js";
 import { villageAt } from "./data/districts.js";
 import { clearSegment, route } from "./routes.js";
@@ -73,9 +73,7 @@ export function marchShadow(shadow, session, dt) {
     if (distance(shadow,actor)>18 || !clearSegment(session.collision,shadow,actor,1))
       approach(shadow,actor,session.collision,dt,speed);
     else {
-      const civic=civicState(session);
-      civic.injuries[id]??={severity:2,day:1+Math.floor(session.seconds/420),cause:"Ataque durante a retirada para casa"};
-      civic.metrics.medicine=Math.max(0,civic.metrics.medicine-2);
+      recordShadowInjury(session,id);
       actor.activity="voltando ferido para casa";
     }
     return;

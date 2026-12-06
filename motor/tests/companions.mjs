@@ -41,6 +41,27 @@ test("Konrad não inicia uma briga à distância e inimigos podem revidar",()=>{
   assert.equal(s.view().companion.hp,0);
   assert.equal(s.view().companion.activity,"ferido");
 });
+test("Konrad ainda ensina o sinal de recuo depois de receber um tônico",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  woundKonrad(s,s.residents.konrad,15);
+  dock(s,"konrad");
+  const tonic=s.interact("konrad","topics").choices.find(option=>option.id==="treat_guard");
+  assert.ok(tonic);
+  s.interact("konrad",tonic.id);
+  const watch=s.interact("konrad","bond:watch");
+  assert.match(watch.text,/corte aberto/);
+  const signal=watch.choices.find(option=>option.id==="bond:signal");
+  assert.ok(signal);
+  assert.match(s.interact("konrad",signal.id).text,/Dois toques/);
+  s.save();
+  assert.ok(s.load());
+  dock(s,"konrad");
+  const reply=s.interact("konrad","bond:watch");
+  assert.match(reply.text,/dois toques/);
+  assert.ok(!reply.choices.some(option=>option.id==="bond:signal"));
+});
+
 test("Nicasia não libera a decisão da obra antes da inspeção de campo",()=>{
   const s=new Session({slot:"laboratorio"});
   Object.assign(s.campaign.quests,{invitation:"done",delivery:"done",survey:"done",plans:"done",flood:"done",relief:"done"});

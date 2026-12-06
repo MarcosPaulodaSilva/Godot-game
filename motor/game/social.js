@@ -1,8 +1,9 @@
 import { houses } from "./houses.js";
+import { dayAt } from "./clock.js";
 import people from "./data/social.json" with {type:"json"};
 
 const villageIds=["konrad","brunna","elsbeth","gerda","otto","henning","eliza"];
-const dayFor=s=>1+Math.floor(s.seconds/420);
+const dayFor=s=>dayAt(s.seconds);
 export const socialRegion=zone=>zone==="village"||zone==="crypt"?"village":"city";
 const homeRegion=id=>villageIds.includes(id)?"village":"city";
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -13,17 +14,33 @@ const cases={
 };
 const jobs={
   village_delivery:{giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
+    pickupLocation:"perto do poço da praça de Grünwald",
     offer:"O cesto de caldo ficou perto do poço. Leve ao Otto antes que esfrie. Ele sabe quem ainda não comeu.",
-    pickup:"O cesto está quente e tem um pano dobrado protegendo os potes.",
-    delivered:"Otto ainda está servindo jantar. Ele põe o cesto sobre a mesa antes de ir buscar os pratos.",pay:8},
+    pickup:"Um pano dobrado protege os potes no cesto.",
+    followup:"Otto separou uma tigela para quem voltava tarde da lavoura. Depois me trouxe o cesto vazio.",
+    lateFollowup:"Otto teve de aquecer o caldo de novo. Na próxima, me dê um toque cedo se o caminho atrasar.",
+    delivered:"Otto põe o cesto sobre o balcão e cobre os potes até a próxima refeição.",pay:8},
   village_tools:{giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
+    pickupLocation:"no banco ao sul da forja de Grünwald",
     offer:"As tenazes estão no banco ao sul da forja. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
     pickup:"Você encontra as tenazes pesadas sobre o banco.",
+    followup:"A Brunna fechou a ferradura e guardou as tenazes no cavalete. Agora já sei onde buscar quando ela pedir.",
+    lateFollowup:"A ferradura teve de esperar a forja esquentar outra vez. Pelo menos a ferramenta voltou inteira.",
     delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
   city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
-    offer:"Deixei um comprovante na banca perto do pátio. A Signe precisa do papel para conferir os pesos.",
+    pickupLocation:"em frente ao armazém de Vadronia, junto ao pátio de cargas",
+    offer:"Deixei um comprovante em frente ao armazém, junto ao pátio de cargas. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
-    delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
+    followup:"Signe juntou o comprovante ao livro da feira. Agora já posso conferir o peso pela cópia da Guilda.",
+    lateFollowup:"Signe teve de reabrir a conta da feira para juntar o comprovante. Na próxima, me avise antes que ela feche o livro.",
+    delivered:"Signe fecha a conta da feira e põe o comprovante junto às outras entregas.",pay:10}
+};
+const cryptReactions={
+  konrad:"Você encontrou a saída depois de passar pelo Guardião. Se for descer de novo, me diga por onde voltou. Quero saber para onde mandar alguém se você se atrasar.",
+  brunna:"Traga de volta as peças que racharem lá embaixo. O lugar da fratura me diz se foi o golpe ou se o ferro já saiu ruim da forja.",
+  elsbeth:"Agora sei que alguém consegue voltar lá de baixo. Quero saber quanto tempo levou, para calcular quando a gente ainda pode mandar socorro.",
+  otto:"A notícia chegou antes de você. O último viajante que me falou daquele arco ficou sentado aqui até criar coragem de voltar pela estrada.",
+  gerda:"Você jura que havia sinais também do lado de dentro? Vou levar uma cópia da pedra da margem à estalagem. Podemos comparar as duas."
 };
 
 export function socialState(campaign) {
@@ -50,6 +67,11 @@ function repair(s,key,reason) {
   history(s,issue.region,issue.person,issue.amount,reason);
   return true;
 }
+export function recordMissedUrgent(s,need,title) {
+  const id=need==="medicine"?"elsbeth":need==="security"?"konrad":"otto";
+  const key=id==="otto"?`urgent:${id}:${need}`:`urgent:${id}`;
+  debt(s,key,id,1,`Pedido urgente deixado sem resposta · ${title}`);
+}
 export function regionalAdjustment(campaign,region) {
   const t=campaign.social;
   if (!t) return 0;
@@ -61,6 +83,30 @@ export function personalAdjustment(campaign,id) {
 }
 const label=id=>people[id]?.name??id;
 export const personName=id=>people[id]?.name;
+
+export function recordCareMemory(s,id) {
+  const memories=socialState(s.campaign).careMemories??={};
+  memories[id]={day:dayFor(s)};
+}
+
+function nightReaction(id,night) {
+  const wounded=night.wounded?.map(label).join(", ");
+  if (id==="konrad") {
+    if (night.breaches) return night.defeated
+      ?"Você derrubou sombra naquela ronda. Ainda assim, houve sombra que chegou à praça. Encontrei marcas junto ao poço."
+      :"Houve sombra que chegou à praça. Encontrei marcas junto ao poço.";
+    if (!night.defeated && wounded) return "A praça ficou protegida, mas houve um ataque no caminho de casa. Elsbeth sabe quem se feriu.";
+    return "Você enfrentou as sombras e nenhuma chegou à praça. Os moradores voltaram ao trabalho mais tranquilos.";
+  }
+  if (id==="elsbeth" && night.wounded?.includes(id))
+    return "Uma sombra me alcançou no caminho de casa. Depois disso, deixei uma lamparina acesa na entrada.";
+  if (id==="elsbeth" && wounded) return `Depois da incursão, precisei atender ${wounded}. No escuro, a última parte do caminho de volta costuma ser a pior.`;
+  if (id==="elsbeth") return night.breaches
+    ?"Depois que as sombras chegaram à praça, deixei panos e remédios junto à porta do posto. Quem precisar pode me procurar."
+    :"A praça ficou livre das sombras. Depois da sua ronda, o pessoal já se sente à vontade para se reunir de novo.";
+  return null;
+}
+
 export function socialPrice(s,npc) {
   const fame=s.journal().fame[homeRegion(npc)];
   return 1-clamp(fame*.03,-.15,.15);
@@ -103,22 +149,26 @@ export function advanceSocial(s) {
       debt(s,`job:${id}`,jobs[id].giver,1,`Prazo perdido: ${jobs[id].label}`);
     }
   }
-  const urgent=s.campaign.civic?.urgent;
-  if (urgent?.day<day && urgent.status==="active") {
-    const id=urgent.id==="medicine"?"elsbeth":urgent.id==="security"?"konrad":"otto";
-    debt(s,`urgent:${id}`,id,1,"Pedido urgente assumido e deixado sem resposta");
-  }
 }
 
 export function socialOptions(s,id) {
   if (!Object.hasOwn(people,id)) return [];
   const t=socialState(s.campaign),profile=people[id];
   const list=[["social:news","Perguntar como vão as coisas"],...profile.referrals.map(([target,title])=>[`social:ask:${target}`,title])];
+  if (s.zone==="village" && s.campaign.civic?.lastNight && ["konrad","elsbeth"].includes(id))
+    list.unshift(["social:watch","Falar sobre a última incursão"]);
+  if (t.careMemories?.[id]) list.unshift(["social:care","Perguntar pelo ferimento"]);
+  if (s.campaign.flags.guardian && Object.hasOwn(cryptReactions,id))
+    list.push(["social:crypt","Falar sobre a vitória na cripta"]);
   for (const [key,issue] of Object.entries(t.debts))
     if (issue.person===id) list.push([`social:repair:${key}`,"Conversar sobre: "+issue.reason]);
   for (const [key,job] of Object.entries(jobs)) {
     const record=t.jobs[key];
     if (job.giver===id && !record) list.push([`social:job:${key}`,"Oferecer ajuda · "+job.label]);
+    if (job.giver===id && record?.status==="done")
+      list.push([`social:followup:${key}`,"Perguntar como ficou a entrega"]);
+    if (job.giver===id && ["promised","late"].includes(record?.status))
+      list.unshift([`social:release:${key}`,"Avisar que não pode fazer a entrega"]);
     if (job.receiver===id && record?.carrying && ["promised","late"].includes(record.status))
       list.push([`social:deliver:${key}`,"Entregar · "+job.label]);
   }
@@ -149,6 +199,17 @@ export function socialAction(s,id,choice) {
   if (!profile || typeof choice!=="string" || !choice.startsWith("social:")) return null;
   const [,action,subject,...parts]=choice.split(":");
   const key=[subject,...parts].join(":");
+  if (action==="care" && t.careMemories?.[id]) {
+    return dialog(s.campaign.civic?.injuries[id]
+      ?"Seu cuidado ajudou. Vou poupar o ferimento até poder voltar ao trabalho."
+      :"Já consigo voltar ao serviço. Agradeço a ajuda com o tratamento.");
+  }
+  if (action==="watch" && s.zone==="village" && s.campaign.civic?.lastNight) {
+    const reaction=nightReaction(id,s.campaign.civic.lastNight);
+    if (reaction) return dialog(reaction);
+  }
+  if (action==="crypt" && s.campaign.flags.guardian && Object.hasOwn(cryptReactions,id))
+    return dialog(cryptReactions[id]);
   if (action==="news") {
     const flags=s.campaign.flags;
     const finished=s.campaign.quests;
@@ -169,30 +230,56 @@ export function socialAction(s,id,choice) {
       return dialog("Tem gente em recuperação. Elsbeth sabe quem precisa de ajuda e o que ainda falta no posto.");
     return dialog(profile.news);
   }
-  if (action==="ask") {
+  if (action==="ask" || action==="locate") {
     const ref=profile.referrals.find(([target])=>target===subject);
     if (!ref) return null;
+    if (action==="locate") {
+      s.campaign.trackedResident=subject;
+      return dialog(`${label(subject)} está indicado em ESC → Mapa.`);
+    }
+    const options=[[`social:locate:${subject}`,`Marcar ${label(subject)} no mapa`]];
     if (subject==="nicasia" && s.residentDefinitions("village").nicasia) {
       return dialog(s.campaign.flags.betrothed?"Nicasia está na praça de Grünwald. Procure perto do poço durante o dia.":
-        "Nicasia está em Grünwald. Durante o dia, costuma trabalhar na margem e ouvir quem passa pela estalagem.");
+        "Nicasia está em Grünwald. Durante o dia, costuma trabalhar na margem e ouvir quem passa pela estalagem.",options);
     }
     const target=s.residents[subject];
     const extra=target?.inside?" Já se recolheu ou está em recuperação.":target?.activity?` Agora está ${target.activity}.`:"";
-    return dialog(ref[2]+extra);
+    return dialog(ref[2]+extra,options);
   }
   if (action==="job" || action==="promise") {
     const job=jobs[subject];
     if (!Object.hasOwn(jobs,subject) || job.giver!==id || t.jobs[subject]) return dialog("Esse trabalho já tem um responsável.");
     if (action==="job") return dialog(job.offer,[["social:promise:"+subject,"Assumir a entrega até o próximo amanhecer"]]);
     t.jobs[subject]={day:dayFor(s),status:"promised",carrying:false};
-    return dialog("Combinado. O local da coleta e o destino estão marcados no mapa.");
+    return dialog("Combinado. O mapa indica onde recolher o material e, depois, quem deve recebê-lo. Se não puder terminar, venha me avisar.");
+  }
+  if (action==="release" || action==="confirm_release") {
+    const job=Object.hasOwn(jobs,subject)?jobs[subject]:null, record=t.jobs[subject];
+    if (job?.giver!==id || !["promised","late"].includes(record?.status))
+      return dialog("Você não tem essa entrega pendente comigo.");
+    const late=record.status==="late";
+    if (action==="release") {
+      const material=record.carrying?"Deixe o material comigo. ":"";
+      const reply=late?"Eu estava contando com você. Se deixar o trabalho agora, posso pedir ajuda a outra pessoa."
+        :"Obrigado por avisar. Ainda posso pedir ajuda a outra pessoa.";
+      return dialog(material+reply,[[`social:confirm_release:${subject}`,"Desistir da entrega sem receber pagamento"]]);
+    }
+    delete t.jobs[subject];
+    if (late) repair(s,`job:${subject}`,"Atraso acertado em conversa com "+label(id));
+    return dialog(late?"O atraso está acertado. Vou cuidar da entrega daqui em diante.":"Combinado. Vou cuidar da entrega daqui em diante.");
+  }
+  if (action==="followup") {
+    const job=Object.hasOwn(jobs,subject)?jobs[subject]:null;
+    const record=t.jobs[subject];
+    if (job?.giver!==id || record?.status!=="done") return null;
+    return dialog(record.late?job.lateFollowup:job.followup);
   }
   if (action==="deliver") {
     const job=jobs[subject], record=t.jobs[subject];
     if (!Object.hasOwn(jobs,subject) || job.receiver!==id || !record?.carrying || !["promised","late"].includes(record.status))
       return dialog("A entrega ainda não chegou.");
     const late=record.status==="late";
-    record.status="done";record.carrying=false;
+    Object.assign(record,{status:"done",carrying:false,late});
     if (late) repair(s,`job:${subject}`,"Entrega atrasada acertada");
     const region=homeRegion(id);
     if (!late && (t.favors[region]??0)<4) {
@@ -216,7 +303,8 @@ export function socialAction(s,id,choice) {
       repair(s,key,"Reserva reposta");
       return dialog("A reserva foi acertada. O prejuízo deixou de pesar na reputação.");
     }
-    if (subject==="job") return dialog("A entrega ainda é útil. Traga o material ao destino, e acertamos o atraso.");
+    if (subject==="job") return dialog("A entrega ainda é útil. Leve o material ao destino ou me avise se precisar desistir.",
+      [[`social:release:${parts[0]}`,"Avisar que não pode fazer a entrega"]]);
     if (action==="ack") {
       repair(s,key,"Compromisso urgente reconhecido em conversa");
       return dialog("O pedido antigo já passou. Obrigado por vir explicar. Se houver outro alerta, fale com a pessoa que está esperando.");
@@ -228,6 +316,18 @@ export function socialAction(s,id,choice) {
 
 export function socialView(s,fame=s.journal().fame) {
   const t=socialState(s.campaign);
+  const memories=Object.entries(t.careMemories??{}).map(([id,care])=>({
+    day:care.day,text:`Você ajudou no tratamento de ${label(id)}.`
+  }));
+  const night=s.campaign.civic?.lastNight;
+  if (night) {
+    const defense=night.breaches
+      ?night.defeated?"Você enfrentou as sombras. Houve uma invasão da praça.":"Sombras chegaram à praça de Grünwald."
+      :night.defeated?"Você enfrentou as sombras. A praça ficou protegida e o ânimo da vila melhorou.":"";
+    const wounded=night.wounded?.map(label).join(", ");
+    const injuries=wounded?`As sombras feriram ${wounded} durante a retirada para casa.`:"";
+    memories.push({day:night.day,text:[defense,injuries].filter(Boolean).join(" ")});
+  }
   const residents=[];
   for (const [id,actor] of Object.entries(s.residents)) {
     const activity=actor.covered && actor.activity==="na reunião"?"na reunião sob a cobertura":actor.activity;
@@ -242,10 +342,17 @@ export function socialView(s,fame=s.journal().fame) {
     }
   }
   return {
-    residents,
+    residents,memories:memories.sort((a,b)=>b.day-a.day),
     region:socialRegion(s.zone),adjustment:regionalAdjustment(s.campaign,socialRegion(s.zone)),
     history:[...t.incidents].reverse(),
-    jobs:Object.entries(t.jobs).map(([id,record])=>({id,title:jobs[id].label,...record,
-      target:record.carrying?jobs[id].receiver:jobs[id].site}))
+    jobs:Object.entries(t.jobs).map(([id,record])=>{
+      const job=jobs[id];
+      const district=homeRegion(job.receiver)==="village"?"Grünwald":"Vadronia";
+      const next=record.carrying?`Leve a encomenda até ${label(job.receiver)} em ${district}.`:
+        `Recolha a encomenda ${job.pickupLocation}.`;
+      return {id,title:job.label,...record,
+        target:record.carrying?job.receiver:job.site,
+        next:record.status==="done"?null:next};
+    })
   };
 }

@@ -126,7 +126,10 @@ test("treino exige atributos e nível, persiste e não contorna o intervalo do R
   assert.equal(menu.action("bind","discipline"),false);
   assert.ok(menu.action("bind","rupture"));
   assert.ok(combatStats(s).parryStamina>0);
+  game.key("KeyD",true);
   pressR(front);
+  game.key("KeyD",false);
+  assert.equal(game.worldView().player.facing,"up");
   frames(s,32);
   assert.ok(front.hp<front.maxHp);
   assert.equal(back.hp,back.maxHp);

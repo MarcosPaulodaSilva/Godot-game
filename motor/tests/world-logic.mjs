@@ -75,6 +75,56 @@ test("perder uma luta cobra apenas o espólio levado naquela incursão",()=>{
   assert.equal(s.campaign.bag.red_tonic,5);
 });
 
+test("o resgate calcula a perda por item mesmo com o espólio dividido entre mochila e chão",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.beginExpedition();
+  s.lab.visit("crypt");
+  s.campaign.bag.red_tonic=3;
+  s.player.facing="up";
+  const safe=s.drop("red_tonic");
+  s.campaign.bag.red_tonic+=3;
+  s.campaign.expedition.riskLoot.red_tonic=3;
+  assert.equal(s.drop("red_tonic").key,safe.key);
+  s.player.facing="down";
+  assert.notEqual(s.drop("red_tonic").key,safe.key);
+  s.save();
+  assert.ok(s.load());
+
+  s.player.hp=0;
+  s.step();
+  assert.equal(s.zone,"village");
+  assert.equal(s.campaign.bag.red_tonic,3);
+  assert.deepEqual(s.piles("crypt").map(pile=>[pile.count,pile.risk]),[[1,undefined],[1,undefined]]);
+
+  const [x,y]=outdoorPassages.portal.arrival;
+  Object.assign(s.player,{x,y});
+  cross(s,"y",-1);
+  for (const pile of [...s.piles()]) {
+    Object.assign(s.player,{x:pile.x,y:pile.y});
+    assert.ok(s.pickUp(pile.key));
+  }
+  s.player.hp=0;
+  s.step();
+  assert.equal(s.campaign.bag.red_tonic,5);
+});
+
+test("recuar para a vila protege também o que ficou no chão da cripta",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.beginExpedition();
+  s.lab.visit("crypt");
+  s.campaign.bag.red_tonic=2;
+  s.campaign.expedition.riskLoot.red_tonic=2;
+  const pile=s.drop("red_tonic",2);
+  assert.equal(pile.risk,2);
+  cross(s,"y",1);
+  cross(s,"y",-1);
+  Object.assign(s.player,{x:pile.x,y:pile.y});
+  assert.ok(s.pickUp(pile.key));
+  s.player.hp=0;
+  s.step();
+  assert.equal(s.campaign.bag.red_tonic,2);
+});
+
 test("uma sombra ferida mantém a posição na mesma noite e o amanhecer repõe a estrada",()=>{
   const s=new Session({slot:"laboratorio"});
   s.lab.setHour(22);s.lab.visit("village");

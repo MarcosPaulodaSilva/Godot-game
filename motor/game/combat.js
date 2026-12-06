@@ -191,20 +191,21 @@ export function stepCombat(session, dt, input) {
     p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null;
     p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
   }
-  if (!p.swing && !p.dodge && p.bowCharge==null && input.pulse && p.skillCooldown===0) {
-    const active=activeSkill(session);
+  const active=input.pulse && !p.swing && !p.dodge && p.skillCooldown===0 ? activeSkill(session) : null;
+  if (active && (p.bowCharge==null || active.id==="step" && p.stamina>=active.cost)) {
     if (spend(p,active.cost)) {
       p.skillCooldown=active.cooldown;
       p.guard=0;
       if (active.id==="ward") {
         p.skillWard=1.8+active.rank*.45;
       } else if (active.id==="step") {
-        p.dodge=.19; p.invulnerable=.24;
+        p.dodge=.19; p.invulnerable=.24; p.bowCharge=null;
         p.dashVector=moving.d ? {x:moving.x,y:moving.y} : (aim.d===0?facing:aim);
         p.skillFollow=2.5+active.rank*.35;
         p.skillFollowRank=active.rank;
       } else {
         const fracture=active.id==="rupture";
+        if (fracture) face(p,aim);
         const damage=fracture?Math.round(kit.damage*.9)+12+active.rank*5:25+(active.rank-1)*7+(attr.int-5)*2;
         p.swing={mode:active.id,aim,damage,reach:fracture?78:67+(active.rank-1)*6,cone:fracture?.64:-1,
           time:fracture?.22:.12,recovery:.28,stagger:fracture?.6:.38,struck:false};

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { createMapRuntime } from "../game/runtime.js";
+import { pathToFileURL } from "node:url";
+import { createNodeGame } from "./node-host.mjs";
 import { cityAt, districtScale, districts, toPainting, villageAt } from "../game/data/districts.js";
 import { clearSegment, route } from "../game/routes.js";
 
@@ -149,12 +148,7 @@ try {
   let failed=false;
   for (const [zone,entries] of Object.entries(routes)) {
     const [width,height]=districts[zone].size;
-    const surface=createCanvas(width,height);
-    const canvas=new EventTarget();
-    canvas.getContext=()=>surface.getContext("2d");
-    canvas.getBoundingClientRect=()=>({left:0,top:0,width,height});
-    const game=await createMapRuntime(canvas,{width,height,title:false,slot:"laboratorio",
-      loadImage:url=>loadImage(fileURLToPath(url))});
+    const {game,surface}=await createNodeGame({width,height});
     const s=game.controls.session;
     const at=zone==="city"?cityAt:villageAt;
     const scale=districtScale[zone];
