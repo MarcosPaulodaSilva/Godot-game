@@ -1,7 +1,7 @@
 import { campaignLetters, chapterNumber, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
 import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
 import { itemContext } from "./item-context.js";
-import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
+import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, itemStats, kindRank, offHandFits, rarityOrder, refineLevel, refineMax, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats, levelInfo } from "./progression.js";
@@ -678,16 +678,18 @@ export class Menus {
       const preview=next?combatStats(s,weaponMode,next):null;
       let selected=null;
       if (item) {
-        const comparison=next?compare(state.equipped,item.id,equipSlot):{};
+        const comparison=next?compare(state.equipped,item.id,equipSlot,state.upgrades):{};
+        const refined=refineLevel(state.upgrades,item.id),own=itemStats(item.item,state.upgrades);
         const equipped=!!equipSlot && state.equipped[equipSlot]===item.id;
-        const names=[...new Set([...Object.keys(item.item.stats??{}),...Object.keys(comparison)])];
+        const names=[...new Set([...Object.keys(own),...Object.keys(comparison)])];
         const effect=item.item.effect;
         selected={...item,equipSlot,comparison,equipped,copies:equippedCopies(state.equipped,item.id),preview,fits:!!next,
           stowed:state.equipped.secondary && next && !next.secondary?itemFor(state.equipped.secondary)?.name:null,
-          stats:names.map(id=>({id,value:item.item.stats?.[id]??0,delta:equipped?0:comparison[id]??0}))
+          refined,refineMax:refineMax(item.item),
+          stats:names.map(id=>({id,value:own[id]??0,delta:equipped?0:comparison[id]??0}))
             .filter(stat=>stat.value || stat.delta),
           replaces:!equipped && equipSlot && state.equipped[equipSlot]?itemFor(state.equipped[equipSlot]).name:null,
-          sale:{value:sellValue(item.item),buyers:["brunna","otto","mathilde"].filter(shop=>buyerAccepts(shop,item.item))},
+          sale:{value:sellValue(item.item,refined),buyers:["brunna","otto","mathilde"].filter(shop=>buyerAccepts(shop,item.item))},
           use:effect?{problem:s.useProblem(item.id),heal:effect.heal?effect.heal+state.character.derived.tonicBonus:0,
             baseHeal:effect.heal??0,healBonus:effect.heal?state.character.derived.tonicBonus:0,
             stamina:effect.stamina??0,key:s.beltSlots().indexOf(item.id)+1}:null,
@@ -751,7 +753,7 @@ export class Menus {
       const gain=id=>{
         const item=catalog.items[id];
         if (!item.slot) return null;
-        const diff=compare(state.equipped,id);
+        const diff=compare(state.equipped,id,undefined,state.upgrades);
         const key=["damage","armor","block","hp","ward","stamina"].find(k=>diff[k]);
         return key?{stat:key,delta:diff[key]}:null;
       };
@@ -759,7 +761,7 @@ export class Menus {
         stock:s.stock(this.shop).map(id=>({id,item:catalog.items[id],price:s.price(id,this.shop),owned:owned(id),
           affordable:state.coins>=s.price(id,this.shop),soldOut:!!catalog.items[id].unique && owned(id)>0,gain:gain(id)})),
         bag:state.bag,
-        sell:state.bag.map(row=>({...row,free:row.count-equippedCopies(state.equipped,row.id),value:sellValue(row.item)}))
+        sell:state.bag.map(row=>({...row,free:row.count-equippedCopies(state.equipped,row.id),value:sellValue(row.item,refineLevel(state.upgrades,row.id))}))
           .filter(row=>row.free>0 && buyerAccepts(this.shop,row.item))};
     }
     return {page:null};
