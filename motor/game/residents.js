@@ -21,7 +21,7 @@ export function residentPlan(resident,hour,seconds,weather,injured=false) {
   return {point:[x,y],activity:activity??resident.job??"em serviço"};
 }
 
-export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured=false) {
+export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured=false,fleeing=false) {
   const plan=residentPlan(def,hour,seconds,weather,injured);
   const [x,y]=plan.point;
   const beforeX=actor.x,beforeY=actor.y;
@@ -36,7 +36,7 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured
   const next=path[0];
   if (next) {
     const dx=next.x-actor.x,dy=next.y-actor.y,d=Math.hypot(dx,dy);
-    const speed=Math.min(56*dt,d);
+    const speed=Math.min((fleeing?86:56)*dt,d);
     collision.move(actor,dx/d*speed,dy/d*speed);
     if (actor.x===beforeX && actor.y===beforeY) actor.routeKey=null;
     actor.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
@@ -47,7 +47,7 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured
   actor.inside=!!plan.inside && arrived;
   actor.covered=!!plan.covered && arrived;
   if (arrived) actor.activity=plan.activity;
-  else if (plan.inside) actor.activity=injured?"voltando ferido para casa":"voltando para casa";
+  else if (plan.inside) actor.activity=injured?"voltando ferido para casa":fleeing?"correndo para se abrigar":"voltando para casa";
   else actor.activity=moving?"andando":"a caminho do compromisso";
   actor.frame=moving?1+Math.floor(seconds*8)%4:0;
 }

@@ -24,12 +24,17 @@ function konradBond(campaign,choice) {
   if (choice!=="bond:watch") return null;
   if (personalAdjustment(campaign,"konrad")<0)
     return say("Konrad deixa a escala aberta. «Ainda preciso falar com você sobre aquele compromisso. Resolvido isso, podemos combinar a próxima ronda.»");
-  if (flags.konradTreated) return say("Konrad ajeita a correia do escudo. «Eu ia tentar andar com o corte aberto. Foi bom você ter visto antes de mim.»");
+  const choices=flags.konradSignal?[]:[option("bond:signal","Combinar um sinal para recuar")];
+  if (flags.konradTreated) {
+    const next=flags.konradSignal?"Se um de nós se ferir de novo, dois toques no escudo bastam.":
+      "Antes da próxima ronda, vamos combinar um sinal para sair juntos.";
+    return say(`Konrad ajeita a correia do escudo. «Eu ia tentar andar com o corte aberto. Foi bom você ter visto antes de mim. ${next}»`,choices);
+  }
   if (flags.konradCovered) return say("Konrad observa a estrada. «Na última luta você me deu espaço para fechar a passagem. Da próxima vez, eu aviso quando precisar que recue comigo.»",
-    flags.konradSignal?[]:[option("bond:signal","Combinar um sinal para recuar")]);
+    choices);
   if (flags.konradSignal) return say("Konrad toca o aro uma vez para chamar sua atenção. «A gente combinou dois toques para recuar. Na estrada, isso já me poupa de gritar.»");
   return say("Konrad desenrola a escala. «Desde que a estrada reabriu, ninguém deveria cobrir o trecho baixo sozinho. Posso mostrar como a gente avisa quando é hora de sair.»",
-    [option("bond:signal","Combinar um sinal para recuar")]);
+    choices);
 }
 
 function nicasiaBond(campaign,choice) {

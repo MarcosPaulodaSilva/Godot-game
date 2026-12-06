@@ -9,7 +9,7 @@ import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, re
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
-import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, recordHouseSupport, villageChatter } from "./community.js";
+import { advanceCivic, civicState, communityAction, communityOptions, communityView, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
@@ -507,12 +507,16 @@ export class Session {
     if (!this.player.hp) { this.rescue(); return; }
     const definitions=this.residentDefinitions(this.zone);
     const injuries=civicState(this).injuries;
+    const shadows=this.zone==="village" && night?this.enemies.filter(e=>e.kind==="shadow" && e.hp>0 && !e.fading):[];
     for (const [id,actor] of Object.entries(this.residents)) {
       const def=definitions[id];
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
       } else if (def) {
-        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,!!injuries[id]);
+        const injured=!!injuries[id];
+        const fleeing=!actor.inside && !injured && shadows.some(shadow=>
+          distance(actor,shadow)<=60 && clearSegment(this.collision,actor,shadow,1));
+        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,injured,fleeing);
       } else if (id==="nicasia") {
         if (night) {
           const home=this.zone==="archives"?regions.archives.residents.nicasia:fieldNicasia;
@@ -716,6 +720,7 @@ export class Session {
   }
 
   resetVillageEncounters() {
+    finishVillageNight(this);
     this.harvested={};
     delete this.encounters.village;
     for (const [id] of regions.village.enemies) delete this.cleared[id];
@@ -737,6 +742,7 @@ export class Session {
       if (source==="player") {
         this.campaign.xp+=12;
         this.campaign.flags.shadowsDefeated=(this.campaign.flags.shadowsDefeated??0)+1;
+        if (this.zone==="village" && isNight(this.hour)) recordNightDefense(this);
       }
     } else if (["captain","sentry","hound","husk","rune_shard","rune_wisp"].includes(enemy.kind)) {
       const minor=enemy.kind.startsWith("rune_") && enemy.id!=="crypt-branch";
