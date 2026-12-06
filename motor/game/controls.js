@@ -15,7 +15,7 @@ const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[3,"KeyF"],[8,"KeyI"],[9,"Esc
 
 // A press that lands a little before the hero is free (the end of a swing, a dodge) is
 // kept this long and fires as soon as it can, so quick combos are not lost.
-const bufferTime=.16, stickDeadZone=.2;
+const bufferTime=.16, actionBuffer=.35, stickDeadZone=.2;
 const confirmKeys=new Set(["Enter","KeyE","KeyF","Space","Delete"]);
 const stoneZones=new Set(["hall","archives","crypt","city"]);
 // Notices on the HUD and the sound that goes with each tone (Session.notify).
@@ -59,7 +59,7 @@ export function createGameControls(options={}) {
   let padStick={x:0,y:0};
   let padButtons=[],padNeedsNeutral=false;
   // Attack and dodge presses waiting for the hero to be free (see bufferTime).
-  const buffered={attack:0,dash:0};
+  const buffered={attack:0,dash:0,swap:0,pulse:0};
   // Panel sounds waiting for the next frame, and world cues waiting for the runtime's effects.
   let uiSounds=[],cues=[];
   const heardNotices=new WeakSet();
@@ -71,7 +71,7 @@ export function createGameControls(options={}) {
   const any=(...keys)=>keys.some(key=>held.has(key));
   const clearActions=()=>{
     pressed.clear();
-    buffered.attack=buffered.dash=0;
+    buffered.attack=buffered.dash=buffered.swap=buffered.pulse=0;
     for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2","key:attack","key:secondary"]) held.delete(key);
     menus.session.player.bowCharge=null;
   };
@@ -199,20 +199,25 @@ export function createGameControls(options={}) {
       if (!menus.page) panel.cancelDrag();
       if (pressed.has("mouse0")||pressed.has("pad:mouse0")||pressed.has("key:attack")) buffered.attack=bufferTime;
       if (pressed.has("Space")||pressed.has("pad:Space")) buffered.dash=bufferTime;
-      const priorDodge=menus.session.player.dodge;
+      // Weapon swap and the skill wait for the hero like the attack does, instead of being lost mid-swing.
+      if (pressed.has("KeyQ")||pressed.has("pad:KeyQ")) buffered.swap=actionBuffer;
+      if (pressed.has("KeyR")||pressed.has("pad:KeyR")) buffered.pulse=actionBuffer;
+      const priorDodge=menus.session.player.dodge,priorWeapon=menus.session.player.weapon,priorCooldown=menus.session.player.skillCooldown??0;
       menus.step(dt,{
         x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
         run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:buffered.attack>0,
         secondary:pressed.has("mouse2")||pressed.has("pad:mouse2")||pressed.has("key:secondary"),
         secondaryHeld:any("mouse2","pad:mouse2","key:secondary"),
-        dash:buffered.dash>0,swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim:keyAim?undefined:aim,
+        dash:buffered.dash>0,swap:buffered.swap>0,pulse:buffered.pulse>0,aim:keyAim?undefined:aim,
         belt:beltKeys.findIndex(([key,pad])=>pressed.has(key)||pressed.has(pad)||pressed.has("pad:"+key))
       });
       const s=menus.session,current=s.player;
       const swung=!!current.swing && current.swing!==priorSwing;
       buffered.attack=swung?0:Math.max(0,buffered.attack-dt);
       buffered.dash=current.dodge>priorDodge?0:Math.max(0,buffered.dash-dt);
+      buffered.swap=current.weapon!==priorWeapon?0:Math.max(0,buffered.swap-dt);
+      buffered.pulse=(current.skillCooldown??0)>priorCooldown?0:Math.max(0,buffered.pulse-dt);
       if (wasPanel!==menus.page) clearActions();
       const fresh=s.drainFeedback?.()??[];
       // Experience only grows in play; a loaded journey (a new campaign object) stays quiet.

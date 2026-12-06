@@ -632,3 +632,19 @@ test("o analógico tem zona morta redonda: um empurrão quase horizontal mantém
   assert.ok(dx>10,"anda para a direita");
   assert.ok(dy>dx*.1,"e um pouco para baixo, como o analógico pede (antes, o eixo y abaixo de 0,2 sumia)");
 });
+
+test("trocar de arma ou usar a habilidade no meio do golpe não se perde: espera o golpe acabar",()=>{
+  const game=createGameControls({slot:"laboratorio"}),s=game.session;
+  s.lab.visit("crypt");s.enemies=[];
+  s.campaign.bag.shortbow=1;s.equip("shortbow");
+  const tap=code=>{game.key(code,true);game.tick(1/60);game.key(code,false);};
+  tap("KeyJ");
+  assert.ok(s.player.swing,"o golpe começou");
+  const swing=s.player.swing;
+  let frames=0;
+  while (s.player.swing===swing && s.player.swing.time>.05 && frames++<30) game.tick(1/60);
+  tap("KeyQ");
+  assert.equal(s.player.weapon,"sword","no meio do golpe a troca espera");
+  for (let i=0;i<40 && s.player.weapon==="sword";i++) game.tick(1/60);
+  assert.equal(s.player.weapon,"bow","a troca acontece quando o golpe termina");
+});
