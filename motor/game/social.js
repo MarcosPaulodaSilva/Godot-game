@@ -93,8 +93,8 @@ function nightReaction(id,night) {
   const wounded=night.wounded?.map(label).join(", ");
   if (id==="konrad") {
     if (night.breaches) return night.defeated
-      ?"Você derrubou sombra naquela ronda. Ainda assim, houve sombra que chegou à praça. Encontrei marcas junto ao poço."
-      :"Houve sombra que chegou à praça. Encontrei marcas junto ao poço.";
+      ?"Você derrubou algumas sombras naquela ronda, mas outras chegaram à praça. Encontrei marcas junto ao poço."
+      :"Uma sombra chegou à praça. Encontrei marcas junto ao poço.";
     if (!night.defeated && wounded) return "A praça ficou protegida, mas houve um ataque no caminho de casa. Elsbeth sabe quem se feriu.";
     return "Você enfrentou as sombras e nenhuma chegou à praça. Os moradores voltaram ao trabalho mais tranquilos.";
   }
@@ -191,7 +191,7 @@ export function socialAction(s,id,choice) {
   const site=Object.entries(jobs).find(([,job])=>job.site===id);
   if (site) {
     const [key,job]=site,record=t.jobs[key];
-    if (!record || !["promised","late"].includes(record.status)) return dialog("O material aguardará quem assumiu a entrega.");
+    if (!record || !["promised","late"].includes(record.status)) return dialog("O material fica aqui até quem assumiu a entrega vir buscar.");
     if (!record.carrying && choice==="collect") {record.carrying=true;return dialog(job.pickup);}
     return dialog(record.carrying?"Você já está levando o material.":job.pickup,record.carrying?[]:[["collect","Recolher para a entrega"]]);
   }
@@ -201,7 +201,7 @@ export function socialAction(s,id,choice) {
   const key=[subject,...parts].join(":");
   if (action==="care" && t.careMemories?.[id]) {
     return dialog(s.campaign.civic?.injuries[id]
-      ?"Seu cuidado ajudou. Vou poupar o ferimento até poder voltar ao trabalho."
+      ?"Seu cuidado ajudou. Vou poupar o ferimento mais um pouco antes de voltar ao trabalho."
       :"Já consigo voltar ao serviço. Agradeço a ajuda com o tratamento.");
   }
   if (action==="watch" && s.zone==="village" && s.campaign.civic?.lastNight) {
@@ -322,7 +322,7 @@ export function socialView(s,fame=s.journal().fame) {
   const night=s.campaign.civic?.lastNight;
   if (night) {
     const defense=night.breaches
-      ?night.defeated?"Você enfrentou as sombras. Houve uma invasão da praça.":"Sombras chegaram à praça de Grünwald."
+      ?night.defeated?"Você enfrentou as sombras, mas algumas chegaram à praça.":"Sombras chegaram à praça de Grünwald."
       :night.defeated?"Você enfrentou as sombras. A praça ficou protegida e o ânimo da vila melhorou.":"";
     const wounded=night.wounded?.map(label).join(", ");
     const injuries=wounded?`As sombras feriram ${wounded} durante a retirada para casa.`:"";

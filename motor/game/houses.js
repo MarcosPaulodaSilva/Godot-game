@@ -96,7 +96,9 @@ export const stanceLabels={henry:"apoia Henry",julian:"apoia Julian",tempo:"pede
 const stanceSpeech={
   falkenberg:{
     henry:"Maren se levanta. «Falkenberg esperava apoiar Julian. Vimos Henry prometer só a escolta que a guarda consegue cumprir. Falkenberg apoia Henry.»",
-    julian:"Maren apoia o punho na mesa. «Julian pôs o corpo entre a delegação e a emboscada. Falkenberg apoia Julian.»",
+    julian:s=>s.flags.escortPlan==="avancar"
+      ?"Maren apoia o punho na mesa. «Julian foi à frente e enfrentou a emboscada antes que ela chegasse à delegação. Falkenberg apoia Julian.»"
+      :"Maren apoia o punho na mesa. «Julian pôs o corpo entre a delegação e a emboscada. Falkenberg apoia Julian.»",
     tempo:"Maren cruza os braços. «Os dois cumpriram o que receberam. Falkenberg não vai escolher por pressa.»"
   },
   eichenwald:{
@@ -105,8 +107,12 @@ const stanceSpeech={
     tempo:"Tobias fecha o livro. «Precisamos de uma estação inteira de remessas antes de recomendar alguém. Eichenwald pede mais tempo.»"
   },
   silberhain:{
-    henry:"Adela ajusta as folhas. «O tratado de Henry só promete o que foi comprovado. Silberhain apoia Henry.»",
-    julian:"Adela olha para Julian. «Ele ouviu a delegação antes de agir. Silberhain apoia Julian.»",
+    henry:s=>s.flags.treatyPromise==="comprovado"
+      ?"Adela ajusta as folhas. «O tratado de Henry só promete o que foi comprovado. Silberhain apoia Henry.»"
+      :"Adela ajusta as folhas. «Quem acompanhou Henry viu as contas refeitas antes de cada promessa. Silberhain apoia Henry.»",
+    julian:s=>s.flags.escortPlan==="proteger"
+      ?"Adela olha para Julian. «Ele pôs a delegação em primeiro lugar, mesmo querendo perseguir. Silberhain apoia Julian.»"
+      :"Adela olha para Julian. «Quem esteve na estrada fala dele com mais cuidado que os boatos. Silberhain apoia Julian.»",
     tempo:"Adela mantém as mãos sobre os papéis. «Ainda não sabemos o bastante. Silberhain pede mais tempo, como sempre pediu.»"
   }
 };
@@ -131,7 +137,10 @@ export function decideStances(s) {
   const scores=councilScores(s);
   const stances=Object.fromEntries(Object.entries(scores).map(([id,value])=>[id,value>0?"julian":value<0?"henry":"tempo"]));
   s.flags.houseStances=stances;
-  return Object.keys(houses).map(id=>stanceSpeech[id][stances[id]]);
+  return Object.keys(houses).map(id=>{
+    const speech=stanceSpeech[id][stances[id]];
+    return typeof speech==="function"?speech(s):speech;
+  });
 }
 
 export function stanceRecord(s) {
