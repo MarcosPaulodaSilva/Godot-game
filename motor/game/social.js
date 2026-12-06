@@ -13,17 +13,26 @@ const cases={
 };
 const jobs={
   village_delivery:{giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
+    pickupLocation:"perto do poço da praça de Grünwald",
     offer:"O cesto de caldo ficou perto do poço. Leve ao Otto antes que esfrie. Ele sabe quem ainda não comeu.",
-    pickup:"O cesto está quente e tem um pano dobrado protegendo os potes.",
-    delivered:"Otto ainda está servindo jantar. Ele põe o cesto sobre a mesa antes de ir buscar os pratos.",pay:8},
+    pickup:"Um pano dobrado protege os potes no cesto.",
+    followup:"Otto separou uma tigela para quem voltava tarde da lavoura. Depois me trouxe o cesto vazio.",
+    lateFollowup:"Otto teve de aquecer o caldo de novo. Na próxima, me dê um toque cedo se o caminho atrasar.",
+    delivered:"Otto põe o cesto sobre o balcão e cobre os potes até a próxima refeição.",pay:8},
   village_tools:{giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
+    pickupLocation:"no banco ao sul da forja de Grünwald",
     offer:"As tenazes estão no banco ao sul da forja. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
     pickup:"Você encontra as tenazes pesadas sobre o banco.",
+    followup:"A Brunna fechou a ferradura e guardou as tenazes no cavalete. Agora já sei onde buscar quando ela pedir.",
+    lateFollowup:"A ferradura teve de esperar a forja esquentar outra vez. Pelo menos a ferramenta voltou inteira.",
     delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
   city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
-    offer:"Deixei um comprovante na banca perto do pátio. A Signe precisa do papel para conferir os pesos.",
+    pickupLocation:"em frente ao armazém de Vadronia, junto ao pátio de cargas",
+    offer:"Deixei um comprovante em frente ao armazém, junto ao pátio de cargas. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
-    delivered:"Signe fecha a conta da manhã e põe o comprovante junto às outras entregas.",pay:10}
+    followup:"Signe juntou o comprovante ao livro da feira. Agora já posso conferir o peso pela cópia da Guilda.",
+    lateFollowup:"Signe teve de reabrir a conta da feira para juntar o comprovante. Na próxima, me avise antes que ela feche o livro.",
+    delivered:"Signe fecha a conta da feira e põe o comprovante junto às outras entregas.",pay:10}
 };
 
 export function socialState(campaign) {
@@ -119,6 +128,10 @@ export function socialOptions(s,id) {
   for (const [key,job] of Object.entries(jobs)) {
     const record=t.jobs[key];
     if (job.giver===id && !record) list.push([`social:job:${key}`,"Oferecer ajuda · "+job.label]);
+    if (job.giver===id && record?.status==="done")
+      list.push([`social:followup:${key}`,"Perguntar como ficou a entrega"]);
+    if (job.giver===id && ["promised","late"].includes(record?.status))
+      list.unshift([`social:release:${key}`,"Avisar que não pode fazer a entrega"]);
     if (job.receiver===id && record?.carrying && ["promised","late"].includes(record.status))
       list.push([`social:deliver:${key}`,"Entregar · "+job.label]);
   }
@@ -190,14 +203,35 @@ export function socialAction(s,id,choice) {
     if (!Object.hasOwn(jobs,subject) || job.giver!==id || t.jobs[subject]) return dialog("Esse trabalho já tem um responsável.");
     if (action==="job") return dialog(job.offer,[["social:promise:"+subject,"Assumir a entrega até o próximo amanhecer"]]);
     t.jobs[subject]={day:dayFor(s),status:"promised",carrying:false};
-    return dialog("Combinado. O local da coleta e o destino estão marcados no mapa.");
+    return dialog("Combinado. O mapa indica onde recolher o material e, depois, quem deve recebê-lo. Se não puder terminar, venha me avisar.");
+  }
+  if (action==="release" || action==="confirm_release") {
+    const job=Object.hasOwn(jobs,subject)?jobs[subject]:null, record=t.jobs[subject];
+    if (job?.giver!==id || !["promised","late"].includes(record?.status))
+      return dialog("Você não tem essa entrega pendente comigo.");
+    const late=record.status==="late";
+    if (action==="release") {
+      const material=record.carrying?"Deixe o material comigo. ":"";
+      const reply=late?"Eu estava contando com você. Se deixar o trabalho agora, posso pedir ajuda a outra pessoa."
+        :"Obrigado por avisar. Ainda posso pedir ajuda a outra pessoa.";
+      return dialog(material+reply,[[`social:confirm_release:${subject}`,"Desistir da entrega sem receber pagamento"]]);
+    }
+    delete t.jobs[subject];
+    if (late) repair(s,`job:${subject}`,"Atraso acertado em conversa com "+label(id));
+    return dialog(late?"O atraso está acertado. Vou cuidar da entrega daqui em diante.":"Combinado. Vou cuidar da entrega daqui em diante.");
+  }
+  if (action==="followup") {
+    const job=Object.hasOwn(jobs,subject)?jobs[subject]:null;
+    const record=t.jobs[subject];
+    if (job?.giver!==id || record?.status!=="done") return null;
+    return dialog(record.late?job.lateFollowup:job.followup);
   }
   if (action==="deliver") {
     const job=jobs[subject], record=t.jobs[subject];
     if (!Object.hasOwn(jobs,subject) || job.receiver!==id || !record?.carrying || !["promised","late"].includes(record.status))
       return dialog("A entrega ainda não chegou.");
     const late=record.status==="late";
-    record.status="done";record.carrying=false;
+    Object.assign(record,{status:"done",carrying:false,late});
     if (late) repair(s,`job:${subject}`,"Entrega atrasada acertada");
     const region=homeRegion(id);
     if (!late && (t.favors[region]??0)<4) {
@@ -221,7 +255,8 @@ export function socialAction(s,id,choice) {
       repair(s,key,"Reserva reposta");
       return dialog("A reserva foi acertada. O prejuízo deixou de pesar na reputação.");
     }
-    if (subject==="job") return dialog("A entrega ainda é útil. Traga o material ao destino, e acertamos o atraso.");
+    if (subject==="job") return dialog("A entrega ainda é útil. Leve o material ao destino ou me avise se precisar desistir.",
+      [[`social:release:${parts[0]}`,"Avisar que não pode fazer a entrega"]]);
     if (action==="ack") {
       repair(s,key,"Compromisso urgente reconhecido em conversa");
       return dialog("O pedido antigo já passou. Obrigado por vir explicar. Se houver outro alerta, fale com a pessoa que está esperando.");
@@ -250,7 +285,14 @@ export function socialView(s,fame=s.journal().fame) {
     residents,
     region:socialRegion(s.zone),adjustment:regionalAdjustment(s.campaign,socialRegion(s.zone)),
     history:[...t.incidents].reverse(),
-    jobs:Object.entries(t.jobs).map(([id,record])=>({id,title:jobs[id].label,...record,
-      target:record.carrying?jobs[id].receiver:jobs[id].site}))
+    jobs:Object.entries(t.jobs).map(([id,record])=>{
+      const job=jobs[id];
+      const district=homeRegion(job.receiver)==="village"?"Grünwald":"Vadronia";
+      const next=record.carrying?`Leve a encomenda até ${label(job.receiver)} em ${district}.`:
+        `Recolha a encomenda ${job.pickupLocation}.`;
+      return {id,title:job.label,...record,
+        target:record.carrying?job.receiver:job.site,
+        next:record.status==="done"?null:next};
+    })
   };
 }
