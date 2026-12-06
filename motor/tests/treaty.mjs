@@ -236,7 +236,7 @@ test("no fim da campanha o HUD e o Diário dizem que a história pausa e o que s
 });
 
 test("a emboscada cresce com o nível do herói e o Fragmento desperta a cripta inteira",async()=>{
-  const {ambushMight,cryptWake}=await import("../game/combat.js");
+  const {ambushMight,cryptWake,roadMight}=await import("../game/combat.js");
   assert.equal(ambushMight(1),1);
   assert.ok(Math.abs(ambushMight(11)-1.8)<1e-9);
   assert.equal(ambushMight(30),1.8,"o reforço tem teto");
@@ -248,7 +248,8 @@ test("a emboscada cresce com o nível do herói e o Fragmento desperta a cripta 
   const veteran=s.enemies.find(e=>e.id==="ambush-2");
   assert.equal(veteran.maxHp,Math.round(65*ambushMight(s.level)));
   assert.ok(veteran.maxHp>65,"no nível do Capítulo 4 o veterano da emboscada não é o da estrada");
-  assert.equal(s.enemies.find(e=>e.id==="bandit-1")?.maxHp??42,42,"os bandidos da estrada não mudam");
+  const bandit=s.enemies.find(e=>e.id==="bandit-1");
+  if (bandit) assert.equal(bandit.maxHp,Math.round(42*roadMight(s.level)),"os bandidos da estrada seguem a regra da estrada, não a da emboscada");
   // Segunda expedição: com o Fragmento a caminho do relicário, o Guardião vem no despertar máximo.
   const c=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
   c.beginExpedition();
@@ -259,4 +260,20 @@ test("a emboscada cresce com o nível do herói e o Fragmento desperta a cripta 
   c.lab.visit("village");
   c.lab.visit("crypt");
   assert.equal(c.enemies.find(e=>e.kind==="guardian").might??1,cryptWake(c.campaign.expedition.number),"depois do relicário a cripta volta ao normal");
+});
+
+test("a estrada acompanha o herói depois do nível 3 e paga na mesma proporção",async()=>{
+  const {roadMight}=await import("../game/combat.js");
+  assert.equal(roadMight(1),1);
+  assert.equal(roadMight(3),1,"o Capítulo 1 fica como está");
+  assert.ok(Math.abs(roadMight(7)-1.2)<1e-9);
+  assert.equal(roadMight(30),1.5,"o reforço da estrada tem teto");
+  const s=afterChapterThree("amizade",["summons","north_guests","pine_guests"]);
+  s.campaign.xp=1000;
+  s.lab.visit("village");
+  const wolf=s.enemies.find(e=>e.kind==="wolf" && e.hp>0) ?? (()=>{throw new Error("sem lobo na estrada");})();
+  assert.equal(wolf.might,roadMight(s.level));
+  const before={xp:s.campaign.xp,coins:s.campaign.coins};
+  s.defeated(wolf);
+  assert.ok(s.campaign.xp-before.xp>10,"o lobo mais forte rende mais experiência");
 });
