@@ -1,7 +1,8 @@
 import { canRecruitKonrad } from "./bonds.js";
-import { personalAdjustment, regionalAdjustment } from "./social.js";
+import { personName, personalAdjustment, regionalAdjustment } from "./social.js";
 import { councilChoices, decideStances, hearHouse, houseRecord, houses, signPledge, stanceRecord } from "./houses.js";
 import treaty from "./data/treaty.js";
+import succession from "./data/succession.js";
 import reference from "./data/reference.json" with {type:"json"};
 
 export const trackableStatuses=["disponível","em andamento","pronta para entregar"];
@@ -54,8 +55,15 @@ export const chapters = [
     define("kian_night","kian","O irmão que observa","Converse com Kian no salão antes do Conselho.", null, { xp:15 }),
     define("house_council","beatrice","O Conselho das Casas","Dê seu relato ao Conselho e ouça a posição de cada Casa.", null, { coins:60, xp:50 }),
     define("after_council","nicasia","Depois do Conselho","Converse com Nicasia sobre o que o Conselho deixou em aberto.")
+  ]},
+  { title: "O herdeiro de Vadronia", missions: [
+    define("crown_letter","beatrice","O reino inteiro","Ouça Beatrice no salão sobre quem ela quer ouvir antes de escolher o herdeiro.", null, { xp:10 }),
+    define("realm_voices","beatrice","Vozes do reino","Pergunte a Konrad, Otto e Elsbeth, em Grünwald, e a Signe e Rikard, em Vadronia, o que viram de Henry e de Julian.", s => realmVoiceIds.every(id => s.flags.realmVoices?.[id]), { coins:15, xp:25 }),
+    define("kian_road","kian","A estrada de Nebelheim","Veja com Kian, no salão, a planta da estrada para Nebelheim.", null, { xp:15 }),
+    define("nicasia_record","nicasia","O livro em branco","Converse com Nicasia no Arquivo sobre o registro da sucessão.", null, { xp:15 })
   ]}
 ];
+export const realmVoiceIds=["konrad","otto","elsbeth","signe","rikard"];
 export const ambushSize=3;
 export const ambushCleared=s=>(s.flags.ambushDefeated??0)>=ambushSize;
 const villageMissions = chapters[0].missions.slice(0, 5);
@@ -70,7 +78,10 @@ const letters = [
     after:"O despacho foi entregue durante a conversa no Arquivo."},
   {id:"summons",read:"summonsLetterRead",from:"Beatrice Morigan",title:"Delegações na estrada",
     available:s=>chapterNumber(s)===4, completed:s=>finished(s,"summons"),
-    text:treaty.letter,after:"Beatrice explicou no salão o que espera de cada filho."}
+    text:treaty.letter,after:"Beatrice explicou no salão o que espera de cada filho."},
+  {id:"crown",read:"crownLetterRead",from:"Beatrice Morigan",title:"O reino inteiro",
+    available:s=>chapterNumber(s)===5, completed:s=>finished(s,"crown_letter"),
+    text:succession.letter,after:"Beatrice deu a você a lista de quem ouvir."}
 ];
 const answer = (text, choices = []) => ({ text, choices: choices.map(([id,label]) => ({id,label})) });
 
@@ -78,7 +89,8 @@ export function createCampaign() {
   return { singleDaggers:true, quests:{}, flags:{}, talked:{}, kills:{bandit:0,wolf:0}, bag:{rusty_sword:1,round_shield:1,red_tonic:2}, coins:32, xp:0 };
 }
 // Chapter 4 begins once the personal answer to Nicasia is settled: friendship, or vows in the square.
-export const chapterNumber = s => s.quests.council === "done" && s.quests.ending === "done" ? 4 :
+// Chapter 5 begins when the talk with Nicasia closes chapter 4.
+export const chapterNumber = s => s.quests.after_council === "done" ? 5 : s.quests.council === "done" && s.quests.ending === "done" ? 4 :
   s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
 export function regionalFame(s) {
   return {
@@ -95,7 +107,8 @@ const requirements = {
   north_guests:["summons"], pine_guests:["summons"], kings_ledger:["summons"], treaty_counts:["north_guests"],
   escort:["pine_guests"], old_marks:["escort"], shard_door:["old_marks"],
   hypotheses:["kings_ledger","treaty_counts","shard_door"], kian_night:["hypotheses"],
-  house_council:["kian_night"], after_council:["house_council"]
+  house_council:["kian_night"], after_council:["house_council"],
+  realm_voices:["crown_letter"], kian_road:["crown_letter"], nicasia_record:["crown_letter"]
 };
 export function canInvite(s) {
   return regionalFame(s).village >= 5 && s.flags.guardian && finished(s, "road");
@@ -103,6 +116,7 @@ export function canInvite(s) {
 function unlocked(s, id) {
   if (id === "invitation") return canInvite(s);
   if (id === "summons") return chapterNumber(s) === 4;
+  if (id === "crown_letter") return chapterNumber(s) === 5;
   return (requirements[id] ?? []).every(key => finished(s, key));
 }
 const missionsById = Object.fromEntries(chapters.flatMap(chapter => chapter.missions).map(m => [m.id, m]));
@@ -171,6 +185,10 @@ export function nicasiaVisitsVillage(s) {
 export function interactCampaign(s, target, choice, zone=null) {
   if (chapterNumber(s)===4) {
     const reply=chapterFour(s,target,choice,zone);
+    if (reply) {s.talked[target]=true;return reply;}
+  }
+  if (chapterNumber(s)===5) {
+    const reply=chapterFive(s,target,choice,zone);
     if (reply) {s.talked[target]=true;return reply;}
   }
   if (target==="nicasia" && zone==="village") {
@@ -380,6 +398,8 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
 
 
 function missionProgress(s,id) {
+  if (id==="realm_voices" && finished(s,"crown_letter")) return realmVoiceIds.map(npc=>({
+    label:personName(npc),have:Number(finished(s,id) || !!s.flags.realmVoices?.[npc]),need:1}));
   if (id==="treaty_counts" && s.quests.treaty_counts) return ["rikard","otto"].map(npc=>({
     label:npc==="rikard"?"Carroças com Rikard":"Camas com Otto",have:Number(finished(s,id) || !!s.flags.treatyNotes?.[npc]),need:1}));
   if (id==="escort" && s.flags.escortPlan) return [{label:"Emboscada na estrada",have:finished(s,id)?ambushSize:Math.min(ambushSize,s.flags.ambushDefeated??0),need:ambushSize}];
@@ -494,6 +514,45 @@ function chapterFour(s,target,choice,zone) {
 
 // While the Fragment still has to reach the reliquary (chapter 4), the crypt answers it.
 export const shardCalling=s=>unlocked(s,"shard_door") && !finished(s,"shard_door");
+
+// Chapter 5, "O herdeiro de Vadronia" (first stage: the queen listens to the realm).
+// Each voice depends on what the player did in chapter 4 and leans to a brother or to both.
+function realmVoice(s,npc) {
+  const options=succession.voices[npc];
+  const key=npc==="konrad"||npc==="elsbeth" ? s.flags.escortPlan : s.flags.treatyPromise;
+  return options[key] ?? Object.values(options)[0];
+}
+function chapterFive(s,target,choice,zone) {
+  const open=id=>unlocked(s,id) && !finished(s,id);
+  const t=succession;
+  if (target==="beatrice") {
+    if (open("crown_letter")) {finish(s,"crown_letter");s.quests.realm_voices="active";return answer(t.summons);}
+    if (open("realm_voices")) {
+      if (!missionsById.realm_voices.ready(s)) return answer(t.waiting);
+      finish(s,"realm_voices");
+      return answer(t.voicesDone);
+    }
+    return null;
+  }
+  if (realmVoiceIds.includes(target) && s.quests.realm_voices==="active") {
+    if (s.flags.realmVoices?.[target]) return null;
+    const [lean,line]=realmVoice(s,target);
+    (s.flags.realmVoices??={})[target]=lean;
+    return answer(line);
+  }
+  if (target==="kian") {
+    if (open("kian_road")) {finish(s,"kian_road");return answer(t.kian.road);}
+    return answer(finished(s,"kian_road")?t.kian.after:t.kian.waiting);
+  }
+  if (target==="nicasia" && zone!=="village") {
+    if (open("nicasia_record")) {
+      finish(s,"nicasia_record");
+      return answer(t.nicasia.record+(s.flags.ending==="casamento"?t.nicasia.married:t.nicasia.friend));
+    }
+    return answer(finished(s,"nicasia_record")?t.nicasia.after:t.nicasia.waiting);
+  }
+  return null;
+}
 
 // The reliquary in the crypt, once the Guardian of this expedition has fallen.
 export function shardAtReliquary(s,choice) {

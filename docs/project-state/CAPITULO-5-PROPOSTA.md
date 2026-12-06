@@ -38,7 +38,9 @@ Total: 170 XP e 80 coroas, menos que o Capítulo 4, porque o herói já chega no
 
 ## Etapas de implementação
 
-1. Missões, cartas e falas de `crown_letter`, `realm_voices`, `kian_road` e `nicasia_record` em `campaign.js` e `game/data/` (sem luta).
+As etapas ficam no ramo `claude/auto-capitulo-5` e só entram na main juntas, quando o capítulo puder ser jogado do começo ao fim; assim a main nunca mostra um capítulo pela metade.
+
+1. Feita: missões, carta e falas de `crown_letter`, `realm_voices`, `kian_road` e `nicasia_record` em `campaign.js` e [succession.js](../../motor/game/data/succession.js), com marcadores no mapa e [testes](../../motor/tests/succession.mjs). Cada voz vem do plano da escolta (Konrad, Elsbeth) ou da promessa do tratado (Otto, Signe, Rikard) e se inclina para Henry, Julian ou os dois (`flags.realmVoices`).
 2. `brothers_trial` com as duas variantes e teste das duas.
 3. `crown_council`, a regra do saldo em `houses.js`, o Diário com o herdeiro e `after_crown`.
 4. Partida simulada até o fim do Capítulo 5 e relatório de equilíbrio.

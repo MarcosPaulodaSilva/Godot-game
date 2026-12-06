@@ -1,5 +1,5 @@
 import { residentsAway } from "./clock.js";
-import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage } from "./campaign.js";
+import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage, realmVoiceIds } from "./campaign.js";
 import { ambushSpawns, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 
@@ -37,6 +37,8 @@ function questDestinations(s,quest) {
     return [site(zone,quest.target)];
   }
   if (quest.id==="field_review") return [site("village","nicasia")];
+  if (quest.id==="realm_voices" && quests.realm_voices==="active" && !quest.progress.every(p=>p.have>=p.need))
+    return realmVoiceIds.filter(id=>!flags.realmVoices?.[id]).map(id=>site(zoneOf[id],id));
   if (quest.status==="em andamento" && quests[quest.id]==="active") {
     if (quest.id==="herbs") {
       const available=herbage.filter(id=>!s.harvested[id]);
