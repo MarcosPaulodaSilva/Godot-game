@@ -11,7 +11,7 @@
   },
   "brunna": {
     "name":"Brunna", "role":"Ferreira",
-    "work":"Espere a água parar de chiar. Preciso ouvir se a têmpera assentou.",
+    "work":"Espere a água parar de chiar. Preciso ouvir se a têmpera pegou.",
     "evening":"O martelo fica na bancada. Por hoje, já tem gente suficiente levando ferro para casa.",
     "rain":"É a lenha que me preocupa. Ferro molhado eu resolvo. Carvão encharcado não aquece nem uma colher.",
     "trusted":"Separei a ferramenta boa. Você sabe devolvê-la inteira, e isso conta muito por aqui.",
@@ -46,7 +46,7 @@
     "rain":"Botas junto à porta, por favor. Já tem lama suficiente entrando com as carroças.",
     "trusted":"Pode deixar o recado comigo. Quando a pessoa aparecer, digo de quem veio.",
     "wary":"Eu escrevo o nome ao lado do que sai do balcão. Quando a gente combina antes, o livro fica simples.",
-    "news":"Quem ajuda a repor os suprimentos ou recuperar um morador deixa um resultado que todo mundo consegue ver.",
+    "news":"Aqui ninguém lembra de discurso. Lembram de quem ajudou a encher a despensa ou levou um ferido até Elsbeth.",
     "referrals":[["konrad","Quem cuida da estrada","Konrad muda de posto durante o dia. Ao entardecer, procure perto da praça."]]
   },
   "henning":{
@@ -73,10 +73,10 @@
     "name":"Signe","role":"Escrivã da Guilda",
     "work":"Nome, origem e motivo da viagem. As outras informações podem esperar até eu fechar o registro.",
     "evening":"Vou guardar o livro de entradas. Se for um despacho urgente, deixe o nome com o guarda.",
-    "rain":"Não apoie o papel molhado na mesa. Leve o tempo que precisar para abrir o envelope.",
+    "rain":"Não apoie papel molhado na mesa. Abra o envelope com calma. Tinta borrada eu não consigo registrar.",
     "trusted":"Anotei que você volta com documentos completos. Isso poupa uma viagem a todos.",
-    "wary":"Adiante, mas vou conferir cada item do registro antes de pôr meu selo.",
-    "news":"Beatrice recebe relatos que a Guilda pode atribuir a alguém. Dois nomes valem mais que dez rumores.",
+    "wary":"Pode entregar. Mas vou conferir cada item do registro antes de pôr o meu selo.",
+    "news":"A rainha só leva a sério o relato que a Guilda consegue atribuir a alguém. Dois nomes valem mais que dez rumores.",
     "referrals":[["mathilde","Depoimento da feira","Mathilde conhece as faltas no mercado oeste."],["rikard","Depoimento das carroças","Rikard fica perto das cargas a leste. Ele sabe quais viagens de fato saíram."]]
   },
   "mathilde":{
@@ -132,8 +132,8 @@
   "henry":{
     "name":"Henry","role":"Príncipe de Vadronia",
     "work":"Um registro só ajuda se o condutor puder reclamar quando o número estiver errado.",
-    "evening":"Vou relevar a falta de um selo hoje. Amanhã preciso entender por que ele não chegou.",
-    "rain":"A estrada fecha por um risco concreto. Preciso que a decisão fique anotada para a próxima equipe.",
+    "evening":"Hoje eu deixo passar a falta de um selo. Amanhã preciso entender por que ele não chegou.",
+    "rain":"Se a estrada fechar, que seja por um risco concreto. E que a decisão fique anotada para a próxima equipe.",
     "trusted":"Quem deixou um registro que qualquer pessoa pode conferir fez mais do que quem me prometeu eficiência.",
     "wary":"Dê-me um compromisso que eu possa comprovar, e teremos por onde começar.",
     "news":"Julian e eu concordamos que a estrada precisa abrir. Discordamos sobre quem consegue fiscalizar a primeira tentativa.",
@@ -161,8 +161,8 @@
   },
   "elara":{
     "name":"Elara","role":"Princesa de Vitehria",
-    "work":"Feira boa é a que vende ervas de sombra. Ainda não encontrei nenhuma aqui. Talvez seja um bom sinal.",
-    "evening":"Em casa, ninguém apaga a última fogueira sem necessidade. Aqui as lanternas fazem esse papel.",
+    "work":"Em Vitehria, feira boa vende ervas de sombra, que só crescem debaixo de pinheiro velho. Aqui não achei nenhuma. Vocês têm sol demais.",
+    "evening":"Em casa, a última fogueira da aldeia só se apaga ao amanhecer. Aqui são as lanternas que ficam de vigia.",
     "rain":"A chuva apaga trilhas. Por isso, em Vitehria, a gente deixa marcas em pedras e não na lama.",
     "trusted":"Você olha antes de tocar. Pouca gente de fora faz isso.",
     "wary":"Ainda estou decidindo o que dizer de você ao meu pai.",

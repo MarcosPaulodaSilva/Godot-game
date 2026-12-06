@@ -358,11 +358,11 @@ export function villageChatter(s,start=false) {
   if (s.zone!=="village" || s.hour<18.55 || s.hour>=curfewHour) return null;
   const news={
     stores:{pair:["otto","brunna"],lines:[["otto","Alguém mexeu numa reserva. Vou conferir o que falta antes de servir."],
-      ["brunna","Separe a peça de reposição. Se acertarem hoje, ninguém precisa parar o trabalho amanhã."]]},
-    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marca de sombra perto da praça. Tem marca até junto ao poço."],
+      ["brunna","Separe a peça de reposição. Se a conta fechar hoje, ninguém precisa parar o trabalho amanhã."]]},
+    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marcas de sombra perto da praça. Algumas chegam até o poço."],
       ["elsbeth","Deixe um recado para os moradores. Quem chegar pela estrada não vai saber por onde desviar."]]},
     defense:{pair:["konrad","elsbeth"],lines:[["konrad","O viajante enfrentou as sombras. Nenhuma chegou à praça."],
-      ["elsbeth","Bom saber. Hoje o pessoal pode ficar na praça até fechar o posto."]]},
+      ["elsbeth","Bom saber. Hoje o pessoal pode ficar na praça até eu fechar o posto."]]},
     road:{pair:["gerda","otto"],lines:[["gerda","As rodas passaram na margem alta sem arrancar outra estaca."],
       ["otto","Então amanhã eu consigo receber a farinha antes de pôr o caldo no fogo."]]}
   };
