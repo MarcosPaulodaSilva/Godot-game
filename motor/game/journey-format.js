@@ -3,7 +3,7 @@
 // only places residents afterwards; anything that changes the stored shape belongs here.
 // Each published edition has a real save in tests/fixtures/saves, opened by tests/save-compat.mjs.
 import { districts } from "./data/districts.js";
-import { beltSize, beltable, droppable, isDagger, itemFor, offHandFits } from "./equipment.js";
+import { beltSize, beltable, droppable, isDagger, itemFor, offHandFits, refineMax } from "./equipment.js";
 import { buildCollision, regions } from "./regions.js";
 import { isEnemyKind } from "./combat.js";
 import { nightSpawns } from "./night-watch.js";
@@ -62,6 +62,10 @@ export function validateJourney(s) {
       if (!Object.hasOwn(skills,id) || !Number.isInteger(n) || n<1 || n>skills[id].max)
         throw new Error("Graduação inválida");
   }
+  // Brunna's refinements (0.10.52): item id → steps taken, within the piece's limit.
+  if (s.campaign.upgrades !== undefined && (!record(s.campaign.upgrades) ||
+      Object.entries(s.campaign.upgrades).some(([id,n])=>!Number.isInteger(n) || n<1 || n>refineMax(itemFor(id)))))
+    throw new Error("Aprimoramentos inválidos");
   if (s.campaign.stashes !== undefined) {
     const storage=s.campaign.stashes;
     if (!storage || typeof storage!=="object" || Array.isArray(storage)) throw new Error("Baús inválidos");

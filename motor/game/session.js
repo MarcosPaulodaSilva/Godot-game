@@ -4,7 +4,7 @@ import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
-import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight } from "./equipment.js";
+import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -103,8 +103,8 @@ export class Session {
   get level() {return levelInfo(this.campaign.xp).level;}
   get attributes() {return this.campaign.attributes??={vit:5,str:5,dex:5,int:5,vig:5};}
   get points() {return Math.max(0,(this.level-1)*2-Object.values(this.attributes).reduce((n,v)=>n+v-5,0));}
-  maxStamina() {return 90+2*this.attributes.vig+vitalBonuses(this.equipped).stamina;}
-  stats() {return bonuses(this.equipped,this.player.weapon);}
+  maxStamina() {return 90+2*this.attributes.vig+vitalBonuses(this.equipped,this.campaign.upgrades).stamina;}
+  stats() {return bonuses(this.equipped,this.player.weapon,"main",this.campaign.upgrades);}
   get carriedWeight() {return weight(this.campaign.bag);}
   get capacity() {
     return Math.round((28+(this.attributes.str-5)*2+(this.attributes.vig-5)*.75)*100)/100;
@@ -243,7 +243,7 @@ export class Session {
     }
     const bag=[];
     for (const [id,count] of Object.entries(this.campaign.bag)) {
-      if (count>0 && Object.hasOwn(catalog.items,id)) bag.push({id,count,item:catalog.items[id],comparison:compare(this.equipped,id)});
+      if (count>0 && Object.hasOwn(catalog.items,id)) bag.push({id,count,item:catalog.items[id],comparison:compare(this.equipped,id,undefined,this.campaign.upgrades)});
     }
     return structuredClone({
       zone:this.zone,hour:this.hour,weather:this.weather,expedition,day:dayAt(this.seconds),environment:this.environment,
@@ -258,7 +258,7 @@ export class Session {
       status:{raidBreaches:this.campaign.flags.nightBreaches??0,shadowsDefeated:this.campaign.flags.shadowsDefeated??0,
         shadowsDissipating:this.zone==="village" && nearSunrise(this.seconds)},
       bonds:bondView(this.campaign,chapter.fame.village,nicasiaVisitsVillage(this.campaign)),
-      targets,bag,weight:this.carriedWeight,capacity:this.capacity,coins:this.campaign.coins,equipped:this.equipped,chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
+      targets,bag,weight:this.carriedWeight,capacity:this.capacity,coins:this.campaign.coins,equipped:this.equipped,upgrades:this.campaign.upgrades??{},chapter,community:communityView(this),social:tasks,chatter:villageChatter(this),
       travel:this.pendingTravel ? {allowed:this.pendingTravel.allowed,message:this.pendingTravel.message} : null
     });
   }
@@ -741,7 +741,7 @@ export class Session {
 
   updateStats() {
     const level=this.level,before=this.player.maxHp;
-    this.player.maxHp=110+4*(this.attributes.vit-5)+vitalBonuses(this.equipped).hp+6*(level-1);
+    this.player.maxHp=110+4*(this.attributes.vit-5)+vitalBonuses(this.equipped,this.campaign.upgrades).hp+6*(level-1);
     // A new level adds its hit points to the current ones too and says what it brought.
     if (this.seenLevel!==undefined && level>this.seenLevel) {
       this.player.hp+=Math.max(0,this.player.maxHp-before);
@@ -838,13 +838,54 @@ export class Session {
   }
 
   serviceOptions(id) {
-    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment",`Tratamento por ${this.treatmentPrice()} coroas`]]};
+    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"],["refine","Aprimorar peças na forja"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment",`Tratamento por ${this.treatmentPrice()} coroas`]]};
     return (actions[id]??[]).map(([id,label])=>({id,label}));
+  }
+
+  // Pieces Brunna can still improve: what the player carries (worn first), with the next step.
+  refineOptions() {
+    const traits={damage:"dano",block:"bloqueio",armor:"armadura",hp:"PV"};
+    return Object.keys(this.campaign.bag).filter(id=>this.campaign.bag[id]>0 && refinable(itemFor(id)))
+      .map(id=>{
+        const item=itemFor(id),level=refineLevel(this.campaign.upgrades,id),max=refineMax(item);
+        return {id,item,level,max,worn:Object.values(this.equipped).includes(id),cost:level<max?refineCost(item,level):null,
+          gain:`+${refineStep(item)} ${traits[refineTrait(item)]}`};
+      })
+      .sort((a,b)=>b.worn-a.worn || a.item.name.localeCompare(b.item.name));
+  }
+  refine(id) {
+    const item=itemFor(id),level=refineLevel(this.campaign.upgrades,id);
+    if (!refinable(item) || !(this.campaign.bag[id]>0) || level>=refineMax(item)) return false;
+    const cost=refineCost(item,level);
+    if (this.campaign.coins<cost) return false;
+    this.campaign.coins-=cost;
+    (this.campaign.upgrades??={})[id]=level+1;
+    this.updateStats();
+    this.acknowledgeBag();
+    return true;
+  }
+  refineDialog(note="") {
+    const options=this.refineOptions();
+    const open=options.filter(o=>o.cost!=null);
+    const head=note?note+" ":"";
+    if (!options.length) return {text:head+"«Traga uma arma ou peça de proteção e eu vejo o que o ferro aguenta.»",choices:[]};
+    if (!open.length) return {text:head+"«Já tirei de cada peça tudo o que ela dá. Mais um golpe de martelo e eu a estrago.»",choices:[]};
+    return {text:head+`«Cada peça aguenta um tanto de trabalho: comum uma vez, incomum duas, as melhores três. Se vender a última cópia, o trabalho vai junto.» Você tem ${this.campaign.coins} coroas.`,
+      choices:open.slice(0,6).map(o=>({id:`refine:${o.id}`,
+        label:`${o.item.name}${o.level?` +${o.level}`:""} → +${o.level+1} (${o.gain}) · ${o.cost} coroas`}))};
   }
 
   service(id,choice) {
     const p=this.player, bag=this.campaign.bag;
     if (choice==="shop" && this.stock(id).length) return {text:"Mercadorias disponíveis.",choices:[],shop:id};
+    if (id==="brunna" && choice==="refine") return this.refineDialog();
+    if (id==="brunna" && typeof choice==="string" && choice.startsWith("refine:")) {
+      const target=choice.slice(7),item=itemFor(target);
+      if (!item) return this.refineDialog();
+      const before=refineLevel(this.campaign.upgrades,target);
+      if (!this.refine(target)) return this.refineDialog(before>=refineMax(item)?`${item.name} não aguenta mais trabalho.`:`Faltam coroas para aprimorar ${item.name}.`);
+      return this.refineDialog(`Brunna devolve ${item.name} +${before+1}, ainda morna da forja.`);
+    }
     if (id==="elsbeth" && choice==="treatment") {
       const price=this.treatmentPrice();
       if (this.campaign.coins<price || p.hp>=p.maxHp) return {text:`O tratamento requer um ferimento e ${price} coroas.`,choices:[]};
@@ -876,7 +917,10 @@ export class Session {
     if (!this.canReach(seller) || !buyerAccepts(shop,item) || !count) return false;
     if (count<=equippedCopies(this.equipped,id)) return false;
     this.campaign.bag[id]--;
-    this.campaign.coins+=sellValue(item);
+    this.campaign.coins+=sellValue(item,refineLevel(this.campaign.upgrades,id));
+    // The last copy leaves with Brunna's work; a piece bought again starts plain.
+    const kept=this.campaign.bag[id]+Object.values(this.campaign.stashes??{}).reduce((n,bag)=>n+(bag[id]??0),0);
+    if (!kept && this.campaign.upgrades?.[id]) delete this.campaign.upgrades[id];
     this.acknowledgeBag();
     return true;
   }
