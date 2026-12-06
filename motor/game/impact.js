@@ -11,7 +11,8 @@ const palettes={
   gold:["#fff6c8","#f2d27a","#d7a744"],
   dust:["#d8c7a4","#a89878","#7d6e57"]
 };
-const textColors={hit:"#fff1cf",heavy:"#ffd27a",hurt:"#ff8f86",parry:"#f7f2c4",level:"#ffe08a"};
+const textColors={hit:"#fff1cf",heavy:"#ffd27a",hurt:"#ff8f86",parry:"#f7f2c4",level:"#ffe08a",
+  broke:"#ffb35c",evade:"#bfe9ff",counter:"#ffe39a"};
 
 export class ImpactFeedback {
   constructor(seed=0x51f15e) {
@@ -35,8 +36,13 @@ export class ImpactFeedback {
         const palette=c.kind==="shadow"?"shadow":c.crypt?"stone":"flesh";
         this.flashes.set(c.id,.11);
         this.burst(c.x,c.y-12,c.dx,c.dy,c.heavy?11:7,palette,c.heavy?95:75);
-        this.number(c.x,c.y-30,String(c.amount),c.heavy?"heavy":"hit",c.heavy);
-        this.stop(c.killed?.085:c.heavy?.07:.045);
+        this.number(c.x,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter);
+        // A broken stance and a counter after a perfect dodge get their own words and a longer pause.
+        if (c.broke) {
+          this.number(c.x,c.y-44,"Postura quebrada!","broke",true,1);
+          this.burst(c.x,c.y-12,c.dx,c.dy,10,"steel",110);
+        } else if (c.counter) this.number(c.x,c.y-44,"Contra-ataque!","counter",true,.8);
+        this.stop(c.broke?.12:c.killed?.085:c.counter?.08:c.heavy?.07:.045);
         this.kick(c.dx,c.dy,(c.killed?2.2:c.heavy?2:1.2)*shake,c.killed?.16:.12);
         if (c.killed) this.puff(c.x,c.y-10,palette);
       } else if (c.type==="hurt") {
@@ -55,6 +61,10 @@ export class ImpactFeedback {
         this.number(c.x,c.y-38,"Aparo!","parry",true);
         this.stop(.11);
         this.kick(c.dx,c.dy,2*shake,.14);
+      } else if (c.type==="evade") {
+        this.number(c.x,c.y-40,"Esquiva perfeita!","evade",true,.9);
+        this.sparkle(c.x,c.y-14,12,"steel");
+        this.stop(.06);
       } else if (c.type==="dash") {
         this.dust(c.x,c.y,-(c.dx??0),-(c.dy??0),5);
       } else if (c.type==="treasure") {

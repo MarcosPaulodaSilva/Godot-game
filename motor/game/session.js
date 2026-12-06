@@ -6,7 +6,7 @@ import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampai
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
-import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
+import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
@@ -205,12 +205,13 @@ export class Session {
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
         offIcon:off?iconFor(this.equipped.secondary):null,
         attack:swing?{mode:swing.mode,action:swing.action,hand:swing.hand,time:swing.time,reach:swing.reach,
-          cone:swing.cone,aim:{...swing.aim}}:null},
+          cone:swing.cone,aim:{...swing.aim},combo:swing.combo??0}:null,counter:(p.counter??0)>0},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
         .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
         sprite:this.zone==="crypt"?cryptActor(e).sprite:e.kind,facing:e.facing,frame:e.frame,
-        hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,name:this.zone==="crypt"?cryptActor(e).name:null,technique:e.technique?{...e.technique}:null})),
+        hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,name:this.zone==="crypt"?cryptActor(e).name:null,technique:e.technique?{...e.technique}:null,
+        poise:poiseOf(e)?Math.min(1,(e.poiseHit??0)/poiseOf(e)):null,broken:e.broken??0})),
       projectiles:this.projectiles.map(shot=>({...shot})),
       belt:this.beltSlots().map((id,i)=>({id,key:i+1,count:id?this.campaign.bag[id]??0:0,
         ready:p.beltCooldown>0?1-p.beltCooldown/beltInterval:1})),

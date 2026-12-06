@@ -3,20 +3,34 @@ import { activeSkill, bowDrawTime, combatStats, mitigate } from "./progression.j
 import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
-  husk:{hp:58,damage:14,speed:43,reach:31,windup:.65},
-  hound:{hp:33,damage:12,speed:108,reach:27,windup:.29},
-  wolf:{hp:26, damage:11, speed:87, reach:28, windup:.29},
+  husk:{hp:58,damage:14,speed:43,reach:31,windup:.65,poise:20},
+  hound:{hp:33,damage:12,speed:108,reach:27,windup:.29,lunge:22},
+  wolf:{hp:26, damage:11, speed:87, reach:28, windup:.29, lunge:20},
   bandit:{hp:42, damage:12, speed:65, reach:32, windup:.53},
-  veteran:{hp:65, damage:23, speed:66, reach:38, windup:.56},
+  veteran:{hp:65, damage:23, speed:66, reach:38, windup:.56, poise:30, combo:2},
   archer:{hp:34, damage:8, speed:56, reach:146, windup:.62, projectile:"arrow"},
   sentry:{hp:46, damage:12, speed:48, reach:120, windup:.60, projectile:"orb"},
-  captain:{hp:95, damage:21, speed:57, reach:40, windup:.65},
-  guardian:{hp:280, damage:26, speed:54, reach:49, windup:.78},
+  captain:{hp:95, damage:21, speed:57, reach:40, windup:.65, poise:48},
+  guardian:{hp:280, damage:26, speed:54, reach:49, windup:.78, poise:80},
   rune_shard:{hp:34,damage:8,speed:83,reach:27,windup:.34},
   rune_wisp:{hp:30,damage:7,speed:38,reach:111,windup:.78,projectile:"orb"},
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
 export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
+// Poise (postura): light foes flinch at every blow, but a husk, a veteran, the Colossus and the
+// Guardian keep their swing until enough force breaks their stance. A broken stance leaves
+// them reeling for a moment and taking more damage, so reading the wind-up (dodge, parry,
+// strike in the gap) beats pressing attack. Heavy blows, the Pulse and parries break faster.
+export const poiseOf=e=>Math.round((defs[e.kind]?.poise??0)*(e.might??1));
+export const brokenTime=1.15, brokenDamage=1.3;
+// Basic attacks chain into a three-blow combo when pressed again soon after the last one;
+// the third is a finisher that hits harder, reaches a little further and staggers.
+export const comboWindow=.5;
+const comboFamilies=new Set(["sword","greatsword","daggers"]);
+const finisher={damage:1.5,reach:6,windup:.06,recovery:.12,stagger:.25};
+// A dodge that the blow would have landed on (the hero is mid-dodge) is a perfect dodge: some
+// breath back and a counter window in which the next strike hits harder.
+export const counterTime=1.1, counterBonus=1.4, evadeStamina=14;
 // Ancient foes: the crypt's glyph creatures and the night shades. Armour counts half against
 // them and arcane protection covers the rest (see mitigate in progression.js).
 const arcaneKinds=new Set(["sentry","captain","guardian","rune_shard","rune_wisp","shadow"]);
@@ -80,20 +94,60 @@ const spend = (p,n) => {
 };
 function strike(p,mode,aim,profile,action,hand="main") {
   if (!spend(p,profile.cost)) return false;
-  const {damage,reach,cone,windup,recovery,stagger}=profile;
+  let {damage,reach,cone,windup,recovery,stagger}=profile;
   const bonus=p.skillFollow>0?6+2*(p.skillFollowRank??1):0;
   p.skillFollow=0;
+  let combo=0;
+  if (action==="basic" && comboFamilies.has(mode)) {
+    combo=p.comboTimer>0 && p.comboMode===mode?((p.comboStep??0)+1)%3:0;
+    p.comboStep=combo;p.comboMode=mode;p.comboTimer=0;
+    if (combo===2) {
+      action="finisher";
+      damage=Math.round(damage*finisher.damage);reach+=finisher.reach;
+      windup+=finisher.windup;recovery+=finisher.recovery;stagger=(stagger??0)+finisher.stagger;
+    }
+  }
+  const counter=p.counter>0;
+  if (counter) {damage=Math.round(damage*counterBonus);p.counter=0;}
   face(p,aim);
-  p.swing={mode,action,hand,aim,damage:damage+bonus,reach,cone,time:windup,recovery,stagger,struck:false};
+  p.swing={mode,action,hand,aim,damage:damage+bonus,reach,cone,time:windup,recovery,stagger,struck:false,combo,counter};
   return true;
 }
+
+// A blow lands on a foe: light foes flinch, heavy ones lose poise. Returns true when the
+// blow breaks the stance.
+function staggerFoe(e,force,stagger=0) {
+  const poise=poiseOf(e);
+  if (!poise) {
+    e.windup=0;e.combo=0;e.followUp=false;
+    e.recovery=Math.max(e.recovery,.23+stagger);
+    return false;
+  }
+  if (e.broken>0) return false;
+  e.poiseHit=(e.poiseHit??0)+force;
+  e.poiseRest=1.4;
+  if (e.poiseHit<poise) return false;
+  e.poiseHit=0;e.windup=0;e.combo=0;e.followUp=false;e.technique=null;
+  e.broken=brokenTime;
+  e.recovery=Math.max(e.recovery,brokenTime);
+  return true;
+}
+// The hero slips past a blow mid-dodge.
+function evade(session,p,from) {
+  if (p.evaded) return;
+  p.evaded=true;
+  p.counter=counterTime;
+  p.stamina=Math.min(session.maxStamina(),p.stamina+evadeStamina);
+  cue(session,"evade",{x:p.x,y:p.y,dx:from?.x??0,dy:from?.y??0});
+}
+const dodging=p=>p.dodge>0 && p.invulnerable>0;
 
 // Sound and impact effects read these cues (Session.cue); fixtures without it stay silent.
 const cue=(session,type,data)=>session.cue?.(type,data);
 // Light foes are thrown back a little by a blow, more by a heavy one. The Colossus and the
 // Guardian stand their ground.
 const immovable=new Set(["captain","guardian"]);
-const heavyActions=new Set(["heavy","greatHeavy","charged"]);
+const heavyActions=new Set(["heavy","greatHeavy","charged","finisher"]);
 
 function hitPlayer(session,p,col,kit,line,amount,blocked,knockback,arcane=false) {
   const lost=mitigate(kit,amount,{arcane,blocked,warded:p.skillWard>0});
@@ -127,8 +181,10 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
       p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
       cue(session,"parry",{x:p.x,y:p.y,dx:line.x,dy:line.y});
       e.recovery=1.2;
+      staggerFoe(e,poiseOf(e)*.5);
       return true;
     }
+    if (inReach && dodging(p)) evade(session,p,impact);
     if (inReach && p.invulnerable<=0) {
       const blocked=rush && facingAttack && spend(p,kit.blockCost);
       hitPlayer(session,p,col,kit,impact,power(e,attack.damage),blocked,rush?23:attack.shape==="rune"?0:20,true);
@@ -211,6 +267,8 @@ export function stepCombat(session, dt, input) {
   p.skillCooldown=Math.max(0,(p.skillCooldown??0)-dt);
   p.skillWard=Math.max(0,(p.skillWard??0)-dt);
   p.skillFollow=Math.max(0,(p.skillFollow??0)-dt);
+  p.comboTimer=Math.max(0,(p.comboTimer??0)-dt);
+  p.counter=Math.max(0,(p.counter??0)-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.dodge=Math.max(0,p.dodge-dt);
   if (input.swap && !p.swing) {
@@ -231,7 +289,7 @@ export function stepCombat(session, dt, input) {
   const recovering=p.swing && p.swing.struck && p.swing.time< -.06;
   if (input.dash && !p.dodge && (!p.swing || recovering) && spend(p,kit.dodgeCost)) {
     p.swing=null;
-    p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null;
+    p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null; p.evaded=false;
     p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
     cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
   }
@@ -243,7 +301,7 @@ export function stepCombat(session, dt, input) {
       if (active.id==="ward") {
         p.skillWard=1.8+active.rank*.45;
       } else if (active.id==="step") {
-        p.dodge=.19; p.invulnerable=.24; p.bowCharge=null;
+        p.dodge=.19; p.invulnerable=.24; p.bowCharge=null; p.evaded=false;
         p.dashVector=moving.d ? {x:moving.x,y:moving.y} : (aim.d===0?facing:aim);
         p.skillFollow=2.5+active.rank*.35;
         cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
@@ -306,23 +364,30 @@ export function stepCombat(session, dt, input) {
         const line=direction(p,e),hurt=hurtRadius(e);
         if (line.d-hurt+7>reach || !inArc(line,swing.aim,cone,hurt)) continue;
         if (!clearSight(col,p,line)) continue;
-        e.hp=Math.max(0,e.hp-damage);
+        const reeling=e.broken>0;
+        const dealt=reeling?Math.round(damage*brokenDamage):damage;
+        e.hp=Math.max(0,e.hp-dealt);
         e.engaged=true;
         e.lastSeen={x:p.x,y:p.y};
         e.searchTime=2.2;
-        e.windup=0;e.recovery=Math.max(e.recovery,.23+(swing.stagger??0));
         const heavy=heavyActions.has(swing.action) || swing.mode==="greatsword" || swing.mode==="rupture";
+        const magic=swing.mode==="pulse" || swing.mode==="rupture";
+        const broke=e.hp>0 && staggerFoe(e,damage*(heavy?1.5:1)*(magic?2.5:1)+(swing.stagger??0)*30,swing.stagger??0);
         if (e.hp && !immovable.has(e.kind)) {
           const shove=(heavy?7:3)+(swing.stagger??0)*12;
           for (let step=0;step<4;step++) col.move(e,line.x*shove/4,line.y*shove/4);
         }
-        cue(session,"strike",{x:e.x,y:e.y,id:e.id,kind:e.kind,amount:damage,dx:line.x,dy:line.y,heavy,
-          killed:!e.hp,mode:swing.mode,crypt:session.zone==="crypt"});
+        cue(session,"strike",{x:e.x,y:e.y,id:e.id,kind:e.kind,amount:dealt,dx:line.x,dy:line.y,heavy:heavy||broke,
+          killed:!e.hp,mode:swing.mode,crypt:session.zone==="crypt",broke,counter:!!swing.counter,
+          reeling:reeling&&!broke,combo:swing.combo??0});
         if (!e.hp) session.defeated(e);
         if (swing.mode==="bow") break;
       }
     }
-    if (swing.time<-(swing.recovery??.18)) p.swing=null;
+    if (swing.time<-(swing.recovery??.18)) {
+      if (swing.action==="basic") p.comboTimer=comboWindow;
+      p.swing=null;
+    }
   }
 
   for (const e of foes) {
@@ -332,7 +397,7 @@ export function stepCombat(session, dt, input) {
     const guard=session.residents.konrad;
     const guardLine=guard && !guard.inside && e.retaliates>0 && e.kind!=="shadow" ? direction(e,guard):null;
     const targetGuard=guardLine && guardLine.d<=playerLine.d+18 && clearSight(col,e,guardLine);
-    const line=targetGuard?guardLine:playerLine;
+    let line=targetGuard?guardLine:playerLine;
     const visible=line.d<=175 && clearSight(col,e,line);
     if (e.kind==="shadow" && (line.d>138 || !visible)) {
       e.windup=0;
@@ -342,6 +407,15 @@ export function stepCombat(session, dt, input) {
     const heavy=e.kind==="captain" || e.kind==="guardian";
     const enraged=e.kind==="guardian" && e.hp<=e.maxHp/2;
     e.recovery=Math.max(0,e.recovery-dt);
+    if (e.poiseHit) {
+      e.poiseRest=Math.max(0,(e.poiseRest??0)-dt);
+      if (!e.poiseRest) e.poiseHit=Math.max(0,e.poiseHit-poiseOf(e)*.5*dt);
+    }
+    if (e.broken>0) {
+      e.broken=Math.max(0,e.broken-dt);
+      e.frame=0;
+      continue;
+    }
     if (cryptTechnique(e,session,dt,playerLine,kit,facing)) continue;
     const target=targetGuard?guard:p;
     const goal=e.kind==="shadow"?{point:target,returning:false}:
@@ -355,6 +429,18 @@ export function stepCombat(session, dt, input) {
       e.windup-=dt;
       if (e.windup<=0) {
         e.recovery=enraged?.64:.9;
+        // Wolves and hounds leap the last stretch: stepping back is not enough, dodge aside.
+        if (def.lunge && !targetGuard && line.d>def.reach && visible) {
+          const leap=Math.min(def.lunge,line.d-def.reach+4);
+          for (let step=0;step<4;step++) col.move(e,line.x*leap/4,line.y*leap/4);
+          line=direction(e,p);
+        }
+        // A veteran follows a first cut with a quicker second one.
+        if (def.combo && !targetGuard) {
+          e.combo=(e.combo??0)+1;
+          if (e.combo<def.combo) {e.recovery=0;e.followUp=true;}
+          else e.combo=0;
+        }
         if (def.projectile && line.d<=def.reach+10 && clearSight(col,e,line)) {
           const spread=e.id==="crypt-sentry"?[-.24,0,.24]:[0];
           cue(session,"shot",{x:e.x,y:e.y,projectile:def.projectile});
@@ -371,26 +457,29 @@ export function stepCombat(session, dt, input) {
           woundKonrad(session,guard,Math.max(1,Math.floor(power(e,def.damage)*.65)));
           continue;
         }
-        if (!def.projectile && line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
+        if (!def.projectile && line.d<=def.reach+5 && dodging(p) && clearSight(col,e,line)) evade(session,p,line);
+        else if (!def.projectile && line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
           const protectedSide=p.guard>0 && -line.x*facing.x-line.y*facing.y>=-.2;
           const parry=protectedSide && p.guard<=kit.parry;
           if (parry) {
-            e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
+            e.recovery=.95;e.combo=0;e.followUp=false;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
             cue(session,"parry",{x:p.x,y:p.y,dx:line.x,dy:line.y});
+            staggerFoe(e,poiseOf(e)*.6);
             continue;
           }
           const blocked=protectedSide && spend(p,kit.blockCost);
           hitPlayer(session,p,col,kit,line,power(e,def.damage),blocked,heavy?22.2:0,isArcane(e,session.zone));
         }
       }
-    } else if (!e.recovery && !goal.returning && line.d<=def.reach && visible) {
+    } else if (!e.recovery && !goal.returning && (line.d<=def.reach || e.followUp || def.lunge && !targetGuard && line.d<=def.reach+def.lunge*.8) && visible) {
       e.engaged=true;
       if (!targetGuard && kiters[e.kind] && line.d<kiters[e.kind] && (e.kiting??0)<1.2 && stepBack(e,col,line,def.speed*.9,dt)) {
         e.kiting=(e.kiting??0)+dt;
         continue;
       }
       e.kiting=0;
-      e.windup=enraged?def.windup*.76:def.windup;
+      e.windup=(enraged?def.windup*.76:def.windup)*(e.followUp?.6:1);
+      e.followUp=false;
       // Heavy blows announce themselves; quick foes would turn the warning into noise.
       if (heavy || e.kind==="veteran") cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind});
     }
@@ -454,6 +543,7 @@ function updateProjectiles(session,dt,facing,kit) {
       for (const foe of session.enemies) {
         if (foe.hp<=0 || foe.fading || direction(shot,foe).d>6+hurtRadius(foe)) continue;
         foe.hp=Math.max(0,foe.hp-24);
+        if (foe.hp) staggerFoe(foe,24);
         const speed=Math.hypot(shot.vx,shot.vy)||1;
         cue(session,"strike",{x:foe.x,y:foe.y,id:foe.id,kind:foe.kind,amount:24,dx:shot.vx/speed,dy:shot.vy/speed,
           heavy:false,killed:!foe.hp,mode:"reflect",crypt:session.zone==="crypt"});
@@ -468,6 +558,7 @@ function updateProjectiles(session,dt,facing,kit) {
       return false;
     }
     if (direction(shot,p).d>13) return true;
+    if (dodging(p)) {evade(session,p,{x:shot.vx,y:shot.vy});return true;}
     if (p.invulnerable>0) return false;
     const guarded=p.guard>0 && shot.vx*facing.x+shot.vy*facing.y<0;
     if (guarded && p.guard<=kit.parry) {

@@ -48,7 +48,7 @@ game.dispose();
 
 ### Leitura da tela
 
-Desde a 0.10.58, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
+Desde a 0.10.59, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
 
 - **Inimigos.** A até 230 unidades do herói (`foeSight`), cada inimigo tem uma marca vermelha aos pés e uma barra de vida com borda; longe, a marca fica fraca e a barra só aparece com dano ou golpe em preparo. O golpe em preparo (`windup`) deixa a marca e um "!" âmbar. Inimigos grandes com nome (`name`, só na cripta: Colosso de Basalto e Guardião Sem Nome) ganham faixa com nome e vida no alto da tela, à direita dos painéis do HUD.
 - **Objetivo.** `view.guide` traz os pontos de `questMarkers` na região atual (o morador, o lugar, o inimigo ou a próxima passagem). O mais perto vira um losango sobre o lugar, ou uma seta na borda da tela quando está fora dela. Moradores-alvo já têm o losango próprio.
@@ -57,13 +57,13 @@ Desde a 0.10.58, o que o jogador precisa ver sem ler o manual é desenhado por `
 - **HUD.** Vida até 30% pulsa a borda do painel; fôlego abaixo de 25% fica âmbar; a habilidade do R mostra o nome ao lado do espaço quando cabe antes do aviso do E.
 - **Painéis longos.** A figura do inventário, o cinto e o resumo formam uma coluna com rolagem própria (`inventory:doll`). Toda coluna ou página com conteúdo abaixo mostra "▼ mais abaixo".
 
-Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.58.jpg).
+Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.59.jpg).
 
 ### Som e sensação de impacto
 
 Desde a 0.10.51, o combate e a simulação avisam o que aconteceu por `Session.cue(tipo, dados)`: `strike` (golpe do herói que acertou, com dano, direção, se foi pesado e se abateu), `hurt` e `block` (o herói apanhou ou bloqueou), `parry`, `dash`, `telegraph` (Veterano, Colosso e Guardião preparam um golpe pesado), `shot` (projétil inimigo), `treasure` e `rest` (baú e altar da cripta). Os sinais não entram no save e só os 48 últimos esperam leitura. `controls.tick` os recolhe, acrescenta `levelUp` quando a experiência sobe em jogo (carregar uma jornada não conta) e entrega a `GameSound` e, por `controls.drainFeedback()`, ao runtime.
 
-`game/impact.js` (`ImpactFeedback`) transforma os sinais em apresentação: pausa no acerto de 0,035 a 0,11 s (o runtime não avança a lógica nesse intervalo, mas o tremor e as faíscas continuam), tremor na direção do golpe, flash claro no corpo atingido (`frame.flash(id)` em `drawWorld`), faíscas por material (carne, pedra rúnica, sombra, aço no bloqueio e no aparo), poeira na esquiva, brilho dourado no baú e na subida de nível, números de dano e "Aparo!", e a borda vermelha quando o herói apanha ou está abaixo de 30% de vida. O tremor segue a opção "Tremor de impacto", que passou a começar em 50%; preferências já salvas mantêm o valor escolhido. A pausa no acerto não depende dessa opção.
+`game/impact.js` (`ImpactFeedback`) transforma os sinais em apresentação: pausa no acerto de 0,035 a 0,11 s (o runtime não avança a lógica nesse intervalo, mas o tremor e as faíscas continuam), tremor na direção do golpe, flash claro no corpo atingido (`frame.flash(id)` em `drawWorld`), faíscas por material (carne, pedra rúnica, sombra, aço no bloqueio e no aparo), poeira na esquiva, brilho dourado no baú e na subida de nível, números de dano, "Aparo!", "Postura quebrada!", "Contra-ataque!" e "Esquiva perfeita!" (0.10.58), e a borda vermelha quando o herói apanha ou está abaixo de 30% de vida. O tremor segue a opção "Tremor de impacto", que passou a começar em 50%; preferências já salvas mantêm o valor escolhido. A pausa no acerto não depende dessa opção.
 
 Golpes do herói empurram inimigos leves 3 unidades (7 nos golpes pesados) mais a interrupção da arma; o Colosso e o Guardião não se movem. Um ataque apertado até 0,16 s antes de o herói ficar livre sai assim que possível, e o mesmo vale para a esquiva. A esquiva pode cortar a recuperação de um golpe que já acertou, nunca a preparação.
 
