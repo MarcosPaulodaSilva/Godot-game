@@ -72,6 +72,19 @@ export function bonuses(equipped,mode="sword",hand="main") {
   return total;
 }
 
+// Life and breath come from everything the hero wears, whatever weapon is in hand, so
+// switching to the bow with Q never shrinks the life bar (until 0.10.47 it cut the hit
+// points a sword or shield had added and they did not come back).
+export function vitalBonuses(equipped) {
+  const total={hp:0,stamina:0};
+  for (const [slot,id] of Object.entries(equipped)) {
+    const item=itemFor(id);
+    if (!matches(item,slot) || slot==="secondary" && !offHandFits(equipped,item)) continue;
+    for (const name of Object.keys(total)) total[name]+=item.stats?.[name]??0;
+  }
+  return total;
+}
+
 export function compare(equipped,id,slot=targetSlot(equipped,itemFor(id))) {
   const next=withEquipped(equipped,id,slot);
   if (!next) return {};

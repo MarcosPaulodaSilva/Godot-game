@@ -4,15 +4,34 @@ Abra o inventário com I para comparar e equipar peças, usar tônicos, arrumar 
 
 ## Atributos e habilidades
 
-A cada 100 XP, o personagem recebe 2 pontos de atributo e 1 ponto de habilidade. Os atributos começam em 5 e chegam a 25. É possível redistribuir os dois grupos de pontos gratuitamente. A recuperação após derrota reduz apenas o XP acumulado desde o último nível.
+Cada nível dá 2 pontos de atributo e 1 ponto de habilidade. Os níveis 1 a 12 custam 100 XP cada, como desde as primeiras versões, para que os saves mantenham o nível. A partir do 12, cada nível pede 25 XP a mais (125, 150, 175…), para os capítulos futuros não inflarem a ficha; a curva fica em `levelInfo` de [progression.js](../../motor/game/progression.js), que HUD, ficha, título dos saves e resgate usam. Ao subir de nível, o HUD avisa "Nível N! +2 pontos de atributo e +1 de habilidade" e os 6 PV do nível entram também na vida atual. Os atributos começam em 5 e chegam a 25. É possível redistribuir os dois grupos de pontos gratuitamente. A recuperação após derrota reduz apenas o XP acumulado desde o último nível.
 
-| Atributo | Efeito |
+| Atributo | Efeito por ponto acima de 5 |
 |---|---|
-| Vitalidade | Mais PV e maior cura de tônicos |
-| Força | Mais dano corpo a corpo e capacidade de carga |
-| Destreza | Mais dano com o arco, aparo mais tolerante e esquiva mais barata |
-| Inteligência | Pulso mais forte, proteção contra orbes e maior cura de tônicos |
+| Vitalidade | +4 PV (eram 2) e mais cura de tônicos |
+| Força | +4% de dano com espada, +5% com espadão e 2 kg de carga |
+| Destreza | +4% de dano com adagas e arco, golpes e esquivas mais baratos e aparo mais tolerante |
+| Inteligência | Pulso mais forte, +1,2% de proteção arcana e mais cura de tônicos |
 | Vigor | Mais fôlego, recuperação, capacidade de carga e bloqueio mais barato |
+
+Cada família usa um atributo: espada e espadão a Força, adagas e arco a Destreza. Até a 0.10.48, as adagas também usavam Força, e o bônus era 0,55 de dano por ponto arredondado, então metade dos pontos não mudava o golpe. Agora o bônus multiplica o dano da arma, e um ponto quase sempre aparece no número.
+
+### Armadura e proteção arcana
+
+A armadura desvia uma fração do golpe: armadura ÷ (armadura + 12), no máximo 70%. 2 pontos tiram 14%, 7 tiram 37%, 14 tiram 54%. Até a 0.10.48 ela era subtraída do golpe, e um conjunto épico deixava lobos, bandidos e sombras em 1 de dano, enquanto o Guardião continuava perigoso. A ficha mostra "Armadura 7 (−37%)".
+
+As criaturas da cripta (Sentinela, Colosso, Guardião, estilhaços, fagulhas e tudo o que acorda lá dentro) e as sombras da noite são antigas: contra elas a armadura vale metade, e a **proteção arcana** cobre o resto, até 50%. Antes, a proteção só valia contra as orbes. Assim, ferro serve na estrada, e peças com proteção arcana, como a Coifa da Cripta, o Fecho do Guardião e o Amuleto Antigo, servem na cripta e de noite. A conta fica em `mitigate` de [progression.js](../../motor/game/progression.js) e o tipo de inimigo em `isArcane` de [combat.js](../../motor/game/combat.js).
+
+Vida e fôlego máximos contam tudo o que o herói veste, qualquer que seja a arma na mão. Até a 0.10.48, trocar para o arco com Q descontava a vida dada pela espada ou pelo escudo, e os PV cortados não voltavam ao trocar de novo.
+
+| Arma (exemplo, incomum) | Dano com atributo 5 → 15 | Ciclo | Dano por segundo | Alcance | Diferencial |
+|---|---|---|---|---|---|
+| Espada de Ferro | 22 → 31 | 0,30 s | 73 → 103 | 55 | Escudo ou golpe forte |
+| Espadão da Forja | 35 → 53 | 0,66 s | 53 → 80 | 74 | Alcance, vários alvos e interrupção já no golpe básico |
+| Par de Adagas de Brunna | 13 → 18 | 0,13 s alternando | 104 → 144 | 39 | Mais dano, mas 46–56 de fôlego por segundo |
+| Arco de Teixo | 22 → 31 | 0,41 s | 54 → 76 | 225 | Distância e disparo carregado |
+
+O espadão passou de 27 para 30 de dano base e interrompe 0,1 s no golpe básico; antes rendia menos que a espada sem compensação.
 
 | Habilidade | Desbloqueio | Efeito |
 |---|---|---|
@@ -109,6 +128,8 @@ O catálogo tem 70 itens. São 22 armas, 41 peças de proteção ou acessórios,
 - A capacidade inicial é de 28 kg. Acima dela, você ainda pode recolher itens, mas se move mais devagar, gasta mais fôlego para correr e esquivar e demora mais a recuperá-lo.
 - Os baús de Grünwald e Vadronia são independentes dentro de cada jornada. Peças equipadas e itens de missão ficam na mochila. Em caso de dois anéis iguais, cada espaço exige uma cópia.
 - Brunna, Otto e Mathilde vendem peças e suprimentos. Os baús da cripta sorteiam peças comuns, incomuns e raras no caminho principal, raras ou épicas no desvio, e podem oferecer uma lendária no relicário a partir do nível 5.
+
+Revisão do catálogo na 0.10.49: dentro de cada família ou espaço, nenhuma peça de raridade maior perde em todos os bônus para uma de raridade menor (há um teste para isso). A Lâmina Rúnica (rara) passou de 9 de dano para 7 e 4% de proteção arcana, e a Espada do Selo Morigan (épica) de 9 para 10. O Amuleto Antigo ganhou 4% de proteção arcana, pelo símbolo que não é de Vadronia. O Fecho do Guardião passou a épico, as Luvas do Vigia ganharam 1 de armadura, o Arco Curto ganhou 1 de dano e o Anel da Vigília ganhou vida e mais proteção. As adagas custam mais (Adaga de Brunna 32, Adaga dos Carregadores 58, Adaga Sombria 96, Adaga do Eco 150), mas ainda cerca de metade de uma espada da mesma raridade, porque o estilo pede duas. Na cripta, cada inimigo paga coroas e XP na proporção do despertar da expedição (+12% por retorno).
 
 O catálogo está em [equipment.json](../../motor/game/data/equipment.json) e as fórmulas estão em [progression.js](../../motor/game/progression.js). O Flare serviu como precedente para espaços de equipamento, requisitos, custos e graduações. [Atributos e inventário do Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference) · [Definição dos poderes](https://github.com/flareteam/flare-engine/wiki/Power-Definitions).
 

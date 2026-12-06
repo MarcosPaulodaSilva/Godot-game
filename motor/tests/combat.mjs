@@ -36,14 +36,14 @@ test("arco equipado alterna com a espada, atinge à distância e respeita parede
   g.enemies=[createEnemy(["target","guardian",0,225]),createEnemy(["other","guardian",52,246])];
   g.step(1/60,{attack:true,aim:g.enemies[0]});
   for(let i=0;i<18;i++) g.step(1/60);
-  assert.equal(g.enemies[0].hp,g.enemies[0].maxHp-19);
+  assert.equal(g.enemies[0].hp,g.enemies[0].maxHp-20);
   assert.equal(g.enemies[1].hp,g.enemies[1].maxHp);
   g.enemies[0].y=220;
   g.collision.addRect(-30,251,60,10);
   for(let i=0;i<20;i++) g.step(1/60);
   g.step(1/60,{attack:true,aim:g.enemies[0]});
   for(let i=0;i<18;i++) g.step(1/60);
-  assert.equal(g.enemies[0].hp,g.enemies[0].maxHp-19);
+  assert.equal(g.enemies[0].hp,g.enemies[0].maxHp-20);
 });
 test("recuperação e laboratório restrito ao slot de testes",()=>{
   const personal=new Session();
