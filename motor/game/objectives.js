@@ -1,5 +1,5 @@
 import { residentsAway } from "./clock.js";
-import { chapterFourCast, guidedMission, nicasiaVisitsVillage } from "./campaign.js";
+import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage } from "./campaign.js";
 import { ambushSpawns, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 
@@ -55,8 +55,18 @@ function questDestinations(s,quest) {
   return zone?[site(zone,quest.target)]:[];
 }
 
+// After the last mission of the last chapter the HUD used to go blank and the Diário only said
+// "Capítulo concluído.", so the player could not tell whether something was missing. The card
+// says the story pauses there (the heir is chapter 5, docs/project-state/CAMPANHA-E-CANONE.md)
+// and points to what stays open: Otto's board, the village works and new crypt expeditions.
+export const campaignRest={id:"campaign_rest",title:"Enquanto as Casas decidem",status:"livre",progress:[],resident:null,
+  instruction:"A sucessão fica para depois. Até lá, há pedidos no quadro de Otto, obras em Grünwald e novas expedições à Cripta do Marco Partido."};
+export function campaignResting(campaign) {
+  return chapterNumber(campaign)===chapters.length && chapters.at(-1).missions.every(m=>campaign.quests[m.id]==="done");
+}
+
 export function journeyObjective(s,quest=guidedMission(s.campaign)) {
-  if (!quest) return null;
+  if (!quest) return campaignResting(s.campaign) ? {...campaignRest,progress:[]} : null;
   const name=personName(quest.target);
   let instruction=quest.detail;
   if (quest.status==="pronta para entregar" && name) instruction="Volte e fale com "+name+".";
