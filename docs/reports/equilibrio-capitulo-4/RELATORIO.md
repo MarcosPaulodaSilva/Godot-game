@@ -59,3 +59,7 @@ As 12 partidas terminam o capítulo sem cair nele. O Guardião passou de 18–10
 A sugestão 3 partia de que o dinheiro não tem destino. Tem: as três obras de Grünwald (Paliçada com Konrad, Posto de Elsbeth e Armazém com Otto) aceitam 12 coroas por contribuição, e terminar as três pede cerca de 21 contribuições, ou 250 coroas. O jogador simulado nunca contribui com obras, por isso termina com 345 a 367. A recompensa do capítulo não muda; o que falta é o jogo lembrar das obras quando a bolsa enche, o que fica como ideia de interface.
 
 Na mesma revisão, a partida simulada deixou de contar duas vezes uma luta que começa durante a aproximação (o Guardião aparecia duas vezes em algumas sementes, com a segunda entrada somando a primeira). As tabelas acima usam o pior registro de cada partida, que já era o total da luta.
+
+## Capítulo 5 (0.10.55)
+
+A partida simulada passou a jogar também o Capítulo 5, escolhendo acompanhar Henry e o relato "os dois". Nas 12 partidas (quatro perfis, três sementes), todas terminam o capítulo em cerca de um dia de jogo, do nível 14 ao 15, com 80 coroas a mais (425 a 447 no fim). Henry é o herdeiro em todas, porque o caminho simulado empurra o saldo para ele. As peles de lobo vieram de uma caçada na estrada no mesmo dia. O capítulo não tem luta difícil; é de conversa e decisão. Sem partida manual.

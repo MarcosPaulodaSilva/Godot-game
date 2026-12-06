@@ -1,7 +1,7 @@
 // Partida simulada com um jogador "humano": reação atrasada, mira imprecisa,
 // esquiva/bloqueio falíveis, compra de equipamento e distribuição de pontos.
 // Uso: npm --prefix motor run playtest -- <perfil> <semente> [noshop] [cripta] [sempontos]
-// Perfis: habil, medio, iniciante, ruim. Joga os capítulos 1 a 4; SEM_CAP4=1 para no fim do 3.
+// Perfis: habil, medio, iniciante, ruim. Joga os capítulos 1 a 5; SEM_CAP4=1 para no fim do 3.
 // TRACE=1 mostra a luta quadro a quadro; DBG=1 mostra lutas abandonadas.
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
@@ -339,6 +339,38 @@ const chapterFour = () => {
   mark("capítulo 4 concluído");
 };
 
+// Capítulo 5: vozes do reino, prova com Henry (duas peles de lobo para Otto), Kian, Nicasia,
+// o Conselho final com o relato "os dois" e a cena dos irmãos.
+const chapterFive = () => {
+  stats.chapterAt[5] = g.seconds; mark("capítulo 5");
+  walkAcross("y",179,0,1); talk("beatrice"); talk("kian");
+  walkAcross("x",272,133,1); talk("nicasia");
+  walkAcross("y",179,0,1); walkAcross("y",179,0,1);
+  talk("signe"); talk("rikard");
+  walkOutdoor("city");
+  talk("konrad"); talk("otto"); talk("elsbeth");
+  walkOutdoor("west"); walkOutdoor("hall");
+  talk("beatrice"); talk("beatrice","henry");
+  walkAcross("y",179,0,1); walkOutdoor("city");
+  // Os lobos voltam a cada dia; quem não tem duas peles caça até ter.
+  for (let day=0; (g.campaign.bag.wolf_pelt??0)<2 && day<4; day++) {
+    for (const [id] of regions.village.enemies.filter(([,kind])=>kind==="wolf"))
+      if (g.enemies.some(e=>e.id===id && e.hp>0)) attempt(() => { prepare(); fight(id); });
+    if ((g.campaign.bag.wolf_pelt??0)>=2) break;
+    const d0=Math.floor(g.seconds/420);
+    while (Math.floor(g.seconds/420)===d0) idle(600);
+    walkOutdoor("west"); walkOutdoor("city");
+  }
+  talk("otto");
+  if (!g.campaign.flags.trialPelts) throw new Error("Otto não recebeu as peles");
+  mark("prova dos irmãos");
+  walkOutdoor("west"); walkOutdoor("hall");
+  talk("beatrice"); talk("beatrice","ambos"); talk("henry");
+  if (g.campaign.quests.after_crown!=="done") throw new Error("Capítulo 5 não terminou");
+  stats.heir = g.campaign.flags.heir;
+  mark("capítulo 5 concluído");
+};
+
 const t0 = Date.now();
 try {
   if (cryptFirst) { mark("início"); crypt(); village(); } else { village(); crypt(); }
@@ -364,7 +396,7 @@ try {
   talk("beatrice","eichenwald");
   walkAcross("x",272,133,1); talk("nicasia","amizade");
   mark("final");
-  if (!skipChapterFour) chapterFour();
+  if (!skipChapterFour) { chapterFour(); chapterFive(); }
 } catch (e) { mark("ERRO: "+e.message); }
 
 const ending = g.journal().ending;

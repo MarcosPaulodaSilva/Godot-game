@@ -164,7 +164,7 @@ test("o diário mostra o quarto capítulo e a posição das Casas",()=>{
   moveTo(s,"beatrice");
   s.interact("beatrice","julian");
   const journal=s.journal();
-  assert.equal(journal.chapters,4);
+  assert.equal(journal.chapters,5);
   assert.equal(journal.title,"O tratado do rei");
   assert.ok(journal.crownFriend);
   assert.deepEqual(journal.stances.map(h=>h.stance),["julian","julian","julian"]);
@@ -174,7 +174,7 @@ test("o diário mostra o quarto capítulo e a posição das Casas",()=>{
   assert.ok(menu.action("chapter",4));
   assert.equal(menu.model().chapter,4);
   assert.equal(menu.model().stances.length,3);
-  assert.equal(menu.action("chapter",5),false);
+  assert.equal(menu.action("chapter",6),false);
   assert.ok(s.journal().fame.city>=8);
 });
 
@@ -212,13 +212,16 @@ test("o Diário chama a cripta pelo nome do cânone",async()=>{
   assert.equal(reference.places.ruins.name,"Cripta do Marco Partido");
 });
 
-test("depois do Conselho o HUD e o Diário dizem que a história pausa e o que segue aberto",async()=>{
+test("no fim da campanha o HUD e o Diário dizem que a história pausa e o que segue aberto",async()=>{
   const {journeyObjective}=await import("../game/objectives.js");
   const chapterFour=["summons","north_guests","pine_guests","kings_ledger","treaty_counts","escort","old_marks",
     "shard_door","hypotheses","kian_night","house_council"];
   const s=afterChapterThree("amizade",chapterFour);
   assert.equal(s.worldView().objective.id,"after_council","a conversa com Nicasia ainda guia o jogador");
   s.campaign.quests.after_council="done";
+  assert.equal(s.worldView().objective.id,"crown_letter","o Capítulo 5 continua a história");
+  const {chapters}=await import("../game/campaign.js");
+  for (const m of chapters.at(-1).missions) s.campaign.quests[m.id]="done";
   const rest=s.worldView().objective;
   assert.equal(rest.id,"campaign_rest");
   assert.match(rest.instruction,/quadro de Otto/);

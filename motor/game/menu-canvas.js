@@ -642,6 +642,11 @@ export class MenuCanvas {
         for (const house of m.stances.filter(h=>h.stance)) full.label(house.label+(house.ally?" · sua aliada":""),dim);
         if (m.crownFriend) full.label("Seu nome está no livro da Coroa como Amigo da Coroa.",dim);
       }
+      if (m.heir) {
+        full.label("O livro da Coroa",gold);
+        full.label(m.heir==="julian"?"Julian Morigan, herdeiro · Henry, Chanceler do Tesouro":"Henry Morigan, herdeiro · Julian, Marechal da Estrada Real",dim);
+        if (m.roadWarden) full.label("Seu nome está no livro como Guardião da Estrada Real.",dim);
+      }
       if (m.history && m.expedition) {
         full.label(m.expedition.name,gold);
         full.label(m.expedition.objective);

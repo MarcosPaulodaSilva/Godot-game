@@ -323,10 +323,11 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkOutdoor(g,"city"));
   assert.match(talk(g,"nicasia").text,/sucessão/);
   assert.ok(g.journal(4).missions.every(m=>m.status==="concluída"));
-  assert.equal(g.journal().objective,"Capítulo concluído.");
+  assert.equal(g.journal(4).objective,"Capítulo concluído.");
+  assert.equal(g.journal().currentChapter,5,"a conversa com Nicasia abre o Capítulo 5");
   g.save();
   assert.ok(g.load());
-  assert.equal(g.journal().currentChapter,4);
+  assert.equal(g.journal().currentChapter,5);
   assert.equal(rescues,0,"A campanha deve terminar sem recorrer ao resgate");
   assert.ok(rested>0,"A jornada deve passar pela espera até a manhã");
   console.log(`Jornada concluída no dia ${1+Math.floor(g.seconds/420)}, ${g.player.hp}/${g.player.maxHp} PV e ${g.campaign.coins} coroas.`);
