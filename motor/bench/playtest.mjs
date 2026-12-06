@@ -1,13 +1,15 @@
 // Partida simulada com um jogador "humano": reação atrasada, mira imprecisa,
 // esquiva/bloqueio falíveis, compra de equipamento e distribuição de pontos.
 // Uso: npm --prefix motor run playtest -- <perfil> <semente> [noshop] [cripta] [sempontos]
-// Perfis: habil, medio, iniciante, ruim. TRACE=1 mostra a luta quadro a quadro; DBG=1 mostra lutas abandonadas.
+// Perfis: habil, medio, iniciante, ruim. Joga os capítulos 1 a 4; SEM_CAP4=1 para no fim do 3.
+// TRACE=1 mostra a luta quadro a quadro; DBG=1 mostra lutas abandonadas.
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { regions } from "../game/regions.js";
 import { outdoorPassages } from "../game/data/districts.js";
 import { catalog, itemFor } from "../game/equipment.js";
 import { combatStats } from "../game/progression.js";
+import { nicasiaVisitsVillage } from "../game/campaign.js";
 
 const PROFILES = {
   habil:     { reaction:.20, react:.80, jitter:5,  tonicAt:.35, aggression:.95, pulse:.6 },
@@ -22,6 +24,7 @@ const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 
 const shop = process.argv[4] !== "noshop";
 const cryptFirst = process.argv[5] === "cripta";
 const noPoints = process.argv[6] === "sempontos";
+const skipChapterFour = process.env.SEM_CAP4 === "1";
 
 const STEP = 1/60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -61,8 +64,12 @@ function drink(force=false) {
 
 function walk(dest, { maxFrames=2400, tolerance=1.6 }={}) {
   const zone = g.zone;
-  const path = clearSegment(g.collision,g.player,dest,7) ? [dest] : route(g.collision,g.player,dest,7);
-  if (!path.length) throw new Error(`Sem caminho em ${zone}`);
+  let path = clearSegment(g.collision,g.player,dest,7) ? [dest] : route(g.collision,g.player,dest,7);
+  // A busca de rota soma 0,75 de folga ao corpo do herói (raio 7), e o deslize do movimento
+  // não: depois de uma luta ele pode parar num recanto a oeste de Grünwald que a rota com
+  // folga não liga ao resto do mapa. Uma pessoa sai andando; aqui a rota tenta com raio 6.
+  if (!path.length) path = route(g.collision,g.player,dest,g.player.r-1);
+  if (!path.length) throw new Error(`Sem caminho em ${zone} até ${Math.round(dest.x)},${Math.round(dest.y)}`);
   let frames = 0;
   for (const point of path) {
     while (distance(g.player,point) > tolerance && frames++ < maxFrames) {
@@ -295,6 +302,40 @@ const crypt = () => {
   mark("saiu da cripta");
 };
 
+// Capítulo 4, na ordem da campanha a pé de tests/session.mjs: tratado, escolta com
+// emboscada de verdade, nova expedição à cripta com o Fragmento e o Conselho.
+const chapterFour = () => {
+  stats.chapterAt[4] = g.seconds; mark("capítulo 4");
+  walkAcross("y",179,0,1); talk("beatrice");
+  walkAcross("x",272,133,1); talk("nicasia");
+  walkAcross("y",179,0,1); walkAcross("y",179,0,1);
+  talk("leif"); talk("elara");
+  walkOutdoor("hall"); talk("henry"); talk("julian","proteger");
+  walkAcross("y",179,0,1); talk("rikard");
+  if (shop) upgrade("mathilde");
+  walkOutdoor("city");
+  for (const id of ["ambush-1","ambush-2","ambush-3"]) attempt(() => { prepare(); fight(id); });
+  mark("emboscada");
+  talk("otto"); talk("julian"); talk("elara");
+  spendPoints(); stockTonics(3); prepare();
+  const enter = () => { if (g.zone!=="crypt") { prepare(); walkOutdoor("portal"); } };
+  for (const id of ["crypt-sentry","crypt-captain","crypt-guardian"]) attempt(() => {
+    enter();
+    fight(id);
+    for (const e of g.enemies.filter(e=>e.hp>0 && e.engaged)) fight(e.id, true);
+  });
+  mark("cripta: segunda expedição");
+  talk("crypt_reliquary","shard");
+  walkAcross("y",-297,0,-1);
+  walkOutdoor("west"); walkOutdoor("hall"); talk("henry","comprovado");
+  walkAcross("x",272,133,1); talk("nicasia","arquivo");
+  walkAcross("y",179,0,1); talk("kian"); talk("beatrice","ambos");
+  if (nicasiaVisitsVillage(g.campaign)) { walkAcross("y",179,0,1); walkOutdoor("city"); } else walkAcross("x",272,133,1);
+  talk("nicasia");
+  if (g.campaign.quests.after_council!=="done") throw new Error("Capítulo 4 não terminou");
+  mark("capítulo 4 concluído");
+};
+
 const t0 = Date.now();
 try {
   if (cryptFirst) { mark("início"); crypt(); village(); } else { village(); crypt(); }
@@ -320,6 +361,7 @@ try {
   talk("beatrice","eichenwald");
   walkAcross("x",272,133,1); talk("nicasia","amizade");
   mark("final");
+  if (!skipChapterFour) chapterFour();
 } catch (e) { mark("ERRO: "+e.message); }
 
 const ending = g.journal().ending;
