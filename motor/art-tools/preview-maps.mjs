@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { districts } from "../game/data/districts.js";
 import { createNodeGame } from "./node-host.mjs";
+import { hurtRadius } from "../game/combat.js";
 
 const target=new URL("../../local-artifacts/novos-mapas/",import.meta.url);
 await mkdir(target,{recursive:true});
@@ -13,15 +14,18 @@ for (const zone of ["village","city","hall","archives","crypt"]) {
   s.lab.visit(zone);
   game.advance(0);
   await writeFile(new URL(zone+".png",target),surface.encodeSync("png"));
-  if (districts[zone]) {
+  {
     const ctx=surface.getContext("2d");
     ctx.save();
-    ctx.translate(w/2,h/2);
-    ctx.fillStyle="rgba(204,70,88,.29)";
+    // Same transform as the world layer: the camera follows the hero and zooms 1.5.
+    game.engine.camera.apply(ctx);
+    ctx.fillStyle="rgba(204,70,88,.38)";
     for (const {x,y,w:width,h:height} of s.collision.rects) ctx.fillRect(x,y,width,height);
     for (const {x,y,r} of s.collision.circles) {
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
     }
+    ctx.strokeStyle="rgba(255,200,90,.95)";
+    for (const e of s.enemies) if (e.hp>0) {ctx.beginPath();ctx.arc(e.x,e.y,hurtRadius(e),0,Math.PI*2);ctx.stroke();}
     ctx.restore();
     await writeFile(new URL(zone+"-hitboxes.png",target),surface.encodeSync("png"));
     game.advance(0);
