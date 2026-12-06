@@ -32,7 +32,7 @@ function soundEvents(cues) {
       if (c.killed) out.push({sound:fades?"vanish":"kill",x:c.x,y:c.y});
     } else if (c.type==="hurt") {out.push("hurt");if (c.heavy) out.push("heavyHit");}
     else if (c.type==="block") out.push("guard");
-    else if (c.type==="parry") out.push("parry");
+    else if (c.type==="parry" || c.type==="evade") out.push("parry");
     else if (c.type==="dash") out.push("dash");
     else if (c.type==="telegraph") out.push({sound:"telegraph",x:c.x,y:c.y});
     else if (c.type==="shot") out.push({sound:c.projectile==="orb"?"orb":"shot",x:c.x,y:c.y});
