@@ -200,7 +200,7 @@ export class Session {
       progress:this.sceneProgress(),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
-        level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),
+        level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),unspent:this.points+this.skillPoints,
         main,off,bowCharge:p.bowCharge,
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
         offIcon:off?iconFor(this.equipped.secondary):null,

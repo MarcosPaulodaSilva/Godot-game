@@ -6,6 +6,8 @@ Abra o inventário com I para comparar e equipar peças, usar tônicos, arrumar 
 
 Cada nível dá 2 pontos de atributo e 1 ponto de habilidade. Os níveis 1 a 12 custam 100 XP cada, como desde as primeiras versões, para que os saves mantenham o nível. A partir do 12, cada nível pede 25 XP a mais (125, 150, 175…), para os capítulos futuros não inflarem a ficha; a curva fica em `levelInfo` de [progression.js](../../motor/game/progression.js), que HUD, ficha, título dos saves e resgate usam. Ao subir de nível, o HUD avisa "Nível N! +2 pontos de atributo e +1 de habilidade" e os 6 PV do nível entram também na vida atual. Os atributos começam em 5 e chegam a 25. É possível redistribuir os dois grupos de pontos gratuitamente. A recuperação após derrota reduz apenas o XP acumulado desde o último nível.
 
+Desde a 0.10.67, enquanto houver pontos de atributo ou de habilidade por gastar, o quadro do nível no HUD mostra uma marca dourada com o total ("+3"), até que sejam usados na ficha do personagem. Antes, só o aviso de subida de nível, que some em segundos, lembrava deles.
+
 | Atributo | Efeito por ponto acima de 5 |
 |---|---|
 | Vitalidade | +4 PV (eram 2) e mais cura de tônicos |

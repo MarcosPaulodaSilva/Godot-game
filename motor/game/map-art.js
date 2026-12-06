@@ -671,6 +671,15 @@ export function drawMapHud(ctx,view,w,h,icons) {
   ctx.fillStyle="rgba(232,191,120,.16)";ctx.fillRect(20,20,38,28);
   ctx.font="600 12px system-ui, sans-serif";ctx.fillStyle="#f4dfad";
   const level=`Nv ${p.level??1}`;ctx.fillText(level,39-ctx.measureText(level).width/2,38);
+  // Points waiting in the character sheet: a gold badge on the level, until they are spent.
+  // The level-up notice fades in seconds; a hero who missed it fought on without them.
+  if (p.unspent>0) {
+    const label=`+${p.unspent}`;
+    ctx.font="bold 10px system-ui, sans-serif";
+    const bw=Math.max(14,ctx.measureText(label).width+6);
+    ctx.fillStyle="#e6b04f";ctx.fillRect(58-bw+4,14,bw,13);
+    ctx.fillStyle="#20262c";ctx.fillText(label,58-bw+7,24);
+  }
   ctx.fillStyle="#3a2426";ctx.fillRect(bx,21,bar,10);
   ctx.fillStyle=p.hp<=p.maxHp*.3?"#d0574c":"#a64f4a";ctx.fillRect(bx,21,bar*Math.max(0,p.hp)/p.maxHp,10);
   ctx.fillStyle="#2f2d24";ctx.fillRect(bx,35,bar,5);
