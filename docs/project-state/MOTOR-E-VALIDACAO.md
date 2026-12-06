@@ -92,6 +92,8 @@ npm --prefix motor test
 
 ## Saves e cobertura dos testes
 
+Desde a 0.10.45, a jornada salva sozinha depois de cada travessia confirmada, ao aceitar ou entregar uma missão, antes de trocar de jornada e quando a janela perde o foco ou fecha. O título e a abertura nunca salvam. O HUD mostra "Jornada salva" e, se a gravação falhar, avisa em vermelho. A tela de saves lê cada slot com `SaveSlots.peek`, sem carregar nem marcar recuperação, e mostra capítulo, dia, nível e região, "Vazia · nova jornada" ou "Save danificado". O formato do save não mudou.
+
 Ao gravar um save novo por cima de um registro válido, o jogo guarda a geração anterior no mesmo slot. Se o arquivo principal sumir ou apresentar dano, o jogo procura a cópia válida e informa a recuperação no menu. A sessão em andamento é substituída depois da validação e da preparação do save. O registro danificado é mantido até o próximo salvamento. Um save de versão desconhecida permanece protegido contra substituição.
 
 A suíte cobre a campanha completa, os dois desfechos, as quatro famílias de armas e 36 mil passos de navegação. A segunda revisão acrescentou testes de retorno de foco, ações entre quadros, retomada após erro de desenho, interação sem reconstruir menus e recuperação com o arquivo principal ausente ou danificado. Saves criados pelas versões 0.8.0 e 0.9.0 foram abertos durante um combate na cripta, avançaram a simulação e foram gravados em diretórios temporários. As medições acima usaram simulação e Canvas de teste. As imagens da integração estão em [novas plantas](../arte/novos-mapas/README.md).
