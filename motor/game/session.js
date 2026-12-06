@@ -15,7 +15,7 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, levelIn
 import { Laboratory } from "./laboratory.js";
 import { isPile, mapEdition, pileLimit, pilePrefix, readJourney, stashSites, validateJourney } from "./journey-format.js";
 import { houseFollowup, houses } from "./houses.js";
-import { journeyObjective } from "./objectives.js";
+import { journeyObjective, questMarkers } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
 
@@ -195,7 +195,8 @@ export class Session {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
       interaction,interactionAction:this.residents[id]?"Falar com "+interaction:
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
-      objective:journeyObjective(this),letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
+      interactionPoint:this.interactionPoint(id),
+      objective:journeyObjective(this),guide:questMarkers(this)?.points??[],letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
@@ -209,7 +210,7 @@ export class Session {
         .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
         sprite:this.zone==="crypt"?cryptActor(e).sprite:e.kind,facing:e.facing,frame:e.frame,
-        hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,technique:e.technique?{...e.technique}:null})),
+        hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,name:this.zone==="crypt"?cryptActor(e).name:null,technique:e.technique?{...e.technique}:null})),
       projectiles:this.projectiles.map(shot=>({...shot})),
       belt:this.beltSlots().map((id,i)=>({id,key:i+1,count:id?this.campaign.bag[id]??0:0,
         ready:p.beltCooldown>0?1-p.beltCooldown/beltInterval:1})),
@@ -325,6 +326,17 @@ export class Session {
 
   // E acts on the target the hero is facing: a target in front counts as up to 14 units closer
   // and one behind as 14 units farther, so a pile at the feet does not steal a conversation ahead.
+  // Where the thing the E key would use stands, so the screen can mark it.
+  interactionPoint(id) {
+    if (!id) return null;
+    const actor=this.residents[id];
+    if (actor) return {x:actor.x,y:actor.y,person:true};
+    const site=regions[this.zone].sites[id];
+    if (site) return {x:site[0],y:site[1]};
+    const pile=this.piles().find(pile=>pile.key===id);
+    return pile?{x:pile.x,y:pile.y}:null;
+  }
+
   nearestInteraction() {
     let nearest=null,best=Infinity;
     const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];

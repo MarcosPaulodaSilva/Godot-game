@@ -46,6 +46,19 @@ game.dispose();
 
 `storage` fornece `getItem` e `setItem`. O padrão é memória temporária. `drawWorld(ctx, view, { camera, alpha, atmosphere, surfaces, scale })` recebe uma cópia dos dados de desenho e trabalha em coordenadas do mundo. `scale` é a ampliação total do mundo em pixels reais, ou seja, o zoom da câmera vezes a densidade do Canvas. `createSurface(w, h)` é opcional. No navegador, o motor usa `OffscreenCanvas`. Em Node, as ferramentas passam `createCanvas` de `@napi-rs/canvas`. No navegador, a densidade do Canvas é recalculada quando a janela ou o Canvas mudam de tamanho, e não mais a cada quadro. Os painéis são desenhados em seguida. `createVoice` e `getGamepad` são opcionais. A trilha tenta iniciar uma vez e aguarda uma interação de teclado ou mouse se o aplicativo bloquear a reprodução automática. Para simular tempo sem iniciar um agendador, use `game.advance(segundos)`. A frequência de quadros varia com a tela, e o agendamento depende do aplicativo. [Documentação do requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
 
+### Leitura da tela
+
+Desde a 0.10.57, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
+
+- **Inimigos.** A até 230 unidades do herói (`foeSight`), cada inimigo tem uma marca vermelha aos pés e uma barra de vida com borda; longe, a marca fica fraca e a barra só aparece com dano ou golpe em preparo. O golpe em preparo (`windup`) deixa a marca e um "!" âmbar. Inimigos grandes com nome (`name`, só na cripta: Colosso de Basalto e Guardião Sem Nome) ganham faixa com nome e vida no alto da tela, à direita dos painéis do HUD.
+- **Objetivo.** `view.guide` traz os pontos de `questMarkers` na região atual (o morador, o lugar, o inimigo ou a próxima passagem). O mais perto vira um losango sobre o lugar, ou uma seta na borda da tela quando está fora dela. Moradores-alvo já têm o losango próprio.
+- **Tecla E.** `view.interactionPoint` é a posição do alvo de `nearestInteraction`; um "E" flutua sobre ele.
+- **Painel aberto.** `controls.worldView()` marca `panel`; com título, diálogo ou menu aberto, seta, losangos e E não aparecem.
+- **HUD.** Vida até 30% pulsa a borda do painel; fôlego abaixo de 25% fica âmbar; a habilidade do R mostra o nome ao lado do espaço quando cabe antes do aviso do E.
+- **Painéis longos.** A figura do inventário, o cinto e o resumo formam uma coluna com rolagem própria (`inventory:doll`). Toda coluna ou página com conteúdo abaixo mostra "▼ mais abaixo".
+
+Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.57.jpg).
+
 ### Som e sensação de impacto
 
 Desde a 0.10.51, o combate e a simulação avisam o que aconteceu por `Session.cue(tipo, dados)`: `strike` (golpe do herói que acertou, com dano, direção, se foi pesado e se abateu), `hurt` e `block` (o herói apanhou ou bloqueou), `parry`, `dash`, `telegraph` (Veterano, Colosso e Guardião preparam um golpe pesado), `shot` (projétil inimigo), `treasure` e `rest` (baú e altar da cripta). Os sinais não entram no save e só os 48 últimos esperam leitura. `controls.tick` os recolhe, acrescenta `levelUp` quando a experiência sobe em jogo (carregar uma jornada não conta) e entrega a `GameSound` e, por `controls.drainFeedback()`, ao runtime.

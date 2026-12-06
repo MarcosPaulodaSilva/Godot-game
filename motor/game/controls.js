@@ -222,7 +222,8 @@ export function createGameControls(options={}) {
     autosave() {return menus.autosave();},
     drawPanel(ctx,w,h) {return panel.draw(ctx,w,h);},
     view(){return menus.model();},
-    worldView(){return menus.session.worldView();}
+    // With a panel open the world is a backdrop: its prompts and objective arrow stay hidden.
+    worldView(){const view=menus.session.worldView();view.panel=!!menus.page;return view;}
   };
   return controls;
 }
