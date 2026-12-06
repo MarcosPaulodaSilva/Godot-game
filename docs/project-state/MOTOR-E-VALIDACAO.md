@@ -46,18 +46,24 @@ game.dispose();
 
 `storage` fornece `getItem` e `setItem`. O padrão é memória temporária. `drawWorld(ctx, view, { camera, alpha, atmosphere, surfaces, scale })` recebe uma cópia dos dados de desenho e trabalha em coordenadas do mundo. `scale` é a ampliação total do mundo em pixels reais, ou seja, o zoom da câmera vezes a densidade do Canvas. `createSurface(w, h)` é opcional. No navegador, o motor usa `OffscreenCanvas`. Em Node, as ferramentas passam `createCanvas` de `@napi-rs/canvas`. No navegador, a densidade do Canvas é recalculada quando a janela ou o Canvas mudam de tamanho, e não mais a cada quadro. Os painéis são desenhados em seguida. `createVoice` e `getGamepad` são opcionais. A trilha tenta iniciar uma vez e aguarda uma interação de teclado ou mouse se o aplicativo bloquear a reprodução automática. Para simular tempo sem iniciar um agendador, use `game.advance(segundos)`. A frequência de quadros varia com a tela, e o agendamento depende do aplicativo. [Documentação do requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
 
+### Teclas, tela cheia e conforto visual
+
+Desde a 0.10.59, Opções lista as 15 ações do teclado (mover, correr, esquivar, atacar e ação da arma sem mouse, trocar de arma, habilidade, interagir, inventário e os três espaços do cinto) com a tecla de cada uma. Clicar ou apertar Enter numa linha espera a tecla nova; ESC cancela, e ESC, F1, F5, F11 e Tab ficam reservados. Uma tecla já usada troca de lugar com a ação que a tinha, como no remapeamento do [Flare](https://github.com/flareteam/flare-engine). As escolhas ficam nas preferências (`keys`, só as teclas mudadas), fora do save da jornada, e "Restaurar as teclas originais" volta ao padrão. `game/keybindings.js` traduz a tecla física para o código que o jogo já lia (KeyW, Space, KeyE...), então menus, simulação e testes continuam com os mesmos nomes; as setas, o ESC e os atalhos dos painéis não mudam. O HUD, o aviso de item no chão e a ficha do cinto mostram a tecla escolhida e, depois de um botão do controle, os botões do controle (B, Y e o direcional).
+
+J ataca e K faz a ação da arma sem o mouse: o golpe vai para onde o herói olha até o mouse se mexer de novo. O controle também mira pela direção do herói. F11 ou Opções liga a tela cheia quando a janela permite (a janela do `Jogar Projeto R.exe` é um aplicativo Chromium). Opções também desliga os clarões (o corpo que brilha ao ser atingido e a borda vermelha ao apanhar; com pouca vida a borda fica fixa, sem piscar) e os números de dano; "Aparo!" e o aviso de nível continuam. Teste: `motor/tests/keybindings.mjs`.
+
 ### Leitura da tela
 
-Desde a 0.10.59, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
+Desde a 0.10.60, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
 
 - **Inimigos.** A até 230 unidades do herói (`foeSight`), cada inimigo tem uma marca vermelha aos pés e uma barra de vida com borda; longe, a marca fica fraca e a barra só aparece com dano ou golpe em preparo. O golpe em preparo (`windup`) deixa a marca e um "!" âmbar. Inimigos grandes com nome (`name`, só na cripta: Colosso de Basalto e Guardião Sem Nome) ganham faixa com nome e vida no alto da tela, à direita dos painéis do HUD.
 - **Objetivo.** `view.guide` traz os pontos de `questMarkers` na região atual (o morador, o lugar, o inimigo ou a próxima passagem). O mais perto vira um losango sobre o lugar, ou uma seta na borda da tela quando está fora dela. Moradores-alvo já têm o losango próprio.
-- **Tecla E.** `view.interactionPoint` é a posição do alvo de `nearestInteraction`; um "E" flutua sobre ele.
+- **Tecla E.** `view.interactionPoint` é a posição do alvo de `nearestInteraction`; a tecla de interação escolhida em Opções (E por padrão, B no controle) flutua sobre ele.
 - **Painel aberto.** `controls.worldView()` marca `panel`; com título, diálogo ou menu aberto, seta, losangos e E não aparecem.
 - **HUD.** Vida até 30% pulsa a borda do painel; fôlego abaixo de 25% fica âmbar; a habilidade do R mostra o nome ao lado do espaço quando cabe antes do aviso do E.
 - **Painéis longos.** A figura do inventário, o cinto e o resumo formam uma coluna com rolagem própria (`inventory:doll`). Toda coluna ou página com conteúdo abaixo mostra "▼ mais abaixo".
 
-Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.59.jpg).
+Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.60.jpg).
 
 ### Som e sensação de impacto
 

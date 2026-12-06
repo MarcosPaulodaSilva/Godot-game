@@ -328,8 +328,8 @@ export class MenuCanvas {
     }
     ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,limit-top);ctx.clip();
     const offset=this.offsets.get(m.page)??0;
-    const column=(at,space)=>{
-      let row=top-offset;
+    const column=(at,space,start=0)=>{
+      let row=top-offset+start;
       return {
         label:(v,color,width=space)=>{for (const line of wrap(ctx,v,width)) {text(line,at,row+18,color);row+=23;}row+=5;},
         item:(v,item,size)=>{
@@ -494,7 +494,7 @@ export class MenuCanvas {
           // Vitality and Intelligence raise every heal, so the sheet shows where the extra comes from.
           if (sel.use.heal && sel.use.healBonus>0) line(`${sel.use.baseHeal} de base + ${sel.use.healBonus} de Vitalidade e Inteligência`,dim,13,0);
           if (sel.use.stamina) line(`Recupera ${sel.use.stamina} de fôlego`,good,14,0);
-          line(sel.use.key?`Cinto · tecla ${sel.use.key} durante o jogo`:"Fora do cinto · arraste para um espaço ou aperte 1, 2 ou 3",dim,13);
+          line(sel.use.key?`Cinto · tecla ${this.menus.keys.name("belt"+sel.use.key)} durante o jogo`:"Fora do cinto · arraste para um espaço ou aperte 1, 2 ou 3",dim,13);
           iy+=4;
         }
         if (sel.stowed) line(`Volta à mochila · ${sel.stowed}`,dim,13);
@@ -552,7 +552,7 @@ export class MenuCanvas {
         line("Selecione um item na mochila ou uma peça no equipamento.",light,14);
         line("Um espaço vazio do equipamento mostra o que serve nele.",dim,13);
         line("Arraste uma peça para o equipamento, um tônico para o cinto ou um item para fora do painel para largá-lo no chão.",dim,13);
-        line("Durante o jogo, as teclas 1, 2 e 3 bebem o que estiver no cinto.",dim,13);
+        line(`Durante o jogo, as teclas ${["belt1","belt2","belt3"].map(id=>this.menus.keys.name(id)).join(", ").replace(/, ([^,]*)$/," e $1")} bebem o que estiver no cinto.`,dim,13);
       }
       ctx.restore();
       this.limits.set("inventory:detail",Math.max(0,iy+detailOffset-limit));
@@ -731,13 +731,32 @@ export class MenuCanvas {
         sell.btn(row.item.name,"sell",row.id,row.item,{h:38,sub:`${row.free} na mochila`,note:`+${row.value} c`,noteColor:good});
       size=Math.max(wares.height,sell.height);
     } else if (m.page==="settings") {
-      for (const [key,display] of Object.entries({master:"Volume geral",music:"Volume da música",sfx:"Volume dos efeitos e ambiente",shake:"Tremor de impacto",atmosphere:"Atmosfera animada"})) {
+      // Sound and screen on the left, the keys in two columns beside them, mouse and gamepad
+      // below; a narrow panel stacks everything.
+      const wide=right-left>=600, first=Math.floor((right-left-20)*.345), third=Math.floor((right-left-20-first)/2);
+      const prefsCol=wide?column(left,first):full;
+      const keysA=wide?column(left+first+10,third):full, keysB=wide?column(left+first+third+20,third):full;
+      const choices={master:"Volume geral",music:"Volume da música",sfx:"Volume dos efeitos",shake:"Tremor de impacto",
+        atmosphere:"Atmosfera animada",flashes:"Clarões de impacto",numbers:"Números de dano"};
+      for (const [key,display] of Object.entries(choices)) {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
-        full.btn(`${display} · ${typeof n==="boolean"?(n?"Ligada":"Desligada"):Math.round(n*100)+"%"}`,"set",{key,setting:next});
+        const state=typeof n!=="boolean"?Math.round(n*100)+"%":key==="atmosphere"?(n?"Ligada":"Desligada"):(n?"Ligados":"Desligados");
+        prefsCol.btn(`${display} · ${state}`,"set",{key,setting:next},null,{h:28});
       }
-      full.label("← → ajustam a opção escolhida",dim);
-      full.label("Controles",gold);
-      for (const value of Object.values(m.controls)) full.label(value,dim);
+      if (m.fullscreen!=null) prefsCol.btn(`Tela cheia · ${m.fullscreen?"Ligada":"Desligada"}`,"fullscreen",undefined,null,{h:28});
+      prefsCol.label("← → ajustam a opção escolhida",dim);
+      keysA.label("Teclas · escolha e aperte a nova",gold);
+      if (m.notice) keysA.label(m.notice.text,m.notice.tone==="warn"?bad:good);
+      if (wide) keysB.label(m.rebinding?"ESC cancela a troca":"Tecla já usada troca de lugar",dim);
+      const half=Math.ceil(m.bindings.length/2);
+      m.bindings.forEach((b,i)=>(i<half?keysA:keysB).btn(m.rebinding===b.id?`${b.label} · ?`:`${b.label} · ${b.key}`,"rebind",b.id,null,
+        {h:28,...(b.changed && m.rebinding!==b.id?{note:"•"}:{})}));
+      if (m.bindings.some(b=>b.changed)) keysB.btn("Restaurar as teclas originais","resetKeys",undefined,null,{h:28});
+      const below=wide?column(left,right-left,Math.max(prefsCol.height,keysA.height,keysB.height)+4):full;
+      below.label("Mouse, controle e atalhos",gold);
+      for (const [key,value] of Object.entries(m.controls))
+        if (["attack","secondary","pause","drag","drop","gamepad","gamepadMenu","fullscreen"].includes(key)) below.label(value,dim);
+      size=below.height;
     } else if (m.page==="map") {
       full.label(m.zone,gold);
       const env=m.environment, minutes=Math.floor(env.hour*60+1e-7);
@@ -890,7 +909,7 @@ export class MenuCanvas {
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
       m.page==="inventory"?(m.contextMenu?"Clique, aperte o número ou use as setas e Enter     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
         m.keys.join("    ")):
-      m.page==="settings"?"Tab · selecionar     ← → · ajustar     Enter · mudar     ESC · voltar":
+      m.page==="settings"?(m.rebinding?"Aperte a tecla nova     ESC · cancelar":"↑ ↓ · rolar     Tab · selecionar     ← → · ajustar     Enter · mudar     ESC · voltar"):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     Enter · confirmar     ESC · voltar":
         "↑ ↓ · selecionar     Enter · confirmar     ESC · voltar";
     // A footer wider than the panel drops its first hints and keeps the last ones, such as ESC.

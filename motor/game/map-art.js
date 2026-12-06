@@ -649,8 +649,11 @@ function drawInteractionKey(ctx,view,camera) {
   ctx.save();
   ctx.translate(Math.round(at.x),Math.round(at.y-lift));ctx.scale(1/z,1/z);
   ctx.fillStyle="rgba(20,24,26,.88)";ctx.strokeStyle="#f2d198";ctx.lineWidth=1.5;
-  ctx.beginPath();if (ctx.roundRect) ctx.roundRect(-9,-9,18,18,4);else ctx.rect(-9,-9,18,18);ctx.fill();ctx.stroke();
-  ctx.font="bold 12px system-ui, sans-serif";ctx.textAlign="center";ctx.fillStyle="#f4e9cd";ctx.fillText("E",0,4.5);
+  const key=view.keys?.interact??"E";
+  ctx.font="bold 12px system-ui, sans-serif";
+  const half=Math.max(9,ctx.measureText(key).width/2+5);
+  ctx.beginPath();if (ctx.roundRect) ctx.roundRect(-half,-9,half*2,18,4);else ctx.rect(-half,-9,half*2,18);ctx.fill();ctx.stroke();
+  ctx.textAlign="center";ctx.fillStyle="#f4e9cd";ctx.fillText(key,0,4.5);
   ctx.restore();
 }
 function diamond(ctx,x,y,r) {
@@ -726,7 +729,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     }
     if (slot.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-slot.ready));}
     ctx.font="11px sans-serif";
-    ctx.fillStyle="#d9cfae";ctx.fillText(String(slot.key),x0+3,y0+11);
+    ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.belt?.[slot.key-1]??String(slot.key),x0+3,y0+11,size-6);
     const count=String(slot.count);
     ctx.fillStyle="#f4e9cd";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
   }
@@ -739,10 +742,10 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const initial=p.skill.name.split(/\s+/).map(word=>word[0]).join("").slice(0,2).toUpperCase();
     ctx.fillText(initial,x0+(size-ctx.measureText(initial).width)/2+2,y0+size/2+9);
     if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
-    ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText("R",x0+3,y0+11);
+    ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.pulse??"R",x0+3,y0+11,size-6);
     // The initials alone ("PA") said nothing; the full name sits beside the box.
     ctx.font="15px sans-serif";
-    const prompt=view.interaction?(w-ctx.measureText("E  ·  "+(view.interactionAction??view.interaction)).width-26)/2:w;
+    const prompt=view.interaction?(w-ctx.measureText((view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction)).width-26)/2:w;
     ctx.font="12px system-ui, sans-serif";
     const label=p.skill.ready>=1?p.skill.name:`${p.skill.name} · recarregando`;
     const lw=ctx.measureText(label).width+10;
@@ -765,7 +768,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     ctx.globalAlpha=1;
   }
   if (view.interaction) {
-    const label="E  ·  "+(view.interactionAction??view.interaction);
+    const label=(view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction);
     ctx.font="15px sans-serif";
     const width=ctx.measureText(label).width+26;
     ctx.fillStyle="rgba(25,31,30,.92)";ctx.fillRect((w-width)/2,h-50,width,28);

@@ -9,6 +9,7 @@ import { ImpactFeedback } from "./impact.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 const debugKey="F1";
+const fullscreenKey="F11";
 const maximumAutoPixelRatio=3;
 // The camera shows 640 x 360 world units on the 960 x 540 logical screen, so the
 // characters read at about twice the old height and the window holds one district block.
@@ -65,6 +66,18 @@ export function createGameRuntime(canvas,{
   let lastCollision,cursor,letterHit,disposed=false,focused=true,stopped=false,showDebug=debug;
   const acceptsInput=()=>focused && !stopped;
 
+  // Full screen (F11 or Opções) when the page can ask for it; the game window of tools/jogar
+  // is a Chromium app window, where the Fullscreen API works after a key or a click.
+  const page=globalThis.document;
+  const fullscreen=page?.fullscreenEnabled && typeof canvas.requestFullscreen==="function" ? {
+    get active() {return !!page.fullscreenElement;},
+    toggle() {
+      const request=page.fullscreenElement?page.exitFullscreen():(canvas.parentElement??canvas).requestFullscreen();
+      request?.catch?.(()=>{});
+    }
+  } : null;
+  controls.fullscreen=fullscreen;
+
   function watch(target,name,listener) {
     if (!target) return;
     target.addEventListener(name,listener);
@@ -114,6 +127,11 @@ export function createGameRuntime(canvas,{
 
   watch(inputTarget,"keydown",event=>{
     if (!acceptsInput()) return;
+    if (event.code===fullscreenKey && fullscreen) {
+      if (!event.repeat) fullscreen.toggle();
+      event.preventDefault();
+      return;
+    }
     if (event.code===debugKey) {
       if (!event.repeat) showDebug=!showDebug;
       event.preventDefault();
@@ -146,7 +164,7 @@ export function createGameRuntime(canvas,{
   watch(canvas,"pointermove",event=>{
     if (!acceptsInput()) return;
     const point=pointerPosition(event);
-    if (point) {controls.aimAt(point.world);controls.hover(point.screen);}
+    if (point) {controls.aimAt(point.world,true);controls.hover(point.screen);}
   });
   watch(inputTarget??canvas,"pointerup",event=>{
     if (!acceptsInput() || event.button!==0 && event.button!==2) return;
@@ -225,7 +243,8 @@ export function createGameRuntime(canvas,{
     if (getGamepad) controls.gamepad(getGamepad());
     if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
     controls.tick(dt);
-    fx.take(controls.drainFeedback(),{shake:controls.panelOpen?0:controls.shake});
+    fx.take(controls.drainFeedback(),{shake:controls.panelOpen?0:controls.shake,numbers:controls.numbers});
+    fx.gentle=controls.flashes===false;
     fx.update(dt);
     syncCamera(dt);
   };

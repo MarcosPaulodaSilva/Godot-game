@@ -6,6 +6,7 @@ import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats, levelInfo } from "./progression.js";
 import { dayAt } from "./clock.js";
+import { KeyBindings, bindable, validBindings, keyName } from "./keybindings.js";
 
 const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
@@ -16,7 +17,10 @@ const introduction=[
 ];
 // The impact shake starts at half strength, small as the design asks (SUPER-MASTER-PROMPT, game feel);
 // preferences saved before keep their own value.
-const defaults={master:1,music:1,sfx:1,shake:.5,atmosphere:true};
+// flashes: the red edge and the bright bodies when someone is hit (off for light sensitivity);
+// numbers: damage numbers over the bodies; keys: only the remapped keys (keybindings.js).
+const defaults={master:1,music:1,sfx:1,shake:.5,atmosphere:true,flashes:true,numbers:true,keys:{}};
+const toggles=new Set(["atmosphere","flashes","numbers"]);
 const categories=["all","weapon","armor","consumable","materials"];
 const slotNames={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",
   legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
@@ -27,15 +31,24 @@ const inCategory=(item,category)=>category==="all" ||
     category==="armor"?["armor","shield","amulet"].includes(item.type):
       category==="materials"?["material","quest"].includes(item.type):item.type===category);
 // Each line says what the key does first, as in the controls card of the 0.16.1 prototype;
-// "Shift" or "Q" alone told nothing to someone who had not played yet.
-const controls={
-  movement:"Mover · WASD ou setas",run:"Correr · Shift",attack:"Atacar · botão esquerdo",secondary:"Ação da arma · botão direito (escudo, ataque forte ou tensão do arco)",
-  dodge:"Esquivar · Espaço",swap:"Trocar espada e arco · Q",pulse:"Habilidade escolhida · R",belt:"Beber do cinto · 1, 2 e 3",
-  interact:"Falar, abrir ou recolher · E",inventory:"Inventário e personagem · I",pause:"Pausa, Diário, mapa e saves · ESC",
-  drag:"Inventário · arraste peças, tônicos e pilhas",drop:"Inventário · Delete larga, − e + mudam a quantidade",
-  gamepad:"Controle · RB ataca, LT ação da arma, A esquiva, B fala, X troca de arma, Y habilidade, LB corre, direcional bebe do cinto",
-  gamepadMenu:"Controle nos menus · A confirma, B volta, X equipa ou usa, Y abre as ações do item"
-};
+// "Shift" or "Q" alone told nothing to someone who had not played yet. The keyboard keys
+// follow the player's choices (keybindings.js); mouse and gamepad lines are fixed.
+function controlLines(keys) {
+  const n=id=>keys.name(id);
+  return {
+    movement:`Mover · ${n("up")}${n("left")}${n("down")}${n("right")} ou setas`,run:`Correr · ${n("run")}`,
+    attack:`Atacar · botão esquerdo ou ${n("attack")}`,
+    secondary:`Ação da arma · botão direito ou ${n("secondary")} (escudo, ataque forte ou tensão do arco)`,
+    dodge:`Esquivar · ${n("dodge")}`,swap:`Trocar espada e arco · ${n("swap")}`,pulse:`Habilidade escolhida · ${n("pulse")}`,
+    belt:`Beber do cinto · ${n("belt1")}, ${n("belt2")} e ${n("belt3")}`,
+    interact:`Falar, abrir ou recolher · ${n("interact")}`,inventory:`Inventário e personagem · ${n("inventory")}`,
+    pause:"Pausa, Diário, mapa e saves · ESC",
+    drag:"Inventário · arraste peças, tônicos e pilhas",drop:"Inventário · Delete larga, − e + mudam a quantidade",
+    gamepad:"Controle · RB ataca, LT ação da arma, A esquiva, B fala, X troca de arma, Y habilidade, LB corre, direcional bebe do cinto",
+    gamepadMenu:"Controle nos menus · A confirma, B volta, X equipa ou usa, Y abre as ações do item",
+    fullscreen:"Tela cheia · F11"
+  };
+}
 
 export class Menus {
   constructor(session,storage=session.saves.storage) {
@@ -64,6 +77,11 @@ export class Menus {
       const stored=JSON.parse(this.storage.getItem(settingsKey));
       for (const key of Object.keys(defaults)) if (this.validPreference(key,stored?.[key])) this.prefs[key]=stored[key];
     } catch { /* A damaged preference file does not prevent opening a journey. */ }
+    this.keys=new KeyBindings(this.prefs.keys);
+    // The action waiting for a new key in Opções (null when none).
+    this.rebinding=null;
+    // Set by the runtime when the host can enter full screen: {active, toggle()}.
+    this.fullscreen=null;
   }
   atTitle() {
     return this.page==="title" || this.page==="intro" ||
@@ -73,10 +91,21 @@ export class Menus {
 
   validPreference(key,value) {
     if (!Object.hasOwn(defaults,key)) return false;
-    return key==="atmosphere" ? typeof value==="boolean" : Number.isFinite(value) && value>=0 && value<=1;
+    if (key==="keys") return validBindings(value);
+    return toggles.has(key) ? typeof value==="boolean" : Number.isFinite(value) && value>=0 && value<=1;
   }
 
   key(code) {
+    // Waiting for a new key in Opções: ESC cancels, a reserved key is refused, any other is taken.
+    if (this.rebinding) {
+      if (this.page!=="settings") this.rebinding=null;
+      else {
+        if (code==="Escape") this.rebinding=null;
+        else if (this.keys.bind(this.rebinding,code)) {this.rebinding=null;this.storePrefs({keys:this.keys.overrides()});}
+        else this.notice={text:`${keyName(code)} fica reservada ao jogo. Escolha outra tecla ou ESC.`,tone:"warn"};
+        return true;
+      }
+    }
     // The item menu answers first: Escape closes it without leaving the inventory.
     if (this.page!=="inventory") this.contextMenu=null;
     if (this.contextMenu) {
@@ -99,7 +128,7 @@ export class Menus {
     if (this.page==="travel" && code==="KeyI") return true;
     if (code==="Escape" && this.page==="title") return true;
     if (code==="Escape" && this.page==="slots") {this.page=this.returnSlots;return true;}
-    if (code==="Escape" && this.page==="settings") {this.page=this.returnSettings;return true;}
+    if (code==="Escape" && this.page==="settings") {this.page=this.returnSettings;this.notice=null;return true;}
     if (code==="Escape" && ["dialogue","letter","community"].includes(this.page)) return this.action("back");
     if (code==="Escape") {this.page=this.page===null?"pause":this.page==="pause"?null:"pause";return true;}
     if (code==="KeyI") {this.page=this.page==="inventory"?null:"inventory";this.notice=null;return true;}
@@ -428,11 +457,26 @@ export class Menus {
       }
     }
     if (this.page==="settings" && name==="set" && this.validPreference(value?.key,value?.setting)) {
-      this.prefs[value.key]=value.setting;
-      this.storage.setItem(settingsKey,JSON.stringify(this.prefs));
+      this.storePrefs({[value.key]:value.setting});
       return true;
     }
+    if (this.page==="settings" && name==="rebind" && bindable.some(entry=>entry.id===value)) {
+      this.rebinding=value;this.notice=null;return true;
+    }
+    if (this.page==="settings" && name==="resetKeys") {
+      this.rebinding=null;this.storePrefs({keys:{}});return true;
+    }
+    if (this.page==="settings" && name==="fullscreen" && this.fullscreen) {
+      this.fullscreen.toggle();return true;
+    }
     return false;
+  }
+  storePrefs(change) {
+    Object.assign(this.prefs,change);
+    if (change.keys) this.keys.set(change.keys);
+    this.notice=null;
+    try {this.storage.setItem(settingsKey,JSON.stringify(this.prefs));}
+    catch { /* The choice holds for this session even when the disk refuses it. */ }
   }
   // The actions that make sense for one item, in the order a player reaches for them.
   contextActions(source) {
@@ -544,7 +588,7 @@ export class Menus {
     const problem=s.dropProblem(this.selected,count);
     if (problem) {this.notice={text:problem,tone:"warn"};return false;}
     s.drop(this.selected,count);
-    this.notice={text:`${count>1?count+" × ":""}${item.name} no chão · E recolhe`,tone:"good"};
+    this.notice={text:`${count>1?count+" × ":""}${item.name} no chão · ${this.keys.name("interact")} recolhe`,tone:"good"};
     if (!s.freeCount(this.selected)) this.selected=null;
     else this.amount=this.chosenAmount();
     return true;
@@ -652,7 +696,9 @@ export class Menus {
     }
     if (page==="pause") return {page,options:s.slot==="laboratorio"?[...pauseOptions,"laboratory"]:[...pauseOptions],
       letter:campaignLetters(s.campaign).some(letter=>letter.unread)};
-    if (page==="settings") return {page,prefs:{...this.prefs},controls:{...controls}};
+    if (page==="settings") return {page,prefs:{...this.prefs},controls:controlLines(this.keys),
+      bindings:bindable.map(entry=>({id:entry.id,label:entry.label,key:this.keys.name(entry.id),changed:this.keys.code(entry.id)!==entry.code})),
+      rebinding:this.rebinding,notice:this.notice,fullscreen:this.fullscreen?!!this.fullscreen.active:null};
     if (page==="laboratory" && s.slot==="laboratorio") return {page,...s.lab.inspect()};
     if (page==="slots") {
       const launching=this.returnSlots==="title";

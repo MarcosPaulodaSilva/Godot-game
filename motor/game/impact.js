@@ -24,19 +24,22 @@ export class ImpactFeedback {
     this.shake={time:0,duration:0,strength:0,x:1,y:0};
     this.hurt=0;
     this.time=0;
+    // Opções > Clarões desligados: no bright bodies, no red flash, a steady low-life edge.
+    this.gentle=false;
   }
   random() {
     this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;
     return this.seed/4294967296;
   }
   // shake: player preference from 0 to 1 (Opções > Tremor de impacto).
-  take(cues,{shake=1}={}) {
+  // numbers: Opções > Números de dano (the parry and level-up words stay).
+  take(cues,{shake=1,numbers=true}={}) {
     for (const c of cues) {
       if (c.type==="strike") {
         const palette=c.kind==="shadow"?"shadow":c.crypt?"stone":"flesh";
         this.flashes.set(c.id,.11);
         this.burst(c.x,c.y-12,c.dx,c.dy,c.heavy?11:7,palette,c.heavy?95:75);
-        this.number(c.x,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter);
+        if (numbers) this.number(c.x,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter);
         // A broken stance and a counter after a perfect dodge get their own words and a longer pause.
         if (c.broke) {
           this.number(c.x,c.y-44,"Postura quebrada!","broke",true,1);
@@ -48,7 +51,7 @@ export class ImpactFeedback {
       } else if (c.type==="hurt") {
         this.flashes.set("player",.14);
         this.hurt=.35;
-        this.number(c.x,c.y-34,"-"+c.amount,"hurt",c.heavy);
+        if (numbers) this.number(c.x,c.y-34,"-"+c.amount,"hurt",c.heavy);
         this.burst(c.x,c.y-14,c.dx,c.dy,5,"flesh",60);
         this.stop(c.heavy?.075:.05);
         this.kick(c.dx,c.dy,(c.heavy?3.4:2.6)*shake,.13);
@@ -147,7 +150,7 @@ export class ImpactFeedback {
   }
   // 0 to 1: how bright the body of `id` ("player" for the hero) flashes now.
   flash(id) {
-    const time=this.flashes.get(id);
+    const time=this.gentle?0:this.flashes.get(id);
     return time?Math.min(1,time/.08):0;
   }
   clear() {
@@ -181,8 +184,9 @@ export class ImpactFeedback {
   // Screen coordinates: a red edge when the hero is hit, a slow pulse when life is low.
   drawScreen(ctx,w,h,player) {
     const low=player && player.maxHp ? player.hp/player.maxHp : 1;
-    const danger=low>0 && low<.3 ? (.3-low)/.3*(.55+.45*Math.sin(this.time*5.5)) : 0;
-    const alpha=Math.max(this.hurt/.35*.5,danger*.32);
+    const pulse=this.gentle?.55:.55+.45*Math.sin(this.time*5.5);
+    const danger=low>0 && low<.3 ? (.3-low)/.3*pulse : 0;
+    const alpha=Math.max(this.gentle?0:this.hurt/.35*.5,danger*.32);
     if (alpha<=.01) return;
     ctx.save();
     const edge=Math.round(Math.min(w,h)*.07);
