@@ -52,6 +52,8 @@ Desde a 0.10.59, Opções lista as 15 ações do teclado (mover, correr, esquiva
 
 J ataca e K faz a ação da arma sem o mouse: o golpe vai para onde o herói olha até o mouse se mexer de novo. O controle também mira pela direção do herói. F11 ou Opções liga a tela cheia quando a janela permite (a janela do `Jogar Projeto R.exe` é um aplicativo Chromium). Opções também desliga os clarões (o corpo que brilha ao ser atingido e a borda vermelha ao apanhar; com pouca vida a borda fica fixa, sem piscar) e os números de dano; "Aparo!" e o aviso de nível continuam. Teste: `motor/tests/keybindings.mjs`.
 
+Desde a 0.10.65, o analógico do controle tem zona morta redonda: o herói só anda quando o comprimento do empurrão passa de 0,2, e aí segue o ângulo inteiro do analógico. Antes, cada eixo tinha a própria zona morta, e um empurrão quase horizontal (como 0,9 para o lado e 0,17 para baixo) perdia o eixo menor e andava preso ao horizontal. [Doing thumbstick dead zones right](https://www.gamedeveloper.com/business/doing-thumbstick-dead-zones-right).
+
 ### Leitura da tela
 
 Desde a 0.10.60, o que o jogador precisa ver sem ler o manual é desenhado por `map-art.js` com dados de `Session.worldView()`:
