@@ -81,3 +81,100 @@ test("saves do fim do Capítulo 4 abrem no Capítulo 5",()=>{
   assert.equal(copy.journal().currentChapter,5);
   assert.equal(copy.journal(5).title,"O herdeiro de Vadronia");
 });
+
+function afterVoices(flags={}) {
+  const s=chapterFive(flags);
+  interactCampaign(s.campaign,"beatrice");
+  for (const id of realmVoiceIds) interactCampaign(s.campaign,id);
+  interactCampaign(s.campaign,"beatrice");
+  return s;
+}
+
+test("a prova com Henry pede duas peles a Otto sem fechar o menu dele",()=>{
+  const s=afterVoices();
+  const prompt=interactCampaign(s.campaign,"beatrice");
+  assert.deepEqual(prompt.choices.map(c=>c.id),["henry","julian"]);
+  assert.match(interactCampaign(s.campaign,"beatrice","henry").text,/Duas peles de lobo/);
+  assert.equal(s.campaign.quests.brothers_trial,"active");
+  assert.doesNotMatch(interactCampaign(s.campaign,"otto").text,/forra/,"sem peles, Otto segue com a conversa de sempre");
+  s.lab.visit("village");
+  s.player.x=s.residents.otto.x; s.player.y=s.residents.otto.y+14;
+  assert.ok(s.interact("otto").choices.length>0,"e o menu dele continua com as opções");
+  s.lab.visit("village");
+  const markers=questMarkers(s,s.view().chapter.missions.find(m=>m.id==="brothers_trial"));
+  assert.ok(markers.points.length>=1,"o mapa aponta Otto");
+  s.campaign.bag.wolf_pelt=3;
+  assert.match(interactCampaign(s.campaign,"otto").text,/forra as caixas/);
+  assert.equal(s.campaign.bag.wolf_pelt,1);
+  assert.match(interactCampaign(s.campaign,"beatrice").text,/Henry fechou a conta/);
+  assert.equal(s.campaign.quests.brothers_trial,"done");
+});
+
+test("a prova com Julian conta duas sombras derrotadas depois da escolha",()=>{
+  const s=afterVoices();
+  s.campaign.flags.shadowsDefeated=5;
+  interactCampaign(s.campaign,"beatrice","julian");
+  assert.match(interactCampaign(s.campaign,"beatrice").text,/só chegam à noite/);
+  const trial=()=>s.view().chapter.missions.find(m=>m.id==="brothers_trial");
+  assert.deepEqual(trial().progress.map(p=>p.have),[0],"sombras de antes da prova não contam");
+  s.campaign.flags.shadowsDefeated=7;
+  assert.equal(s.worldView().objective.status,"pronta para entregar");
+  assert.match(interactCampaign(s.campaign,"beatrice").text,/aprendeu a esperar/);
+});
+
+test("o herdeiro soma Casas, reino, prova e relato; empate fica com Henry",async()=>{
+  const {decideHeir}=await import("../game/campaign.js");
+  const c={flags:{houseStances:{falkenberg:"julian",eichenwald:"henry",silberhain:"tempo"},
+    realmVoices:{konrad:"julian",otto:"julian",elsbeth:"ambos",signe:"ambos",rikard:"henry"},trialBrother:"julian"}};
+  assert.deepEqual(decideHeir(c,"ambos"),{heir:"julian",score:2,houses:0,realm:1});
+  assert.equal(decideHeir({flags:{...c.flags,trialBrother:"henry"}},"ambos").heir,"henry","0 + 1 − 1 = empate: Henry");
+  assert.equal(decideHeir({flags:{...c.flags,trialBrother:"henry"}},"ambos").score,0);
+  assert.equal(decideHeir({flags:{...c.flags,trialBrother:"henry"}},"julian").heir,"julian");
+});
+
+test("o Conselho final escreve o herdeiro, o título e a cena dos irmãos",()=>{
+  const s=afterVoices();
+  interactCampaign(s.campaign,"beatrice","julian");
+  s.campaign.flags.shadowsDefeated=(s.campaign.flags.shadowsDefeated??0)+2;
+  interactCampaign(s.campaign,"beatrice");
+  assert.match(interactCampaign(s.campaign,"beatrice").text,/Kian e Nicasia/,"o Conselho espera Kian e Nicasia");
+  interactCampaign(s.campaign,"kian");
+  interactCampaign(s.campaign,"nicasia",null,"archives");
+  const prompt=interactCampaign(s.campaign,"beatrice");
+  assert.deepEqual(prompt.choices.map(c=>c.id),["henry","julian","ambos"]);
+  const announcement=interactCampaign(s.campaign,"beatrice","julian").text;
+  assert.match(announcement,/Julian Morigan será o herdeiro/);
+  assert.match(announcement,/Chanceler do Tesouro/);
+  assert.match(announcement,/Guardião da Estrada Real/);
+  assert.equal(s.campaign.flags.heir,"julian");
+  assert.match(interactCampaign(s.campaign,"henry").text,/Os dois, então/);
+  assert.equal(s.campaign.quests.after_crown,"done");
+  assert.match(interactCampaign(s.campaign,"julian").text,/cobrar por escrito/);
+  assert.ok(chapters[4].missions.every(m=>s.campaign.quests[m.id]==="done"));
+  const rest=s.worldView().objective;
+  assert.equal(rest.title,"O reino segue");
+  assert.match(rest.instruction,/Guardião da Estrada Real/);
+  const journal=s.journal(5);
+  assert.equal(journal.heir,"julian");
+  assert.ok(journal.roadWarden);
+});
+
+test("o Diário do Capítulo 5 mostra o herdeiro e o título em 960 × 540 e 640 × 360",async()=>{
+  const {Menus}=await import("../game/menus.js");
+  const {MenuCanvas}=await import("../game/menu-canvas.js");
+  const s=chapterFive({heir:"julian",roadWarden:true});
+  for (const m of chapters[4].missions) s.campaign.quests[m.id]="done";
+  for (const [w,h] of [[960,540],[640,360]]) {
+    const menu=new Menus(s);
+    menu.page="pause";
+    assert.ok(menu.action("journal"));
+    assert.ok(menu.action("chapter",5));
+    const drawn=[];
+    const ctx={fillText(text){drawn.push(String(text));},measureText:text=>({width:String(text).length*8}),
+      save(){},restore(){},fillRect(){},strokeRect(){},beginPath(){},rect(){},clip(){},drawImage(){}};
+    new MenuCanvas(menu).draw(ctx,w,h);
+    const all=drawn.join(" ");
+    assert.match(all,/O livro da Coroa/);
+    assert.match(all,/Julian Morigan, herdeiro/);
+  }
+});

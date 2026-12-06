@@ -60,10 +60,18 @@ export const chapters = [
     define("crown_letter","beatrice","O reino inteiro","Ouça Beatrice no salão sobre quem ela quer ouvir antes de escolher o herdeiro.", null, { xp:10 }),
     define("realm_voices","beatrice","Vozes do reino","Pergunte a Konrad, Otto e Elsbeth, em Grünwald, e a Signe e Rikard, em Vadronia, o que viram de Henry e de Julian.", s => realmVoiceIds.every(id => s.flags.realmVoices?.[id]), { coins:15, xp:25 }),
     define("kian_road","kian","A estrada de Nebelheim","Veja com Kian, no salão, a planta da estrada para Nebelheim.", null, { xp:15 }),
-    define("nicasia_record","nicasia","O livro em branco","Converse com Nicasia no Arquivo sobre o registro da sucessão.", null, { xp:15 })
+    define("nicasia_record","nicasia","O livro em branco","Converse com Nicasia no Arquivo sobre o registro da sucessão.", null, { xp:15 }),
+    define("brothers_trial","beatrice","A prova dos irmãos","Escolha com Beatrice qual irmão acompanhar e cumpra a tarefa dele em Grünwald.", s => trialDone(s), { coins:25, xp:35 }),
+    define("crown_council","beatrice","O nome no livro","Dê seu relato a Beatrice no salão e ouça quem ela escolhe.", null, { coins:40, xp:50 }),
+    define("after_crown","henry","Os dois, então","Encontre Henry e Julian no salão depois do anúncio.", null, { xp:20 })
   ]}
 ];
 export const realmVoiceIds=["konrad","otto","elsbeth","signe","rikard"];
+export const trialShadows=2;
+const trialShadowCount=s=>Math.max(0,(s.flags.shadowsDefeated??0)-(s.flags.trialShadowBase??0));
+function trialDone(s) {
+  return s.flags.trialBrother==="henry" ? !!s.flags.trialPelts : s.flags.trialBrother==="julian" && trialShadowCount(s)>=trialShadows;
+}
 export const ambushSize=3;
 export const ambushCleared=s=>(s.flags.ambushDefeated??0)>=ambushSize;
 const villageMissions = chapters[0].missions.slice(0, 5);
@@ -108,7 +116,8 @@ const requirements = {
   escort:["pine_guests"], old_marks:["escort"], shard_door:["old_marks"],
   hypotheses:["kings_ledger","treaty_counts","shard_door"], kian_night:["hypotheses"],
   house_council:["kian_night"], after_council:["house_council"],
-  realm_voices:["crown_letter"], kian_road:["crown_letter"], nicasia_record:["crown_letter"]
+  realm_voices:["crown_letter"], kian_road:["crown_letter"], nicasia_record:["crown_letter"],
+  brothers_trial:["realm_voices"], crown_council:["brothers_trial","kian_road","nicasia_record"], after_crown:["crown_council"]
 };
 export function canInvite(s) {
   return regionalFame(s).village >= 5 && s.flags.guardian && finished(s, "road");
@@ -392,12 +401,16 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
       (missions.find(m => m.id===s.trackedQuest && trackableStatuses.includes(m.status))?.detail ?? missions.find(m => trackableStatuses.includes(m.status))?.detail ?? "Capítulo concluído."),
     chapters:chapters.length,
     missions, ...(number===3?{houses:houseRecord(s),housePledge:s.flags.housePledge??null}:{}),
-    ...(number===4?{stances:stanceRecord(s),crownFriend:!!s.flags.crownFriend}:{})
+    ...(number===4?{stances:stanceRecord(s),crownFriend:!!s.flags.crownFriend}:{}),
+    ...(number===5?{heir:s.flags.heir??null,roadWarden:!!s.flags.roadWarden}:{})
   };
 }
 
 
 function missionProgress(s,id) {
+  if (id==="brothers_trial" && s.flags.trialBrother) return s.flags.trialBrother==="henry"
+    ? [{label:"Peles de lobo para Otto",have:Number(finished(s,id) || !!s.flags.trialPelts),need:1}]
+    : [{label:"Sombras derrotadas na ronda",have:finished(s,id)?trialShadows:Math.min(trialShadows,trialShadowCount(s)),need:trialShadows}];
   if (id==="realm_voices" && finished(s,"crown_letter")) return realmVoiceIds.map(npc=>({
     label:personName(npc),have:Number(finished(s,id) || !!s.flags.realmVoices?.[npc]),need:1}));
   if (id==="treaty_counts" && s.quests.treaty_counts) return ["rikard","otto"].map(npc=>({
@@ -522,6 +535,16 @@ function realmVoice(s,npc) {
   const key=npc==="konrad"||npc==="elsbeth" ? s.flags.escortPlan : s.flags.treatyPromise;
   return options[key] ?? Object.values(options)[0];
 }
+// The heir: the Houses' stances from chapter 4, the realm as one voice, the brother the player
+// followed and the last testimony. Positive is Julian, negative is Henry; a tie keeps the
+// firstborn, for continuity (bible, section 11).
+export function decideHeir(s,testimony=s.flags.heirTestimony) {
+  const lean=value=>value==="julian"?1:value==="henry"?-1:0;
+  const houses=Object.values(s.flags.houseStances??{}).reduce((n,v)=>n+lean(v),0);
+  const realm=Math.sign(Object.values(s.flags.realmVoices??{}).reduce((n,v)=>n+lean(v),0));
+  const score=houses+realm+lean(s.flags.trialBrother)+lean(testimony);
+  return {heir:score>0?"julian":"henry",score,houses,realm};
+}
 function chapterFive(s,target,choice,zone) {
   const open=id=>unlocked(s,id) && !finished(s,id);
   const t=succession;
@@ -532,8 +555,45 @@ function chapterFive(s,target,choice,zone) {
       finish(s,"realm_voices");
       return answer(t.voicesDone);
     }
+    if (open("brothers_trial")) {
+      if (!s.flags.trialBrother) {
+        if (!t.trial.choices.some(([id])=>id===choice)) return answer(t.trial.prompt,t.trial.choices);
+        s.flags.trialBrother=choice;
+        s.flags.trialShadowBase=s.flags.shadowsDefeated??0;
+        s.quests.brothers_trial="active";
+        return answer(t.trial.start[choice]);
+      }
+      if (!trialDone(s)) return answer(t.trial.waiting[s.flags.trialBrother]);
+      finish(s,"brothers_trial");
+      return answer(t.trial.report[s.flags.trialBrother]);
+    }
+    if (open("crown_council")) {
+      if (!t.council.testimonies.some(([id])=>id===choice)) return answer(t.council.prompt,t.council.testimonies);
+      const {heir,score}=decideHeir(s,choice);
+      s.flags.heirTestimony=choice;
+      s.flags.heir=heir;
+      s.flags.roadWarden=true;
+      finish(s,"crown_council");
+      return answer([t.council.testimony[choice],t.council.heir[heir]+(score===0?t.council.tie:""),t.council.warden].join(" "));
+    }
+    if (finished(s,"crown_council")) return answer(t.council.after);
+    if (finished(s,"realm_voices")) return answer(t.council.wait);
     return null;
   }
+  // Otto keeps his usual menu; with two pelts in the bag, the first talk delivers them.
+  if (target==="otto" && !choice && s.flags.trialBrother==="henry" && s.quests.brothers_trial==="active" && !s.flags.trialPelts) {
+    if ((s.bag.wolf_pelt??0)<2) return null;
+    s.bag.wolf_pelt-=2;
+    s.flags.trialPelts=true;
+    return answer(t.trial.otto.done);
+  }
+  if ((target==="henry" || target==="julian") && finished(s,"crown_council")) {
+    const heir=s.flags.heir;
+    if (unlocked(s,"after_crown") && !finished(s,"after_crown")) {finish(s,"after_crown");return answer(t.pact[heir]);}
+    return answer(t.pact.after[target]);
+  }
+  if ((target==="henry" || target==="julian") && s.quests.brothers_trial==="active" && s.flags.trialBrother===target && !trialDone(s))
+    return answer(t.trial.waiting[target]);
   if (realmVoiceIds.includes(target) && s.quests.realm_voices==="active") {
     if (s.flags.realmVoices?.[target]) return null;
     const [lean,line]=realmVoice(s,target);

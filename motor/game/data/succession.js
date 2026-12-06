@@ -32,6 +32,54 @@ export default {
     },
     heard:"Você já ouviu o que essa pessoa tinha a dizer sobre os príncipes."
   },
+  trial:{
+    prompt:"Beatrice abre o mapa de Grünwald sobre a mesa. «Henry vai garantir o Armazém da vila para o inverno. Julian vai montar a ronda noturna com Konrad. Os dois partem hoje.» Ela olha para você. «Quero que acompanhe um deles. O outro trabalha sozinho, e eu vou saber como foi pelos dois.»",
+    choices:[["henry","Acompanhar Henry no Armazém de Grünwald"],["julian","Acompanhar Julian na ronda noturna"]],
+    start:{
+      henry:"Henry dobra a lista de mantimentos. «Otto diz que o Armazém aguenta o inverno se receber peles para forrar as caixas de grãos. Duas peles de lobo bastam. Leve a Otto e eu cuido das contas.»",
+      julian:"Julian aperta a fivela do escudo. «As sombras chegam à vila depois do anoitecer. Konrad sabe por onde. Derrube duas comigo na ronda, à noite, e a vila dorme mais tranquila.»"
+    },
+    otto:{
+      done:"Otto forra as caixas com as peles. «Pronto. Henry vai gostar de ver o número fechar. Eu gosto de ver o grão seco.»"
+    },
+    waiting:{
+      henry:"Henry confere as colunas. «Ainda faltam as peles para Otto. Os lobos da estrada não somem por falta de procura.»",
+      julian:"Julian observa o céu. «As sombras só chegam à noite. Konrad espera na praça.»"
+    },
+    report:{
+      henry:"Beatrice ouve o relato do Armazém. «Henry fechou a conta e Otto fechou as caixas. A vila vai comer no inverno.» Ela vira a página. «Julian montou a ronda sozinho. Ninguém se feriu, mas Konrad diz que ele dormiu em pé no portão.»",
+      julian:"Beatrice ouve o relato da ronda. «Julian derrubou as sombras e voltou com a guarda inteira. Konrad diz que ele aprendeu a esperar.» Ela vira a página. «Henry encheu metade do Armazém sozinho. Otto diz que faltou alguém para caçar as peles.»"
+    }
+  },
+  council:{
+    wait:"Beatrice segura a pena sem molhar a tinta. «Antes do nome, quero ouvir Kian e Nicasia, e ver como foi a prova dos dois.»",
+    prompt:"O salão está cheio. Henry e Julian ficam um de cada lado da mãe, Kian atrás com a planta enrolada, Nicasia à mesa com o livro em branco. Maren, Tobias e Adela ouvem de pé. Beatrice se volta para você: «Você ouviu o reino por mim. O que eu devo saber antes de escrever?»",
+    testimonies:[["henry","Recomendar Henry"],["julian","Recomendar Julian"],["ambos","Dizer que o reino precisa dos dois"]],
+    testimony:{
+      henry:"Você diz que Henry conta antes de prometer, e que o reino lembrou disso.",
+      julian:"Você diz que Julian fica com quem depende dele, e que o reino lembrou disso.",
+      ambos:"Você diz que o reino falou dos dois, e que um sem o outro seria metade de uma coroa."
+    },
+    heir:{
+      henry:"Beatrice molha a pena. «Henry Morigan será o herdeiro de Vadronia.» Ela não olha só para ele. «Julian, a Estrada Real precisa de quem fique com os viajantes. Você será Marechal da Estrada Real, e responde a mim e ao seu irmão, nessa ordem, até o dia em que for só a ele.» Julian demora um instante e se ajoelha. Henry o levanta antes que termine.",
+      julian:"Beatrice molha a pena. «Julian Morigan será o herdeiro de Vadronia.» Ela não olha só para ele. «Henry, uma coroa sem contas é uma promessa vazia. Você será Chanceler do Tesouro, e nenhum tratado sai deste salão sem a sua assinatura.» Henry respira fundo e inclina a cabeça. Julian estende a mão, e Henry a aperta."
+    },
+    tie:" «O reino falou dos dois quase na mesma medida. Na dúvida, Vadronia escolhe a continuidade.»",
+    warden:"Beatrice se volta para você. «E você, que ouviu o reino quando eu não podia: a partir de hoje, seu nome está no livro da Coroa como Guardião da Estrada Real.» Nicasia copia o nome do herdeiro e o seu no livro novo, com a data e com as vozes que vieram antes.",
+    after:"Beatrice fecha o livro da Coroa. «Está escrito. Agora começa a parte difícil: fazer valer.»"
+  },
+  pact:{
+    henry:"Henry e Julian assinam o pacto da sucessão na mesma mesa, um nome embaixo do outro. Julian ri baixo. «Você vai contar cada carroça que eu mandar escoltar.» Henry não ri, mas quase. «E você vai me arrastar para a estrada de Nebelheim.» Kian, encostado na porta, só diz: «Os dois, então.»",
+    julian:"Henry e Julian assinam o pacto da sucessão na mesma mesa, um nome embaixo do outro. Henry confere a tinta. «Você vai querer ir a todo lugar.» Julian dá de ombros. «E você vai me dizer quanto custa antes de eu chegar.» Kian, encostado na porta, só diz: «Os dois, então.»",
+    after:{
+      henry:"Henry arruma as cópias do pacto. «Prefiro herdar com o meu irmão ao lado do que contra mim.»",
+      julian:"Julian guarda a cópia do pacto no peito. «Henry ainda acha que eu corro demais. Agora ele pode me cobrar por escrito.»"
+    }
+  },
+  rest:{
+    title:"O reino segue",
+    instruction:"Vadronia tem um herdeiro, e seu nome está no livro da Coroa como Guardião da Estrada Real. Há pedidos no quadro de Otto, obras em Grünwald e novas expedições à Cripta do Marco Partido."
+  },
   kian:{
     road:"Kian desenrola a planta de Nebelheim sobre a mesa. «Eu disse que um dia alguém ia precisar disto. Quem herdar vai precisar.» Ele aponta o traçado ao norte. «Henry vai querer contar quanto custa. Julian vai querer ir ver. Eu só quero que alguém leia antes de decidir.» Ele dobra a planta com cuidado. «Se você falar com a minha mãe, diga que a estrada é do reino, não do herdeiro.»",
     after:"Kian marca mais um trecho na planta de Nebelheim. «Seja quem for, vai encontrar isto pronto. É o que eu sei fazer.»",

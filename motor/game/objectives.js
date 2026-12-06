@@ -2,6 +2,7 @@ import { residentsAway } from "./clock.js";
 import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage, realmVoiceIds } from "./campaign.js";
 import { ambushSpawns, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
+import succession from "./data/succession.js";
 
 const site=(zone,id)=>({zone,id});
 const zoneOf={
@@ -37,6 +38,8 @@ function questDestinations(s,quest) {
     return [site(zone,quest.target)];
   }
   if (quest.id==="field_review") return [site("village","nicasia")];
+  if (quest.id==="brothers_trial" && quests.brothers_trial==="active" && !quest.progress.every(p=>p.have>=p.need))
+    return [site("village",flags.trialBrother==="henry"?"otto":"konrad")];
   if (quest.id==="realm_voices" && quests.realm_voices==="active" && !quest.progress.every(p=>p.have>=p.need))
     return realmVoiceIds.filter(id=>!flags.realmVoices?.[id]).map(id=>site(zoneOf[id],id));
   if (quest.status==="em andamento" && quests[quest.id]==="active") {
@@ -63,12 +66,13 @@ function questDestinations(s,quest) {
 // and points to what stays open: Otto's board, the village works and new crypt expeditions.
 export const campaignRest={id:"campaign_rest",title:"Enquanto as Casas decidem",status:"livre",progress:[],resident:null,
   instruction:"A sucessão fica para depois. Até lá, há pedidos no quadro de Otto, obras em Grünwald e novas expedições à Cripta do Marco Partido."};
+export const campaignCrowned={...campaignRest,title:succession.rest.title,instruction:succession.rest.instruction};
 export function campaignResting(campaign) {
   return chapterNumber(campaign)===chapters.length && chapters.at(-1).missions.every(m=>campaign.quests[m.id]==="done");
 }
 
 export function journeyObjective(s,quest=guidedMission(s.campaign)) {
-  if (!quest) return campaignResting(s.campaign) ? {...campaignRest,progress:[]} : null;
+  if (!quest) return campaignResting(s.campaign) ? {...(s.campaign.flags.heir?campaignCrowned:campaignRest),progress:[]} : null;
   const name=personName(quest.target);
   let instruction=quest.detail;
   if (quest.status==="pronta para entregar" && name) instruction="Volte e fale com "+name+".";

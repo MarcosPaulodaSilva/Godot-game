@@ -1,4 +1,4 @@
-# Capítulo 5 — O herdeiro de Vadronia (proposta)
+# Capítulo 5 — O herdeiro de Vadronia (proposta, implementada na 0.10.55)
 
 Proposta de 06/12/2026, escrita pela rotina automática. Marcos decidiu no Capítulo 4 que o herdeiro só seria escolhido no Capítulo 5 ([Campanha](CAMPANHA-E-CANONE.md#o-tratado-do-rei-capítulo-4)). Pela regra do projeto, a rotina segue a recomendação mais coerente com a [bíblia](../world/biblia-historia-mundo-lore-projeto-r.txt) e registra cada escolha aqui. Marcos pode trocar qualquer decisão; a implementação vem em etapas pequenas, uma por rodada.
 
@@ -41,8 +41,8 @@ Total: 170 XP e 80 coroas, menos que o Capítulo 4, porque o herói já chega no
 As etapas ficam no [PR 37](https://github.com/MarcosPaulodaSilva/Godot-game/pull/37) e só entram na main juntas, quando o capítulo puder ser jogado do começo ao fim; assim a main nunca mostra um capítulo pela metade.
 
 1. Feita: missões, carta e falas de `crown_letter`, `realm_voices`, `kian_road` e `nicasia_record` em `campaign.js` e [succession.js](../../motor/game/data/succession.js), com marcadores no mapa e [testes](../../motor/tests/succession.mjs). Cada voz vem do plano da escolta (Konrad, Elsbeth) ou da promessa do tratado (Otto, Signe, Rikard) e se inclina para Henry, Julian ou os dois (`flags.realmVoices`).
-2. `brothers_trial` com as duas variantes e teste das duas.
-3. `crown_council`, a regra do saldo em `houses.js`, o Diário com o herdeiro e `after_crown`.
-4. Partida simulada até o fim do Capítulo 5 e relatório de equilíbrio.
+2. Feita: `brothers_trial`. Henry pede duas peles de lobo para Otto (que mantém o menu de sempre); Julian pede duas sombras derrotadas depois da escolha.
+3. Feita: `crown_council`, a regra do saldo (`decideHeir`, em campaign.js), o Diário com o herdeiro e `after_crown`.
+4. Feita: a partida simulada joga até o fim do Capítulo 5 ([relatório](../reports/equilibrio-capitulo-4/RELATORIO.md#capítulo-5-01055)).
 
-Saves: as missões novas são identificadores novos em `campaign.quests` e `campaign.flags` (`heir`, `trialBrother`, `realmVoices`). Saves do Capítulo 4 abrem sem migração. O cartão "Enquanto as Casas decidem" some quando o Capítulo 5 começa.
+Saves: as missões novas são identificadores novos em `campaign.quests` e `campaign.flags` (`heir`, `trialBrother`, `realmVoices`). Saves do Capítulo 4 abrem sem migração. O cartão do fim da campanha passa a "O reino segue".

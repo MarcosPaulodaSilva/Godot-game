@@ -59,9 +59,23 @@ O capítulo soma 265 XP e 155 coroas. Leif e Elara usam figuras do elenco recolo
 
 Desde a 0.10.54, os atacantes da emboscada crescem 8% por nível do herói, até +80%, e a expedição em que o Fragmento ainda não chegou ao relicário desperta a cripta inteira (+48%), para o Guardião ser o clímax do capítulo. [Medição](../reports/equilibrio-capitulo-4/RELATORIO.md#ajuste-da-01054).
 
-A [proposta do Capítulo 5](CAPITULO-5-PROPOSTA.md) registra como a sucessão será decidida: Beatrice ouve o reino, o jogador influencia, e o irmão que não herda recebe um posto ao lado do outro.
+Ao fim da campanha, o HUD e o Diário mostram um cartão de descanso. Desde a 0.10.55 ele aparece depois do Capítulo 5 como "O reino segue"; antes, aparecia depois da conversa com Nicasia como "Enquanto as Casas decidem": a sucessão fica para depois e seguem abertos o quadro de Otto, as obras de Grünwald e novas expedições à cripta. Antes, o HUD ficava sem objetivo e o Diário só dizia "Capítulo concluído.", e não dava para saber se faltava algo. O cartão some quando houver um Capítulo 5. [Regra](../../motor/game/objectives.js) · [Teste](../../motor/tests/treaty.mjs).
 
-Depois da conversa com Nicasia, o HUD e o Diário mostram o cartão "Enquanto as Casas decidem": a sucessão fica para depois e seguem abertos o quadro de Otto, as obras de Grünwald e novas expedições à cripta. Antes, o HUD ficava sem objetivo e o Diário só dizia "Capítulo concluído.", e não dava para saber se faltava algo. O cartão some quando houver um Capítulo 5. [Regra](../../motor/game/objectives.js) · [Teste](../../motor/tests/treaty.mjs).
+## O herdeiro de Vadronia (Capítulo 5)
+
+O Capítulo 5 começa quando a conversa com Nicasia fecha o Capítulo 4. As decisões de história e as fontes na bíblia estão na [proposta](CAPITULO-5-PROPOSTA.md); a implementação seguiu o plano recomendado.
+
+| Missão | Quem | O que acontece |
+|---|---|---|
+| O reino inteiro | Beatrice | Carta e conversa: antes do nome, ela quer ouvir quem carrega a estrada. |
+| Vozes do reino | Konrad, Otto, Elsbeth, Signe e Rikard | Cada um conta o que viu de Henry e Julian. Konrad e Elsbeth reagem ao plano da escolta; Otto, Signe e Rikard à promessa do tratado. Cada voz se inclina a um irmão ou aos dois (`flags.realmVoices`). |
+| A estrada de Nebelheim | Kian | A planta de Nebelheim vira trabalho do novo reinado. Nebelheim continua sem mapa. |
+| O livro em branco | Nicasia | Ela não vota, para guardar a história sem tomar partido. |
+| A prova dos irmãos | Beatrice, Henry ou Julian | O jogador acompanha um irmão: Henry precisa de duas peles de lobo para Otto forrar o Armazém; Julian precisa de duas sombras derrotadas na ronda noturna. O outro irmão cumpre a sua sozinho, com resultado modesto. |
+| O nome no livro | Beatrice | Relato final (Henry, Julian ou os dois) e o anúncio. O protagonista vira Guardião da Estrada Real. |
+| Os dois, então | Henry e Julian | Os irmãos assinam juntos o pacto da sucessão. |
+
+O herdeiro sai de um saldo (`decideHeir` em campaign.js): cada Casa do Capítulo 4 vale +1 se apoiou Julian e −1 se apoiou Henry; as cinco vozes somadas contam como uma só (+1, −1 ou 0); o irmão acompanhado vale ±1, e o relato final também. Saldo positivo faz Julian herdeiro, com Henry como Chanceler do Tesouro; negativo ou zero faz Henry herdeiro, com Julian como Marechal da Estrada Real. O empate fica com o primogênito, pela continuidade. O capítulo soma 170 XP e 80 coroas. O Diário mostra o herdeiro e o título, e o cartão do fim da campanha passa a "O reino segue". [Falas](../../motor/game/data/succession.js) · [Testes](../../motor/tests/succession.mjs).
 
 ## A conferência do Capítulo 3
 
