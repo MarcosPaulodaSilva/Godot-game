@@ -10,7 +10,7 @@ import { residentMarker } from "../game/objectives.js";
 const STEP = 1 / 60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
-function walk(g, destination, { maxFrames=1800, tolerance=1.6 }={}) {
+function walk(g, destination, { maxFrames=1800, tolerance=1.6, until=null }={}) {
   const zone=g.zone;
   const path=clearSegment(g.collision,g.player,destination,7) ? [destination] : route(g.collision,g.player,destination,7);
   assert.ok(path.length, `Sem caminho em ${zone} para ${JSON.stringify(destination)}`);
@@ -21,8 +21,9 @@ function walk(g, destination, { maxFrames=1800, tolerance=1.6 }={}) {
       if (g.player.hp<52) g.use("red_tonic");
       g.step(STEP,{x:point.x-g.player.x,y:point.y-g.player.y});
       assert.equal(g.zone,zone,"A caminhada precisa permanecer no mapa até a confirmação");
-      if (g.pendingTravel?.allowed) return frames;
+      if (g.pendingTravel?.allowed || until?.()) return frames;
     }
+    if (until?.()) return frames;
     if (frames>=maxFrames) break;
   }
   assert.ok(distance(g.player,destination)<=tolerance, `Parou em ${g.player.x.toFixed(1)},${g.player.y.toFixed(1)} antes de ${JSON.stringify(last)} a caminho de ${JSON.stringify(destination)} em ${zone}`);
@@ -86,7 +87,8 @@ function defeat(g,id) {
   const open=spots.filter(p=>!g.collision.blocked(p.x,p.y,9) && clearSegment(g.collision,p,enemy,2))
     .sort((a,b)=>distance(g.player,a)-distance(g.player,b));
   assert.ok(open.length,id+" em "+Math.round(enemy.x/.75+836)+","+Math.round(enemy.y/.75+470.5));
-  walk(g,open[0]);
+  // Bodies collide now: stop the approach once the foe closes in and fight from there.
+  walk(g,open[0],{until:()=>distance(g.player,enemy)<=60});
   for(let ticks=0; ticks<1500 && enemy.hp; ticks++) {
     if(g.player.hp < 57) g.use("red_tonic");
     const range=distance(g.player,enemy);
