@@ -103,6 +103,143 @@ test("todos os compromissos de rotina têm um caminho no mapa",()=>{
 });
 
 
+test("uma urgência vencida só prejudica a vila no primeiro amanhecer",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.campaign.civic.metrics.medicine=36;
+  talk(s,"otto","urgent:accept");
+  s.seconds=419.99;
+  s.step();
+  assert.equal(s.campaign.civic.metrics.medicine,34);
+  s.lab.setHour(8);s.lab.visit("village");
+  talk(s,"elsbeth","social:ack:urgent:elsbeth");
+  s.save();
+  assert.ok(s.load());
+  s.seconds=839.99;
+  s.step();
+  assert.equal(s.campaign.civic.metrics.medicine,35);
+  assert.equal(s.journal().fame.village,1);
+  assert.equal(s.view().social.history.filter(event=>event.amount<0).length,1);
+});
+
+test("abrir Vida da vila após a virada preserva o atraso antes de mostrar o novo pedido",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.campaign.civic.metrics.medicine=36;
+  talk(s,"otto","urgent:accept");
+  s.skipTo(420+secondsAt(8));
+  assert.equal(s.view().community.urgent.day,2);
+  assert.equal(s.journal().fame.village,0);
+  assert.equal(s.campaign.civic.metrics.medicine,33);
+  s.lab.advance(.3);
+  assert.equal(s.campaign.civic.metrics.medicine,34);
+  assert.equal(s.view().social.history.filter(event=>event.amount<0).length,1);
+});
+
+test("um save antigo já acertado não reabre uma urgência ainda marcada como ativa",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.seconds=420+secondsAt(8);
+  s.lab.visit("village");
+  Object.assign(s.campaign.civic,{lastDay:2,urgent:{day:1,id:"medicine",status:"active",progress:0}});
+  s.campaign.civic.metrics.medicine=34;
+  s.campaign.social={lastDay:2,debts:{},favors:{},incidents:[],property:{},jobs:{}};
+  s.save();
+  assert.ok(s.load());
+  s.seconds=839.99;
+  s.step();
+  assert.equal(s.campaign.civic.metrics.medicine,35);
+  assert.equal(s.journal().fame.village,1);
+});
+
+test("a contribuição ao fundo conclui o pedido no pagamento e só cobra uma vez",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  const civic=s.campaign.civic;
+  civic.metrics.morale=34;
+  s.campaign.coins=24;
+  assert.ok(talk(s,"otto","urgent:accept").choices.some(option=>option.id==="urgent:donate"));
+  const xp=s.campaign.xp;
+  assert.match(talk(s,"otto","urgent:donate").text,/25 coroas disponíveis/);
+  assert.equal(s.campaign.coins,24);
+  assert.equal(civic.urgent.status,"active");
+  s.campaign.coins=25;
+  assert.match(talk(s,"otto","urgent:donate").text,/Pedido concluído/);
+  talk(s,"otto","urgent:donate");
+  assert.equal(civic.urgent.status,"done");
+  assert.equal(s.campaign.coins,0);
+  assert.equal(s.campaign.xp,xp+34);
+  assert.equal(civic.metrics.morale,49);
+  assert.equal(civic.reputation,1);
+  s.seconds=419.99;
+  s.step();
+  assert.equal(civic.metrics.morale,50);
+  assert.ok(!s.view().social.history.some(event=>event.amount<0));
+});
+
+test("carregar um save com a contribuição antiga já paga reconhece a ajuda",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  s.campaign.civic.metrics.morale=34;
+  talk(s,"otto","urgent:accept");
+  s.campaign.coins-=25;
+  s.campaign.civic.urgent.progress=25;
+  const coins=s.campaign.coins,xp=s.campaign.xp;
+  s.save();
+  assert.ok(s.load());
+  assert.equal(s.campaign.civic.urgent.status,"done");
+  assert.equal(s.campaign.coins,coins);
+  assert.equal(s.campaign.xp,xp+34);
+  assert.equal(s.campaign.civic.metrics.morale,49);
+  s.save();
+  assert.ok(s.load());
+  assert.equal(s.campaign.xp,xp+34);
+});
+
+test("Otto ainda pode acertar uma pendência genérica de save antigo",()=>{
+  const s=new Session({slot:"laboratorio"});
+  talk(s,"otto","topics");
+  s.campaign.social.debts["urgent:otto"]={
+    person:"otto",region:"village",amount:1,reason:"Pedido urgente assumido e deixado sem resposta"
+  };
+  s.save();
+  assert.ok(s.load());
+  assert.ok(talk(s,"otto","topics").choices.some(o=>o.id==="social:repair:urgent:otto"));
+  talk(s,"otto","social:ack:urgent:otto");
+  assert.equal(s.journal().fame.village,0);
+});
+
+test("dois pedidos diferentes de Otto têm pendências e reparações próprias",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.campaign.quests.road="done";
+  const state=s.campaign.civic;
+  state.metrics.supplies=35;
+  talk(s,"otto","urgent:accept");
+  assert.equal(state.urgent.id,"supplies");
+  s.seconds=419.99;
+  s.step();
+
+  state.metrics.morale=29;
+  s.lab.setHour(8);s.lab.visit("village");
+  talk(s,"otto","urgent:accept");
+  assert.equal(state.urgent.id,"morale");
+  s.seconds=839.99;
+  s.step();
+  s.lab.setHour(8);s.lab.visit("village");
+  s.save();
+  assert.ok(s.load());
+  const topics=talk(s,"otto","topics").choices;
+  assert.match(topics.find(o=>o.id==="social:repair:urgent:otto:supplies")?.label??"",/Despensa Baixa/);
+  assert.match(topics.find(o=>o.id==="social:repair:urgent:otto:morale")?.label??"",/Fundo Comunitário/);
+  assert.equal(s.journal().fame.village,-1);
+  const apology=talk(s,"otto","social:repair:urgent:otto:supplies").choices[0];
+  talk(s,"otto",apology.id);
+  assert.equal(s.journal().fame.village,0);
+  assert.ok(talk(s,"otto","topics").choices.some(o=>o.id==="social:repair:urgent:otto:morale"));
+  talk(s,"otto","social:ack:urgent:otto:morale");
+  assert.equal(s.journal().fame.village,1);
+});
+
 test("urgência aceita e não atendida tem uma conversa de reparação",()=>{
   const s=new Session({slot:"laboratorio"});
   s.campaign.quests.road="done";

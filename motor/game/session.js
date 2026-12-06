@@ -15,6 +15,7 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, s
 import { Laboratory } from "./laboratory.js";
 import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective } from "./objectives.js";
+import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
 
 const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;};
@@ -695,7 +696,10 @@ export class Session {
   skipTo(seconds) {
     const dawn=dayAt(seconds)>dayAt(this.seconds);
     this.seconds=seconds;
-    if (dawn) this.resetVillageEncounters();
+    if (dawn) {
+      this.resetVillageEncounters();
+      settleUrgentRequest(this);
+    }
   }
 
   waitForMorning(choice) {
@@ -1165,6 +1169,7 @@ export class Session {
     const restored=Object.assign(Object.create(Session.prototype),copy,{
       collision,pendingTravel:null,activeEncounter:encounterScope(zone,dayAt(seconds),campaign.expedition)
     });
+    settleUrgentRequest(restored);
     if (zone==="hall")
       for (const id of Object.keys(houses)) residents[id]??=restored.initialResident(id,regions.hall.residents[id]);
     const definitions=restored.residentDefinitions(zone);
