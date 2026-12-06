@@ -88,6 +88,7 @@ test("investida do Colosso mantém a direção do aviso e permite desvio lateral
   assert.equal(warning.shape,"lane");
   assert.equal(warning.dx,0);
   assert.equal(warning.dy,1);
+  g.save();
   tick(g,22,{x:1});
   assert.equal(e.technique.dx,0);
   tick(g,28);
@@ -144,6 +145,25 @@ test("carregar a partida no meio do aviso preserva o tempo e a área da onda",()
   assert.equal(g.view().expedition.danger.length,0);
 });
 
+test("carregar um aviso incompleto do Guardião recupera a cópia válida",()=>{
+  const {g}=encounter("guardian",true);
+  const {saves,slot}=g;
+  const key=saves.key(slot);
+  const warning=g.view().expedition.danger;
+  g.save();
+  tick(g,12);
+  g.save();
+  const damaged=JSON.parse(saves.storage.getItem(key));
+  delete damaged.state.enemies[0].technique.damage;
+  saves.storage.setItem(key,JSON.stringify(damaged));
+
+  assert.ok(g.load());
+  assert.equal(saves.recovered,slot);
+  assert.deepEqual(g.view().expedition.danger,warning);
+  tick(g,50);
+  assert.ok(g.player.hp>0 && g.player.hp<g.player.maxHp);
+});
+
 test("as três plantas abrigam a guarnição rúnica e cada forma tem um sprite",()=>{
   for (const seed of [1038,1039,1040]) {
     const g=new Session({slot:"laboratorio"});
@@ -183,6 +203,9 @@ test("o Guardião marca duas posições em sequência e Konrad sai da primeira r
   assert.ok(second.x>first.x+first.range);
   assert.equal(g.player.hp,hp);
   assert.equal(g.campaign.flags.konradHp,undefined);
+  g.save();
+  assert.ok(g.load());
+  assert.deepEqual(g.view().expedition.danger,[second]);
   tick(g,22,{x:1});
   tick(g,30);
   assert.equal(g.player.hp,hp);

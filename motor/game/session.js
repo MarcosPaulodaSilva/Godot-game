@@ -67,6 +67,14 @@ function encounterScope(zone,day,expedition) {
 const atRisk=item=>item && !item.unique && ["material","consumable"].includes(item.type);
 const record=value=>!!value && typeof value==="object" && !Array.isArray(value);
 const validBody=body=>record(body) && [body.x,body.y,body.r].every(Number.isFinite) && body.r>0;
+function validTechnique(attack) {
+  return record(attack) && ["lane","circle","rune"].includes(attack.shape) && typeof attack.name==="string" &&
+    [attack.time,attack.duration,attack.dx,attack.dy,attack.range,attack.halfWidth,attack.damage,attack.recovery,attack.phase].every(Number.isFinite) &&
+    attack.time>=0 && attack.time<=attack.duration && attack.duration>0 && attack.range>0 &&
+    attack.halfWidth>=0 && attack.damage>0 && attack.recovery>=0 &&
+    (attack.shape!=="rune" || [attack.x,attack.y].every(Number.isFinite) &&
+      Number.isSafeInteger(attack.remaining) && attack.remaining>=0);
+}
 const statIds=["vit","str","dex","int","vig"];
 const cryptStages=[
   ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
@@ -145,7 +153,8 @@ function validate(s) {
     if (!validBody(actor)) throw new Error("Morador inválido");
   for (const enemy of s.enemies)
     if (!validBody(enemy) || typeof enemy.id!=="string" || !isEnemyKind(enemy.kind) ||
-        ![enemy.hp,enemy.maxHp,enemy.spawnX,enemy.spawnY,enemy.windup,enemy.recovery].every(Number.isFinite))
+        ![enemy.hp,enemy.maxHp,enemy.spawnX,enemy.spawnY,enemy.windup,enemy.recovery].every(Number.isFinite) ||
+        enemy.technique!=null && !validTechnique(enemy.technique))
       throw new Error("Inimigo inválido");
   if (s.projectiles!=null && (!Array.isArray(s.projectiles) || s.projectiles.some(shot=>
     !record(shot) || ![shot.x,shot.y,shot.vx,shot.vy,shot.life,shot.damage].every(Number.isFinite))))
