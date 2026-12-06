@@ -122,12 +122,29 @@ await drawDetails("stoneAltar",ctx=>{
   ctx.fillStyle="#60586e";ctx.fillRect(11,22,26,10);
   ctx.fillStyle="#b996c4";ctx.fillRect(21,10,6,7);ctx.fillRect(23,16,2,5);
 });
-await drawDetails("chestOpen",ctx=>{
-  ctx.fillStyle="#5b4636";ctx.fillRect(3,20,42,15);ctx.fillRect(7,8,34,14);
-  ctx.fillStyle="#2e2630";ctx.fillRect(8,20,32,6);
-  ctx.fillStyle="#947656";ctx.fillRect(5,25,38,7);
-  ctx.fillStyle="#ad9564";ctx.fillRect(7,6,35,3);ctx.fillRect(8,29,3,6);ctx.fillRect(37,29,3,6);
-});
+// The opened chest is cut from the painted chest: the lid swings back and shows its inner
+// planks in shadow above a dark, emptied box, so it keeps the painting's style.
+{
+  const chest=await loadImage(fileURLToPath(new URL("prop/chest.png",output)));
+  const W=chest.width,H=chest.height,lidH=Math.round(H*.42),inner=Math.round(H*.3);
+  const canvas=createCanvas(W,inner+H-lidH+Math.round(H*.08)),ctx=canvas.getContext("2d");
+  const top=Math.round(H*.08);
+  // Inside of the lid, seen from the front once it falls open: the lid flipped and in shade.
+  ctx.save();ctx.translate(0,top+inner);ctx.scale(1,-inner/lidH);
+  ctx.drawImage(chest,0,0,W,lidH,0,0,W,lidH);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation="source-atop";
+  const shade=ctx.createLinearGradient(0,top,0,top+inner);
+  shade.addColorStop(0,"rgba(30,20,16,.35)");shade.addColorStop(1,"rgba(18,12,12,.72)");
+  ctx.fillStyle=shade;ctx.fillRect(0,0,W,top+inner);ctx.restore();
+  // The box below, its open mouth dark with a few dull glints left behind.
+  const body=top+inner;
+  ctx.drawImage(chest,0,lidH,W,H-lidH,0,body,W,H-lidH);
+  ctx.fillStyle="#1a1210";ctx.fillRect(W*.07,body-H*.05,W*.86,H*.09);
+  ctx.fillStyle="#2c1e17";ctx.fillRect(W*.07,body+H*.02,W*.86,H*.02);
+  ctx.fillStyle="rgba(214,170,92,.55)";
+  for (const [fx,fy] of [[.3,-.02],[.55,.0],[.7,-.03]]) ctx.fillRect(W*fx,body+H*fy,3,2);
+  await writeFile(new URL("prop/chestOpen.png",output),canvas.encodeSync("png"));
+}
 await drawDetails("dais",ctx=>{
   ctx.fillStyle="#594448";ctx.fillRect(16,3,16,22);ctx.fillRect(12,20,24,12);
   ctx.fillStyle="#977057";ctx.fillRect(17,3,14,4);
@@ -187,17 +204,105 @@ function flagstones(ctx,x0,y0,w,h,palette,next,{row=[16,24],slab=[20,38],seam="r
   ctx.restore();
 }
 
-// Raised walls: a lit top edge, a dark face and a shadow cast on the floor below.
+// Raised walls in the three-quarter view: a lit cap of slabs, a darker front face of
+// stone courses on the southern side and a shadow cast on the floor below. A long wall
+// shows a tall face; a side wall seen end-on shows its cap with a short face at its foot.
 function stoneWall(ctx,x,y,w,h,palette,next) {
-  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h+6);ctx.clip();
-  ctx.fillStyle="rgba(8,6,8,.35)";ctx.fillRect(x,y+h,w,6);
+  const face=w>h?Math.min(h-6,Math.max(8,h*.6)):6,cap=h-face;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h+8);ctx.clip();
+  const fall=ctx.createLinearGradient(0,y+h,0,y+h+8);
+  fall.addColorStop(0,"rgba(8,6,8,.45)");fall.addColorStop(1,"rgba(8,6,8,0)");
+  ctx.fillStyle=fall;ctx.fillRect(x,y+h,w,8);
   ctx.fillStyle="#2f2925";ctx.fillRect(x,y,w,h);
-  for (let band=0;band<h;band+=9) for (let bx=x-(band/9%2)*11;bx<x+w;bx+=22) {
-    ctx.fillStyle=palette[Math.floor(next()*palette.length)];ctx.fillRect(bx+.6,y+band+.6,20.8,7.8);
-    ctx.fillStyle="rgba(0,0,0,.22)";ctx.fillRect(bx+.6,y+band+6.8,20.8,1.6);
+  for (let band=0;band<face;band+=9) for (let bx=x-(band/9%2)*11;bx<x+w;bx+=22) {
+    ctx.fillStyle=palette[Math.floor(next()*palette.length)];ctx.fillRect(bx+.6,y+cap+band+.6,20.8,7.8);
+    ctx.fillStyle="rgba(255,236,200,.10)";ctx.fillRect(bx+1,y+cap+band+.6,20,1);
+    ctx.fillStyle="rgba(0,0,0,.22)";ctx.fillRect(bx+.6,y+cap+band+6.8,20.8,1.6);
   }
-  ctx.fillStyle="rgba(255,236,200,.22)";ctx.fillRect(x,y,w,2);
+  const shade=ctx.createLinearGradient(0,y+cap,0,y+h);
+  shade.addColorStop(0,"rgba(20,14,10,.08)");shade.addColorStop(1,"rgba(20,14,10,.5)");
+  ctx.fillStyle=shade;ctx.fillRect(x,y+cap,w,face);
+  for (let row=0;row<cap;) {
+    const rh=Math.min(cap-row,7+next()*4);
+    for (let bx=x-next()*12;bx<x+w;) {
+      const sw=12+next()*14;
+      ctx.fillStyle=palette[Math.floor(next()*palette.length)];
+      ctx.fillRect(bx+.6,y+row+.6,sw-1.2,rh-1.2);
+      ctx.fillStyle="rgba(255,240,215,.16)";ctx.fillRect(bx+1,y+row+.6,sw-2,1);
+      bx+=sw;
+    }
+    row+=rh;
+  }
+  ctx.fillStyle="rgba(255,236,200,.26)";ctx.fillRect(x,y,w,1.5);
+  if (cap>0) {ctx.fillStyle="rgba(20,14,10,.55)";ctx.fillRect(x,y+cap-1,w,1.6);}
   ctx.restore();
+}
+
+// Each crypt chamber gets its own wear, all of it flat and below ankle height so it never
+// reads as an obstacle: earth and moss come in through the entrance hall, seepage pools in
+// the middle gallery, and the guardian's nave has violet light in its cracks. Every
+// chamber darkens toward its walls and under the wall that closes it to the north.
+function crack(ctx,x,y,length,angle,next,width=.8) {
+  ctx.beginPath();ctx.moveTo(x,y);
+  for (let i=0;i<length;i+=4) {
+    angle+=(next()-.5)*.9;x+=Math.cos(angle)*4;y+=Math.sin(angle)*4;ctx.lineTo(x,y);
+    if (next()<.12) crack(ctx,x,y,length*.4,angle+(next()<.5?-1:1)*.9,next,width*.7);
+  }
+  ctx.lineWidth=width;ctx.stroke();
+}
+function blob(ctx,x,y,r,color,next,squash=.6) {
+  for (let k=0;k<6;k++) {
+    ctx.fillStyle=color;ctx.beginPath();
+    ctx.ellipse(x+(next()-.5)*r*1.2,y+(next()-.5)*r*.7,r*(.35+next()*.45),r*squash*(.35+next()*.45),0,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+function cryptWear(ctx,next) {
+  const chambers=[{top:482,h:194,kind:"earth"},{top:248,h:234,kind:"water"},{top:4,h:244,kind:"rune"}];
+  for (const {top,h,kind} of chambers) {
+    ctx.save();ctx.beginPath();ctx.rect(4,top,692,h);ctx.clip();
+    const at=()=>[12+next()*676,top+34+next()*(h-46)];
+    ctx.strokeStyle="rgba(14,11,16,.42)";
+    for (let i=0;i<9;i++) {const [x,y]=at();crack(ctx,x,y,18+next()*40,next()*Math.PI*2,next);}
+    if (kind==="earth") {
+      for (let i=0;i<12;i++) {const [x,y]=at();blob(ctx,x,y,7+next()*12,"rgba(98,84,58,.10)",next);}
+      for (let i=0;i<10;i++) {const [x,y]=at();blob(ctx,x,y,4+next()*7,"rgba(92,112,64,.16)",next,.5);}
+      // Earth blown in from the stair at the south edge.
+      const drift=ctx.createLinearGradient(0,top+h,0,top+h-40);
+      drift.addColorStop(0,"rgba(104,88,62,.34)");drift.addColorStop(1,"rgba(104,88,62,0)");
+      ctx.fillStyle=drift;ctx.fillRect(4,top+h-40,692,40);
+    } else if (kind==="water") {
+      for (let i=0;i<7;i++) {
+        const [x,y]=at(),rx=8+next()*16,ry=rx*(.35+next()*.15);
+        ctx.fillStyle="rgba(46,70,84,.30)";ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="rgba(120,160,178,.10)";ctx.beginPath();ctx.ellipse(x-rx*.15,y-ry*.2,rx*.6,ry*.5,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="rgba(170,206,214,.26)";ctx.lineWidth=.8;
+        ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,Math.PI*1.1,Math.PI*1.75);ctx.stroke();
+        ctx.fillStyle="rgba(190,222,230,.18)";ctx.fillRect(x-rx*.35,y-ry*.35,rx*.4,1);
+      }
+      for (let i=0;i<10;i++) {const [x,y]=at();blob(ctx,x,y,5+next()*9,"rgba(64,90,88,.12)",next);}
+    } else {
+      ctx.strokeStyle="rgba(170,128,226,.20)";
+      for (let i=0;i<6;i++) {const [x,y]=at();crack(ctx,x,y,24+next()*34,next()*Math.PI*2,next,1.4);}
+      ctx.strokeStyle="rgba(28,20,40,.55)";
+      for (let i=0;i<6;i++) {const [x,y]=at();crack(ctx,x,y,20+next()*30,next()*Math.PI*2,next);}
+      for (let i=0;i<10;i++) {const [x,y]=at();blob(ctx,x,y,6+next()*10,"rgba(30,24,38,.12)",next);}
+    }
+    for (let i=0;i<70;i++) {
+      const [x,y]=at();ctx.fillStyle=next()<.5?"rgba(18,15,20,.35)":"rgba(170,160,170,.14)";
+      ctx.fillRect(x,y,1+next()*1.5,1);
+    }
+    // Shade under the northern wall and toward the side walls.
+    const north=ctx.createLinearGradient(0,top,0,top+44);
+    north.addColorStop(0,"rgba(10,8,14,.55)");north.addColorStop(1,"rgba(10,8,14,0)");
+    ctx.fillStyle=north;ctx.fillRect(4,top,692,44);
+    for (const [x0,x1] of [[4,60],[696,640]]) {
+      const side=ctx.createLinearGradient(x0,0,x1,0);
+      side.addColorStop(0,"rgba(10,8,14,.45)");side.addColorStop(1,"rgba(10,8,14,0)");
+      ctx.fillStyle=side;ctx.fillRect(Math.min(x0,x1),top,56,h);
+    }
+    ctx.restore();
+  }
 }
 
 {
@@ -211,6 +316,7 @@ function stoneWall(ctx,x,y,w,h,palette,next) {
   flagstones(ctx,4,482,692,194,floor[0],next);
   flagstones(ctx,4,248,692,234,floor[1],next);
   flagstones(ctx,4,4,692,244,floor[2],next);
+  cryptWear(ctx,next);
   ctx.fillStyle="rgba(15,13,18,.45)";ctx.fillRect(4,246,692,3);ctx.fillRect(4,480,692,3);
   ctx.strokeStyle="#2b2833";ctx.lineWidth=8;ctx.strokeRect(2,2,696,676);
   await writeFile(new URL("terrain/crypt.png",output),canvas.encodeSync("png"));
@@ -236,6 +342,10 @@ for (const [zone,walls] of Object.entries(castleWalls)) {
     ctx.closePath();ctx.stroke();
   }
   const stones=royal?["#6f655a","#776b5f","#695f55"]:["#665748","#6d5d4d","#605242"];
+  // Light falls off toward the walls, so the middle of the room reads as its open floor.
+  const vignette=ctx.createRadialGradient(0,-10,120,0,-10,380);
+  vignette.addColorStop(0,"rgba(25,18,12,0)");vignette.addColorStop(1,"rgba(25,18,12,.32)");
+  ctx.fillStyle=vignette;ctx.fillRect(-300,-210,600,420);
   for (const [x,y,w,h] of walls) stoneWall(ctx,x,y,w,h,stones,next);
   await writeFile(new URL("terrain/"+zone+".png",output),canvas.encodeSync("png"));
 }

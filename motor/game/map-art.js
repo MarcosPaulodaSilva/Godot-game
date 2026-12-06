@@ -25,8 +25,8 @@ export const residentAtlases={
 const directionalResidents=new Set(Object.values(residentAtlases).flat());
 const faces={
   brunna:"brunna",elsbeth:"elsbeth",gerda:"gerda",otto:"otto",henning:"worker",eliza:"carrier",
-  kian:"clerk",henry:"noble",julian:"guard",falkenberg:"guard",
-  eichenwald:"noble",silberhain:"clerk",leif:"leif",elara:"elara"
+  kian:"clerk",henry:"noble",julian:"guard",falkenberg:"maren",
+  eichenwald:"tobias",silberhain:"adela",leif:"leif",elara:"elara"
 };
 const foes={wolf:"wolf",hound:"hound",husk:"shade",shadow:"shade",rune_wisp:"wisp",rune_shard:"shard",
   archer:"archer",sentry:"sentinel",captain:"colossus",guardian:"guardian",veteran:"outlaw",bandit:"outlaw"};
@@ -42,7 +42,7 @@ export function residentSprite(id) {
 const heroHeight=36,residentHeight=34,enemyHeight=36;
 const largeEnemies={guardian:60,captain:46,sentry:42,hound:27,wolf:26,rune_shard:24,rune_wisp:26};
 // Small differences in build, so the cast is not all one height.
-const residentBuild={konrad:1.05,julian:1.03,falkenberg:1.03,leif:1.04,elara:.97,otto:1.02,henning:1.02,rikard:1.02,
+const residentBuild={konrad:1.05,julian:1.03,falkenberg:.98,silberhain:.97,leif:1.04,elara:.97,otto:1.02,henning:1.02,rikard:1.02,
   gerda:.96,mathilde:.96,signe:.97,eliza:.97,elsbeth:.95,nicasia:.98,brunna:.99};
 // The run and dodge sheet was painted larger than the standing sheet; this factor makes the
 // heads match (measured on the front views: 48 px against 55 px across the head).
@@ -62,8 +62,8 @@ function sprite(ctx,img,x,y,w,h){
 }
 
 // The flat 48 px stand-ins drawn by prepare-maps were replaced by painted props of the
-// same family: an opened chest is the painted chest, dimmed once emptied.
-const paintedStandIns={stoneAltar:"stone",awning:"tent",plants:"flowers",ledger:"archiveLectern",chestOpen:"chest"};
+// same family. The opened chest has its own cut of the painted chest (prepare-maps).
+const paintedStandIns={stoneAltar:"stone",awning:"tent",plants:"flowers",ledger:"archiveLectern"};
 
 function drawProp(ctx,images,p) {
   const standIn=paintedStandIns[p.sprite];
@@ -85,11 +85,7 @@ function drawProp(ctx,images,p) {
   const h=(!standIn && p.height)||p.w*image.height/image.width;
   if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
-  if (p.sprite==="chestOpen") {
-    ctx.save();ctx.filter="brightness(.6) saturate(.55)";ctx.globalAlpha=.92;
-    sprite(ctx,image,p.x,p.y,p.w,h);
-    ctx.restore();
-  } else sprite(ctx,image,p.x,p.y,p.w,h);
+  sprite(ctx,image,p.x,p.y,p.w,h);
   if (p.clue) {
     const x=p.x,y=Math.round(p.y-h)-9;
     ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();
@@ -211,7 +207,7 @@ function drawHeroImpact(ctx,p) {
 
 export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
-    "prop/chest","prop/stone","prop/brazier","prop/bench","prop/lantern",
+    "prop/chest","prop/chestOpen","prop/stone","prop/brazier","prop/bench","prop/lantern",
     "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
