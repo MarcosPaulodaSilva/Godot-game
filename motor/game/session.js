@@ -4,14 +4,14 @@ import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
-import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
+import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
-import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
+import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, levelInfo, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
 import { isPile, mapEdition, pileLimit, pilePrefix, readJourney, stashSites, validateJourney } from "./journey-format.js";
 import { houseFollowup, houses } from "./houses.js";
@@ -99,10 +99,10 @@ export class Session {
     return {day:dayAt(this.seconds),hour,period:periodAt(hour),night:isNight(hour),
       outdoors:this.outdoors,weather:this.localWeather};
   }
-  get level() {return 1+Math.floor(this.campaign.xp/100);}
+  get level() {return levelInfo(this.campaign.xp).level;}
   get attributes() {return this.campaign.attributes??={vit:5,str:5,dex:5,int:5,vig:5};}
   get points() {return Math.max(0,(this.level-1)*2-Object.values(this.attributes).reduce((n,v)=>n+v-5,0));}
-  maxStamina() {return 90+2*this.attributes.vig+(this.stats().stamina??0);}
+  maxStamina() {return 90+2*this.attributes.vig+vitalBonuses(this.equipped).stamina;}
   stats() {return bonuses(this.equipped,this.player.weapon);}
   get carriedWeight() {return weight(this.campaign.bag);}
   get capacity() {
@@ -198,7 +198,7 @@ export class Session {
       progress:this.sceneProgress(),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
-        level:this.level,xp:this.campaign.xp%100/100,skill:hudSkill(this),
+        level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),
         main,off,bowCharge:p.bowCharge,
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
         offIcon:off?iconFor(this.equipped.secondary):null,
@@ -248,7 +248,7 @@ export class Session {
       zone:this.zone,hour:this.hour,weather:this.weather,expedition,day:dayAt(this.seconds),environment:this.environment,
       character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
         bowDraw:this.player.bowCharge==null?null:this.player.bowCharge/bowDrawTime,
-        xp:this.campaign.xp%100,nextXp:100,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
+        xp:levelInfo(this.campaign.xp).into,nextXp:levelInfo(this.campaign.xp).next,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
       companion:{
         duty:this.campaign.flags.konradDuty??"post",hp:guardHp,maxHp:konradMaxHp,
         region:this.campaign.flags.konradInjuryZone??this.campaign.flags.konradPost?.zone??(guard?this.zone:"village"),
@@ -697,8 +697,10 @@ export class Session {
       }
     } else if (["captain","sentry","hound","husk","rune_shard","rune_wisp"].includes(enemy.kind)) {
       const minor=enemy.kind.startsWith("rune_") && enemy.id!=="crypt-branch";
-      this.campaign.coins+=minor?2:enemy.kind==="captain"?20:9;
-      this.campaign.xp+=minor?5:enemy.kind==="captain"?35:16;
+      // A crypt that woke stronger on a later expedition pays in proportion.
+      const might=enemy.might??1;
+      this.campaign.coins+=Math.round((minor?2:enemy.kind==="captain"?20:9)*might);
+      this.campaign.xp+=Math.round((minor?5:enemy.kind==="captain"?35:16)*might);
     } else recordCampaignEvent(this.campaign,type);
     this.updateStats();
   }
@@ -737,7 +739,7 @@ export class Session {
     const crypt=this.zone==="crypt";
     // Falling in the village costs a tenth of the purse, 10 crowns at least, so it never undercuts Elsbeth.
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):Math.max(10,Math.floor(coins*.1))));
-    this.campaign.xp-=Math.min(this.campaign.xp%100,crypt?10:8);
+    this.campaign.xp-=Math.min(levelInfo(this.campaign.xp).into,crypt?10:8);
     const expedition=this.campaign.expedition;
     if (crypt && expedition) this.loseCryptLoot(expedition);
     this.updateStats();
@@ -753,8 +755,15 @@ export class Session {
   }
 
   updateStats() {
-    const stats=this.stats();
-    this.player.maxHp=100+2*this.attributes.vit+(stats.hp??0)+6*(this.level-1);
+    const level=this.level,before=this.player.maxHp;
+    this.player.maxHp=110+4*(this.attributes.vit-5)+vitalBonuses(this.equipped).hp+6*(level-1);
+    // A new level adds its hit points to the current ones too and says what it brought.
+    if (this.seenLevel!==undefined && level>this.seenLevel) {
+      this.player.hp+=Math.max(0,this.player.maxHp-before);
+      const gained=level-this.seenLevel;
+      this.notify(`Nível ${level}! +${2*gained} pontos de atributo e +${gained} de habilidade · Personagem no inventário (I)`,"info");
+    }
+    this.seenLevel=level;
     this.player.stamina=Math.min(this.player.stamina,this.maxStamina());
     this.player.hp=Math.min(this.player.hp,this.player.maxHp);
   }

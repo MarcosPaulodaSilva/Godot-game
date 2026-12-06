@@ -420,7 +420,7 @@ export class MenuCanvas {
       dy+=20+T+6;
       const sum=m.summary;
       for (const [line,color] of [[`Direito · ${secondaryLabels[m.secondaryAction]}`,dim],
-        [`Dano ${sum.damage} · Defesa ${sum.defense}`,light],[`PV ${sum.hp}/${sum.maxHp}`,light],
+        [`Dano ${sum.damage} · Armadura ${sum.defense} (−${Math.round(sum.reduction*100)}%)`,light],[`PV ${sum.hp}/${sum.maxHp}`,light],
         [`Fôlego ${Math.floor(sum.stamina)}/${sum.maxStamina}`,light],sum.ward?[`Proteção arcana ${Math.round(sum.ward*100)}%`,light]:null].filter(Boolean)) {
         for (const part of wrap(ctx,line,dollW,13)) {if (dy+13<=limit) text(part,dollX,dy+13,color,13);dy+=18;}
       }
@@ -556,10 +556,10 @@ export class MenuCanvas {
         full.label(m.attributeInfo[id].desc,dim);
       }
       for (const [id,n] of Object.entries(m.bonuses)) full.label(`${stats[id]??id} ${format(id,n)}`);
-      full.label(`Dano por impacto ${m.derived.damage} · Defesa ${m.derived.defense}`);
+      full.label(`Dano por impacto ${m.derived.damage} · Armadura ${m.derived.defense}: −${Math.round(m.derived.reduction*100)}% de dano físico`);
       full.label(`Fôlego por segundo ${m.derived.recovery.toFixed(1)} · Esquiva ${m.derived.dodgeCost.toFixed(1)}`);
       if (m.derived.hasShield) full.label(`Aparo ${Math.round(m.derived.parry*1000)} ms · Bloqueio ${m.derived.blockCost.toFixed(1)} de fôlego`);
-      full.label(`Proteção arcana ${Math.round(m.derived.ward*100)}% · Cura extra ${m.derived.tonicBonus}`);
+      full.label(`Proteção arcana ${Math.round(m.derived.ward*100)}% contra a cripta e as sombras · Cura extra ${m.derived.tonicBonus}`);
       full.btn("Redistribuir atributos e habilidades","reset");
       full.btn("Voltar ao inventário","inventory");
       const guard=m.companion;

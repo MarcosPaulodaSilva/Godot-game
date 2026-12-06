@@ -1,5 +1,5 @@
 import { clearSegment } from "./routes.js";
-import { activeSkill, bowDrawTime, combatStats } from "./progression.js";
+import { activeSkill, bowDrawTime, combatStats, mitigate } from "./progression.js";
 import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
@@ -17,6 +17,10 @@ const defs = {
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
 export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
+// Ancient foes: the crypt's glyph creatures and the night shades. Armour counts half against
+// them and arcane protection covers the rest (see mitigate in progression.js).
+const arcaneKinds=new Set(["sentry","captain","guardian","rune_shard","rune_wisp","shadow"]);
+export const isArcane=(e,zone)=>arcaneKinds.has(e.kind) || zone==="crypt";
 // Hurtbox: the part of the drawn body that takes hits. The movement radius (r) stays
 // small so big foes still fit the crypt gates, but a blade that reaches the Guardian's
 // stone body hits it, and a body does not stand inside another (see separate()).
@@ -77,9 +81,8 @@ function strike(p,mode,aim,profile,action,hand="main") {
   return true;
 }
 
-function hitPlayer(p,col,kit,line,amount,blocked,knockback) {
-  const damage=Math.max(1,amount-kit.defense);
-  p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1))));
+function hitPlayer(p,col,kit,line,amount,blocked,knockback,arcane=false) {
+  p.hp=Math.max(0,p.hp-mitigate(kit,amount,{arcane,blocked,warded:p.skillWard>0}));
   p.invulnerable=.32;
   if (!blocked && knockback)
     for (let step=0;step<6;step++) col.move(p,line.x*knockback/6,line.y*knockback/6);
@@ -111,7 +114,7 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
     }
     if (inReach && p.invulnerable<=0) {
       const blocked=rush && facingAttack && spend(p,kit.blockCost);
-      hitPlayer(p,col,kit,impact,power(e,attack.damage),blocked,rush?23:attack.shape==="rune"?0:20);
+      hitPlayer(p,col,kit,impact,power(e,attack.damage),blocked,rush?23:attack.shape==="rune"?0:20,true);
     }
     if (rush) for (let step=0;step<12;step++) col.move(e,attack.dx*4,attack.dy*4);
     const guard=session.residents.konrad;
@@ -341,7 +344,7 @@ export function stepCombat(session, dt, input) {
           const parry=protectedSide && p.guard<=kit.parry;
           if (parry) {e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);continue;}
           const blocked=protectedSide && spend(p,kit.blockCost);
-          hitPlayer(p,col,kit,line,power(e,def.damage),blocked,heavy?22.2:0);
+          hitPlayer(p,col,kit,line,power(e,def.damage),blocked,heavy?22.2:0,isArcane(e,session.zone));
         }
       }
     } else if (!e.recovery && !goal.returning && line.d<=def.reach && visible) {
@@ -432,9 +435,7 @@ function updateProjectiles(session,dt,facing,kit) {
       return true;
     }
     const blocked=guarded && spend(p,kit.blockCost);
-    const ward=shot.type==="orb" ? kit.ward : 0;
-    const damage=shot.damage*(1-ward)*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1);
-    p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage-kit.defense)));
+    p.hp=Math.max(0,p.hp-mitigate(kit,shot.damage,{arcane:shot.type==="orb",blocked,warded:p.skillWard>0}));
     p.invulnerable=.32;
     return false;
   });
