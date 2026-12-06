@@ -29,25 +29,57 @@ function paintFloorMarks(ctx) {
   ctx.restore();
 }
 
-// A crypt wall block: courses of stone with a lit upper edge. The pattern depends only on
-// the block's position and size, so each block is painted once and then reused.
+// A crypt wall block seen in the game's three-quarter view: a lit cap of irregular
+// slabs on top, a darker front face of stone courses below it and a shadow cast on the
+// floor to the south. The flat running bond of the old blocks read as floor tiles; the
+// raised face makes every blocking piece read as wall. The pattern depends only on the
+// block's position and size, so each block is painted once and then reused.
+const castShadow=7;
 export function drawCryptMasonry(ctx,{x,y,w,h},cache) {
   const left=x-w/2,top=y-h;
-  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}`,left,top,w,h,g=>paintMasonry(g,left,top,w,h));
+  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}`,left-1,top-1,w+2,h+castShadow+1,
+    g=>paintMasonry(g,left,top,w,h));
 }
 
 function paintMasonry(ctx,left,top,w,h) {
   const palette=stoneColors[top>141?0:top>-90?1:2];
-  ctx.fillStyle="#24262e";ctx.fillRect(left,top,w,h);
-  ctx.save();ctx.beginPath();ctx.rect(left+1,top+1,w-2,h-2);ctx.clip();
-  for (let row=0;row<h;row+=8) for (let col=-10;col<w;col+=20) {
-    const start=left+col+(row%16?9:0);
-    ctx.fillStyle=palette[Math.abs(Math.round(start*37+top+row))%palette.length];
-    ctx.fillRect(start,top+row+1,18,7);
-    ctx.fillStyle="rgba(222,207,216,.18)";ctx.fillRect(start+1,top+row+1,14,1);
+  const hash=n=>Math.abs(Math.round(Math.sin(n*12.9898+left*78.233+top*37.719)*43758.5453))%997;
+  const cap=Math.max(6,Math.min(14,Math.round(h*.42))),face=h-cap;
+  ctx.save();
+  // Shadow on the floor below the face.
+  const fall=ctx.createLinearGradient(0,top+h,0,top+h+castShadow);
+  fall.addColorStop(0,"rgba(10,8,14,.5)");fall.addColorStop(1,"rgba(10,8,14,0)");
+  ctx.fillStyle=fall;ctx.fillRect(left+2,top+h,w-2,castShadow);
+  ctx.fillStyle="#1b1a21";ctx.fillRect(left,top,w,h);
+  ctx.beginPath();ctx.rect(left+1,top+1,w-2,h-2);ctx.clip();
+  // Front face: courses of dressed stone, darkening toward the floor.
+  for (let row=0,i=0;row<face;row+=7,i++) for (let col=-12+(i%2)*8;col<w;col+=16) {
+    const start=left+col;
+    ctx.fillStyle=palette[hash(start+row*3)%2];
+    ctx.fillRect(start+.5,top+cap+row+.5,15,6);
+    ctx.fillStyle="rgba(230,214,222,.10)";ctx.fillRect(start+1,top+cap+row+.5,13,1);
   }
-  ctx.fillStyle="rgba(20,17,29,.42)";ctx.fillRect(left,top+h-4,w,4);
+  const depth=ctx.createLinearGradient(0,top+cap,0,top+h);
+  depth.addColorStop(0,"rgba(16,13,22,.15)");depth.addColorStop(1,"rgba(16,13,22,.62)");
+  ctx.fillStyle=depth;ctx.fillRect(left,top+cap,w,face);
+  // Cap: lighter slabs of uneven length with a lit northern rim.
+  ctx.fillStyle="#2a2731";ctx.fillRect(left,top,w,cap);
+  for (let row=0,i=0;row<cap;i++) {
+    const rh=Math.min(cap-row,5+hash(i*7)%4);
+    for (let col=-hash(i*11)%14;col<w;) {
+      const sw=11+hash(col*5+i*13)%13;
+      ctx.fillStyle=palette[1+hash(col+i*29)%2];
+      ctx.fillRect(left+col+.6,top+row+.6,sw-1.2,rh-1.2);
+      ctx.fillStyle="rgba(240,228,236,.13)";ctx.fillRect(left+col+1,top+row+.6,sw-2.4,1);
+      col+=sw;
+    }
+    row+=rh;
+  }
+  ctx.fillStyle="rgba(236,222,232,.30)";ctx.fillRect(left,top,w,1.5);
+  ctx.fillStyle="rgba(12,10,16,.65)";ctx.fillRect(left,top+cap-1,w,2);
+  ctx.fillStyle="rgba(12,10,16,.55)";ctx.fillRect(left,top+h-2,w,2);
   ctx.restore();
+  ctx.strokeStyle="rgba(10,9,13,.75)";ctx.lineWidth=1;ctx.strokeRect(left+.5,top+.5,w-1,h-1);
 }
 
 export function drawCryptGate(ctx,span,open,level,cache) {
