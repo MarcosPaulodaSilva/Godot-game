@@ -12,11 +12,20 @@ const defs = {
   sentry:{hp:46, damage:12, speed:48, reach:120, windup:.60, projectile:"orb"},
   captain:{hp:95, damage:21, speed:57, reach:40, windup:.65},
   guardian:{hp:280, damage:26, speed:54, reach:49, windup:.78},
-  rune_shard:{hp:26,damage:8,speed:83,reach:27,windup:.34},
-  rune_wisp:{hp:22,damage:7,speed:38,reach:111,windup:.78,projectile:"orb"},
+  rune_shard:{hp:34,damage:8,speed:83,reach:27,windup:.34},
+  rune_wisp:{hp:30,damage:7,speed:38,reach:111,windup:.78,projectile:"orb"},
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
 export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
+// Hurtbox: the part of the drawn body that takes hits. The movement radius (r) stays
+// small so big foes still fit the crypt gates, but a blade that reaches the Guardian's
+// stone body hits it, and a body does not stand inside another (see separate()).
+const bodies={guardian:18,captain:14,sentry:12,veteran:9};
+export const hurtRadius=e=>bodies[e.kind]??e.r??7;
+// Ranged foes step back when the hero closes in, for at most this long before shooting.
+const kiters={archer:48,rune_wisp:40};
+// Each new expedition wakes the crypt a little more (12% per return, up to +48%).
+export const cryptWake=number=>1+Math.min(4,Math.max(0,(number??1)-1))*.12;
 
 const cryptAppearances={
   sentry:{name:"Sentinela dos Glifos",sprite:"rune_sentry",size:38,material:"anéis de pedra flutuantes e um núcleo luminoso"},
@@ -32,8 +41,17 @@ export function cryptActor(e) {
 export function createFighter(x, y, hp=110) {
   return { x,y,r:7,hp,maxHp:hp, stamina:100, facing:"down", animation:"idle", frame:0, elapsed:0, swing:null, dodge:0, guard:0, invulnerable:0, weapon:"sword" };
 }
-export function createEnemy([id,kind,x,y]) {
-  return { ...createFighter(x,y,defs[kind].hp), id,kind, spawnX:x,spawnY:y, recovery:0, windup:0 };
+export function createEnemy([id,kind,x,y],might=1) {
+  const e={ ...createFighter(x,y,Math.round(defs[kind].hp*might)), id,kind, spawnX:x,spawnY:y, recovery:0, windup:0 };
+  if (might!==1) e.might=might;
+  return e;
+}
+const power=(e,amount)=>Math.round(amount*(e.might??1));
+// Does a swing aimed along `aim` with half-angle acos(cone) touch a body of radius `hurt`?
+function inArc(line,aim,cone,hurt) {
+  if (cone<=-1 || line.d<=hurt+2) return true;
+  const dot=Math.max(-1,Math.min(1,line.x*aim.x+line.y*aim.y));
+  return Math.acos(dot)-Math.asin(Math.min(1,hurt/line.d))<=Math.acos(cone);
 }
 function direction(from,to) {
   const x=to.x-from.x,y=to.y-from.y;
@@ -93,7 +111,7 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
     }
     if (inReach && p.invulnerable<=0) {
       const blocked=rush && facingAttack && spend(p,kit.blockCost);
-      hitPlayer(p,col,kit,impact,attack.damage,blocked,rush?23:attack.shape==="rune"?0:20);
+      hitPlayer(p,col,kit,impact,power(e,attack.damage),blocked,rush?23:attack.shape==="rune"?0:20);
     }
     if (rush) for (let step=0;step<12;step++) col.move(e,attack.dx*4,attack.dy*4);
     const guard=session.residents.konrad;
@@ -258,8 +276,8 @@ export function stepCombat(session, dt, input) {
       const damage=swing.damage??(swing.mode==="pulse"?25:kit.damage);
       const targets=foes.filter(e=>e.hp>0 && !e.fading).sort((a,b)=>direction(p,a).d-direction(p,b).d);
       for (const e of targets) {
-        const line=direction(p,e);
-        if (line.d>reach || line.d>5 && line.x*swing.aim.x+line.y*swing.aim.y<cone) continue;
+        const line=direction(p,e),hurt=hurtRadius(e);
+        if (line.d-hurt+7>reach || !inArc(line,swing.aim,cone,hurt)) continue;
         if (!clearSight(col,p,line)) continue;
         e.hp=Math.max(0,e.hp-damage);
         e.engaged=true;
@@ -309,13 +327,13 @@ export function stepCombat(session, dt, input) {
           for (const angle of spread) {
             const x=line.x*Math.cos(angle)-line.y*Math.sin(angle);
             const y=line.x*Math.sin(angle)+line.y*Math.cos(angle);
-            session.projectiles.push({x:e.x,y:e.y,vx:x*speed,vy:y*speed,life:1.5,damage:def.damage,
+            session.projectiles.push({x:e.x,y:e.y,vx:x*speed,vy:y*speed,life:1.5,damage:power(e,def.damage),
               type:def.projectile,owner:e.id,friendly:false,targetGuard:!!targetGuard});
           }
           continue;
         }
         if (!def.projectile && targetGuard && line.d<=def.reach+5) {
-          woundKonrad(session,guard,Math.max(1,Math.floor(def.damage*.65)));
+          woundKonrad(session,guard,Math.max(1,Math.floor(power(e,def.damage)*.65)));
           continue;
         }
         if (!def.projectile && line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
@@ -323,11 +341,16 @@ export function stepCombat(session, dt, input) {
           const parry=protectedSide && p.guard<=kit.parry;
           if (parry) {e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);continue;}
           const blocked=protectedSide && spend(p,kit.blockCost);
-          hitPlayer(p,col,kit,line,def.damage,blocked,heavy?22.2:0);
+          hitPlayer(p,col,kit,line,power(e,def.damage),blocked,heavy?22.2:0);
         }
       }
     } else if (!e.recovery && !goal.returning && line.d<=def.reach && visible) {
       e.engaged=true;
+      if (!targetGuard && kiters[e.kind] && line.d<kiters[e.kind] && (e.kiting??0)<1.2 && stepBack(e,col,line,def.speed*.9,dt)) {
+        e.kiting=(e.kiting??0)+dt;
+        continue;
+      }
+      e.kiting=0;
       e.windup=enraged?def.windup*.76:def.windup;
     }
     else if (!e.recovery) {
@@ -335,8 +358,43 @@ export function stepCombat(session, dt, input) {
       moveEnemy(e,col,goal.point,speed,dt);
     }
   }
+  separate(session);
   updateProjectiles(session,dt,facing,kit);
+}
 
+// An archer backs away from a hero at arm's length. Returns false when a wall or
+// the edge of its post holds it, so a cornered archer shoots instead.
+function stepBack(e,col,line,speed,dt) {
+  const beforeX=e.x,beforeY=e.y,step=speed*dt;
+  col.move(e,-line.x*step,-line.y*step);
+  const moved=Math.hypot(e.x-beforeX,e.y-beforeY);
+  if (moved<step*.4 || Math.hypot(e.x-e.spawnX,e.y-e.spawnY)>150) {e.x=beforeX;e.y=beforeY;return false;}
+  e.facing=Math.abs(line.x)>Math.abs(line.y)?(line.x>0?"right":"left"):(line.y>0?"down":"up");
+  e.frame=1+Math.floor((e.travelClock=(e.travelClock??0)+dt)*8)%4;
+  return true;
+}
+
+// Bodies keep apart: foes stop piling into one sprite and the hero no longer walks
+// through them. Light foes give way to the hero; the Colossus and the Guardian push
+// the hero instead. A dodge passes through, as the invulnerable frames suggest.
+function separate(session) {
+  const p=session.player,col=session.collision;
+  const foes=session.enemies.filter(e=>e.hp>0 && !e.fading);
+  for (let i=0;i<foes.length;i++) {
+    const a=foes[i];
+    for (let j=i+1;j<foes.length;j++) {
+      const b=foes[j],line=direction(a,b),gap=hurtRadius(a)+hurtRadius(b)-4-line.d;
+      if (gap<=0) continue;
+      const push=Math.min(gap/2,2),x=line.d?line.x:1,y=line.d?line.y:0;
+      col.move(a,-x*push,-y*push);col.move(b,x*push,y*push);
+    }
+    if (p.dodge>0 || p.hp<=0) continue;
+    const line=direction(p,a),gap=hurtRadius(a)+p.r-3-line.d;
+    if (gap<=0) continue;
+    const push=Math.min(gap,3),x=line.d?line.x:0,y=line.d?line.y:1;
+    if (a.kind==="captain" || a.kind==="guardian") col.move(p,-x*push,-y*push);
+    else col.move(a,x*push,y*push);
+  }
 }
 function clearSight(c,p,line) {
   const target={x:p.x+line.x*line.d,y:p.y+line.y*line.d};
@@ -353,7 +411,7 @@ function updateProjectiles(session,dt,facing,kit) {
     if (shot.life<=0 || !clearSegment(col,before,shot,2)) return false;
     if (shot.friendly) {
       for (const foe of session.enemies) {
-        if (foe.hp<=0 || foe.fading || direction(shot,foe).d>13) continue;
+        if (foe.hp<=0 || foe.fading || direction(shot,foe).d>6+hurtRadius(foe)) continue;
         foe.hp=Math.max(0,foe.hp-24);
         if (!foe.hp) session.defeated(foe);
         return false;
