@@ -31,7 +31,7 @@ Todas as 12 partidas terminaram o capítulo, e nenhuma caiu durante ele.
 
 1. Escalar a emboscada com o nível do herói, ou trocar os três atacantes por uma patrulha das Casas rivais com veterano e arqueira mais fortes.
 2. Dar à segunda expedição o despertar máximo da cripta, para o Guardião do Capítulo 4 ser a luta de clímax que o capítulo promete.
-3. Trocar parte das coroas do capítulo por fama ou itens únicos das delegações (Migriard e Vitehria), já que o dinheiro não tem destino.
+3. Trocar parte das coroas do capítulo por fama ou itens únicos das delegações (Migriard e Vitehria), já que o dinheiro não tem destino. Revista abaixo: o destino existe, nas obras de Grünwald.
 
 ## Ajuste da 0.10.54
 
@@ -53,3 +53,9 @@ As duas primeiras sugestões entraram. Os três atacantes da emboscada ganham 8%
 | hábil | 3 | 9 | 84 | 0 |
 
 As 12 partidas terminam o capítulo sem cair nele. O Guardião passou de 18–104 para 37–218 PV, e o perfil ruim bebe de 3 a 7 tônicos. A emboscada passou de 0–27 para 0–77 PV. O herói ainda termina com 345 a 367 coroas.
+
+## Coroas no fim: revisão de 06/12/2026
+
+A sugestão 3 partia de que o dinheiro não tem destino. Tem: as três obras de Grünwald (Paliçada com Konrad, Posto de Elsbeth e Armazém com Otto) aceitam 12 coroas por contribuição, e terminar as três pede cerca de 21 contribuições, ou 250 coroas. O jogador simulado nunca contribui com obras, por isso termina com 345 a 367. A recompensa do capítulo não muda; o que falta é o jogo lembrar das obras quando a bolsa enche, o que fica como ideia de interface.
+
+Na mesma revisão, a partida simulada deixou de contar duas vezes uma luta que começa durante a aproximação (o Guardião aparecia duas vezes em algumas sementes, com a segunda entrada somando a primeira). As tabelas acima usam o pior registro de cada partida, que já era o total da luta.
