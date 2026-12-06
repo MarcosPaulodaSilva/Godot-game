@@ -1,6 +1,6 @@
 # Projeto R — Central de contexto
 
-Este documento é o ponto de partida para os chats especializados do Projeto R. O chat **Projeto R — Central de contexto** guarda as decisões que atravessam várias áreas, os pedidos de Marcos e o histórico das mudanças de direção. O repositório guarda os arquivos que qualquer chat precisa consultar.
+Este documento é uma referência sob demanda para histórico, fontes e decisões compartilhadas; não é leitura inicial obrigatória. Para tarefas específicas, use [START_HERE](START_HERE.md) e procure apenas os trechos necessários. O chat **Projeto R — Central de contexto** guarda as decisões que atravessam várias áreas, os pedidos de Marcos e o histórico das mudanças de direção. O repositório guarda os arquivos que qualquer chat precisa consultar.
 
 O jogo ativo é um RPG de ação 2D em JavaScript e Canvas, na pasta `motor/` de `Projeto R Motor`. O nome `Godot-game` identifica o repositório que acompanha o desenvolvimento. Confira a versão, as funcionalidades e os limites da última validação no [estado atual](project-state/PROJECT_STATE.md). [Repositório ativo](https://github.com/MarcosPaulodaSilva/Godot-game).
 
@@ -50,6 +50,6 @@ git log --oneline origin/main -- motor/game/campaign.js
 
 Comece pela tarefa e aponte para esta central. O [guia de arquivos](START_HERE.md) leva aos documentos e ao código por área. História e cânone, NPCs e rotinas, mapas e colisões, arte e áudio, combate e progressão, interface e saves ou motor e validação podem ser tocados em conversas próprias.
 
-> Você está trabalhando no Projeto R na área de **[área]**. Trabalhe no repositório `Projeto R Motor`, com a `main` do GitHub como base comum. Leia `AGENTS.md`, `docs/CONTEXTO-DO-PROJETO.md` e `docs/project-state/PROJECT_STATE.md`. A tarefa é **[pedido]**. Confira o trabalho em andamento antes de editar, valide o que mudou e registre o commit, os testes e as decisões que outras áreas precisam saber.
+> Você está trabalhando no Projeto R na área de **[área]**. Trabalhe no repositório `Projeto R Motor`, com a `main` do GitHub como base comum. Leia `AGENTS.md` e use `docs/START_HERE.md` para localizar a área. Consulte apenas as seções relevantes da central ou do estado geral se a tarefa exigir. A tarefa é **[pedido]**. Confira o trabalho em andamento antes de editar, valide o que mudou e registre o commit, os testes e as decisões que outras áreas precisam saber.
 
 Traga a este chat as decisões que mudam o cânone, a direção do jogo, os controles compartilhados ou o caminho de integração entre áreas. A atualização permanente vai no documento do sistema correspondente, acessível por este índice. [Como entregar uma mudança](COLABORACAO.md#como-passar-uma-mudança-adiante).
