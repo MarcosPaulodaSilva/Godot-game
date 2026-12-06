@@ -17,6 +17,10 @@
 
 `engine/index.js` exporta tudo isso num só lugar.
 
+Do lado do jogo, `game/session.js` é a jornada em andamento e `game/journey-format.js` é a jornada gravada: limites (pilhas no chão, baús), validação de um save e as migrações de edições antigas. `Session.restore` chama `readJourney` e depois só recoloca moradores.
+
+O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `engine/` não importa `game/`, `game/data/` não importa regras, só `engine/file-storage.js` usa módulos do Node, não há ciclos de import nem import sem uso.
+
 ### Como estender
 
 - **Desenho que se repete.** Use `frame.surfaces.draw(ctx, chave, x, y, w, h, pintar, frame.scale)` no `drawWorld`. A pintura roda uma vez por chave e densidade de pixels. Depois cada quadro faz só um `drawImage`. A chave precisa mudar sempre que o desenho mudar. A alvenaria da cripta usa a posição e o tamanho do bloco como chave. Sem fábrica de superfícies, o cache pinta direto no Canvas com o mesmo resultado.
@@ -24,6 +28,7 @@
 - **Texto com quebra.** Use `wrapText(ctx, texto, largura)` com a fonte já definida. O resultado fica guardado para a mesma fonte, largura e texto.
 - **Novos obstáculos.** Use `CollisionWorld.addRect` e `addCircle`. A grade e as rotas em cache se atualizam sozinhas pela `revision`.
 - **Ferramentas em Node.** Use `createNodeGame({width, height, pixelRatio, ...})`, em `motor/art-tools/node-host.mjs`, para abrir o jogo completo num Canvas de `@napi-rs/canvas`. Ele já lê as imagens do disco, usa o slot "laboratorio" e liga o cache de superfícies como o navegador. Desde a 0.10.40, `art:preview`, `art:review`, `art:walk` e `bench:frame` usam esse host em vez de montar cada um o seu Canvas falso. As capturas do `art:preview` ficaram iguais às anteriores, com uma exceção: na cripta, as bordas de alguns tijolos se deslocam menos de um pixel, porque agora eles vêm do cache, como no navegador.
+- **Campo novo no save.** Valide o campo em `validateJourney`, aceite a ausência dele (saves antigos) e, se a forma mudar, migre em `readJourney`. Antes de integrar, capture a versão publicada anterior em [fixtures/saves](../../motor/tests/fixtures/saves/README.md); o teste `save-compat` abre todas as épocas.
 - **Depuração.** F1 mostra FPS, tempo de lógica e de desenho, pior quadro, passos, densidade de pixels, tamanho do cache e a malha de colisão sobre o mapa. O host também pode ligar o painel com `game.debug = true` ou com a opção `debug: true`. A tecla não chega aos controles do jogo.
 
 ## Entrada, desenho e áudio
@@ -95,5 +100,7 @@ npm --prefix motor test
 Desde a 0.10.47, a jornada salva sozinha depois de cada travessia confirmada, ao aceitar ou entregar uma missão, antes de trocar de jornada e quando a janela perde o foco ou fecha. O título e a abertura nunca salvam. O HUD mostra "Jornada salva" e, se a gravação falhar, avisa em vermelho. A tela de saves lê cada slot com `SaveSlots.peek`, sem carregar nem marcar recuperação, e mostra capítulo, dia, nível e região, "Vazia · nova jornada" ou "Save danificado". O formato do save não mudou.
 
 Ao gravar um save novo por cima de um registro válido, o jogo guarda a geração anterior no mesmo slot. Se o arquivo principal sumir ou apresentar dano, o jogo procura a cópia válida e informa a recuperação no menu. A sessão em andamento é substituída depois da validação e da preparação do save. O registro danificado é mantido até o próximo salvamento. Um save de versão desconhecida permanece protegido contra substituição.
+
+Desde a 0.10.48, a compatibilidade é testada com saves reais. Em `motor/tests/fixtures/saves/` há slots gravados pelas versões 0.7.3, 0.8.0, 0.10.0, 0.10.19, 0.10.22, 0.10.40 e 0.10.47, cada uma na vila, em Vadronia e dentro da cripta. O teste `save-compat` abre cada arquivo com o motor atual, confere zona, moedas, itens e posição livre, joga três segundos, grava e reabre com o mesmo estado, e a geração antiga fica como cópia de segurança. Os arquivos foram capturados com `capture.mjs` a partir dos commits das versões, sem edição manual.
 
 A suíte cobre a campanha completa, os dois desfechos, as quatro famílias de armas e 36 mil passos de navegação. A segunda revisão acrescentou testes de retorno de foco, ações entre quadros, retomada após erro de desenho, interação sem reconstruir menus e recuperação com o arquivo principal ausente ou danificado. Saves criados pelas versões 0.8.0 e 0.9.0 foram abertos durante um combate na cripta, avançaram a simulação e foram gravados em diretórios temporários. As medições acima usaram simulação e Canvas de teste. As imagens da integração estão em [novas plantas](../arte/novos-mapas/README.md).
