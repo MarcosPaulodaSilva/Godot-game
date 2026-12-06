@@ -2,11 +2,11 @@ import { clearSegment } from "./routes.js";
 import { villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
-import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, trackableStatuses } from "./campaign.js";
+import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, shardCalling, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
-import { createEnemy, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
+import { ambushMight, createEnemy, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
@@ -370,9 +370,12 @@ export class Session {
     const nightHere=zone==="village" && isNight(this.hour);
     const extra=nightHere?nightSpawns.filter(([id])=>!nearSunrise(this.seconds) || living[id]):[];
     const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone)];
-    const might=zone==="crypt"?cryptWake(this.campaign.expedition?.number):1;
+    // Carrying the Fragment to the reliquary (chapter 4) wakes the whole crypt, so the Guardian
+    // of that expedition is the chapter's climax and not a lighter copy of the first fight.
+    const might=zone==="crypt"?(shardCalling(this.campaign)?cryptWake(5):cryptWake(this.campaign.expedition?.number)):1;
+    const ambush=ambushMight(this.level);
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
-      const e=createEnemy(def,might),old=living[e.id];
+      const e=createEnemy(def,def[0].startsWith("ambush-")?ambush:might),old=living[e.id];
       if (old) {
         const location=collision.blocked(old.x,old.y,e.r)?{x:e.x,y:e.y}:{x:old.x,y:old.y};
         Object.assign(e,old,location);

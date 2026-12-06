@@ -492,6 +492,9 @@ function chapterFour(s,target,choice,zone) {
   return null;
 }
 
+// While the Fragment still has to reach the reliquary (chapter 4), the crypt answers it.
+export const shardCalling=s=>unlocked(s,"shard_door") && !finished(s,"shard_door");
+
 // The reliquary in the crypt, once the Guardian of this expedition has fallen.
 export function shardAtReliquary(s,choice) {
   if (!unlocked(s,"shard_door") || finished(s,"shard_door")) return null;
