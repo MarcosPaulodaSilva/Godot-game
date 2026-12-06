@@ -245,11 +245,13 @@ export function createGameControls(options={}) {
     autosave() {return menus.autosave();},
     drawPanel(ctx,w,h) {return panel.draw(ctx,w,h);},
     view(){return menus.model();},
-    // The HUD prints the keys the player chose (interaction, skill and belt).
+    // The HUD prints the keys the player chose (interaction, skill and belt). With a panel
+    // open the world is a backdrop: its prompts and objective arrow stay hidden.
     worldView(){
       const view=menus.session.worldView(),keys=menus.keys;
       view.keys=device==="pad"?{interact:"B",pulse:"Y",belt:["◀","▲","▶"]}:
         {interact:keys.name("interact"),pulse:keys.name("pulse"),belt:[keys.name("belt1"),keys.name("belt2"),keys.name("belt3")]};
+      view.panel=!!menus.page;
       return view;
     }
   };

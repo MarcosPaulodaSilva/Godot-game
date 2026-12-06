@@ -308,6 +308,16 @@ export class MenuCanvas {
       }
       if (action && (!area || yPos>=area.top && yPos+size<=area.limit)) this.hit.push({x:at,y:yPos,w:size,h:size,action,value});
     };
+    // A soft fade and an arrow at the foot of a column that has more below.
+    const moreBelow=(at,space,bottom)=>{
+      const fade=ctx.createLinearGradient?.(0,bottom-30,0,bottom-14);
+      fade?.addColorStop(0,"rgba(19,34,37,0)");fade?.addColorStop(1,"rgba(19,34,37,1)");
+      ctx.fillStyle=fade??"rgba(19,34,37,.7)";ctx.fillRect(at-4,bottom-30,space+8,16);
+      ctx.fillStyle="#132225";ctx.fillRect(at-4,bottom-14,space+8,16);
+      const label="▼ mais abaixo";
+      ctx.font="11px system-ui, sans-serif";
+      text(label,at+space/2-ctx.measureText(label).width/2,bottom-4,gold,11);
+    };
     const heading=dialogue?m.context?.name??m.speakerName??"Conversa":
       m.page==="slots" && m.launching?"Escolher jornada":title?"Jornada":labels[m.page]??m.page;
     text(heading,left,y+37,gold,25);
@@ -397,33 +407,45 @@ export class MenuCanvas {
       this.drops.push({x:left-3,y:tabTop,w:bagW+6,h:limit-tabTop,target:{kind:"bag"}});
       if (!m.visible.length) text(m.slotFilter?"Nenhuma peça para este espaço.":"Nada nesta categoria.",left,grid.top+18,dim,14);
 
-      // Equipment figure.
+      // Equipment figure, belt and summary share one column. On a short window (640 × 360)
+      // it scrolls like the bag and the item sheet: the belt and the last lines of the
+      // summary were cut off before, with no way to reach them.
       ctx.fillStyle="#304246";ctx.fillRect(dollX-10,top,1,limit-top);ctx.fillRect(infoX-10,top,1,limit-top);
+      const rowGap=limit-top<420?6:10;
+      const dollArea={top:top+24,limit};
+      this.regions.push({x:dollX-6,y:top,w:dollW+12,h:limit-top,key:"inventory:doll"});
+      const dollOffset=Math.min(this.offsets.get("inventory:doll")??0,this.limits.get("inventory:doll")??0);
       text("Equipamento",dollX,top+16,gold,16);
+      ctx.save();ctx.beginPath();ctx.rect(dollX-4,dollArea.top,dollW+8,limit-dollArea.top);ctx.clip();
       const worn=Object.fromEntries(m.equipment.map(slot=>[slot.slot,slot.id]));
       for (const [slot,col,row] of figure) {
         const id=worn[slot];
-        cell(itemFor(id),dollX+col*(T+12),top+28+row*(T+10),T,{action:"slot",value:slot,
+        cell(itemFor(id),dollX+col*(T+12),top+28+row*(T+rowGap)-dollOffset,T,{action:"slot",value:slot,area:dollArea,
           selected:!!id && m.selected?.equipped && m.selected.equipSlot===slot,placeholder:slotIcon[slot]??slot,
           drag:{kind:"slot",slot},drop:{kind:"slot",slot}});
       }
-      let dy=top+28+4*(T+10)+2;
+      let dy=top+28+4*(T+rowGap)+2-dollOffset;
       // Belt: three shortcuts read during play with 1, 2 and 3.
-      text("Cinto · 1 2 3",dollX,dy+13,gold,13);
+      text("Cinto · teclas 1 2 3",dollX,dy+13,gold,13);
       for (const slot of m.belt) {
         const bx=dollX+slot.index*(T+12), by=dy+20;
-        cell(slot.item,bx,by,T,{action:"beltSlot",value:slot.index,count:slot.count,stock:true,placeholder:"red_tonic",
+        cell(slot.item,bx,by,T,{action:"beltSlot",value:slot.index,count:slot.count,stock:true,placeholder:"red_tonic",area:dollArea,
           selected:!!slot.id && m.selected?.id===slot.id && !m.selected.equipped,
           drag:{kind:"belt",index:slot.index},drop:{kind:"belt",index:slot.index}});
         text(String(slot.index+1),bx+4,by+13,slot.id?light:dim,11);
       }
-      dy+=20+T+6;
+      dy+=20+T+8;
       const sum=m.summary;
       for (const [line,color] of [[`Direito · ${secondaryLabels[m.secondaryAction]}`,dim],
-        [`Dano ${sum.damage} · Armadura ${sum.defense} (−${Math.round(sum.reduction*100)}%)`,light],[`PV ${sum.hp}/${sum.maxHp}`,light],
-        [`Fôlego ${Math.floor(sum.stamina)}/${sum.maxStamina}`,light],sum.ward?[`Proteção arcana ${Math.round(sum.ward*100)}%`,light]:null].filter(Boolean)) {
-        for (const part of wrap(ctx,line,dollW,13)) {if (dy+13<=limit) text(part,dollX,dy+13,color,13);dy+=18;}
+        [`Dano ${sum.damage} · Armadura ${sum.defense}`,light],sum.reduction>0?[`Armadura reduz ${Math.round(sum.reduction*100)}% do dano`,dim]:null,
+        [`PV ${sum.hp}/${sum.maxHp}`,light],[`Fôlego ${Math.floor(sum.stamina)}/${sum.maxStamina}`,light],sum.ward?[`Proteção arcana ${Math.round(sum.ward*100)}%`,light]:null].filter(Boolean)) {
+        for (const part of wrap(ctx,line,dollW,13)) {text(part,dollX,dy+13,color,13);dy+=18;}
       }
+      ctx.restore();
+      const dollMax=Math.max(0,dy+dollOffset-limit);
+      this.limits.set("inventory:doll",dollMax);
+      // A column that continues below shows it, so the belt is not mistaken for missing.
+      if (dollMax>0 && dollOffset<dollMax) moreBelow(dollX,dollW,limit);
       // Item sheet with its own scroll.
       const sheet={top,limit};
       this.regions.push({x:infoX,y:top,w:infoW,h:limit-top,key:"inventory:detail"});
@@ -535,6 +557,8 @@ export class MenuCanvas {
       ctx.restore();
       this.limits.set("inventory:detail",Math.max(0,iy+detailOffset-limit));
       if (detailOffset>this.limits.get("inventory:detail")) this.offsets.set("inventory:detail",this.limits.get("inventory:detail"));
+      if (detailOffset<this.limits.get("inventory:detail")) moreBelow(infoX,infoW,limit);
+      if (bagOffset<this.limits.get("inventory:bag")) moreBelow(left,bagW,limit);
       size=limit-top;
     } else if (m.page==="title") {
       full.btn("Jogar","play");full.btn("Opções","settings");
@@ -788,26 +812,38 @@ export class MenuCanvas {
       if (!painting) for (const polygon of m.terrain?.water??[]) {
         line(polygon);ctx.closePath();ctx.fillStyle="#396474";ctx.fill();
       }
-      const objectives=(m.tracked?.points??[]).map(p=>({...p,objective:true}));
-      for (const mark of [...m.targets,...objectives]) {
-        const [px,py]=project(mark.x,mark.y);
-        text(mark.objective?"◆":"•",px,py,mark.objective?gold:light);
+      // Marks are drawn as centred shapes with a dark edge, so they stay readable over the
+      // painting (the old text glyphs sat off their point and vanished on light roofs).
+      const mark=(px,py,shape,fill,r)=>{
+        ctx.beginPath();
+        if (shape==="diamond") {ctx.moveTo(px,py-r);ctx.lineTo(px+r,py);ctx.lineTo(px,py+r);ctx.lineTo(px-r,py);ctx.closePath();}
+        else ctx.arc(px,py,r,0,Math.PI*2);
+        ctx.lineWidth=2;ctx.strokeStyle="rgba(9,15,18,.9)";ctx.stroke();
+        if (fill) {ctx.fillStyle=fill;ctx.fill();}
+      };
+      for (const target of m.targets) mark(...project(target.x,target.y),"dot",target.objective?gold:light,3);
+      for (const passage of m.passages) {
+        const [px,py]=project(passage.x,passage.y);
+        if (passage.allowed) {mark(px,py,"diamond",null,6);ctx.lineWidth=1.5;ctx.strokeStyle=gold;ctx.stroke();}
+        else {
+          ctx.lineWidth=4;ctx.strokeStyle="rgba(9,15,18,.9)";
+          ctx.beginPath();ctx.moveTo(px-4,py-4);ctx.lineTo(px+4,py+4);ctx.moveTo(px+4,py-4);ctx.lineTo(px-4,py+4);ctx.stroke();
+          ctx.lineWidth=2;ctx.strokeStyle="#edaf92";ctx.stroke();
+        }
+      }
+      for (const point of m.tracked?.points??[]) mark(...project(point.x,point.y),"diamond",gold,6);
+      if (m.resident?.point) {
+        const [px,py]=project(m.resident.point.x,m.resident.point.y);
+        mark(px,py,"dot",null,7);ctx.lineWidth=2;ctx.strokeStyle="#a9e2dc";ctx.stroke();
       }
       // The player stands out from the people and the objective: a ring, drawn last.
       {
         const [px,py]=project(m.player.x,m.player.y);
-        ctx.fillStyle="rgba(9,15,18,.85)";ctx.fillRect(px-6,py-6,12,12);
-        ctx.fillStyle="#f4dfad";ctx.fillRect(px-4,py-4,8,8);
+        ctx.fillStyle="rgba(9,15,18,.85)";ctx.fillRect(px-7,py-7,14,14);
+        ctx.fillStyle="#f4dfad";ctx.fillRect(px-5,py-5,10,10);
         ctx.fillStyle="#b0412f";ctx.fillRect(px-2,py-2,4,4);
       }
-      for (const passage of m.passages) {
-        const [px,py]=project(passage.x,passage.y);
-        text(passage.allowed?"◇":"×",px-4,py+4,passage.allowed?gold:"#edaf92");
-      }
-      if (m.resident?.point) {
-        const [px,py]=project(m.resident.point.x,m.resident.point.y);
-        text("○",px+5,py,"#a9e2dc",16);
-      }
+      ctx.lineWidth=1;
       size=full.height+mh+12;
       text("■ Você     ◆ Objetivo     • Pessoas e lugares     ◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
       size+=27;
@@ -853,6 +889,8 @@ export class MenuCanvas {
     this.scrollable=maxOffset>0;
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();
+    // A page longer than the panel (the Diário at 640 × 360 hid every mission) says so.
+    if (m.page!=="inventory" && maxOffset>0 && offset<maxOffset && !dialogue) moreBelow(left,right-left,limit);
     // The character sheet sits in the inventory header, so the figure column keeps room for the belt.
     if (m.page==="inventory") {
       ctx.font="15px system-ui, sans-serif";

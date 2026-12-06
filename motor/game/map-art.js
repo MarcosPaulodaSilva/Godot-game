@@ -490,7 +490,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       const height=residentHeight*(residentBuild[a.id]??1)*actorScale;
       const pose=animate?actorPose(state,time,gaitOf("resident")):null;
       actor(ctx,images,a,key,height,!directional && facing==="left",0,pose,paint);
-      if (view.objective?.resident!==a.id) return;
+      if (view.panel || view.objective?.resident!==a.id) return;
       ctx.fillStyle="#f2d198";
       ctx.strokeStyle="#20262c";
       const x=Math.round(a.x),y=Math.round(a.y-height-8);
@@ -498,6 +498,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       ctx.closePath();ctx.fill();ctx.stroke();
     }});
   }
+  // Foes close enough to matter show their life and a red mark under the feet, so a
+  // wolf on painted grass or a glyph creature on the crypt floor reads as hostile at once.
+  const near=e=>Math.hypot(e.x-hero.x,e.y-hero.y)<foeSight;
   for (const e of view.enemies) {
     const height=(largeEnemies[e.kind]??enemyHeight)*actorScale;
     const name=foes[e.kind]??"outlaw",mirror=e.facing==="left",hit=flash(e.id);
@@ -506,12 +509,10 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     if (!insideCamera(camera,e.x,e.y,82)) continue;
     depth.push({y:e.y,draw:()=>{
       const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
+      if (!e.fading) foeRing(ctx,e,height,near);
       actor(ctx,images,e,name,height,mirror,hit,pose,paint);
-      const y=e.y-height-5-(pose?.lift??0);
-      if (e.windup>0 || e.hp<e.maxHp) {
-        ctx.fillStyle="#2e2630";ctx.fillRect(e.x-12,y,24,3);
-        ctx.fillStyle=e.windup>0?"#dfb569":"#b76166";ctx.fillRect(e.x-12,y,24*e.hp/e.maxHp,3);
-      }
+      const bar=e.fading?null:foeBar(ctx,e,height+(pose?.lift??0),near);
+      const y=bar?.y??e.y-height-7-(pose?.lift??0);
       // Poise under the life bar for foes that keep their swing through light blows; once the
       // stance breaks, three sparks circle the head while the foe reels.
       if (e.broken>0) {
@@ -521,9 +522,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
           const a=turn+i*Math.PI*2/3;
           ctx.fillRect(Math.round(e.x+Math.cos(a)*10)-1.5,Math.round(y-5+Math.sin(a)*3.5)-1.5,3,3);
         }
-      } else if (e.poise>0) {
-        ctx.fillStyle="#2e2630";ctx.fillRect(e.x-12,y+4,24,2);
-        ctx.fillStyle="#e9e2c8";ctx.fillRect(e.x-12,y+4,24*e.poise,2);
+      } else if (e.poise>0 && bar) {
+        ctx.fillStyle="#2e2630";ctx.fillRect(bar.x,y+5,bar.w,2);
+        ctx.fillStyle="#e9e2c8";ctx.fillRect(bar.x,y+5,bar.w*e.poise,2);
       }
     }});
   }
@@ -553,9 +554,112 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   }
   drawHeroImpact(ctx,p);
   drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,sceneLights(view.zone),paint);
+  if (!view.panel) {drawGuide(ctx,view,camera,atmosphere);drawInteractionKey(ctx,view,camera);}
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     drawGlow(ctx,crossingSite.x-10,crossingSite.y-16,44,"245,197,103",.31,paint);
   }
+}
+
+// Distance at which a foe's life bar and mark appear (about two thirds of the screen at 1.5 zoom).
+const foeSight=230;
+function foeRing(ctx,e,height,near) {
+  const rx=Math.max(9,height*.32),ry=rx*.42;
+  ctx.save();
+  ctx.globalAlpha=near(e)?.85:.45;
+  ctx.fillStyle="rgba(170,38,34,.22)";ctx.strokeStyle=e.windup>0?"#ffcf6e":"#d9493f";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.ellipse(e.x,e.y+1,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function foeBar(ctx,e,height,near) {
+  const hurt=e.hp<e.maxHp;
+  if (!near(e) && !hurt && !(e.windup>0)) return null;
+  const w=height>=44?36:26,y=Math.round(e.y-height-7),x=Math.round(e.x-w/2);
+  ctx.fillStyle="rgba(14,10,12,.9)";ctx.fillRect(x-1,y-1,w+2,6);
+  ctx.fillStyle="#4a2426";ctx.fillRect(x,y,w,4);
+  ctx.fillStyle=e.hp<=e.maxHp*.3?"#ff6d52":"#d8463d";ctx.fillRect(x,y,w*Math.max(0,e.hp)/e.maxHp,4);
+  // The blow being wound up: an amber mark above the bar, the cue to dodge or raise the shield.
+  if (e.windup>0) {
+    ctx.save();
+    ctx.font="bold 11px system-ui, sans-serif";ctx.textAlign="center";
+    ctx.lineWidth=3;ctx.strokeStyle="rgba(20,12,8,.9)";ctx.strokeText("!",e.x,y-3);
+    ctx.fillStyle="#ffcf6e";ctx.fillText("!",e.x,y-3);
+    ctx.restore();
+  }
+  return {x,y,w};
+}
+// The tracked objective: a bobbing marker over the place when it is on screen (people
+// already carry their own), or an arrow at the edge of the screen pointing toward it.
+function drawGuide(ctx,view,camera,atmosphere) {
+  const points=view.guide;
+  if (!points?.length || !camera?.screenToWorld) return;
+  const p=view.player;
+  const target=points.reduce((best,q)=>Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best);
+  const z=camera.zoom||1;
+  const a=camera.screenToWorld(0,0),b=camera.screenToWorld(camera.screenW,camera.screenH);
+  const margin=26/z;
+  const bob=atmosphere?Math.sin(view.environment.seconds*3.2)*2:0;
+  const person=view.objective?.resident && view.residents.some(r=>r.id===view.objective.resident &&
+    Math.abs(r.x-target.x)<2 && Math.abs(r.y-target.y)<2);
+  const inside=target.x>a.x+margin && target.x<b.x-margin && target.y>a.y+margin && target.y<b.y-margin;
+  ctx.save();
+  if (inside) {
+    if (!person && Math.hypot(target.x-p.x,target.y-p.y)>28) {
+      ctx.translate(target.x,target.y-30+bob);ctx.scale(1/z,1/z);
+      diamond(ctx,0,0,7);
+    }
+  } else {
+    // Clamp the direction from the hero to the screen edge, inside the HUD margins.
+    const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,dx=target.x-cx,dy=target.y-cy;
+    const hw=(b.x-a.x)/2-margin,hh=(b.y-a.y)/2-margin*1.6;
+    const k=Math.min(hw/Math.abs(dx||1e-6),hh/Math.abs(dy||1e-6));
+    ctx.translate(cx+dx*k,cy+dy*k);ctx.scale(1/z,1/z);ctx.rotate(Math.atan2(dy,dx));
+    ctx.translate(bob,0);
+    ctx.fillStyle="rgba(20,24,26,.8)";ctx.strokeStyle="#dcb77c";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#f2d198";ctx.strokeStyle="#20262c";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-5,-7);ctx.lineTo(-2,0);ctx.lineTo(-5,7);ctx.closePath();
+    ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
+}
+// A great foe engaged in a fight gets its name and a wide life bar above the prompt line.
+function drawFoeBanner(ctx,view,w,h) {
+  const p=view.player;
+  const boss=view.enemies?.filter(e=>e.name && largeEnemies[e.kind]>=46 && !e.fading &&
+    Math.hypot(e.x-p.x,e.y-p.y)<foeSight).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  if (!boss) return;
+  // Top of the screen, right of the life and objective panels and below a letter, if any.
+  const from=Math.max(380,Math.round((w-360)/2)),width=Math.min(360,w-from-17);
+  if (width<150) return;
+  const x=from,y=view.letter?92:41;
+  ctx.fillStyle="rgba(16,14,16,.86)";ctx.fillRect(x-8,y-20,width+16,36);
+  ctx.font="600 13px system-ui, sans-serif";ctx.fillStyle="#f0d7b0";
+  ctx.fillText(boss.name,x,y-5);
+  const hp=`${Math.ceil(boss.hp)}/${boss.maxHp}`;
+  ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#cdbf98";ctx.fillText(hp,x+width-ctx.measureText(hp).width,y-5);
+  ctx.fillStyle="#3a2023";ctx.fillRect(x,y+1,width,8);
+  ctx.fillStyle=boss.windup>0?"#e9a25a":"#c9433b";ctx.fillRect(x,y+1,width*Math.max(0,boss.hp)/boss.maxHp,8);
+}
+// The E key floats over what it would use, so with a crate, a chest and a person side by
+// side the hero knows which one answers.
+function drawInteractionKey(ctx,view,camera) {
+  const at=view.interactionPoint;
+  if (!at) return;
+  const z=camera?.zoom||1, lift=at.person?residentHeight+16:22;
+  ctx.save();
+  ctx.translate(Math.round(at.x),Math.round(at.y-lift));ctx.scale(1/z,1/z);
+  ctx.fillStyle="rgba(20,24,26,.88)";ctx.strokeStyle="#f2d198";ctx.lineWidth=1.5;
+  const key=view.keys?.interact??"E";
+  ctx.font="bold 12px system-ui, sans-serif";
+  const half=Math.max(9,ctx.measureText(key).width/2+5);
+  ctx.beginPath();if (ctx.roundRect) ctx.roundRect(-half,-9,half*2,18,4);else ctx.rect(-half,-9,half*2,18);ctx.fill();ctx.stroke();
+  ctx.textAlign="center";ctx.fillStyle="#f4e9cd";ctx.fillText(key,0,4.5);
+  ctx.restore();
+}
+function diamond(ctx,x,y,r) {
+  ctx.fillStyle="#f2d198";ctx.strokeStyle="#20262c";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();
+  ctx.fill();ctx.stroke();
 }
 
 export function drawMapHud(ctx,view,w,h,icons) {
@@ -570,12 +674,20 @@ export function drawMapHud(ctx,view,w,h,icons) {
   ctx.fillStyle="#3a2426";ctx.fillRect(bx,21,bar,10);
   ctx.fillStyle=p.hp<=p.maxHp*.3?"#d0574c":"#a64f4a";ctx.fillRect(bx,21,bar*Math.max(0,p.hp)/p.maxHp,10);
   ctx.fillStyle="#2f2d24";ctx.fillRect(bx,35,bar,5);
-  ctx.fillStyle="#b7a774";ctx.fillRect(bx,35,bar*Math.min(1,p.stamina/p.maxStamina),5);
+  // Breath turns amber when it can no longer pay for a dodge or a run, the moment to back off.
+  const winded=p.stamina<p.maxStamina*.25;
+  ctx.fillStyle=winded?"#d9894a":"#b7a774";ctx.fillRect(bx,35,bar*Math.min(1,p.stamina/p.maxStamina),5);
   ctx.fillStyle="#26302e";ctx.fillRect(bx,44,bar,2);
   ctx.fillStyle="#8fb7a0";ctx.fillRect(bx,44,bar*Math.min(1,p.xp??0),2);
   ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#f1ead7";
   ctx.fillText(`${Math.ceil(p.hp)}/${p.maxHp}`,bx+bar+6,30);
-  ctx.fillStyle="#cdbf98";ctx.fillText(`${Math.floor(p.stamina)}`,bx+bar+6,42);
+  ctx.fillStyle=winded?"#efb27c":"#cdbf98";ctx.fillText(`${Math.floor(p.stamina)}`,bx+bar+6,42);
+  // Low life: the frame of the panel pulses red, readable without looking at the number.
+  if (p.hp>0 && p.hp<=p.maxHp*.3) {
+    const pulse=.55+.45*Math.sin((view.environment?.seconds??0)*6);
+    ctx.strokeStyle=`rgba(226,84,70,${pulse.toFixed(2)})`;ctx.lineWidth=2;
+    ctx.strokeRect(16,16,bx-15+bar+46,36);ctx.lineWidth=1;
+  }
   let noticeY=58,letterHit=null;
   if (view.objective) {
     const {title,instruction,progress}=view.objective;
@@ -631,7 +743,18 @@ export function drawMapHud(ctx,view,w,h,icons) {
     ctx.fillText(initial,x0+(size-ctx.measureText(initial).width)/2+2,y0+size/2+9);
     if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
     ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.pulse??"R",x0+3,y0+11,size-6);
+    // The initials alone ("PA") said nothing; the full name sits beside the box.
+    ctx.font="15px sans-serif";
+    const prompt=view.interaction?(w-ctx.measureText((view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction)).width-26)/2:w;
+    ctx.font="12px system-ui, sans-serif";
+    const label=p.skill.ready>=1?p.skill.name:`${p.skill.name} · recarregando`;
+    const lw=ctx.measureText(label).width+10;
+    if (x0+size+4+lw+8<=prompt) {
+      ctx.fillStyle="rgba(22,26,27,.7)";ctx.fillRect(x0+size+4,y0+size/2-10,lw,19);
+      ctx.fillStyle=p.skill.ready>=1?"#e6d6f6":"#a59cb5";ctx.fillText(label,x0+size+9,y0+size/2+4);
+    }
   }
+  drawFoeBanner(ctx,view,w,h);
   // Keep one short notification in view, giving priority to quest changes.
   ctx.font="14px sans-serif";
   const notice=view.notices?.findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.at(-1);
