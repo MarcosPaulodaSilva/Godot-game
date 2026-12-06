@@ -62,7 +62,7 @@ export function validateJourney(s) {
       if (!Object.hasOwn(skills,id) || !Number.isInteger(n) || n<1 || n>skills[id].max)
         throw new Error("Graduação inválida");
   }
-  // Brunna's refinements (0.10.51): item id → steps taken, within the piece's limit.
+  // Brunna's refinements (0.10.52): item id → steps taken, within the piece's limit.
   if (s.campaign.upgrades !== undefined && (!record(s.campaign.upgrades) ||
       Object.entries(s.campaign.upgrades).some(([id,n])=>!Number.isInteger(n) || n<1 || n>refineMax(itemFor(id)))))
     throw new Error("Aprimoramentos inválidos");

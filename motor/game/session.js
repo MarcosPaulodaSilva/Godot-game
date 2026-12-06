@@ -86,6 +86,7 @@ export class Session {
     this.ground={};
     this.player=createFighter(...regions.village.spawn);
     this.notices=[];
+    this.feedback=[];
     this.seenBag=null;
     this.place("village");
     advanceCivic(this);
@@ -788,6 +789,7 @@ export class Session {
     const altar=id==="crypt_altar";
     if (choice!=="claim") return {text:altar?"Um altar oferece um breve descanso.":"Você encontrou um baú nas ruínas.",choices:[{id:"claim",label:altar?"Descansar":"Abrir baú"}]};
     state.opened[id]=true;
+    this.cue(altar?"rest":"treasure",{x:this.player.x,y:this.player.y});
     if (altar) {
       this.player.hp=Math.min(this.player.maxHp,this.player.hp+Math.ceil(this.player.maxHp*.35));
       this.player.stamina=this.maxStamina();
@@ -1073,6 +1075,14 @@ export class Session {
     const item=itemFor(pile.id);
     return {text:`Você recolheu ${pile.count>1?pile.count+" × ":""}${item.name}.`,choices:[],pickedUp:{id:pile.id,count:pile.count}};
   }
+
+  // Momentary events for sound and impact effects (hits, parries, chests). They are not
+  // saved; the controls drain them every frame, and only the last few wait for a reader.
+  cue(type,data={}) {
+    this.feedback.push({...data,type});
+    if (this.feedback.length>48) this.feedback.shift();
+  }
+  drainFeedback() {return this.feedback.splice(0);}
 
   notify(text,tone="info") {
     this.notices.push({text,tone,at:this.seconds});

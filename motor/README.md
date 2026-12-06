@@ -24,6 +24,7 @@ O teste não requer a instalação de pacotes do projeto. Os testes de save usam
 | Arrastar, cinto configurável, itens no chão e aviso de sobrecarga | `Session.setBelt`, `drop`, `pickUp` e `noticeLoad` em game/session.js, `Menus.place` em game/menus.js e `press`, `move` e `release` em game/menu-canvas.js |
 | Ações do item, Serve para e Onde achar | `Menus.contextActions` em game/menus.js e `itemContext` em game/item-context.js |
 | Painéis, comandos e áudio | game/menus.js, game/menu-canvas.js, game/controls.js e game/sound.js |
+| Impacto (pausa no acerto, tremor, faíscas, números) e efeitos sintetizados | game/impact.js, `Session.cue` e art-tools/sound-effects.mjs (`npm --prefix motor run audio:prepare`) |
 | Comunidade e diálogos de referência | game/community.js e game/data/reference.json |
 | Slots e teste repetível | engine/save.js, engine/file-storage.js e game/laboratory.js |
 
