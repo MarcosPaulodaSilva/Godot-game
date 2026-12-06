@@ -23,7 +23,7 @@ Na tabela, **G** = `motor/game/`, **E** = `motor/engine/`, **D** = `docs/project
 | Viagem, cura, resgate e simulação | G/session.js, G/regions.js | [Regras do mundo](project-state/LOGICA-DO-MUNDO.md): Ao viajar ou recuar, Cura e resgate, Rastreio |
 | Cripta, portões, encontros | G/session.js, G/regions.js, G/combat.js | [Cripta](project-state/CRIPTA.md): Rotas e encontros, Retomada e testes |
 | Mapas, movimento e colisão | G/data/districts.js, G/regions.js, G/map-art.js, G/data/colisao-*.json, E/ | [Mapas](arte/novos-mapas/README.md), [malha](arte/novos-mapas/colisao/README.md) |
-| Saves, migrações e Laboratório | E/save.js, E/file-storage.js, G/laboratory.js, G/session.js | [Motor](project-state/MOTOR-E-VALIDACAO.md): Saves e cobertura dos testes |
+| Saves, migrações e Laboratório | E/save.js, E/file-storage.js, G/journey-format.js, G/laboratory.js, motor/tests/fixtures/saves/ | [Motor](project-state/MOTOR-E-VALIDACAO.md): Saves e cobertura dos testes |
 | Motor, câmera, desempenho e testes | E/, G/runtime.js, motor/tests/, motor/bench/ | [Motor](project-state/MOTOR-E-VALIDACAO.md): Organização, Desempenho; [comandos](../motor/package.json) |
 | Cânone, personagens e lore | G/campaign.js, G/data/reference.json | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md), [Campanha](project-state/CAMPANHA-E-CANONE.md) |
 | Sprites, retratos, sons e ícones | motor/assets/, G/map-art.js, G/item-art.js, motor/art-tools/ | [Mídia](../motor/assets/README.md), [originais](arte/README.md) |

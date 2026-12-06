@@ -29,7 +29,7 @@ A inspeção separou as mecânicas de base das extensões declaradas na fonte. E
 | Saves e ferramentas | Um save local, opções e painel de testes | Três jornadas, Laboratório, marco de repetição, persistência independente de preferências, diagnóstico e testes de percurso |
 | Apresentação | Mundo já renderizado, iluminação, animações, sons, clima visual e feedback | Painéis Canvas, entrada de teclado, mouse, controle e camada de áudio implementados. Clima disponível como estado e mídia preservada. Integração visual integral, efeitos e leitura em jogo ainda sem validação. |
 
-Na 0.10.48, a 0.25.9 foi relida para o mundo vivo. Os rumores por necessidade da vila (`villageLoreRumor`), a visita matinal da curandeira aos feridos (`mergeCareTarget`), o aviso de mudança do tempo (`mergeWeatherFeedback`) e os nomes de reputação (`reputationTier`) foram adaptados ao motor. Veja [o mundo sem o jogador](project-state/VIDA-SOCIAL.md#o-mundo-sem-o-jogador).
+Na 0.10.49, a 0.25.9 foi relida para o mundo vivo. Os rumores por necessidade da vila (`villageLoreRumor`), a visita matinal da curandeira aos feridos (`mergeCareTarget`), o aviso de mudança do tempo (`mergeWeatherFeedback`) e os nomes de reputação (`reputationTier`) foram adaptados ao motor. Veja [o mundo sem o jogador](project-state/VIDA-SOCIAL.md#o-mundo-sem-o-jogador).
 
 A organização da interface também foi comparada com as opções de inventário, diário e save do RPG de ação aberto [Flare](https://github.com/flareteam/flare-engine/wiki/Attribute-Reference).
 
