@@ -11,9 +11,9 @@
       "Quando a estrada fica movimentada, minha forja trabalha até tarde. É um bom tipo de problema."
     ],
     "elsbeth": [
-      "As Folhas-prata voltam a crescer depois de algum tempo. A margem do rio é generosa quando ninguém exagera.",
+      "A Folha-prata volta a crescer depois de alguns dias. A margem é generosa quando ninguém exagera.",
       "Ferimento pequeno ignorado vira problema grande. Se precisar, eu continuo cuidando dos viajantes.",
-      "Grünwald parece calmo de longe. Quem mora aqui aprende a notar mudanças pequenas."
+      "De longe, Grünwald parece calma. Quem mora aqui aprende a notar as mudanças pequenas."
     ],
     "otto": [
       "Uma estalagem escuta mais histórias que uma corte. A diferença é que aqui ninguém escreve metade delas.",
@@ -278,13 +278,13 @@
       "xp": 12
     },
     "gate": {
-      "name": "Portal de Pedra-Muda",
-      "hint": "Uma entrada antiga nas ruínas.",
+      "name": "Arco do Marco Partido",
+      "hint": "A entrada rúnica da cripta, a nordeste da vila.",
       "xp": 14
     },
     "ruins": {
-      "name": "Ruínas de Pedra-Muda",
-      "hint": "Corredores abaixo da velha passagem.",
+      "name": "Cripta do Marco Partido",
+      "hint": "Câmaras de pedra que ninguém sabe quem ergueu.",
       "xp": 18
     },
     "warden": {
@@ -309,7 +309,7 @@
       "name": "Marcas na Estrada",
       "speaker": "konrad",
       "xp": 10,
-      "text": "Konrad reconhece sinais deixados por patrulhas antigas. Alguns ainda apontam rotas seguras; outros foram alterados por bandidos."
+      "text": "Konrad reconhece sinais deixados por patrulhas antigas. Alguns ainda apontam rotas seguras. Outros foram alterados por bandidos."
     },
     "elsbeth_leaf": {
       "name": "Folha-prata",
@@ -330,10 +330,10 @@
       "text": "Gerda lembra que os mais velhos evitavam a Pedra Antiga muito antes de alguém voltar a falar das ruínas."
     },
     "ruins_echo": {
-      "name": "Eco de Pedra-Muda",
+      "name": "Eco do Marco Partido",
       "speaker": "gerda",
       "xp": 14,
-      "text": "Depois de ouvir sobre Pedra-Muda, Gerda liga os símbolos das ruínas aos riscos da pedra perto do rio — sem fingir saber traduzi-los."
+      "text": "Depois de ouvir sobre a cripta, Gerda compara os sinais das câmaras com os riscos da pedra perto do rio, sem fingir que sabe traduzi-los."
     },
     "night_watch": {
       "name": "Quando as Portas Fecham",
@@ -424,22 +424,22 @@
       "xp": 30
     },
     "warden": {
-      "name": "Pedra-Muda",
-      "title": "Vencedor de Pedra-Muda",
-      "desc": "Superar o guardião das ruínas.",
+      "name": "Marco Partido",
+      "title": "Vencedor do Guardião",
+      "desc": "Derrotar o Guardião Sem Nome na cripta.",
       "xp": 45
     }
   },
   "opening": {
-    "konrad": "Bandidos e lobos estão fechando nossa rota. Não preciso de herói; preciso de alguém que volte vivo e traga resultado.",
-    "brunna": "Konrad disse que você limpou a estrada. Traga duas insígnias desses bandidos; eu reaproveito o ferro e você fica com uma lâmina melhor.",
-    "elsbeth": "Minhas reservas acabaram. Folha-prata cresce perto do rio; três ramos bastam.",
-    "otto": "Estrada nenhuma vive só de pedra. Conheça Brunna, Elsbeth e Gerda; depois volte e eu conto o que viajante nenhum nota de primeira.",
+    "konrad": "Bandidos e lobos estão fechando nossa rota. Não preciso de herói. Preciso de alguém que volte vivo e traga resultado.",
+    "brunna": "Os bandidos da estrada usam insígnias de ferro bom. Traga duas. Eu reaproveito o metal, e você sai daqui com uma lâmina melhor.",
+    "elsbeth": "Minhas reservas acabaram. A Folha-prata cresce nos canteiros da margem do riacho. Três ramos bastam, e deixe o resto para a muda voltar.",
+    "otto": "Estrada nenhuma vive só de pedra. Conheça Brunna, Elsbeth e Gerda. Depois volte, e eu conto o que viajante nenhum nota de primeira.",
     "gerda": "Perto do rio há uma pedra que meu avô mandava evitar. Não é túmulo, não é marco e ninguém lê os riscos nela."
   },
   "ready": {
-    "konrad": "Vejo pela poeira na roupa que a estrada respondeu. E você respondeu mais alto.",
-    "otto": "Agora você já sabe: Grünwald é pequeno porque cada pessoa segura uma parte dele.",
+    "konrad": "Pela poeira na sua roupa, a estrada respondeu. E você respondeu mais alto.",
+    "otto": "Agora você já sabe: Grünwald é pequena porque cada pessoa segura um pedaço dela.",
     "gerda": "Então você também viu? Melhor não inventar tradução para coisa que ninguém entende."
   },
   "chatter": [

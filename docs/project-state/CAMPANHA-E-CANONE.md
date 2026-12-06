@@ -20,6 +20,20 @@ As coroas guardadas têm onde ser gastas. Depois da audiência com Beatrice, a f
 
 Na estrada, os lobos caçam em dupla: o que avista o jogador chama o outro num raio de 110 unidades. Eles preparam o bote em 0,29 s e mordem 11, antes 0,34 s e 9. O veterano bate 23, antes 18, prepara o golpe em 0,56 s e se move mais rápido. Na partida simulada, os lobos passaram a tirar 4 PV em média e o veterano 3, contra 2 e 0 antes, e o perfil iniciante chega ao fim da estrada com cerca de 85 PV, antes 116. [Inimigos](../../motor/game/combat.js).
 
+## Revisão das falas (0.10.44)
+
+A revisão percorreu as falas dos moradores, as missões, as cartas, o Diário e o Capítulo 4 com a [bíblia](../world/biblia-historia-mundo-lore-projeto-r.txt) e o [Super Master Prompt](../world/SUPER-MASTER-PROMPT.txt) ao lado. Nenhum fato do cânone mudou.
+
+| Onde | O que mudou | Por quê |
+|---|---|---|
+| Crônicas e títulos do Diário | "Pedra-Muda" virou Arco e Cripta do Marco Partido, e o título do Guardião passou a Vencedor do Guardião. A Lâmina de Pedra-Muda virou Lâmina Rúnica. | O nome vinha do protótipo HTML e não existe na campanha. Os saves guardam só os identificadores, então nada se perde. |
+| Inscrições da cripta | Os sinais continuam ilegíveis. As dicas de combate viraram avisos riscados a carvão por quem voltou de lá. | A civilização antiga não tem tradução. Antes, a pedra parecia ensinar a luta. |
+| Nicasia | O pedido, o sim, a amizade e o reencontro no Arquivo têm falas próprias entre aspas angulares. | O pedido estava sem marcação de fala, e o final de amizade dizia que a vila celebrava enquanto os dois estavam no Arquivo. |
+| Conselho das Casas | Maren e Adela citam o plano real da escolta e a promessa real do tratado. | Adela elogiava Julian por ouvir a delegação mesmo quando ele tinha ido à frente. |
+| Brunna, Gerda, Rikard | Brunna pede as insígnias sem dizer que a estrada já foi limpa. Gerda fala no passado da cheia. Rikard diz o que é a remessa. | A ordem das missões é livre, e havia tempo verbal e pronome soltos. |
+| Elara, Signe, Otto, Henry, Julian | Falas reescritas para ficarem claras e no tom de cada um. Signe chama Beatrice de rainha. | Algumas falas se contradiziam, como a de Elara sobre as ervas de sombra. |
+| Sombras na praça | O Diário e Konrad dizem quantas sombras chegaram e quantas o jogador derrubou sem frases como "houve sombra". | Português mais natural. |
+
 ## O tratado do rei (Capítulo 4)
 
 O Capítulo 4 começa quando a resposta a Nicasia se resolve: amizade, ou casamento com os votos na praça. Quem adiou a resposta continua no Capítulo 3 até decidir. Migriard e Vitehria mandam delegações para renovar o acordo de passagem que Heinrich assinou, e Beatrice convoca as Grandes Casas. A proposta completa e as decisões de história estão no [documento de planejamento](https://claude.ai/artifact/7QQDLdgek7Cmt2YWfwTgT7). Marcos decidiu que o herdeiro só é escolhido no Capítulo 5.

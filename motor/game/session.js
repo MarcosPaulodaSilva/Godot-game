@@ -54,7 +54,7 @@ const cryptSites={
 };
 const siteNames={
   ...cryptSites,
-  old_stone:"Pedra marcada",crossing:"Travessia",village_stash:"Baú da jornada",city_stash:"Baú da jornada",
+  old_stone:"Pedra Marcada",crossing:"Travessia",village_stash:"Baú da jornada",city_stash:"Baú da jornada",
   village_crate:"Reserva da estalagem",supply_crate:"Caixote da praça",forge_tools:"Ferramentas da forja",
   market_crate:"Sacos de farinha",market_manifest:"Comprovante da feira",
   wait_morning:"Esperar até de manhã",wedding:"Praça da vila",herb_north:"Ervas da margem",
@@ -655,7 +655,7 @@ export class Session {
     if (id==="konrad" && choice==="treat_guard") {
       const hp=this.campaign.flags.konradHp??konradMaxHp;
       if (hp===0 || hp>=konradMaxHp || !(this.campaign.bag.red_tonic>0))
-        return {text:"Konrad precisa de um ferimento leve e de um Tônico Rubro disponível.",choices:[]};
+        return {text:"O tônico só ajuda Konrad se ele estiver ferido, mas ainda de pé, e se você tiver um Tônico Rubro.",choices:[]};
       this.consumeItem("red_tonic");
       this.campaign.flags.konradHp=Math.min(konradMaxHp,hp+24);
       this.campaign.flags.konradTreated=true;
@@ -671,7 +671,7 @@ export class Session {
       && distance(where,point(fieldNicasia.work))>82)
       return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
     if (id==="crypt_inscription") {
-      return {text:"Os sinais gravados já não podem ser lidos. Há um sulco reto na soleira e rachaduras em círculos mais ao fundo. Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.",choices:[]};
+      return {text:"Ninguém sabe ler os sinais gravados. Ao lado deles, alguém que voltou daqui riscou avisos a carvão: «Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.»",choices:[]};
     }
     if (id==="crypt_reliquary" && this.zone==="crypt" && this.cleared["crypt-guardian"]) {
       const shard=shardAtReliquary(this.campaign,choice);

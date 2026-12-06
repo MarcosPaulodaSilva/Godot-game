@@ -142,11 +142,11 @@ const lines = {
   flour:"Perdemos duas cargas de farinha. Com uma rota confiável, posso reabrir o segundo forno.",
   caravan:"Quero um horário certo e alguém que perceba se uma carroça não voltar.",
   dispatch:"Anotei os relatos e separei as hipóteses sobre a ruína. Este despacho abre a primeira remessa.",
-  release:"O selo confere. Agora Brunna pode recebê-la em Grünwald.",
+  release:"O selo confere. A remessa sai amanhã cedo, e Brunna a recebe em Grünwald.",
   delivery:"Registrei a remessa diante dos moradores. A estrada já sustenta os dois lados.",
   survey:"Depois da cheia, os relatos da travessia deixaram de coincidir. Quero ouvir quem depende dela. Encontre Kian, Gerda e Elsbeth.",
   plans:"O desenho antigo põe a passagem em terreno baixo. Leve este mapa com a margem alta demarcada.",
-  flood:"Vejo a água chegar ao pé da figueira. Só a margem alta continuou seca.",
+  flood:"Vi a água subir até o pé do salgueiro velho. Só a margem alta continuou seca.",
   relief:"À noite encontro caminhantes exaustos. Um abrigo ou uma luz no caminho faria diferença.",
   inspect:"Você percorreu a margem e confirmou que a obra está acessível."
 };
@@ -206,7 +206,7 @@ export function interactCampaign(s, target, choice, zone=null) {
     return answer("Beatrice confere o relatório. «Os enviados de Falkenberg, Eichenwald e Silberhain estão no salão. Ouça os três e traga os termos para a mesa.»");
   if (target === "brunna" && chapterNumber(s) === 1 && canInvite(s) && choice === "invite") {
     finish(s,"invitation"); s.flags.invitation = true;
-    return answer("Brunna entregou o convite dos Morigan. Siga a Estrada Real a oeste.");
+    return answer("Brunna entrega o convite selado dos Morigan. «Siga a Estrada Real para oeste até a Guilda de Vadronia. E volte para contar como é a capital.»");
   }
   const current = chapters[chapterNumber(s)-1].missions;
   const special = current.find(m =>
@@ -239,19 +239,19 @@ export function interactCampaign(s, target, choice, zone=null) {
     const options = {audience:policies, work:works, ending:endings}[special.id];
     if (options) {
       if (!options.some(([id]) => id === choice))
-        return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?", ending:"Nicasia fecha o livro. A obra era nosso dever. O que sinto por você é uma escolha minha. Você quer construir uma vida comigo?"}[special.id], options);
+        return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?", ending:"Nicasia fecha o livro. «A obra era nosso dever. O que sinto por você é escolha minha.» Ela respira fundo. «Você quer construir uma vida comigo?»"}[special.id], options);
       if (special.id === "ending" && choice === "tempo") {
         s.flags.endingDeferred=true;
         return answer("Nicasia fecha o livro. «Tudo bem. Nossa conversa não muda o que fizemos pela vila. Quando quiser retomar, procure-me aqui.»");
       }
       if (special.id === "ending" && choice === "casamento") {
         s.flags.betrothed = true;
-        return answer("Nicasia aceita. Ela prefere celebrar na praça de Grünwald, diante de quem trabalhou com vocês. Encontre-a lá para trocar os votos.");
+        return answer("Nicasia segura suas mãos. «Sim.» Depois de um instante, ela ri de si mesma. «Mas quero que seja na praça de Grünwald, diante de quem trabalhou com a gente.» Encontre-a lá para trocar os votos.");
       }
       if (special.id === "ending") {delete s.flags.betrothed;delete s.flags.endingDeferred;}
       s.flags[special.id] = choice;
       finish(s,special.id);
-      if (special.id === "ending") return answer("Nicasia aperta sua mão. Vocês seguirão como amigos. A vila celebra a travessia e o trabalho dos dois.");
+      if (special.id === "ending") return answer("Nicasia aperta sua mão. «Então seguimos assim: amigos, e do mesmo lado da mesa.» Em Grünwald, a travessia já é motivo de festa, e a vila sabe o nome de quem trabalhou nela.");
       const decision={
         escorta:"Beatrice encarrega o posto de reunir a escolta antes da feira. Henry pede que o próximo condutor assine sua chegada.",
         registro:"Beatrice manda abrir o registro na Guilda. Julian pede que os condutores também possam apontar uma falha.",
@@ -312,7 +312,7 @@ export function interactCampaign(s, target, choice, zone=null) {
   }
   if (target==="beatrice" && Object.hasOwn(houses,s.flags.housePledge?.id))
     return answer("Beatrice passa o dedo pelo termo de "+houses[s.flags.housePledge.id].name+". «Peça que a vila me diga se o acordo chegou à estrada.»");
-  if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia lembra dos votos na praça." : "Nicasia recebe você como um velho amigo.");
+  if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia sorri ao ver você entrar. «Ainda tem gente na vila falando dos votos na praça.»" : "Nicasia recebe você como um velho amigo. «Sente. Tem chá, e tem relato novo.»");
   if (Object.hasOwn(reference.chat,target)) return answer(reference.chat[target][0],[["chat","Conversar"]]);
   return answer("Ainda há trabalho adiante. Consulte o diário.");
 }

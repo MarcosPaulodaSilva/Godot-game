@@ -10,9 +10,9 @@ Com Node.js 22 ou superior, rode os testes na raiz do repositório.
 npm --prefix motor test
 ```
 
-- [Guia de arquivos](docs/START_HERE.md)
+- [Índice seletivo por tarefa (entrada para agentes)](docs/START_HERE.md)
 - [Trabalho em conjunto com Codex e Claude](docs/COLABORACAO.md)
-- [Estado atual do jogo](docs/project-state/PROJECT_STATE.md)
+- [Estado geral e histórico de revisões (sob demanda)](docs/project-state/PROJECT_STATE.md)
 - [Motor e testes](motor/README.md)
 - [Desenhos e capturas dos novos mapas](docs/arte/novos-mapas/README.md)
 

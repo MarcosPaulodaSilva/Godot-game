@@ -192,3 +192,22 @@ test("os pontos dos hóspedes e da emboscada ficam em chão alcançável",async(
   const c=buildCollision("village");
   for (const [id,,x,y] of ambushSpawns) assert.ok(!c.blocked(x,y,9),id);
 });
+
+test("as falas do Conselho citam o plano de escolta e a promessa que aconteceram",()=>{
+  const speak=flags=>{const c=createCampaign();Object.assign(c.flags,flags);return decideStances(c).join(" ");};
+  const ahead=speak({escortPlan:"avancar",councilTestimony:"julian",treatyPromise:"abrigo"});
+  assert.match(ahead,/Silberhain apoia Julian/);
+  assert.doesNotMatch(ahead,/delegação em primeiro lugar/);
+  assert.match(ahead,/foi à frente/);
+  const guarded=speak({escortPlan:"proteger",treatyPromise:"abrigo"});
+  assert.match(guarded,/delegação em primeiro lugar/);
+  const counted=speak({escortPlan:"avancar",councilTestimony:"henry",treatyPromise:"abrigo"});
+  assert.match(counted,/Silberhain apoia Henry/);
+  assert.doesNotMatch(counted,/só promete o que foi comprovado/);
+});
+
+test("o Diário chama a cripta pelo nome do cânone",async()=>{
+  const {default:reference}=await import("../game/data/reference.json",{with:{type:"json"}});
+  assert.ok(!JSON.stringify(reference).includes("Pedra-Muda"));
+  assert.equal(reference.places.ruins.name,"Cripta do Marco Partido");
+});

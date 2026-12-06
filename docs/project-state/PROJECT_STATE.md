@@ -1,6 +1,10 @@
 # Estado atual — Projeto R
 
+> Registro geral e histórico de revisões. Para uma tarefa específica, use o [índice por área](../START_HERE.md) e a documentação do sistema; pesquise aqui pelo termo ou versão e leia somente o trecho necessário. Os relatos de validação pertencem às versões indicadas, não são garantia de uma nova execução.
+
 Atualizado em 06/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
+
+Na 0.10.44, as falas dos quatro capítulos foram revisadas. A cripta e o arco aparecem no Diário com o nome do cânone, Cripta do Marco Partido, no lugar de Pedra-Muda, que vinha do protótipo HTML, e a Lâmina de Pedra-Muda virou Lâmina Rúnica. As inscrições da cripta continuam ilegíveis, e os avisos de combate passaram a ser riscos a carvão deixados por quem voltou de lá. O pedido de Nicasia, o sim, a amizade e o reencontro no Arquivo ganharam falas próprias. No Conselho, Maren e Adela justificam o apoio pelo que de fato aconteceu na escolta e no tratado. Brunna não agradece mais pela estrada antes de ela ser limpa, e Elara, Signe, Otto e Henry tiveram falas reescritas. [Revisão das falas](CAMPANHA-E-CANONE.md#revisão-das-falas-01044).
 
 Na 0.10.43, a campanha ganhou o Capítulo 4, O tratado do rei. Depois da resposta a Nicasia, delegações de Migriard e Vitehria chegam a Vadronia. Henry prepara o tratado com Leif Haldren, Julian escolta Elara Nachtwald até Grünwald e enfrenta uma emboscada na entrada oeste, e o Fragmento do Guardião acende entalhes na cripta que lembram um desenho do diário de Heinrich. O capítulo termina no Conselho das Casas, onde cada Casa declara se apoia Henry, apoia Julian ou pede mais tempo. O herdeiro fica para o Capítulo 5. A campanha automatizada percorre os quatro capítulos a pé, e os 183 testes passaram. [Capítulo 4](CAMPANHA-E-CANONE.md#o-tratado-do-rei-capítulo-4).
 
