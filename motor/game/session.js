@@ -34,7 +34,7 @@ const fieldNicasia={home:villageAt(315,574),work:villageAt(689,221),
 const settledNicasia={...fieldNicasia,meet:villageAt(736,521),rainMeet:villageAt(300,592),errands:[
   {from:13,to:14.5,point:villageAt(245,572),activity:"recebendo os relatos de quem chegou pela estrada"}
 ]};
-const beltInterval=.9, noticeTime=3.5, purseHint=150;
+const beltInterval=.9, beltQueue=.45, noticeTime=3.5, purseHint=150;
 // Piles closer than this merge into one when an item is dropped.
 const pileMerge=18;
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
@@ -458,6 +458,12 @@ export class Session {
     }
     this.player.beltCooldown=Math.max(0,(this.player.beltCooldown??0)-dt);
     if (Number.isInteger(input.belt) && input.belt>=0) this.quickUse(input.belt);
+    // A drink pressed mid-swing, mid-dodge or right after another waits a moment for free hands.
+    else if (this.queuedBelt) {
+      this.queuedBelt.time-=dt;
+      if (this.queuedBelt.time<=0) this.queuedBelt=null;
+      else this.quickUse(this.queuedBelt.index);
+    }
     stepCombat(this,dt,input);
     if (!this.player.hp) { this.rescue(); return; }
     const definitions=this.residentDefinitions(this.zone);
@@ -1044,7 +1050,11 @@ export class Session {
   quickUse(index) {
     if (!Number.isInteger(index) || index<0 || index>=beltSize) return false;
     const id=this.beltSlots()[index], item=itemFor(id), p=this.player;
-    if ((p.beltCooldown??0)>0 || p.dodge || p.swing) return false;
+    if ((p.beltCooldown??0)>0 || p.dodge || p.swing) {
+      if (this.queuedBelt?.index!==index) this.queuedBelt={index,time:beltQueue};
+      return false;
+    }
+    this.queuedBelt=null;
     if (!item) {this.notify(`O espaço ${index+1} do cinto está vazio.`,"warn");return false;}
     const problem=this.useProblem(id);
     if (problem) {this.notify(problem,"warn");return false;}
