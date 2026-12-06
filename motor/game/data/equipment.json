@@ -84,7 +84,8 @@
       "rarity": "rare",
       "price": 0,
       "stats": {
-        "stamina": 6
+        "stamina": 6,
+        "ward": 0.04
       },
       "desc": "Pedra fria marcada por um símbolo indecifrável. Não parece obra de Vadronia.",
       "weight": 0.2
@@ -144,9 +145,10 @@
       "type": "weapon",
       "slot": "main",
       "rarity": "rare",
-      "price": 140,
+      "price": 120,
       "stats": {
-        "damage": 9
+        "damage": 7,
+        "ward": 0.04
       },
       "desc": "Aço escuro com runas que pulsam devagar. Ninguém sabe quem a forjou.",
       "weight": 3,
@@ -184,6 +186,7 @@
       "rarity": "uncommon",
       "price": 68,
       "stats": {
+        "armor": 1,
         "damage": 1,
         "block": 1
       },
@@ -219,7 +222,7 @@
       "name": "Fecho do Guardião",
       "type": "amulet",
       "slot": "amulet",
-      "rarity": "rare",
+      "rarity": "epic",
       "price": 0,
       "unique": true,
       "stats": {
@@ -253,6 +256,7 @@
       "rarity": "common",
       "price": 40,
       "stats": {
+        "damage": 1,
         "staminaRegen": 1
       },
       "desc": "Leve para recuperar o fôlego entre disparos. Exige uma linha livre.",
@@ -284,7 +288,7 @@
       "desc": "Guarda larga, feita para aguentar o primeiro impacto.",
       "slot": "main",
       "stats": {
-        "damage": 9,
+        "damage": 10,
         "block": 3
       },
       "family": "sword",
@@ -414,7 +418,7 @@
       "name": "Adaga de Brunna",
       "type": "weapon",
       "rarity": "uncommon",
-      "price": 29,
+      "price": 32,
       "weight": 0.75,
       "desc": "Cabo firme para guardar fôlego na esquiva.",
       "slot": "main",
@@ -433,7 +437,7 @@
       "name": "Adaga dos Carregadores",
       "type": "weapon",
       "rarity": "rare",
-      "price": 49,
+      "price": 58,
       "weight": 0.75,
       "desc": "Ajuda a recuperar o fôlego entre ataques curtos.",
       "slot": "main",
@@ -448,7 +452,7 @@
       "name": "Adaga Sombria",
       "type": "weapon",
       "rarity": "epic",
-      "price": 78,
+      "price": 96,
       "weight": 0.7,
       "desc": "Lâmina especialmente leve para golpear e recuar.",
       "slot": "main",
@@ -467,7 +471,7 @@
       "name": "Adaga do Eco",
       "type": "weapon",
       "rarity": "legendary",
-      "price": 120,
+      "price": 150,
       "weight": 0.85,
       "desc": "O metal dispersa parte da energia da cripta.",
       "slot": "main",
@@ -1005,8 +1009,9 @@
       "desc": "O aro marcado ajuda a sustentar a guarda contra orbes.",
       "slot": "ring",
       "stats": {
+        "hp": 6,
         "parry": 0.02,
-        "ward": 0.06
+        "ward": 0.08
       },
       "loot": [
         "branch",
