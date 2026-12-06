@@ -122,7 +122,10 @@ export function createGameRuntime(canvas,{
     engine.resetTiming();
     clearInput();
     controls.stopAudio();
+    // Leaving the window (or closing it) keeps the journey: the game saves where it stopped.
+    controls.autosave();
   });
+  watch(inputTarget,"pagehide",()=>controls.autosave());
   watch(inputTarget,"focus",()=>{focused=true;engine.resetTiming();});
   watch(canvas,"pointerdown",event=>{
     if (!acceptsInput() || event.button!==0 && event.button!==2) return;

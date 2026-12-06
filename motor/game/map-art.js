@@ -456,10 +456,23 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
 
 export function drawMapHud(ctx,view,w,h,icons) {
   const p=view.player;
-  ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,17,124,19);
-  ctx.fillStyle="#a64f4a";ctx.fillRect(20,20,118*p.hp/p.maxHp,6);
-  ctx.fillStyle="#b7a774";ctx.fillRect(20,29,118*Math.min(1,p.stamina/p.maxStamina),3);
-  let noticeY=44,letterHit=null;
+  // Level, life with its numbers, breath and the experience toward the next level. The old
+  // 6-point bar had no number, so a hit of 12 out of 110 was hard to read in a fight.
+  const bar=150,bx=64;
+  ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,17,bx-17+bar+46,34);
+  ctx.fillStyle="rgba(232,191,120,.16)";ctx.fillRect(20,20,38,28);
+  ctx.font="600 12px system-ui, sans-serif";ctx.fillStyle="#f4dfad";
+  const level=`Nv ${p.level??1}`;ctx.fillText(level,39-ctx.measureText(level).width/2,38);
+  ctx.fillStyle="#3a2426";ctx.fillRect(bx,21,bar,10);
+  ctx.fillStyle=p.hp<=p.maxHp*.3?"#d0574c":"#a64f4a";ctx.fillRect(bx,21,bar*Math.max(0,p.hp)/p.maxHp,10);
+  ctx.fillStyle="#2f2d24";ctx.fillRect(bx,35,bar,5);
+  ctx.fillStyle="#b7a774";ctx.fillRect(bx,35,bar*Math.min(1,p.stamina/p.maxStamina),5);
+  ctx.fillStyle="#26302e";ctx.fillRect(bx,44,bar,2);
+  ctx.fillStyle="#8fb7a0";ctx.fillRect(bx,44,bar*Math.min(1,p.xp??0),2);
+  ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#f1ead7";
+  ctx.fillText(`${Math.ceil(p.hp)}/${p.maxHp}`,bx+bar+6,30);
+  ctx.fillStyle="#cdbf98";ctx.fillText(`${Math.floor(p.stamina)}`,bx+bar+6,42);
+  let noticeY=58,letterHit=null;
   if (view.objective) {
     const {title,instruction,progress}=view.objective;
     const width=Math.min(345,w-34);
@@ -503,6 +516,17 @@ export function drawMapHud(ctx,view,w,h,icons) {
     ctx.fillStyle="#d9cfae";ctx.fillText(String(slot.key),x0+3,y0+11);
     const count=String(slot.count);
     ctx.fillStyle="#f4e9cd";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
+  }
+  // The skill on R sits after the belt, darkened while its interval runs, like the tonics.
+  if (p.skill) {
+    const x0=17+3*(size+6)+8;
+    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
+    ctx.strokeStyle=p.skill.ready>=1?"#c4a0e6":"#5c5370";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
+    ctx.font="600 13px system-ui, sans-serif";ctx.fillStyle=p.skill.ready>=1?"#e6d6f6":"#8f86a0";
+    const initial=p.skill.name.split(/\s+/).map(word=>word[0]).join("").slice(0,2).toUpperCase();
+    ctx.fillText(initial,x0+(size-ctx.measureText(initial).width)/2+2,y0+size/2+9);
+    if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
+    ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText("R",x0+3,y0+11);
   }
   // Keep one short notification in view, giving priority to quest changes.
   ctx.font="14px sans-serif";

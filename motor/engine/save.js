@@ -49,6 +49,17 @@ export class SaveSlots {
     return this.storage.getItem(key)!=null || this.storage.getItem(key+"-backup")!=null;
   }
 
+  // Reads a slot for the menu without loading it or marking a recovery. Null when empty.
+  peek(slot) {
+    const key=this.key(slot);
+    for (const raw of [this.storage.getItem(key),this.storage.getItem(key+"-backup")]) {
+      if (raw==null) continue;
+      try {return this.decode(raw);} catch { /* the next copy may still be readable */ }
+    }
+    if (this.has(slot)) throw new Error("Save ilegível");
+    return null;
+  }
+
   load(slot) {
     const key=this.key(slot);
     this.recovered=null;
