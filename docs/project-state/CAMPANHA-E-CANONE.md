@@ -12,6 +12,10 @@ A campanha atual segue o mundo e os personagens do Super Master Prompt. Os capí
 | Expedição | A versão atual permite recuar pela entrada e retomar a mesma incursão. É uma regra da continuação local. O prompt original descreve vitória ou derrota como saídas normais. |
 | Mistérios e outros reinos | A aflição de Heinrich, a origem das ruínas e a ameaça noturna continuam sem solução. Migriard e Vitehria permanecem no cânone para fases posteriores. |
 
+## Recompensas dos capítulos
+
+As cinco missões da vila dão 165 XP, e entregá-las juntas leva do nível 2 ao 4. Cada missão dos capítulos 2 e 3 paga XP, e as que envolvem a feira, a remessa, a obra e a conferência pagam também coroas. O capítulo 2 soma 130 XP e 120 coroas, e o capítulo 3 soma 185 XP e 95 coroas. A recompensa sai uma vez, ao concluir a missão. Na partida simulada da 0.10.42, o jogador sai da cripta no nível 7 e termina no 11. Até a 0.10.41, a vila dava 245 XP numa só conversa, e os capítulos 2 e 3 não pagavam nada. [Valores](../../motor/game/campaign.js) · [Testes](../../motor/tests/rewards.mjs).
+
 ## A conferência do Capítulo 3
 
 Depois de decidir com Nicasia como proteger os depoimentos, registre as três propostas no salão. O diário indica quem falta ouvir. Beatrice permite assinar um termo. Cada Casa acrescenta 10 ou 16 pontos à medida correspondente em Grünwald, até o limite de 100.

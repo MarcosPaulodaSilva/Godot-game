@@ -54,7 +54,7 @@ O OpenMW usa marcadores personalizados no mapa local. No Projeto R, a marca é l
 
 ## Ciclo do dia, clima e casas
 
-O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde começa às 18h. Às 20h, os moradores caminham até os pontos de entrada das casas e saem do mapa ao chegar. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
+O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde vai das 18h às 19h30. Nesse horário, os moradores apressam o passo até os pontos de entrada das casas e saem do mapa ao chegar, antes de as sombras entrarem na vila às 20h. Até a 0.10.41, a reunião ia até as 20h, e Otto cruzava toda noite com a sombra do sul a caminho da estalagem. Ele ficava ferido o dia seguinte inteiro, com loja, descanso e quadro fechados. A espera pela manhã fica disponível a partir das 19h30. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
 
 O céu alterna entre limpo, chuva e névoa de acordo com o relógio da jornada. O clima externo é compartilhado por Grünwald e Vadronia. As rotinas da rua podem passar para pontos protegidos durante a chuva. No salão, no Arquivo e na cripta, o estado local é interior. A reunião de Grünwald passa para a estrada diante do muro e do portão da estalagem e pode continuar na chuva. ESC → Mapa mostra dia, hora, período e clima local.
 
