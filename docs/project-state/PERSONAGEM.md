@@ -38,7 +38,13 @@ Os poderes ativos têm até três graduações e compartilham o intervalo de uso
 
 Selecione uma adaga no inventário e escolha a mão. Cada golpe usa o dano da lâmina que atacou. A segunda mão aceita uma adaga quando a principal também usa uma adaga. O escudo acompanha a espada. Ao trocar a arma principal, uma peça incompatível da segunda mão volta à mochila. O espadão ocupa as duas mãos e alternar para o arco com Q guarda o conjunto corpo a corpo enquanto você mira. O arco exige linha de visão. A esquiva comum e o Passo ligeiro cancelam a carga do arco, assim como trocar de arma ou abrir um menu.
 
-O desenho mostra as armas em uso e ergue o escudo enquanto o jogador defende. Nas adagas, acompanha a mão que golpeia. O arco mostra a flecha durante a carga e o disparo. Golpes corpo a corpo mostram a extensão e a abertura do ataque no instante do impacto. Os testes de controle verificam os estados usados para desenhar a guarda e a segunda adaga.
+O desenho mostra as armas em uso e ergue o escudo enquanto o jogador defende. Nas adagas, acompanha a mão que golpeia. O arco mostra a flecha durante a carga e o disparo. Golpes corpo a corpo mostram a extensão e a abertura do ataque no instante do impacto. Os testes de controle verificam os estados usados para desenhar a guarda e a segunda adaga. Os [testes de combate](../../motor/tests/combat.mjs) verificam o corpo do Guardião ao alcance da espada, a separação dos corpos, o recuo da arqueira e o despertar da cripta.
+
+### Corpo, alcance e contato
+
+Desde a 0.10.45, cada inimigo tem um corpo que recebe golpes do tamanho do desenho. O Guardião Sem Nome tem 18 unidades de raio, o Colosso de Basalto 14, a Sentinela dos Glifos 12, o veterano 9 e os demais 7, como o herói. Um golpe acerta quando o arco da arma toca esse corpo, e não só o ponto dos pés. Assim a espada alcança o Guardião a cerca de 66 unidades do centro, enquanto um lobo à mesma distância continua fora do alcance. A flecha devolvida pelo aparo usa o mesmo corpo. O raio de movimento continua pequeno, para os chefes caberem nos portões da cripta e para os saves antigos carregarem sem mudança.
+
+Os corpos não se sobrepõem. Dois lobos ou duas fagulhas se afastam em vez de virar um só desenho, e o herói não atravessa os inimigos. Os leves dão passagem e o Colosso e o Guardião empurram o herói, como num Action RPG de vista de cima. A esquiva atravessa os corpos durante os quadros de invulnerabilidade. A arqueira da estrada e as Fagulhas Rúnicas recuam quando o herói chega a um braço de distância e voltam a atirar depois de 1,2 s ou quando uma parede ou o limite do posto as segura. O painel F1 desenha os corpos em amarelo sobre a malha de colisão. [combat.js](../../motor/game/combat.js).
 
 A carga que aumenta até o limite e o disparo no momento em que o botão é solto seguem um precedente do Veloren. [Código do disparo carregado](https://github.com/veloren/veloren/blob/master/common/src/states/charged_ranged.rs).
 
