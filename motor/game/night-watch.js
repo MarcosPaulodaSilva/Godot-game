@@ -35,7 +35,14 @@ export function shadowSpeedFactor(shadow, campaign) {
   return lit && distance(shadow,crossingSite)<72 ? .5 : 1;
 }
 
+// The road's bandits, wolves, archer and the night shadows keep up with a hero past level 3:
+// 5% of life and damage a level, up to +50%, so a level 11 hero still has to dodge on the road.
+// Chapter 1 (levels 1 to 3) is untouched; the kill pays in the same proportion.
+export const roadMight=level=>1+Math.min(.5,Math.max(0,(level??1)-3)*.05);
 export const konradMaxHp=60;
+// Konrad trains with the road: his blow grows with the hero's level like the road's foes and the
+// night shadows (roadMight), so he still needs the same blows to drop one and holds the square.
+export const konradBlow=session=>Math.round(8*roadMight(session.level));
 
 export function woundKonrad(session,guard,damage) {
   const flags=session.campaign.flags;
@@ -115,7 +122,7 @@ export function defendWithKonrad(session, guard, dt, duty, night) {
   if (guard.attackDelay===0) {
     guard.attackDelay=.76;
     nearest.retaliates=1.5;
-    nearest.hp=Math.max(0,nearest.hp-8);
+    nearest.hp=Math.max(0,nearest.hp-konradBlow(session));
     if (duty==="follow" && distance(session.player,guard)<=78) session.campaign.flags.konradCovered=true;
     if (!nearest.hp) session.defeated(nearest,"konrad");
   }

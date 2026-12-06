@@ -1,6 +1,7 @@
 import { clearSegment } from "./routes.js";
 import { activeSkill, bowDrawTime, combatStats, mitigate } from "./progression.js";
 import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
+export { roadMight } from "./night-watch.js";
 
 const defs = {
   husk:{hp:58,damage:14,speed:43,reach:31,windup:.65,poise:20},
@@ -47,10 +48,6 @@ export const cryptWake=number=>1+Math.min(4,Math.max(0,(number??1)-1))*.12;
 // The chapter 4 ambush is paid for by someone who knows the hero's name: its three attackers
 // grow with the hero's level (8% a level, up to +80%), so the escort is a fight at level 11.
 export const ambushMight=level=>1+Math.min(.8,Math.max(0,(level??1)-1)*.08);
-// The road's bandits, wolves, archer and the night shadows keep up with a hero past level 3:
-// 5% of life and damage a level, up to +50%, so a level 11 hero still has to dodge on the road.
-// Chapter 1 (levels 1 to 3) is untouched; the kill pays in the same proportion.
-export const roadMight=level=>1+Math.min(.5,Math.max(0,(level??1)-3)*.05);
 
 const cryptAppearances={
   sentry:{name:"Sentinela dos Glifos",sprite:"rune_sentry",size:38,material:"anéis de pedra flutuantes e um núcleo luminoso"},

@@ -66,10 +66,12 @@ A partida simulada passou a jogar também o Capítulo 5, escolhendo acompanhar H
 
 ## A estrada acompanha o herói (0.10.56)
 
-Antes, os lobos, bandidos, a arqueira e o veterano da estrada de Grünwald, que voltam a cada amanhecer, e as sombras da noite tinham sempre a força do Capítulo 1. Do Capítulo 2 em diante, um herói de nível 8 a 15 atravessava a estrada sem precisar se esquivar. Agora, a partir do nível 4, esses inimigos ganham 5% de vida e dano por nível, até +50% (`roadMight` em `motor/game/combat.js`), e o abate rende a mesma proporção a mais de experiência e coroas. Os níveis 1 a 3 ficam como estavam, e a emboscada e a cripta seguem com as regras próprias.
+Antes, os lobos, bandidos, a arqueira e o veterano da estrada de Grünwald, que voltam a cada amanhecer, e as sombras da noite tinham sempre a força do Capítulo 1. Do Capítulo 2 em diante, um herói de nível 8 a 15 atravessava a estrada sem precisar se esquivar. Agora, a partir do nível 4, esses inimigos ganham 5% de vida e dano por nível, até +50% (`roadMight` em `motor/game/night-watch.js`), e o abate rende a mesma proporção a mais de experiência e coroas. Os níveis 1 a 3 ficam como estavam, e a emboscada e a cripta seguem com as regras próprias.
 
 | Nível do herói | 1–3 | 5 | 7 | 9 | 11 | 13+ |
 |---|---|---|---|---|---|---|
 | Vida e dano da estrada | 100% | 110% | 120% | 130% | 140% | 150% |
 
 Na partida simulada (quatro perfis, três sementes), as 12 partidas terminam o Capítulo 5; o jogador simulado quase não cruza a estrada cheia depois do Capítulo 1, então o efeito aparece nas partidas reais e no teste da campanha a pé: um herói de nível 13 que atravessa a estrada sem lutar e sem tônicos agora cai, o que não acontecia antes. Sem partida manual.
+
+Na 0.10.57, Konrad passou a acompanhar a mesma regra: o golpe dele na ronda cresce com o nível do herói (`konradBlow` em `motor/game/night-watch.js`, 8 vezes `roadMight`). Na 0.10.56, uma sombra de nível 13 pedia seis golpes de Konrad em vez de quatro, e duas sombras juntas derrubavam o capitão (60 PV) antes de ele vencer a primeira. Agora ele derruba a sombra com os mesmos quatro golpes de antes em qualquer nível.
