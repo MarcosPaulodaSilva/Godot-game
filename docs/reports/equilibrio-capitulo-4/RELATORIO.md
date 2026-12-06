@@ -63,3 +63,13 @@ Na mesma revisão, a partida simulada deixou de contar duas vezes uma luta que c
 ## Capítulo 5 (0.10.55)
 
 A partida simulada passou a jogar também o Capítulo 5, escolhendo acompanhar Henry e o relato "os dois". Nas 12 partidas (quatro perfis, três sementes), todas terminam o capítulo em cerca de um dia de jogo, do nível 14 ao 15, com 80 coroas a mais (425 a 447 no fim). Henry é o herdeiro em todas, porque o caminho simulado empurra o saldo para ele. As peles de lobo vieram de uma caçada na estrada no mesmo dia. O capítulo não tem luta difícil; é de conversa e decisão. Sem partida manual.
+
+## A estrada acompanha o herói (0.10.56)
+
+Antes, os lobos, bandidos, a arqueira e o veterano da estrada de Grünwald, que voltam a cada amanhecer, e as sombras da noite tinham sempre a força do Capítulo 1. Do Capítulo 2 em diante, um herói de nível 8 a 15 atravessava a estrada sem precisar se esquivar. Agora, a partir do nível 4, esses inimigos ganham 5% de vida e dano por nível, até +50% (`roadMight` em `motor/game/combat.js`), e o abate rende a mesma proporção a mais de experiência e coroas. Os níveis 1 a 3 ficam como estavam, e a emboscada e a cripta seguem com as regras próprias.
+
+| Nível do herói | 1–3 | 5 | 7 | 9 | 11 | 13+ |
+|---|---|---|---|---|---|---|
+| Vida e dano da estrada | 100% | 110% | 120% | 130% | 140% | 150% |
+
+Na partida simulada (quatro perfis, três sementes), as 12 partidas terminam o Capítulo 5; o jogador simulado quase não cruza a estrada cheia depois do Capítulo 1, então o efeito aparece nas partidas reais e no teste da campanha a pé: um herói de nível 13 que atravessa a estrada sem lutar e sem tônicos agora cai, o que não acontecia antes. Sem partida manual.

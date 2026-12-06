@@ -305,6 +305,8 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.match(talk(g,"crypt_reliquary","shard").text,/Nada se abre/);
   assert.equal(g.campaign.quests.shard_door,"done");
   assert.equal(walkAcross(g,"y",-297,0,-1),true);
+  // From level 4 the road keeps up with the hero (roadMight); this walk ignores the bandits, so it carries tonics.
+  g.campaign.bag.red_tonic+=3;
   assert.ok(walkOutdoor(g,"west"));
   assert.ok(walkOutdoor(g,"hall"));
   assert.deepEqual(talk(g,"henry").choices.map(c=>c.id).filter(id=>id!=="topics"),["abrigo","escolta","comprovado"]);
