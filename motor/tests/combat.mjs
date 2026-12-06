@@ -160,3 +160,19 @@ test("inimigos corpo a corpo se revezam: no máximo dois preparam golpe ao mesmo
   assert.equal(most,2,"quatro bandidos colados: dois atacam, os outros esperam a vez");
   assert.ok(waited>0);
 });
+
+test("o inimigo que perde o herói se recupera no caminho de volta ao posto",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  const {x,y}=g.player;
+  const far=createEnemy(["far","bandit",x+400,y]);
+  far.hp=10;
+  const near=createEnemy(["near","bandit",x+40,y]);
+  near.hp=20;near.engaged=true;near.lastSeen={x,y};near.searchTime=2.2;
+  g.enemies=[far,near];
+  for (let i=0;i<60;i++) {g.player.hp=g.player.maxHp;g.step(1/60);}
+  assert.ok(far.hp>=10+far.maxHp*.2*.9,"longe do herói, recupera um quinto da vida por segundo");
+  assert.ok(near.hp<=20,"quem está lutando não se recupera");
+  for (let i=0;i<300;i++) g.step(1/60);
+  assert.equal(far.hp,far.maxHp);
+});

@@ -77,6 +77,8 @@ Os inimigos também ganharam variedade: lobos e cães saltam até 20 a 22 unidad
 
 **Revezamento.** Desde a 0.10.63, no máximo dois inimigos corpo a corpo preparam golpe contra o herói ao mesmo tempo. Um terceiro que chega ao alcance espera 0,3 s e tenta de novo, parado no lugar. Arqueiros, sentinelas e outros atiradores, golpes encadeados do veterano, o Colosso e o Guardião não entram na fila, e golpes contra Konrad não contam. Antes, quatro bandidos colados no herói preparavam os quatro golpes no mesmo quadro, e a tela virava um muro de "!". É a mesma ideia das fichas de ataque de jogos de ação em grupo, como Doom (2016) e a série Batman: Arkham.
 
+**Recuperação ao voltar ao posto.** Desde a 0.10.64, um inimigo que perde o herói de vista e volta ao posto recupera um quinto da vida por segundo, até encher; quem está lutando não se recupera. Antes, o arco (alcance 225) acertava de fora da visão dos inimigos (175), e bastava sair da área deles para que voltassem ao posto feridos, prontos para outra flechada. A ideia é a mesma do "evade" de MMOs como World of Warcraft.
+
 A carga que aumenta até o limite e o disparo no momento em que o botão é solto seguem um precedente do Veloren. [Código do disparo carregado](https://github.com/veloren/veloren/blob/master/common/src/states/charged_ranged.rs).
 
 ## Equipamento e carga

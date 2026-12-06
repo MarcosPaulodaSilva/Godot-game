@@ -417,6 +417,9 @@ export function stepCombat(session, dt, input) {
     const target=targetGuard?guard:p;
     const goal=e.kind==="shadow"?{point:target,returning:false}:
       enemyGoal(e,session.zone,target,visible,!!(run || p.dodge || p.swing),line.d,dt);
+    // A foe that lost the hero and walks back to its post recovers on the way (a fifth of its life
+    // a second), so shooting from beyond its sight and slipping out of its leash no longer wears it down.
+    if (goal.returning && !e.engaged && e.hp<e.maxHp) e.hp=Math.min(e.maxHp,e.hp+e.maxHp*recoverRate*dt);
     // Wolves hunt as a pack: the one that spots the player calls the others nearby.
     if (e.kind==="wolf" && e.lastSeen) for (const mate of foes)
       if (mate!==e && mate.kind==="wolf" && mate.hp>0 && !mate.lastSeen && direction(e,mate).d<=110) {
@@ -496,7 +499,7 @@ export function stepCombat(session, dt, input) {
   updateProjectiles(session,dt,facing,kit);
 }
 
-const meleeAtOnce=2;
+const meleeAtOnce=2, recoverRate=.2;
 const meleeWindups=(foes,self)=>foes.filter(f=>f!==self && f.hp>0 && f.windup>0 && !defs[f.kind].projectile && !f.windupGuard).length;
 
 // An archer backs away from a hero at arm's length. Returns false when a wall or
