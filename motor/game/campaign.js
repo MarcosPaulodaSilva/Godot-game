@@ -1,6 +1,7 @@
 import { canRecruitKonrad } from "./bonds.js";
 import { personalAdjustment, regionalAdjustment } from "./social.js";
-import { councilChoices, hearHouse, houseRecord, houses, signPledge } from "./houses.js";
+import { councilChoices, decideStances, hearHouse, houseRecord, houses, signPledge, stanceRecord } from "./houses.js";
+import treaty from "./data/treaty.js";
 import reference from "./data/reference.json" with {type:"json"};
 
 export const trackableStatuses=["disponível","em andamento","pronta para entregar"];
@@ -39,8 +40,24 @@ export const chapters = [
     define("delegations",null,"As propostas das Grandes Casas","No salão, fale com Maren, Tobias e Adela e registre os termos das três casas."),
     define("council","beatrice","A última conferência","Apresente as propostas a Beatrice e assine um termo de apoio para Grünwald.", null, { coins:60, xp:50 }),
     define("ending","nicasia","Uma escolha pessoal","Converse com Nicasia no Arquivo depois da conferência.")
+  ]},
+  { title: "O tratado do rei", missions: [
+    define("summons","beatrice","A convocação","Ouça Beatrice no salão sobre as delegações de Migriard e Vitehria.", null, { xp:10 }),
+    define("north_guests","leif","Hóspedes do norte","Receba Leif Haldren, de Migriard, junto à Guilda.", null, { coins:10, xp:15 }),
+    define("pine_guests","elara","Hóspedes sob os pinheiros","Receba Elara Nachtwald, de Vitehria, perto do mercado.", null, { coins:10, xp:15 }),
+    define("kings_ledger","nicasia","Os livros do rei","Ajude Nicasia a separar os registros do último ano de Heinrich.", null, { xp:20 }),
+    define("treaty_counts","henry","As contas do tratado","Ouça Rikard e Otto e decida com Henry o que o tratado promete.", s => !!(s.flags.treatyNotes?.rikard && s.flags.treatyNotes?.otto), { coins:20, xp:25 }),
+    define("escort","julian","A escolta de Julian","Combine a escolta com Julian e proteja a delegação na entrada oeste de Grünwald.", s => ambushCleared(s), { coins:25, xp:30 }),
+    define("old_marks","elara","Pedras que não se explicam","Mostre a Elara a Pedra Marcada, perto do ancoradouro de Grünwald.", null, { xp:20 }),
+    define("shard_door","crypt_reliquary","O fragmento responde","Leve o Fragmento do Guardião ao relicário da cripta, depois de vencer o Guardião.", null, { coins:30, xp:40 }),
+    define("hypotheses","nicasia","Hipóteses","Compare no Arquivo o desenho de Heinrich, o Fragmento e o que a cripta mostrou.", null, { xp:25 }),
+    define("kian_night","kian","O irmão que observa","Converse com Kian no salão antes do Conselho.", null, { xp:15 }),
+    define("house_council","beatrice","O Conselho das Casas","Dê seu relato ao Conselho e ouça a posição de cada Casa.", null, { coins:60, xp:50 }),
+    define("after_council","nicasia","Depois do Conselho","Converse com Nicasia sobre o que o Conselho deixou em aberto.")
   ]}
 ];
+export const ambushSize=3;
+export const ambushCleared=s=>(s.flags.ambushDefeated??0)>=ambushSize;
 const villageMissions = chapters[0].missions.slice(0, 5);
 const letters = [
   {id:"castle",read:"castleLetterRead",from:"Beatrice Morigan",title:"Convite ao Castelo Morigan",
@@ -50,18 +67,23 @@ const letters = [
   {id:"archives",read:"archiveLetterRead",from:"Nicasia Morigan",title:"Um recado do Arquivo",
     available:s=>finished(s,"audience"), completed:s=>finished(s,"dispatch"),
     text:"Separei os relatos que Beatrice pediu durante a audiência. Venha ao Arquivo quando puder. Tenho um despacho para a primeira remessa e quero lhe mostrar o que ficou em aberto sobre a ruína.",
-    after:"O despacho foi entregue durante a conversa no Arquivo."}
+    after:"O despacho foi entregue durante a conversa no Arquivo."},
+  {id:"summons",read:"summonsLetterRead",from:"Beatrice Morigan",title:"Delegações na estrada",
+    available:s=>chapterNumber(s)===4, completed:s=>finished(s,"summons"),
+    text:treaty.letter,after:"Beatrice explicou no salão o que espera de cada filho."}
 ];
 const answer = (text, choices = []) => ({ text, choices: choices.map(([id,label]) => ({id,label})) });
 
 export function createCampaign() {
   return { singleDaggers:true, quests:{}, flags:{}, talked:{}, kills:{bandit:0,wolf:0}, bag:{rusty_sword:1,round_shield:1,red_tonic:2}, coins:32, xp:0 };
 }
-export const chapterNumber = s => s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
+// Chapter 4 begins once the personal answer to Nicasia is settled: friendship, or vows in the square.
+export const chapterNumber = s => s.quests.council === "done" && s.quests.ending === "done" ? 4 :
+  s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
 export function regionalFame(s) {
   return {
-    village: regionalAdjustment(s,"village") + (s.civic?.reputation??0) + villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0),
-    city: regionalAdjustment(s,"city") + ["flour","caravan","audience","release","delivery","council"].filter(id => s.quests[id] === "done").length
+    village: regionalAdjustment(s,"village") + (s.civic?.reputation??0) + villageMissions.filter(m => s.quests[m.id] === "done").length + (s.flags.guardian ? 2 : 0) + (s.quests.inspect === "done" ? 1 : 0) + (s.quests.escort === "done" ? 1 : 0),
+    city: regionalAdjustment(s,"city") + ["flour","caravan","audience","release","delivery","council","treaty_counts","house_council"].filter(id => s.quests[id] === "done").length
   };
 }
 const finished = (s, id) => s.quests[id] === "done" || id==="delegations" && s.quests.council==="done";
@@ -69,13 +91,18 @@ const requirements = {
   flour:["register"], caravan:["register"], audience:["flour","caravan"], dispatch:["audience"],
   release:["dispatch"], delivery:["release"], plans:["survey"], flood:["survey"], relief:["survey"],
   field_review:["plans","flood","relief"], work:["field_review"], inspect:["work"], confidence:["inspect"],
-  delegations:["confidence"], council:["delegations"], ending:["council"]
+  delegations:["confidence"], council:["delegations"], ending:["council"],
+  north_guests:["summons"], pine_guests:["summons"], kings_ledger:["summons"], treaty_counts:["north_guests"],
+  escort:["pine_guests"], old_marks:["escort"], shard_door:["old_marks"],
+  hypotheses:["kings_ledger","treaty_counts","shard_door"], kian_night:["hypotheses"],
+  house_council:["kian_night"], after_council:["house_council"]
 };
 export function canInvite(s) {
   return regionalFame(s).village >= 5 && s.flags.guardian && finished(s, "road");
 }
 function unlocked(s, id) {
   if (id === "invitation") return canInvite(s);
+  if (id === "summons") return chapterNumber(s) === 4;
   return (requirements[id] ?? []).every(key => finished(s, key));
 }
 const missionsById = Object.fromEntries(chapters.flatMap(chapter => chapter.missions).map(m => [m.id, m]));
@@ -136,10 +163,16 @@ const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro se
 const records=[["anonimo","Registrar os relatos sem nomes"],["consentido","Pedir autorização antes de identificar quem falou"]];
 
 export function nicasiaVisitsVillage(s) {
+  // During the treaty she works at the Archive, from the summons until the hypotheses are written.
+  if (finished(s,"summons") && !finished(s,"hypotheses")) return false;
   return finished(s,"survey") && !finished(s,"inspect") || s.flags.betrothed===true || s.flags.ending==="casamento";
 }
 
 export function interactCampaign(s, target, choice, zone=null) {
+  if (chapterNumber(s)===4) {
+    const reply=chapterFour(s,target,choice,zone);
+    if (reply) {s.talked[target]=true;return reply;}
+  }
   if (target==="nicasia" && zone==="village") {
     if (s.flags.betrothed) return answer("Nicasia olha para o poço. «Eu estarei ali. Quando estiver pronto, podemos falar diante da vila.»");
     if (s.flags.ending==="casamento") {
@@ -339,12 +372,17 @@ export function getChapterJournal(s, number = chapterNumber(s)) {
     currentChapter:current, chapter:number, title:chapter.title, fame:regionalFame(s), ending:s.flags.ending ?? null,
     objective: number > current ? "Conclua o capítulo anterior." :
       (missions.find(m => m.id===s.trackedQuest && trackableStatuses.includes(m.status))?.detail ?? missions.find(m => trackableStatuses.includes(m.status))?.detail ?? "Capítulo concluído."),
-    missions, ...(number===3?{houses:houseRecord(s),housePledge:s.flags.housePledge??null}:{})
+    chapters:chapters.length,
+    missions, ...(number===3?{houses:houseRecord(s),housePledge:s.flags.housePledge??null}:{}),
+    ...(number===4?{stances:stanceRecord(s),crownFriend:!!s.flags.crownFriend}:{})
   };
 }
 
 
 function missionProgress(s,id) {
+  if (id==="treaty_counts" && s.quests.treaty_counts) return ["rikard","otto"].map(npc=>({
+    label:npc==="rikard"?"Carroças com Rikard":"Camas com Otto",have:Number(finished(s,id) || !!s.flags.treatyNotes?.[npc]),need:1}));
+  if (id==="escort" && s.flags.escortPlan) return [{label:"Emboscada na estrada",have:finished(s,id)?ambushSize:Math.min(ambushSize,s.flags.ambushDefeated??0),need:ambushSize}];
   if (id==="delegations") return finished(s,"council") && !s.flags.housePledge ? [] :
     houseRecord(s).map(house=>({label:`${house.envoy} de ${house.name}`,have:Number(house.heard),need:1}));
   const q=reference.quests[id];
@@ -354,4 +392,125 @@ function missionProgress(s,id) {
       goal.type==="talk"?Number(!!s.talked[goal.npc]):Number(!!s.flags.old_stone);
     return {label:goal.label,have:finished(s,id)?goal.need:Math.min(goal.need,amount??0),need:goal.need};
   });
+}
+
+// Chapter 4, "O tratado do rei". Returns null to let the usual conversation run.
+function chapterFour(s,target,choice,zone) {
+  const open=id=>unlocked(s,id) && !finished(s,id);
+  const married=s.flags.ending==="casamento";
+  if (target==="beatrice") {
+    if (open("summons")) {finish(s,"summons");return answer(treaty.summons);}
+    if (open("house_council")) {
+      if (!treaty.testimonies.some(([id])=>id===choice)) return answer(treaty.councilPrompt,treaty.testimonies);
+      s.flags.councilTestimony=choice;
+      const speeches=decideStances(s);
+      s.flags.crownFriend=true;
+      finish(s,"house_council");
+      return answer([treaty.testimony[choice],...speeches,treaty.councilClose].join(" "));
+    }
+    if (finished(s,"house_council")) return answer(treaty.councilAfter);
+    return answer(finished(s,"kings_ledger") && finished(s,"escort") ? treaty.councilWait : treaty.summonsWait);
+  }
+  if (target==="leif") {
+    const t=treaty.leif;
+    if (open("north_guests")) {
+      finish(s,"north_guests");
+      return answer(t.meet+(t[s.flags.work]?" "+t[s.flags.work]:""));
+    }
+    if (finished(s,"house_council")) return answer(t.farewell);
+    return answer(t.signed[s.flags.treatyPromise]??t.waiting);
+  }
+  if (target==="elara") {
+    const t=treaty.elara;
+    if (open("pine_guests")) {finish(s,"pine_guests");return answer(t.meet);}
+    if (open("old_marks") && zone==="village") {finish(s,"old_marks");return answer(t.stone);}
+    if (finished(s,"house_council")) return answer(t.farewell);
+    if (finished(s,"old_marks")) return answer(t.afterStone);
+    if (finished(s,"escort")) return answer(treaty.julian.village);
+    return answer(t.waiting);
+  }
+  if (target==="nicasia") {
+    const t=treaty.nicasia;
+    if (open("kings_ledger")) {
+      finish(s,"kings_ledger");
+      return answer(t.ledger+(married?t.ledgerMarried:t.ledgerFriend));
+    }
+    if (open("hypotheses")) {
+      if (!t.records.some(([id])=>id===choice)) return answer(t.hypotheses,t.records);
+      s.flags.heinrichRecord=choice;
+      finish(s,"hypotheses");
+      return answer(t.recorded[choice]);
+    }
+    if (open("after_council")) {
+      finish(s,"after_council");
+      return answer(t.after[married?"casamento":"amizade"]+(t.afterRecord[s.flags.heinrichRecord]??""));
+    }
+    if (finished(s,"after_council")) return null;
+    if (finished(s,"hypotheses")) return answer(t.closing);
+    if (finished(s,"summons")) return answer(t.ledgerWait);
+    return null;
+  }
+  if (target==="henry") {
+    const t=treaty.henry;
+    if (open("treaty_counts")) {
+      if (!s.quests.treaty_counts) {s.quests.treaty_counts="active";return answer(t.start);}
+      if (!missionsById.treaty_counts.ready(s)) return answer(t.waiting);
+      if (!t.promises.some(([id])=>id===choice)) return answer(t.prompt,t.promises);
+      s.flags.treatyPromise=choice;
+      finish(s,"treaty_counts");
+      return answer(t.signed[choice]);
+    }
+    return finished(s,"treaty_counts") ? answer(t.after) : null;
+  }
+  if ((target==="rikard" || target==="otto") && s.quests.treaty_counts==="active" && !s.flags.treatyNotes?.[target]) {
+    (s.flags.treatyNotes??={})[target]=true;
+    return answer(treaty.notes[target]);
+  }
+  if (target==="julian") {
+    const t=treaty.julian;
+    if (open("escort")) {
+      const plan=s.flags.escortPlan;
+      if (!plan) {
+        if (!t.plans.some(([id])=>id===choice)) return answer(t.prompt,t.plans);
+        s.flags.escortPlan=choice;
+        s.quests.escort="active";
+        return answer(t.planned[choice]);
+      }
+      if (zone!=="village") return answer(t.meetUs);
+      if (!ambushCleared(s)) return answer(t.fighting[plan]);
+      finish(s,"escort");
+      return answer(t.done[plan]);
+    }
+    if (finished(s,"house_council")) return answer(t.after);
+    if (zone==="village") return answer(t.village);
+    return null;
+  }
+  if (target==="kian") {
+    if (open("kian_night")) {finish(s,"kian_night");return answer(treaty.kian);}
+    if (finished(s,"kian_night")) return answer(treaty.kianAfter);
+  }
+  return null;
+}
+
+// The reliquary in the crypt, once the Guardian of this expedition has fallen.
+export function shardAtReliquary(s,choice) {
+  if (!unlocked(s,"shard_door") || finished(s,"shard_door")) return null;
+  const t=treaty.shard;
+  if (!(s.bag.ancient_shard>0)) return answer(t.missing);
+  if (choice!=="shard") return answer(t.offer,[["shard",t.choice]]);
+  s.flags.shardResponded=true;
+  finish(s,"shard_door");
+  return answer(t.answer);
+}
+
+// Where the chapter's guests stand. Julian and Elara travel to Grünwald during the escort
+// and stay until Elara has seen the marked stone; Leif and Elara go home after the Council.
+export function chapterFourCast(s) {
+  const cast={city:[],village:[],hallAway:[]};
+  if (chapterNumber(s)!==4 || !finished(s,"summons") || finished(s,"house_council")) return cast;
+  const onTheRoad=s.quests.escort==="active" || finished(s,"escort") && !finished(s,"old_marks");
+  cast.city.push("leif");
+  if (onTheRoad) {cast.village.push("julian","elara");cast.hallAway.push("julian");}
+  else cast.city.push("elara");
+  return cast;
 }

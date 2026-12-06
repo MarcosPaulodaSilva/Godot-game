@@ -594,7 +594,7 @@ export class MenuCanvas {
       if (!m.history) full.btn("Vida da vila","community");
       if (m.history) {
         if (m.chapter>1) full.btn("Capítulo anterior","chapter",m.chapter-1);
-        if (m.chapter<3) full.btn("Próximo capítulo","chapter",m.chapter+1);
+        if (m.chapter<m.chapters) full.btn("Próximo capítulo","chapter",m.chapter+1);
       }
       for (const q of m.visible) {
         const current=m.tracked===q.id;
@@ -606,6 +606,11 @@ export class MenuCanvas {
       if (m.history && m.housePledge) {
         const house=m.houses.find(h=>h.pledged);
         if (house) full.label(`Termo de ${house.name} · ${house.purpose}`,gold);
+      }
+      if (m.stances?.some(house=>house.stance)) {
+        full.label("Conselho das Casas",gold);
+        for (const house of m.stances.filter(h=>h.stance)) full.label(house.label+(house.ally?" · sua aliada":""),dim);
+        if (m.crownFriend) full.label("Seu nome está no livro da Coroa como Amigo da Coroa.",dim);
       }
       if (m.history && m.expedition) {
         full.label(m.expedition.name,gold);

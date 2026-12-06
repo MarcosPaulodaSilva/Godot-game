@@ -2,10 +2,10 @@ import { clearSegment } from "./routes.js";
 import { districts, villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
-import { campaignLetters, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
+import { ambushCleared, campaignLetters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
-import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
+import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -359,6 +359,25 @@ export class Session {
   }
 
   residentDefinitions(zone) {
+    const base=this.storyResidents(zone);
+    const cast=chapterFourCast(this.campaign);
+    if (zone==="hall" && cast.hallAway.length) return Object.fromEntries(Object.entries(base).filter(([id])=>!cast.hallAway.includes(id)));
+    if (zone==="city" && cast.city.length) return {...base,...Object.fromEntries(cast.city.map(id=>[id,guestResidents.city[id]]))};
+    if (zone==="village" && cast.village.length) {
+      const stage=this.campaign.quests.escort==="done"?"stone":"escort";
+      return {...base,...Object.fromEntries(cast.village.map(id=>[id,guestResidents.village[stage][id]]))};
+    }
+    return base;
+  }
+
+  // The ambush only exists while the escort is under way and until its three attackers fall.
+  ambushHere(zone) {
+    const c=this.campaign;
+    return zone==="village" && c.quests.escort==="active" && c.flags.escortPlan && !ambushCleared(c)
+      ? ambushSpawns.filter(([id])=>!this.cleared[id]) : [];
+  }
+
+  storyResidents(zone) {
     const visiting=nicasiaVisitsVillage(this.campaign);
     if (zone==="village" && visiting) {
       const flags=this.campaign.flags;
@@ -439,7 +458,7 @@ export class Session {
     const living=saved?.scope===this.activeEncounter?saved.living:{};
     const nightHere=zone==="village" && isNight(this.hour);
     const extra=nightHere?nightSpawns.filter(([id])=>!nearSunrise(this.seconds) || living[id]):[];
-    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra];
+    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone)];
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
       const e=createEnemy(def),old=living[e.id];
       if (old) {
@@ -647,6 +666,14 @@ export class Session {
     if (id==="crypt_inscription") {
       return {text:"Os sinais gravados já não podem ser lidos. Há um sulco reto na soleira e rachaduras em círculos mais ao fundo. Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.",choices:[]};
     }
+    if (id==="crypt_reliquary" && this.zone==="crypt" && this.cleared["crypt-guardian"]) {
+      const shard=shardAtReliquary(this.campaign,choice);
+      if (shard && choice!=="claim") {
+        if (choice==="shard") return shard;
+        const chest=this.cryptObject(id,choice);
+        return {text:chest.text+" "+shard.text,choices:[...chest.choices,...shard.choices]};
+      }
+    }
     if (id.startsWith("crypt_") && this.zone==="crypt") return this.cryptObject(id,choice);
     if (id==="crossing" && this.campaign.quests.inspect==="done" && this.campaign.flags.work==="abrigo") {
       if (choice==="rest") {
@@ -736,6 +763,7 @@ export class Session {
   defeated(enemy,source="player") {
     if (this.cleared[enemy.id]) return;
     this.cleared[enemy.id]=true;
+    if (enemy.id.startsWith("ambush-")) this.campaign.flags.ambushDefeated=(this.campaign.flags.ambushDefeated??0)+1;
     const type=["veteran","archer"].includes(enemy.kind)?"bandit":enemy.kind;
     recordCivicKill(this,enemy.kind);
     if (regions[this.zone].gates?.some(([id])=>id===enemy.id))
@@ -1199,6 +1227,11 @@ export class Session {
     const definitions=restored.residentDefinitions(zone);
     if (definitions.nicasia && !residents.nicasia)
       residents.nicasia=restored.initialResident("nicasia",definitions.nicasia);
+    // Chapter 4 guests come and go with the story; a save follows where they are now.
+    for (const id of ["leif","elara","julian"]) {
+      if (definitions[id] && !residents[id]) residents[id]=restored.initialResident(id,definitions[id]);
+      if (!definitions[id]) delete residents[id];
+    }
     const injuries=civicState(restored).injuries;
     for (const [id,actor] of Object.entries(residents)) {
       const def=definitions[id];

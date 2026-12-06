@@ -1,12 +1,12 @@
 import { residentsAway } from "./clock.js";
-import { guidedMission, nicasiaVisitsVillage } from "./campaign.js";
-import { nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
+import { chapterFourCast, guidedMission, nicasiaVisitsVillage } from "./campaign.js";
+import { ambushSpawns, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 
 const site=(zone,id)=>({zone,id});
 const zoneOf={
   konrad:"village",elsbeth:"village",brunna:"village",gerda:"village",otto:"village",crossing:"village",
-  signe:"city",mathilde:"city",rikard:"city",beatrice:"hall",kian:"hall"
+  signe:"city",mathilde:"city",rikard:"city",beatrice:"hall",kian:"hall",henry:"hall",leif:"city"
 };
 const gateOrder=["crypt-sentry","crypt-captain","crypt-guardian"];
 const herbage=["herb_north","herb_east","herb_south"];
@@ -21,6 +21,21 @@ function questDestinations(s,quest) {
   if (quest.id==="delegations") return delegates
     .filter(id=>!flags.houseBriefs?.[id]).map(id=>site("hall",id));
   if (quest.id==="ending" && flags.betrothed) return [site("village","wedding")];
+  if (quest.id==="treaty_counts" && quests.treaty_counts==="active" && !quest.progress.every(p=>p.have>=p.need))
+    return ["rikard","otto"].filter(id=>!flags.treatyNotes?.[id]).map(id=>site(zoneOf[id],id));
+  if (quest.id==="escort" && flags.escortPlan) {
+    const open=ambushSpawns.filter(([id])=>!s.cleared[id]);
+    return open.length && quests.escort==="active" ? open.map(([id])=>site("village",id)) : [site("village","julian")];
+  }
+  if (quest.id==="shard_door") {
+    const stage=gateOrder.find(id=>!s.cleared[id]);
+    return [site("crypt",s.zone==="crypt" && stage ? stage : "crypt_reliquary")];
+  }
+  if (["julian","elara"].includes(quest.target)) {
+    const cast=chapterFourCast(s.campaign);
+    const zone=cast.village.includes(quest.target)?"village":quest.target==="elara"?"city":"hall";
+    return [site(zone,quest.target)];
+  }
   if (quest.id==="field_review") return [site("village","nicasia")];
   if (quest.status==="em andamento" && quests[quest.id]==="active") {
     if (quest.id==="herbs") {

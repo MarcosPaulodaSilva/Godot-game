@@ -5,12 +5,12 @@ A campanha atual segue o mundo e os personagens do Super Master Prompt. Os capí
 | Tema | O que acontece hoje |
 |---|---|
 | Grünwald | A história começa pelos cinco pedidos da vila, pela estrada e pela fama. O convite dos Morigan exige a estrada segura e a primeira vitória sobre o Guardião. |
-| Família Morigan | Beatrice ouve os relatos das caravanas. Kian ajuda com as plantas da travessia. Henry e Julian continuam parte da família, e a disputa de sucessão segue em aberto. |
+| Família Morigan | Beatrice ouve os relatos das caravanas. Kian ajuda com as plantas da travessia. No Capítulo 4, Henry prepara o tratado e Julian conduz a escolta. Os dois governam bem do seu jeito, e a disputa de sucessão segue em aberto. |
 | Nicasia | Ela organiza os relatos, vai a campo e decide com o protagonista como proteger as testemunhas. Casamento ou amizade vêm depois da prestação de contas. O casamento pode ser adiado e só se conclui com os votos na praça. |
-| Legitimidade e política | O reconhecimento de Grünwald e a audiência com Beatrice já fazem parte da jornada. Falkenberg, Eichenwald e Silberhain apresentam compromissos concretos após a vistoria da travessia. Beatrice registra o primeiro termo e o serviço à vila. As Grandes Casas ainda não deliberam sobre a sucessão. |
-| Ruínas | A civilização antiga permanece sem nome conhecido e suas inscrições seguem indecifráveis. O Guardião Sem Nome, o fragmento único, as duas fases e os selos que forçam reposicionamento estão implementados. |
+| Legitimidade e política | O reconhecimento de Grünwald e a audiência com Beatrice já fazem parte da jornada. Falkenberg, Eichenwald e Silberhain apresentam compromissos concretos após a vistoria da travessia. Beatrice registra o primeiro termo e o serviço à vila. No Capítulo 4, o Conselho das Casas ouve o protagonista e cada Casa declara se apoia Henry, apoia Julian ou pede mais tempo. Beatrice não escolhe o herdeiro, que fica para o Capítulo 5. |
+| Ruínas | A civilização antiga permanece sem nome conhecido e suas inscrições seguem indecifráveis. O Guardião Sem Nome, o fragmento único, as duas fases e os selos que forçam reposicionamento estão implementados. No Capítulo 4, o Fragmento acende entalhes atrás do relicário que repetem um desenho do diário de Heinrich. Nada se abre e nada é traduzido. |
 | Expedição | A versão atual permite recuar pela entrada e retomar a mesma incursão. É uma regra da continuação local. O prompt original descreve vitória ou derrota como saídas normais. |
-| Mistérios e outros reinos | A aflição de Heinrich, a origem das ruínas e a ameaça noturna continuam sem solução. Migriard e Vitehria permanecem no cânone para fases posteriores. |
+| Mistérios e outros reinos | A aflição de Heinrich, a origem das ruínas e a ameaça noturna continuam sem solução. O diário de Heinrich traz um desenho parecido com o sinal do Fragmento, sem ligação confirmada com a doença. Leif Haldren, de Migriard, e Elara Nachtwald, de Vitehria, visitam Vadronia no Capítulo 4. Os reinos ainda não têm mapa próprio. |
 
 ## Recompensas dos capítulos
 
@@ -19,6 +19,29 @@ As cinco missões da vila dão 165 XP, e entregá-las juntas leva do nível 2 ao
 As coroas guardadas têm onde ser gastas. Depois da audiência com Beatrice, a feira de Mathilde passa a vender a Adaga Sombria, o Elmo da Sentinela e as Manoplas das Runas. Depois da primeira remessa, acrescenta o casaco, as perneiras, as botas, o escudo e o arco épicos da cripta. As peças lendárias continuam só nos baús. Uma peça épica custa de 78 a 168 coroas antes do desconto da fama, e a partida simulada chega ao capítulo 3 com 140 a 200 coroas. A ficha de cada item diz quando ela entra na feira. [Estoque](../../motor/game/equipment.js).
 
 Na estrada, os lobos caçam em dupla: o que avista o jogador chama o outro num raio de 110 unidades. Eles preparam o bote em 0,29 s e mordem 11, antes 0,34 s e 9. O veterano bate 23, antes 18, prepara o golpe em 0,56 s e se move mais rápido. Na partida simulada, os lobos passaram a tirar 4 PV em média e o veterano 3, contra 2 e 0 antes, e o perfil iniciante chega ao fim da estrada com cerca de 85 PV, antes 116. [Inimigos](../../motor/game/combat.js).
+
+## O tratado do rei (Capítulo 4)
+
+O Capítulo 4 começa quando a resposta a Nicasia se resolve: amizade, ou casamento com os votos na praça. Quem adiou a resposta continua no Capítulo 3 até decidir. Migriard e Vitehria mandam delegações para renovar o acordo de passagem que Heinrich assinou, e Beatrice convoca as Grandes Casas. A proposta completa e as decisões de história estão no [documento de planejamento](https://claude.ai/artifact/7QQDLdgek7Cmt2YWfwTgT7). Marcos decidiu que o herdeiro só é escolhido no Capítulo 5.
+
+| Missão | Quem | O que acontece |
+|---|---|---|
+| A convocação | Beatrice, no salão | Carta e conversa sobre as delegações. Henry fica com o tratado, Julian com a escolta. |
+| Hóspedes do norte | Leif, na Guilda | Leif Haldren pergunta onde Vadronia deixa uma porta aberta no inverno. Reage à obra da travessia. |
+| Hóspedes sob os pinheiros | Elara, na feira | Elara Nachtwald fala do debate entre abrir e fechar Vitehria. |
+| Os livros do rei | Nicasia, no Arquivo | O diário do último ano de Heinrich tem três traços que lembram o Fragmento. Nicasia não escreve mais do que isso. |
+| As contas do tratado | Henry, Rikard e Otto | Henry pede os números das carroças e das camas. O jogador escolhe a promessa: abrigos, escolta ou só o comprovado. |
+| A escolta de Julian | Julian | O jogador escolhe o plano: Julian à frente ou proteger a delegação. Três atacantes esperam na entrada oeste de Grünwald. |
+| Pedras que não se explicam | Elara, na Pedra Marcada | Elara conta o costume vitehriano de não construir sobre pedras assim e discute com Julian. |
+| O fragmento responde | Cripta | Depois de vencer o Guardião de novo, o Fragmento acende entalhes atrás do relicário. O baú continua disponível. |
+| Hipóteses | Nicasia e Adela | O jogador decide como guardar o achado: com a família, com Silberhain ou no Arquivo como hipótese aberta. |
+| O irmão que observa | Kian | Cena curta de família antes do Conselho. |
+| O Conselho das Casas | Beatrice | O relato do jogador sobre Henry, Julian ou os dois. Cada Casa declara posição, e o nome do protagonista entra no livro da Coroa como Amigo da Coroa. |
+| Depois do Conselho | Nicasia | Fechamento com variantes para casamento e amizade e para o modo como o diário de Heinrich foi guardado. |
+
+Cada Casa parte da afinidade da bíblia: Falkenberg perto de Julian (+1), Eichenwald perto de Henry (−1) e Silberhain neutra (0). A promessa do tratado puxa para Henry a Casa que ela agrada: o abrigo puxa Eichenwald, a escolta puxa Falkenberg em dois pontos e o comprovado puxa Silberhain. Na escolta, avançar puxa Falkenberg para Julian, e proteger a delegação puxa Eichenwald e Silberhain. O relato sobre um dos irmãos inclina as Casas que estavam em zero e a Casa do termo do Capítulo 3. Saldo positivo apoia Julian, negativo apoia Henry e zero pede mais tempo. O Diário mostra o resultado no histórico do capítulo. [Regras](../../motor/game/houses.js) · [Falas](../../motor/game/data/treaty.js) · [Testes](../../motor/tests/treaty.mjs).
+
+O capítulo soma 265 XP e 155 coroas. Leif e Elara usam figuras do elenco recoloridas por [recolor-guests.py](../../motor/art-tools/recolor-guests.py): Leif usa a armadura da guarda com tabardo cinza, e Elara usa as roupas de viagem nas cores da casa Nachtwald. Nebelheim e uma segunda ruína ficam para quando houver pintura e colisão próprias. A escolta e a pedra usam a entrada oeste e a margem de Grünwald, e a ruína do capítulo é a própria cripta do Marco Partido. Hóspedes que aparecem e somem conforme o estado da história seguem as condições de presença de NPC do Flare. [Eventos do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
 ## A conferência do Capítulo 3
 

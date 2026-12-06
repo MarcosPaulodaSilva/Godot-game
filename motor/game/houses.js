@@ -49,6 +49,7 @@ export function houseRecord(s) {
 export function hearHouse(s,id,choice) {
   const house=houses[id];
   const context={name:house.envoy,role:house.role};
+  if (s.quests.summons==="done") return envoyChapterFour(s,id);
   if (s.quests.council==="done") {
     const text=s.flags.housePledge?.id===id?house.enacted:
       "A Coroa já escolheu o primeiro termo. Continuarei a acompanhar o que chega da estrada.";
@@ -84,4 +85,71 @@ export function signPledge(s,id) {
 export function houseFollowup(s,id) {
   const house=houses[s.flags.housePledge?.id];
   return house?.contact===id ? house.followup : null;
+}
+
+// Chapter 4: each House states, in the Council, whom it supports for the succession.
+// The starting lean follows the lore bible (Falkenberg near Julian, Eichenwald near Henry,
+// Silberhain cautious). What the House saw during the treaty, the escort and the testimony
+// moves it. A positive score favours Julian, a negative one Henry, zero asks for more time.
+const leaning={falkenberg:1,eichenwald:-1,silberhain:0};
+export const stanceLabels={henry:"apoia Henry",julian:"apoia Julian",tempo:"pede mais tempo"};
+const stanceSpeech={
+  falkenberg:{
+    henry:"Maren se levanta. «Falkenberg esperava apoiar Julian. Vimos Henry prometer só a escolta que a guarda consegue cumprir. Falkenberg apoia Henry.»",
+    julian:"Maren apoia o punho na mesa. «Julian pôs o corpo entre a delegação e a emboscada. Falkenberg apoia Julian.»",
+    tempo:"Maren cruza os braços. «Os dois cumpriram o que receberam. Falkenberg não vai escolher por pressa.»"
+  },
+  eichenwald:{
+    henry:"Tobias abre o livro de contas. «O tratado de Henry fecha com o que a estalagem consegue servir. Eichenwald apoia Henry.»",
+    julian:"Tobias pesa as palavras. «Uma estrada sem gente ferida também é abastecimento. Eichenwald apoia Julian.»",
+    tempo:"Tobias fecha o livro. «Precisamos de uma estação inteira de remessas antes de recomendar alguém. Eichenwald pede mais tempo.»"
+  },
+  silberhain:{
+    henry:"Adela ajusta as folhas. «O tratado de Henry só promete o que foi comprovado. Silberhain apoia Henry.»",
+    julian:"Adela olha para Julian. «Ele ouviu a delegação antes de agir. Silberhain apoia Julian.»",
+    tempo:"Adela mantém as mãos sobre os papéis. «Ainda não sabemos o bastante. Silberhain pede mais tempo, como sempre pediu.»"
+  }
+};
+
+export function councilScores(s) {
+  const score={...leaning};
+  const {treatyPromise,escortPlan,councilTestimony}=s.flags;
+  if (treatyPromise==="abrigo") score.eichenwald--;
+  if (treatyPromise==="escolta") score.falkenberg-=2;
+  if (treatyPromise==="comprovado") score.silberhain--;
+  if (escortPlan==="avancar") score.falkenberg++;
+  if (escortPlan==="proteger") {score.eichenwald++;score.silberhain++;}
+  const ally=s.flags.housePledge?.id;
+  if (["henry","julian"].includes(councilTestimony)) {
+    const step=councilTestimony==="julian"?1:-1;
+    for (const id of Object.keys(score)) if (score[id]===0 || id===ally) score[id]+=step;
+  }
+  return score;
+}
+
+export function decideStances(s) {
+  const scores=councilScores(s);
+  const stances=Object.fromEntries(Object.entries(scores).map(([id,value])=>[id,value>0?"julian":value<0?"henry":"tempo"]));
+  s.flags.houseStances=stances;
+  return Object.keys(houses).map(id=>stanceSpeech[id][stances[id]]);
+}
+
+export function stanceRecord(s) {
+  const stances=s.flags.houseStances??{};
+  return Object.entries(houses).map(([id,house])=>({id,name:house.name,stance:stances[id]??null,
+    label:stances[id]?`${house.name} ${stanceLabels[stances[id]]}`:null,ally:s.flags.housePledge?.id===id}));
+}
+
+const councilLeans={
+  falkenberg:"Maren acompanha a escolta de perto. «Falkenberg costuma confiar em quem segura a linha. Quero ver se Julian também sabe recuar.»",
+  eichenwald:"Tobias confere a lista de mantimentos. «Henry pediu os números antes de prometer. É assim que um tratado sobrevive ao inverno.»",
+  silberhain:"Adela folheia as cópias. «Silberhain não escolhe antes de ler tudo. Traga ao Conselho o que viu, não o que ouviu dizer.»"
+};
+
+export function envoyChapterFour(s,id) {
+  const house=houses[id];
+  const context={name:house.envoy,role:house.role};
+  const stance=s.flags.houseStances?.[id];
+  if (stance) return {text:`${house.envoy} recolhe os papéis do Conselho. «${house.name} ${stanceLabels[stance]}. A Coroa decide quando ouvir o reino inteiro.»`,choices:[],context};
+  return {text:councilLeans[id],choices:[],context};
 }
