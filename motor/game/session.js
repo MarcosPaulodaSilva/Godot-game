@@ -699,7 +699,12 @@ export class Session {
   // How awake an enemy is: the crypt by expedition (fully awake while the Fragment is on its way),
   // the chapter 4 ambush by the hero's level, and the road and its night shadows by the hero's level.
   enemyMight([id]) {
-    if (this.zone==="crypt") return shardCalling(this.campaign)?cryptWake(5):cryptWake(this.campaign.expedition?.number);
+    if (this.zone==="crypt") {
+      // Each fall in this expedition lets the crypt settle one step (12% less), down to its first
+      // waking, so a hero who keeps losing to the same Guardian is not stuck forever.
+      const expedition=this.campaign.expedition,wake=shardCalling(this.campaign)?5:(expedition?.number??1);
+      return cryptWake(Math.max(1,wake-(expedition?.falls??0)));
+    }
     if (id.startsWith("ambush-")) return ambushMight(this.level);
     return roadMight(this.level);
   }
@@ -771,7 +776,12 @@ export class Session {
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):Math.max(10,Math.floor(coins*.1))));
     this.campaign.xp-=Math.min(levelInfo(this.campaign.xp).into,crypt?10:8);
     const expedition=this.campaign.expedition;
-    if (crypt && expedition) this.loseCryptLoot(expedition);
+    if (crypt && expedition) {
+      this.loseCryptLoot(expedition);
+      const before=this.enemyMight(["crypt-guardian"]);
+      expedition.falls=(expedition.falls??0)+1;
+      if (this.enemyMight(["crypt-guardian"])<before) this.notify("A cripta se acalma um pouco depois da sua queda · os guardiões voltam mais fracos nesta expedição","info");
+    }
     this.updateStats();
     this.player.hp=this.player.maxHp; this.player.stamina=this.maxStamina();
     this.place("village");

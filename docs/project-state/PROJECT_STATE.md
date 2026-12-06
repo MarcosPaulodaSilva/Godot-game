@@ -4,6 +4,8 @@
 
 Atualizado em 06/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.66, cair na cripta deixa a próxima tentativa um pouco mais fácil. Cada queda na mesma expedição acalma a cripta um passo (12% menos vida e dano), até o despertar da primeira expedição. Antes, um jogador sem equipamento novo e sem pontos distribuídos podia ficar preso para sempre no Guardião do Capítulo 4 (13 resgates na partida simulada mais fraca); agora termina com 6. O save ganhou o campo opcional `campaign.expedition.falls`; saves antigos carregam sem mudança. Validação: 302 testes e partida simulada nos quatro perfis com três sementes, todas até o fim do Capítulo 5, sem partida manual. [Quedas](CRIPTA.md#quedas-acalmam-a-cripta).
+
 Na 0.10.65, o analógico do controle ficou mais preciso. A zona morta passou a valer para o comprimento do empurrão, não para cada eixo; um empurrão quase horizontal mantém o ângulo em vez de grudar no eixo, e o herói anda nas diagonais suaves que o analógico pede. O save não mudou. Validação: 301 testes, sem partida manual nem teste com controle físico. [Zona morta](MOTOR-E-VALIDACAO.md#leitura-da-tela).
 
 Na 0.10.64, os inimigos que perdem o herói se recuperam. Ao voltar ao posto sem lutar, um inimigo recupera um quinto da vida por segundo. Antes, dava para acertar com o arco de fora da visão dele, sair da área e repetir, gastando o inimigo sem risco. O save não mudou. Validação: 300 testes e partida simulada nos quatro perfis com três sementes, todas até o fim do Capítulo 5, sem partida manual. [Recuperação](PERSONAGEM.md#postura-combo-e-esquiva-perfeita).
