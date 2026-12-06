@@ -157,9 +157,23 @@ export class MenuCanvas {
       }
       if (code==="PageDown" || code==="PageUp") {this.scroll("inventory:detail",code==="PageDown"?120:-120);return true;}
     }
+    // ← → change the chosen option in Opções, one step of 25% or on and off.
+    if (this.lastPage==="settings" && (code==="ArrowLeft" || code==="ArrowRight")) {
+      const target=this.hit[this.focus];
+      if (target?.action!=="set") return false;
+      const key=target.value.key, now=this.menus.prefs[key];
+      const setting=typeof now==="boolean"?code==="ArrowRight":Math.max(0,Math.min(1,now+(code==="ArrowRight"?.25:-.25)));
+      return this.menus.action("set",{key,setting});
+    }
     if (code==="ArrowDown" || code==="ArrowUp") {
       if (this.lastPage==="dialogue" && this.hit.length && this.hit.length===this.menus.dialogue.choices.length) {
         this.focus=Math.max(0,Math.min(this.hit.length-1,this.focus+(code==="ArrowDown"?1:-1)));
+        return true;
+      }
+      // A list that fits on the panel (the pause menu, the title, the saves) is walked with the
+      // arrows, like with the d-pad; before, they tried to scroll a page that did not move.
+      if (!this.scrollable && this.hit.length) {
+        this.focus=(this.focus+this.hit.length+(code==="ArrowDown"?1:-1))%this.hit.length;
         return true;
       }
       this.scroll(this.lastPage,code==="ArrowDown"?120:-120);
@@ -195,21 +209,23 @@ export class MenuCanvas {
       ctx.fillStyle=shade??"rgba(9,15,18,.4)";
     }
     ctx.fillRect(0,0,width,height);
-    if (title) {
-      ctx.fillStyle="rgba(0,0,0,.45)";ctx.font="bold 64px Georgia, 'Times New Roman', serif";ctx.fillText("Projeto R",62,152);
-      ctx.fillStyle=gold;ctx.fillText("Projeto R",58,148);
-      ctx.font="italic 26px Georgia, 'Times New Roman', serif";ctx.fillStyle="#e9dcc0";ctx.fillText("Vadronia",62,190);
-      ctx.fillStyle=gold;ctx.fillRect(60,206,150,2);
-    }
     const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28);
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
     const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
-      pause?123+m.options.length*39:title?214:
+      pause?123+m.options.length*39:title?190:
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
     const h=Math.min(desiredHeight,height-28),x=title?Math.min(58,(width-w)/2):(width-w)/2,
-      y=dialogue?height-h-14:title?Math.max(230,height-h-44):(height-h)/2;
-    if (w<250 || h<(dialogue?120:210)) {ctx.restore();return false;}
+      y=dialogue?height-h-14:title?Math.min(Math.max(230,height-h-44),height-h-14):(height-h)/2;
+    if (w<250 || h<(dialogue?120:title?160:210)) {ctx.restore();return false;}
+    if (title) {
+      // The name sits above the choices; on a short window (640 × 360) it moves up with them.
+      const base=Math.min(148,y-82);
+      ctx.fillStyle="rgba(0,0,0,.45)";ctx.font="bold 64px Georgia, 'Times New Roman', serif";ctx.fillText("Projeto R",62,base+4);
+      ctx.fillStyle=gold;ctx.fillText("Projeto R",58,base);
+      ctx.font="italic 26px Georgia, 'Times New Roman', serif";ctx.fillStyle="#e9dcc0";ctx.fillText("Vadronia",62,base+42);
+      ctx.fillStyle=gold;ctx.fillRect(60,base+58,150,2);
+    }
     this.panelRect={x,y,w,h};
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
@@ -322,23 +338,32 @@ export class MenuCanvas {
       this.columns=cols;
       const bagW=cols*T+(cols-1)*G, dollX=left+bagW+18, dollW=3*T+2*12, infoX=dollX+dollW+20, infoW=right-infoX;
       // Backpack: coins, load, categories and the item grid.
-      text(`Mochila · ${m.coins} coroas`,left,top+16,gold,16);
-      const sorts=["type","rarity","weight"], sortLabel="Ordem · "+{type:"tipo",rarity:"raridade",weight:"peso"}[m.sort];
-      button(sortLabel,left+bagW-118,top,118,"sort",sorts[(sorts.indexOf(m.sort)+1)%3],null,{h:22,color:dim});
+      // On a narrow panel the coins keep their place next to the order button.
+      const narrow=bagW<220;
+      const sorts=["type","rarity","weight"], sortLabel=(narrow?"":"Ordem · ")+{type:"tipo",rarity:"raridade",weight:"peso"}[m.sort];
+      ctx.font="16px system-ui, sans-serif";
+      const sortW=narrow?ctx.measureText("raridade").width+22:118;
+      const purse=ctx.measureText(`Mochila · ${m.coins} coroas`).width<=bagW-sortW-8?`Mochila · ${m.coins} coroas`:`${m.coins} coroas`;
+      text(purse,left,top+16,gold,16);
+      button(sortLabel,left+bagW-sortW,top,sortW,"sort",sorts[(sorts.indexOf(m.sort)+1)%3],null,{h:22,color:dim});
       const over=m.weight>m.capacity, load=Math.min(1,m.weight/m.capacity);
       text(`${decimal(m.weight)} / ${decimal(m.capacity)} kg`,left,top+43,over?bad:dim,13);
       ctx.fillStyle="#22302f";ctx.fillRect(left+104,top+35,bagW-104,7);
       ctx.fillStyle=over?bad:load>.85?"#d9b46a":"#7f9b84";ctx.fillRect(left+104,top+35,(bagW-104)*load,7);
       if (over) text("Sobrecarga · mais lento e cansa mais",left,top+61,bad,12);
-      const tabTop=top+(over?70:54);
+      let tabTop=top+(over?70:54);
       const tabNames={all:"Tudo",weapon:"Armas",armor:"Trajes",consumable:"Uso",materials:"Outros"};
       const tabs=m.slotFilter?[["all","Tudo"],[m.category,"✕ "+m.slotFilter]]:m.categories.map(id=>[id,tabNames[id]]);
       let tx=left;
       ctx.font="13px system-ui, sans-serif";
-      const pad=Math.max(8,(bagW-tabs.reduce((n,[,l])=>n+ctx.measureText(l).width,0)-(tabs.length-1)*4)/tabs.length/2);
+      // The tabs share the grid's width; when the labels do not fit, the padding shrinks
+      // instead of pushing "Outros" past the column (it was cut at 640 × 360).
+      const pad=Math.max(3,(bagW-tabs.reduce((n,[,l])=>n+ctx.measureText(l).width,0)-(tabs.length-1)*4)/tabs.length/2);
       for (const [id,label] of tabs) {
         ctx.font="13px system-ui, sans-serif";
         const tw=ctx.measureText(label).width+pad*2;
+        // A tab that would cross into the equipment column starts a second row.
+        if (tx>left && tx+tw>left+bagW+3) {tx=left;tabTop+=28;}
         const active=id===m.category;
         const focused=this.hit.length===this.focus;
         ctx.fillStyle=active?"#3d5254":focused?"#33464a":"#1f2f32";ctx.fillRect(tx,tabTop,tw,24);
@@ -596,6 +621,8 @@ export class MenuCanvas {
         if (m.chapter>1) full.btn("Capítulo anterior","chapter",m.chapter-1);
         if (m.chapter<m.chapters) full.btn("Próximo capítulo","chapter",m.chapter+1);
       }
+      if (!m.history && m.visible.some(q=>trackableStatuses.includes(q.status) && m.tracked!==q.id))
+        full.label("Escolha uma missão para segui-la na tela e no mapa.",dim);
       for (const q of m.visible) {
         const current=m.tracked===q.id;
         if (current && !m.history) continue;
@@ -638,6 +665,7 @@ export class MenuCanvas {
     } else if (m.page==="slots") {
       const name=slot=>slot==="laboratorio"?"Laboratório":"Jornada "+slot.split("-")[1];
       full.label(name(m.slot),gold);
+      if (m.summaries) full.label(m.summaries[m.slot],dim);
       if (m.error) full.label(m.error,"#efaa8b");
       if (m.recovered) full.label("A cópia principal apresentou falha. A versão anterior foi recuperada.",gold);
       if (m.launching) {
@@ -646,9 +674,13 @@ export class MenuCanvas {
         full.btn(start,"start");
       }
       else {
-        full.btn("Voltar ao jogo","start");full.btn("Salvar partida","save");full.btn("Carregar partida","load");
+        full.btn("Voltar ao jogo","start");
+        full.btn("Salvar partida","save",undefined,null,{h:38,sub:"O jogo também salva sozinho ao viajar e ao aceitar ou entregar missões"});
+        if (m.hasSave) full.btn("Carregar partida","load",undefined,null,{h:38,sub:"Volta ao último save desta jornada"});
       }
-      for (const slot of m.slots) if (slot!==m.slot) full.btn("Selecionar "+name(slot),"slot",slot);
+      if (m.slots.length>1) full.label(m.launching?"Outras jornadas":"Trocar de jornada",gold);
+      for (const slot of m.slots) if (slot!==m.slot)
+        full.btn(name(slot),"slot",slot,null,m.summaries?{h:38,sub:m.summaries[slot]}:{});
     } else if (m.page==="shop") {
       const split=Math.floor((right-left)*.56);
       const wares=column(left,split-10), sell=column(left+split+10,right-left-split-10);
@@ -671,6 +703,8 @@ export class MenuCanvas {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
         full.btn(`${display} · ${typeof n==="boolean"?(n?"Ligada":"Desligada"):Math.round(n*100)+"%"}`,"set",{key,setting:next});
       }
+      full.label("← → ajustam a opção escolhida",dim);
+      full.label("Controles",gold);
       for (const value of Object.values(m.controls)) full.label(value,dim);
     } else if (m.page==="map") {
       full.label(m.zone,gold);
@@ -690,7 +724,7 @@ export class MenuCanvas {
       const [ww,wh]=m.size;
       const mapHeight=Math.max(130,Math.min(300,limit-top-full.height-39));
       const scale=Math.min(.61,(right-left-16)/ww,mapHeight/wh);
-      const mw=ww*scale,mh=wh*scale,ox=left+8,oy=top+full.height+12-offset;
+      const mw=ww*scale,mh=wh*scale,ox=left+Math.max(8,(right-left-mw)/2),oy=top+full.height+12-offset;
       const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
       const line=(points)=>{
         ctx.beginPath();
@@ -728,9 +762,16 @@ export class MenuCanvas {
         line(polygon);ctx.closePath();ctx.fillStyle="#396474";ctx.fill();
       }
       const objectives=(m.tracked?.points??[]).map(p=>({...p,objective:true}));
-      for (const mark of [...m.targets,...objectives,{...m.player,id:"Você"}]) {
+      for (const mark of [...m.targets,...objectives]) {
         const [px,py]=project(mark.x,mark.y);
-        text(mark.objective?"◆":"•",px,py,mark.id==="Você"||mark.objective?gold:light);
+        text(mark.objective?"◆":"•",px,py,mark.objective?gold:light);
+      }
+      // The player stands out from the people and the objective: a ring, drawn last.
+      {
+        const [px,py]=project(m.player.x,m.player.y);
+        ctx.fillStyle="rgba(9,15,18,.85)";ctx.fillRect(px-6,py-6,12,12);
+        ctx.fillStyle="#f4dfad";ctx.fillRect(px-4,py-4,8,8);
+        ctx.fillStyle="#b0412f";ctx.fillRect(px-2,py-2,4,4);
       }
       for (const passage of m.passages) {
         const [px,py]=project(passage.x,passage.y);
@@ -741,7 +782,7 @@ export class MenuCanvas {
         text("○",px+5,py,"#a9e2dc",16);
       }
       size=full.height+mh+12;
-      text("◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
+      text("■ Você     ◆ Objetivo     • Pessoas e lugares     ◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
       size+=27;
     } else if (m.page==="community") {
       for (const bond of m.bonds) {
@@ -775,6 +816,7 @@ export class MenuCanvas {
     }
     size=Math.max(size,full.height);
     const maxOffset=Math.max(0,size-(limit-top));
+    this.scrollable=maxOffset>0;
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();
     // The character sheet sits in the inventory header, so the figure column keeps room for the belt.
@@ -790,12 +832,19 @@ export class MenuCanvas {
     const footer=dialogue?(!m.choices.length?"E · encerrar":
       ["accept","turn_in","invite"].includes(m.choices[0].id)?"E · "+m.choices[0].label.toLowerCase()+"     ESC · encerrar":
         `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
-      pause?"I · inventário e personagem     ESC · voltar ao jogo":
+      pause?"↑ ↓ e Enter · escolher     I · inventário     ESC · voltar ao jogo":
+      title?"↑ ↓ · selecionar     Enter · confirmar":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
       m.page==="inventory"?(m.contextMenu?"Clique, aperte o número ou use as setas e Enter     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
         m.keys.join("    ")):
-      size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
-    text(footer,left,y+h-19,dim,14);
+      m.page==="settings"?"Tab · selecionar     ← → · ajustar     Enter · mudar     ESC · voltar":
+      size>limit-top?"↑ ↓ · rolar     Tab · selecionar     Enter · confirmar     ESC · voltar":
+        "↑ ↓ · selecionar     Enter · confirmar     ESC · voltar";
+    // A footer wider than the panel drops its first hints and keeps the last ones, such as ESC.
+    ctx.font="14px system-ui, sans-serif";
+    let hints=footer.split(/ {5}/);
+    while (hints.length>1 && ctx.measureText(hints.join("     ")).width>right-left) hints=hints.slice(1);
+    text(hints.join("     "),left,y+h-19,dim,14);
     if (m.contextMenu && m.page==="inventory") {
       // Item menu: a title and one line per action, kept inside the panel.
       const lineH=26, mw=Math.max(200,...[m.contextMenu.title,...m.contextMenu.actions.map((a,i)=>`${i+1}  ${a}`)].map(str=>{

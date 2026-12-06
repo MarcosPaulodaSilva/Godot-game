@@ -1,10 +1,11 @@
-import { campaignLetters, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
+import { campaignLetters, chapterNumber, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
 import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
 import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats } from "./progression.js";
+import { dayAt } from "./clock.js";
 
 const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
@@ -23,10 +24,15 @@ const inCategory=(item,category)=>category==="all" ||
   (category.startsWith("slot:")?fitsSlot(item,category.slice(5)):
     category==="armor"?["armor","shield","amulet"].includes(item.type):
       category==="materials"?["material","quest"].includes(item.type):item.type===category);
+// Each line says what the key does first, as in the controls card of the 0.16.1 prototype;
+// "Shift" or "Q" alone told nothing to someone who had not played yet.
 const controls={
-  movement:"WASD ou setas",run:"Shift",attack:"Botão esquerdo · ataque básico",secondary:"Botão direito · ação da arma equipada",dodge:"Espaço",
-  swap:"Q",pulse:"R · habilidade escolhida",belt:"1, 2 e 3 · espaços do cinto",interact:"E · falar, abrir ou recolher",inventory:"I",
-  drag:"Inventário · arraste peças, tônicos e pilhas",drop:"Inventário · Delete larga, − e + mudam a quantidade",pause:"ESC"
+  movement:"Mover · WASD ou setas",run:"Correr · Shift",attack:"Atacar · botão esquerdo",secondary:"Ação da arma · botão direito (escudo, ataque forte ou tensão do arco)",
+  dodge:"Esquivar · Espaço",swap:"Trocar espada e arco · Q",pulse:"Habilidade escolhida · R",belt:"Beber do cinto · 1, 2 e 3",
+  interact:"Falar, abrir ou recolher · E",inventory:"Inventário e personagem · I",pause:"Pausa, Diário, mapa e saves · ESC",
+  drag:"Inventário · arraste peças, tônicos e pilhas",drop:"Inventário · Delete larga, − e + mudam a quantidade",
+  gamepad:"Controle · RB ataca, LT ação da arma, A esquiva, B fala, X troca de arma, Y habilidade, LB corre, direcional bebe do cinto",
+  gamepadMenu:"Controle nos menus · A confirma, B volta, X equipa ou usa, Y abre as ações do item"
 };
 
 export class Menus {
@@ -131,6 +137,7 @@ export class Menus {
       const [quest,status]=change;
       const mission=chapters.flatMap(chapter=>chapter.missions).find(m=>m.id===quest);
       if (mission) this.session.notify((status==="done"?"Missão concluída · ":"Missão aceita · ")+mission.title,"quest");
+      this.autosave();
     }
     if (id.startsWith("herb_") || dialogue.pickedUp) return true;
     this.dialogue=dialogue;
@@ -139,6 +146,35 @@ export class Menus {
     if (dialogue.shop) this.openShop(dialogue.shop);
     if (dialogue.stash) this.page="stash";
     return true;
+  }
+
+  // One line per slot on the save screen: where the journey stopped, so three slots are not
+  // three identical buttons. It reads the stored copy, never the session in play.
+  slotSummary(slot) {
+    let state;
+    try {state=this.session.saves.peek(slot);} catch {return "Save danificado";}
+    if (!state) return slot==="laboratorio"?"Área de testes":"Vazia · nova jornada";
+    const campaign=state.campaign??{};
+    const parts=[];
+    try {parts.push(`Capítulo ${chapterNumber(campaign)}`);} catch { /* an older record may lack quests */ }
+    parts.push(`Dia ${dayAt(state.seconds??0)}`,`Nível ${1+Math.floor((campaign.xp??0)/100)}`);
+    if (regionNames[state.zone]) parts.push(regionNames[state.zone]);
+    return parts.join(" · ");
+  }
+
+  // The journey is written after each crossing, each mission accepted or delivered and when the
+  // window is hidden or closed. Before, only "Salvar partida" in the pause menu kept progress,
+  // and closing the game lost everything since then. The title screen and the opening never save.
+  autosave() {
+    if (this.atTitle() || this.page==="intro") return false;
+    try {
+      this.session.save();
+      this.session.notify("Jornada salva","save");
+      return true;
+    } catch {
+      this.session.notify("Não foi possível salvar a jornada.","warn");
+      return false;
+    }
   }
 
   openLetter(id) {
@@ -182,7 +218,8 @@ export class Menus {
     if (this.page==="dialogue" && name==="choose" && this.dialogue.choices.some(c=>c.id===value))
       return this.talk(this.speaker,value);
     if (this.page==="travel" && name==="travel") {
-      s.respondToTravel(value===true);this.page=null;return true;
+      if (s.respondToTravel(value===true)) this.autosave();
+      this.page=null;return true;
     }
     if (this.page==="laboratory" && s.slot==="laboratorio") {
       if (name==="mark") {s.lab.mark();return true;}
@@ -362,6 +399,8 @@ export class Menus {
         if (value===s.slot) return true;
         const next=new s.constructor({slot:value,storage:this.storage});
         if (!launching) {
+          // The journey being left is kept as it is before the other one opens.
+          this.autosave();
           try {next.load();} catch {
             this.slotError="A jornada selecionada não pôde ser carregada.";
             return true;
@@ -616,6 +655,7 @@ export class Menus {
     if (page==="slots") {
       const launching=this.returnSlots==="title";
       return {page,slot:s.slot,slots:[...slotsList],launching,hasSave:s.saves.has(s.slot),error:this.slotError,
+        summaries:Object.fromEntries(slotsList.map(slot=>[slot,this.slotSummary(slot)])),
         recoveryToConfirm:this.recoveryToConfirm===s.slot,
         recovered:s.saves.recovered===s.slot,
         actions:launching?["start","slot"]:["start","save","load","slot"]};

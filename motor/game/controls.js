@@ -140,6 +140,7 @@ export function createGameControls(options={}) {
       pressed.clear();
     },
     stopAudio() {sound?.stop();},
+    autosave() {return menus.autosave();},
     drawPanel(ctx,w,h) {return panel.draw(ctx,w,h);},
     view(){return menus.model();},
     worldView(){return menus.session.worldView();}

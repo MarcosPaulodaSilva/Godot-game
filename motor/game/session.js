@@ -2,7 +2,7 @@ import { clearSegment } from "./routes.js";
 import { districts, villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
-import { ambushCleared, campaignLetters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, trackableStatuses } from "./campaign.js";
+import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
@@ -167,6 +167,12 @@ function validate(s) {
     throw new Error("Posição do save fora da região");
 }
 
+// The skill on R as the HUD shows it: its initial and how far the interval has run.
+function hudSkill(s) {
+  const skill=activeSkill(s), left=s.player.skillCooldown??0;
+  return {id:skill.id,name:skill.name,cost:skill.cost,ready:left>0?1-left/skill.cooldown:1};
+}
+
 export class Session {
   constructor({ slot="jornada-1", storage=new MemoryStorage() }={}) {
     this.saves=new SaveSlots(storage,validate);
@@ -236,7 +242,7 @@ export class Session {
     this.attributes[id]++;this.updateStats();return true;
   }
   trackQuest(id) {
-    const q=[1,2,3].flatMap(n=>this.journal(n).missions).find(m=>m.id===id);
+    const q=chapters.map((_,i)=>this.journal(i+1)).flatMap(j=>j.missions).find(m=>m.id===id);
     if (!q || !trackableStatuses.includes(q.status)) return false;
     this.campaign.trackedQuest=id;return true;
   }
@@ -295,6 +301,7 @@ export class Session {
       progress:this.sceneProgress(),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
+        level:this.level,xp:this.campaign.xp%100/100,skill:hudSkill(this),
         main,off,bowCharge:p.bowCharge,
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
         offIcon:off?iconFor(this.equipped.secondary):null,
