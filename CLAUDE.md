@@ -1,3 +1,3 @@
 @AGENTS.md
 
-No início, abra o [guia de colaboração](docs/COLABORACAO.md) e siga o [índice do projeto](docs/START_HERE.md) até a área da tarefa. Esta pasta tem o mesmo projeto, ferramentas e histórico usados pelo Codex.
+Claude: siga a leitura seletiva de AGENTS.md. Abra [START_HERE](docs/START_HERE.md) somente para localizar a área; consulte [colaboração](docs/COLABORACAO.md) se houver trabalho paralelo ou divergência. Não importe outros guias automaticamente. O projeto e o histórico são os mesmos do Codex.
