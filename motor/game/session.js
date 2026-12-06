@@ -543,7 +543,9 @@ export class Session {
     }
     const exit=detectExit(this.zone,before,this.player);
     if (exit) {
-      const offer=travelOffer(exit,this.campaign,this.cleared);
+      // A dodge that slides over a passage only stops at its edge. Asking to travel
+      // would pause a fight, such as the Sentinel's next to the crypt entrance.
+      const offer=this.player.dodge>0?null:travelOffer(exit,this.campaign,this.cleared);
       this.pendingTravel=offer;
       // A declined or locked crossing leaves the player on the approach.
       this.player[exit.axis]=exit.at-14*exit.direction;

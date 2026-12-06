@@ -230,3 +230,16 @@ test("Sentinela dos Glifos abre um leque de orbes distinto de uma Fagulha Rúnic
   s.step(dt);
   assert.equal(s.projectiles.length,1);
 });
+
+test("esquivar para trás na luta da Sentinela não abre a volta à vila",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  g.player.y=275;
+  g.player.stamina=100;
+  tick(g,20,{y:1,dash:true});
+  assert.equal(g.zone,"crypt");
+  assert.equal(g.pendingTravel,null);
+  assert.ok(g.player.y<310);
+  tick(g,40,{y:1});
+  assert.ok(g.pendingTravel,"andar até a saída continua oferecendo a volta");
+});
