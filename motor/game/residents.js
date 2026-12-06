@@ -1,8 +1,8 @@
-import { isNight } from "./clock.js";
+import { curfewHour, residentsAway } from "./clock.js";
 import { clearSegment, route } from "./routes.js";
 
 export function residentPlan(resident,hour,seconds,weather,injured=false) {
-  if (injured || isNight(hour)) return {
+  if (injured || residentsAway(hour)) return {
     point:resident.home,activity:injured?"ferido":"recolhido",inside:true
   };
   const raining=weather==="chuva";
@@ -36,7 +36,8 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured
   const next=path[0];
   if (next) {
     const dx=next.x-actor.x,dy=next.y-actor.y,d=Math.hypot(dx,dy);
-    const speed=Math.min((fleeing?86:56)*dt,d);
+    const hurry=fleeing || plan.inside && !injured && hour>=curfewHour;
+    const speed=Math.min((hurry?86:56)*dt,d);
     collision.move(actor,dx/d*speed,dy/d*speed);
     if (actor.x===beforeX && actor.y===beforeY) actor.routeKey=null;
     actor.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");

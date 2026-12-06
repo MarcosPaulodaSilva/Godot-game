@@ -15,6 +15,10 @@ export function secondsAt(hour) {
 
 
 export const isNight=hour=>hour>=20 || hour<6;
+// Residents end the evening meeting half an hour before dark and hurry home,
+// so they reach their doors before the night shadows enter the village.
+export const curfewHour=19.5;
+export const residentsAway=hour=>hour>=curfewHour || hour<6;
 
 export function periodAt(hour) {
   if (hour<6) return "madrugada";

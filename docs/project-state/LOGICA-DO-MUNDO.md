@@ -6,6 +6,12 @@ Voltar à vila ou à cripta durante a mesma incursão conserva a posição e a v
 
 As condições de abertura dos portões e o registro de prêmios seguem o uso de eventos ligados ao progresso da campanha. [Eventos de mapa do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
+## Cura e resgate na vila
+
+Elsbeth cobra 1 coroa a cada 4 PV que faltam, com mínimo de 12. O descanso de Otto custa 8 coroas e sete horas. Cair fora da cripta leva o jogador à vila com a vida cheia e cobra 10% das coroas, com mínimo de 10, além de até 8 de XP do nível atual. Até a 0.10.41, o tratamento custava sempre 12 e o resgate na vila custava 4 coroas, a cura mais barata do jogo. [Relatório de equilíbrio](https://github.com/MarcosPaulodaSilva/Godot-game/pull/16).
+
+Uma esquiva que cruza uma passagem para na borda, sem abrir a pergunta de viagem. Andar até a passagem continua oferecendo a travessia. Antes, recuar com uma esquiva na luta da Sentinela, perto da entrada da cripta, abria "voltar à vila?" e pausava o combate.
+
 ## Ao perder a luta na cripta
 
 A derrota ainda cobra coroas e parte do XP acumulado no nível atual. Para cada material ou consumível recém-adquirido, some o que está em risco na mochila e no chão da cripta. O resgate retira metade desse total, arredondada para baixo. O espólio restante fica protegido nessa incursão. Objetos de missão e peças permanentes ficam com o jogador. Consumir um tônico encontrado reduz o espólio em risco. Chegar à vila pela entrada ou vencer e usar a saída também protege o espólio nos dois lugares.

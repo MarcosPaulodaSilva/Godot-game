@@ -5,9 +5,9 @@ import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-w
 const defs = {
   husk:{hp:58,damage:14,speed:43,reach:31,windup:.65},
   hound:{hp:33,damage:12,speed:108,reach:27,windup:.29},
-  wolf:{hp:26, damage:9, speed:87, reach:28, windup:.34},
+  wolf:{hp:26, damage:11, speed:87, reach:28, windup:.29},
   bandit:{hp:42, damage:12, speed:65, reach:32, windup:.53},
-  veteran:{hp:65, damage:18, speed:56, reach:36, windup:.66},
+  veteran:{hp:65, damage:23, speed:66, reach:38, windup:.56},
   archer:{hp:34, damage:8, speed:56, reach:146, windup:.62, projectile:"arrow"},
   sentry:{hp:46, damage:12, speed:48, reach:120, windup:.60, projectile:"orb"},
   captain:{hp:95, damage:21, speed:57, reach:40, windup:.65},
@@ -294,6 +294,11 @@ export function stepCombat(session, dt, input) {
     const target=targetGuard?guard:p;
     const goal=e.kind==="shadow"?{point:target,returning:false}:
       enemyGoal(e,session.zone,target,visible,!!(run || p.dodge || p.swing),line.d,dt);
+    // Wolves hunt as a pack: the one that spots the player calls the others nearby.
+    if (e.kind==="wolf" && e.lastSeen) for (const mate of foes)
+      if (mate!==e && mate.kind==="wolf" && mate.hp>0 && !mate.lastSeen && direction(e,mate).d<=110) {
+        mate.lastSeen={...e.lastSeen};mate.searchTime=e.searchTime;
+      }
     if (e.windup>0) {
       e.windup-=dt;
       if (e.windup<=0) {

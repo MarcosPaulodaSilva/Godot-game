@@ -8,7 +8,11 @@ export const rarityOrder=["common","uncommon","rare","epic","legendary"];
 export const belt=["red_tonic","stamina_tonic","herbal_draught"];
 export const beltSize=belt.length;
 // Stock a shop only sells after a story flag. The item sheet reads the same list to say when it opens.
-export const lockedStock=[{shop:"brunna",id:"warden_blade",flag:"guardian",after:"depois que o Guardião Sem Nome cair"}];
+export const lockedStock=[{shop:"brunna",id:"warden_blade",flag:"guardian",after:"depois que o Guardião Sem Nome cair"},
+  // Mathilde's fair brings some crypt-grade pieces once Vadronia trusts the road, so chapter 1 savings have a use.
+  ...["shade_knives","sentry_helm","rune_gloves"].map(id=>({shop:"mathilde",id,quest:"audience",after:"depois da audiência com Beatrice"})),
+  ...["tide_coat","captain_legs","shadow_boots","castle_shield","blackwood_bow"].map(id=>({shop:"mathilde",id,quest:"delivery",after:"depois da primeira remessa"}))];
+export const stockUnlocked=(entry,campaign)=>entry.flag?!!campaign.flags[entry.flag]:campaign.quests[entry.quest]==="done";
 export const beltable=item=>item?.type==="consumable" && !!item.effect;
 // Quest pieces and unique finds stay with the player; everything else can be left on the ground.
 export const droppable=item=>!!item && item.type!=="quest" && !item.unique;

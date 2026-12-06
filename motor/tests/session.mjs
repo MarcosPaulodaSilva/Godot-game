@@ -4,7 +4,7 @@ import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptLayout, regions } from "../game/regions.js";
 import { outdoorPassages, toPainting } from "../game/data/districts.js";
-import { secondsAt } from "../game/clock.js";
+import { residentsAway, secondsAt } from "../game/clock.js";
 import { residentMarker } from "../game/objectives.js";
 
 const STEP = 1 / 60;
@@ -36,7 +36,7 @@ function nearby(g,id) {
   const trail=[];
   for(let attempt=0; attempt<12; attempt++) {
     trail.push(`${Math.round(target.x)},${Math.round(target.y)} ${target.activity??""} / você ${Math.round(g.player.x)},${Math.round(g.player.y)}`);
-    if (actor && (g.hour>=20 || g.hour<6)) {
+    if (actor && residentsAway(g.hour)) {
       const [x,y]=regions[g.zone].sites.wait_morning;
       walk(g,{x,y});
       assert.equal(g.interact("wait_morning").choices[0]?.id,"wait");

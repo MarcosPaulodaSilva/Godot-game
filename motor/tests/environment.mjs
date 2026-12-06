@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayAt, hoursLater, hourAt, secondsAt } from "../game/clock.js";
+import { curfewHour, dayAt, hoursLater, hourAt, secondsAt } from "../game/clock.js";
 import { Session } from "../game/session.js";
 import { Menus } from "../game/menus.js";
 import { createEnemy } from "../game/combat.js";
@@ -166,15 +166,28 @@ test("carregar um morador recolhido de uma versão antiga não o faz reaparecer 
 });
 
 
+test("com o jogador parado na praça, nenhum morador é ferido pelas sombras ao voltar para casa",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("village");
+  const [x,y]=villageAt(731,527);
+  Object.assign(s.player,{x,y});
+  s.lab.setHour(17.5);
+  for (let day=0;day<3;day++) for (let i=0;i<7;i++) {
+    s.lab.advance(60);
+    s.player.hp=s.player.maxHp;
+  }
+  assert.deepEqual(civicState(s).injuries,{});
+});
+
 test("moradores sadios vão à porta ao escurecer e voltam ao trabalho ao clarear",()=>{
   const s=new Session({slot:"laboratorio"});
-  s.lab.setHour(19.99);
+  s.lab.setHour(curfewHour-.01);
   s.lab.visit("village");
   for (const [id] of [...regions.village.enemies,...nightSpawns]) s.cleared[id]=true;
   const brunna=s.residents.brunna;
   assert.equal(brunna.activity,"na reunião");
   s.lab.advance(.4);
-  assert.equal(s.view().environment.period,"noite");
+  assert.equal(s.view().environment.period,"entardecer");
   assert.equal(brunna.inside,false);
   assert.equal(brunna.activity,"voltando para casa");
   s.lab.advance(10);

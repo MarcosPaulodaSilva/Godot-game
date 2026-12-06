@@ -10,34 +10,34 @@ const define = (id, target, title, detail, ready, reward = {}) =>
 
 export const chapters = [
   { title: "Um nome em Grünwald", missions: [
-    define("road", "konrad", "A estrada de Grünwald", "Afaste três bandidos e dois lobos.", s => s.kills.bandit >= 3 && s.kills.wolf >= 2, { coins:45, xp:70, item:"leather_torso" }),
-    define("herbs", "elsbeth", "Folhas para a curandeira", "Colha três folhas-prata nos canteiros da margem.", s => (s.bag.silverleaf ?? 0) >= 3, { coins:20, xp:45, item:"red_tonic", take:"silverleaf", count:3 }),
-    define("forge", "brunna", "Ferro recuperado", "Entregue duas insígnias à ferreira.", s => (s.bag.bandit_token ?? 0) >= 2, { xp:35, item:"iron_sword", take:"bandit_token", count:2 }),
-    define("oldstone", "gerda", "Pedra que não tem nome", "Examine a pedra no caminho aberto do ancoradouro e volte a Gerda.", s => s.flags.old_stone, { xp:55, item:"old_amulet" }),
-    define("voices", "otto", "Vozes da vila", "Converse com Brunna, Elsbeth e Gerda.", s => ["brunna","elsbeth","gerda"].every(id => s.talked[id]), { coins:25, xp:40 }),
+    define("road", "konrad", "A estrada de Grünwald", "Afaste três bandidos e dois lobos.", s => s.kills.bandit >= 3 && s.kills.wolf >= 2, { coins:45, xp:50, item:"leather_torso" }),
+    define("herbs", "elsbeth", "Folhas para a curandeira", "Colha três folhas-prata nos canteiros da margem.", s => (s.bag.silverleaf ?? 0) >= 3, { coins:20, xp:30, item:"red_tonic", take:"silverleaf", count:3 }),
+    define("forge", "brunna", "Ferro recuperado", "Entregue duas insígnias à ferreira.", s => (s.bag.bandit_token ?? 0) >= 2, { xp:25, item:"iron_sword", take:"bandit_token", count:2 }),
+    define("oldstone", "gerda", "Pedra que não tem nome", "Examine a pedra no caminho aberto do ancoradouro e volte a Gerda.", s => s.flags.old_stone, { xp:35, item:"old_amulet" }),
+    define("voices", "otto", "Vozes da vila", "Converse com Brunna, Elsbeth e Gerda.", s => ["brunna","elsbeth","gerda"].every(id => s.talked[id]), { coins:25, xp:25 }),
     define("guardian", "guardian", "A cripta do Marco Partido", "Atravesse o portal ao nordeste e derrote o Guardião Sem Nome."),
     define("invitation", "brunna", "Convite dos Morigan", "Com cinco de fama, a estrada segura e o Guardião derrotado, fale com Brunna.")
   ]},
   { title: "A estrada entre dois mundos", missions: [
-    define("register","signe","Registro da Guilda","Apresente o convite na Guilda da capital."),
-    define("flour","mathilde","Farinha para a feira","Ouça Mathilde no mercado oeste."),
-    define("caravan","rikard","O relato dos condutores","Ouça Rikard no pátio de cargas."),
-    define("audience","beatrice","Conferência dos Morigan","Leve os relatos à rainha e escolha uma proposta."),
-    define("dispatch","nicasia","Despacho real","Obtenha o selo de Nicasia no Arquivo."),
-    define("release","rikard","Liberar a remessa","Mostre o despacho a Rikard."),
-    define("delivery","brunna","A primeira remessa","Retorne a Grünwald e registre a entrega com Brunna.")
+    define("register","signe","Registro da Guilda","Apresente o convite na Guilda da capital.", null, { xp:10 }),
+    define("flour","mathilde","Farinha para a feira","Ouça Mathilde no mercado oeste.", null, { coins:15, xp:15 }),
+    define("caravan","rikard","O relato dos condutores","Ouça Rikard no pátio de cargas.", null, { coins:15, xp:15 }),
+    define("audience","beatrice","Conferência dos Morigan","Leve os relatos à rainha e escolha uma proposta.", null, { coins:30, xp:25 }),
+    define("dispatch","nicasia","Despacho real","Obtenha o selo de Nicasia no Arquivo.", null, { xp:15 }),
+    define("release","rikard","Liberar a remessa","Mostre o despacho a Rikard.", null, { coins:20, xp:15 }),
+    define("delivery","brunna","A primeira remessa","Retorne a Grünwald e registre a entrega com Brunna.", null, { coins:40, xp:35 })
   ]},
   { title: "A travessia de Nicasia", missions: [
-    define("survey","nicasia","A ponte depois da cheia","Converse com Nicasia sobre os relatos que chegaram ao Arquivo."),
-    define("plans","kian","Plantas da travessia","Consulte Kian no salão do castelo."),
-    define("flood","gerda","Marcas da cheia","Ouça Gerda em Grünwald."),
-    define("relief","elsbeth","Um lugar para descansar","Pergunte a Elsbeth o que os viajantes precisam."),
-    define("field_review","nicasia","A margem vista de perto","Encontre Nicasia no ancoradouro para confrontar os três relatos."),
-    define("work","brunna","Uma obra para a margem","Escolha entre abrigo e iluminação com Brunna."),
-    define("inspect","crossing","Inspeção da travessia","Confira a obra no caminho do ancoradouro."),
-    define("confidence","nicasia","O que ficou sem registro","Conte a Nicasia o que viu na margem antes da conferência."),
+    define("survey","nicasia","A ponte depois da cheia","Converse com Nicasia sobre os relatos que chegaram ao Arquivo.", null, { xp:10 }),
+    define("plans","kian","Plantas da travessia","Consulte Kian no salão do castelo.", null, { coins:10, xp:15 }),
+    define("flood","gerda","Marcas da cheia","Ouça Gerda em Grünwald.", null, { xp:15 }),
+    define("relief","elsbeth","Um lugar para descansar","Pergunte a Elsbeth o que os viajantes precisam.", null, { xp:15 }),
+    define("field_review","nicasia","A margem vista de perto","Encontre Nicasia no ancoradouro para confrontar os três relatos.", null, { xp:20 }),
+    define("work","brunna","Uma obra para a margem","Escolha entre abrigo e iluminação com Brunna.", null, { xp:15 }),
+    define("inspect","crossing","Inspeção da travessia","Confira a obra no caminho do ancoradouro.", null, { coins:25, xp:25 }),
+    define("confidence","nicasia","O que ficou sem registro","Conte a Nicasia o que viu na margem antes da conferência.", null, { xp:20 }),
     define("delegations",null,"As propostas das Grandes Casas","No salão, fale com Maren, Tobias e Adela e registre os termos das três casas."),
-    define("council","beatrice","A última conferência","Apresente as propostas a Beatrice e assine um termo de apoio para Grünwald."),
+    define("council","beatrice","A última conferência","Apresente as propostas a Beatrice e assine um termo de apoio para Grünwald.", null, { coins:60, xp:50 }),
     define("ending","nicasia","Uma escolha pessoal","Converse com Nicasia no Arquivo depois da conferência.")
   ]}
 ];
@@ -78,7 +78,15 @@ function unlocked(s, id) {
   if (id === "invitation") return canInvite(s);
   return (requirements[id] ?? []).every(key => finished(s, key));
 }
-function finish(s,id) { s.quests[id] = "done"; }
+const missionsById = Object.fromEntries(chapters.flatMap(chapter => chapter.missions).map(m => [m.id, m]));
+// Every mission pays its coins and experience once, when it is completed.
+function finish(s,id) {
+  if (s.quests[id] === "done") return;
+  s.quests[id] = "done";
+  const reward = missionsById[id]?.reward ?? {};
+  s.coins += reward.coins ?? 0;
+  s.xp += reward.xp ?? 0;
+}
 function give(s,id,count=1) { s.bag[id] = (s.bag[id] ?? 0) + count; }
 
 // Where the pieces handed out by recordCampaignEvent come from, shown on the item sheet.
@@ -235,8 +243,6 @@ export function interactCampaign(s, target, choice, zone=null) {
     }
     if (choice === "turn_in" && s.quests[mission.id] === "active" && mission.ready(s)) {
       finish(s,mission.id);
-      s.coins += reward.coins ?? 0;
-      s.xp += reward.xp ?? 0;
       if (reward.take) s.bag[reward.take] -= reward.count;
       if (reward.item) give(s,reward.item);
       return answer(acknowledgments[mission.id] + " " + (canInvite(s) && target === "brunna" && !s.flags.invitation ? "Tenho um convite para você." : ""), canInvite(s) && target === "brunna" && !s.flags.invitation ? [["invite","Receber o convite"]] : []);
