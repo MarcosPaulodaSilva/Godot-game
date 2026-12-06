@@ -88,6 +88,8 @@ npm --prefix motor test
 
 `bench:frame` desenha 600 quadros por mapa num Canvas real e informa a média e o percentil 95 de cada quadro. A opção `-- --sem-cache` desliga o cache de superfícies para comparação. Os tempos de parede do Canvas em Node variam entre execuções e têm pausas internas da biblioteca. Por isso, as contagens acima são a referência principal. Na 0.10.40, `art:preview` voltou a gerar as capturas. A ferramenta abria o mapa contando quatro Tabs no menu de pausa, e o menu ganhou opções desde então. Agora ela procura a opção `map` pelo nome. O teste de rotas do `bench` passou a usar os pontos reais da vila e falha se nenhuma rota for encontrada. Antes, as coordenadas antigas caíam fora do mapa e a medição registrava zero passos.
 
+`npm --prefix motor run playtest -- <perfil> <semente>` joga a campanha inteira com um jogador simulado de reação, mira e esquiva imperfeitas (`habil`, `medio`, `iniciante` ou `ruim`) e imprime um JSON com vida, nível, coroas e cada luta. [Relatório de equilíbrio da 0.10.41](../reports/equilibrio-partida-0.10.41/RELATORIO.md).
+
 ## Saves e cobertura dos testes
 
 Ao gravar um save novo por cima de um registro válido, o jogo guarda a geração anterior no mesmo slot. Se o arquivo principal sumir ou apresentar dano, o jogo procura a cópia válida e informa a recuperação no menu. A sessão em andamento é substituída depois da validação e da preparação do save. O registro danificado é mantido até o próximo salvamento. Um save de versão desconhecida permanece protegido contra substituição.
