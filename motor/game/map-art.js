@@ -519,7 +519,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     }
     if (slot.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-slot.ready));}
     ctx.font="11px sans-serif";
-    ctx.fillStyle="#d9cfae";ctx.fillText(String(slot.key),x0+3,y0+11);
+    ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.belt?.[slot.key-1]??String(slot.key),x0+3,y0+11,size-6);
     const count=String(slot.count);
     ctx.fillStyle="#f4e9cd";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
   }
@@ -532,7 +532,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const initial=p.skill.name.split(/\s+/).map(word=>word[0]).join("").slice(0,2).toUpperCase();
     ctx.fillText(initial,x0+(size-ctx.measureText(initial).width)/2+2,y0+size/2+9);
     if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
-    ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText("R",x0+3,y0+11);
+    ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.pulse??"R",x0+3,y0+11,size-6);
   }
   // Keep one short notification in view, giving priority to quest changes.
   ctx.font="14px sans-serif";
@@ -547,7 +547,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     ctx.globalAlpha=1;
   }
   if (view.interaction) {
-    const label="E  ·  "+(view.interactionAction??view.interaction);
+    const label=(view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction);
     ctx.font="15px sans-serif";
     const width=ctx.measureText(label).width+26;
     ctx.fillStyle="rgba(25,31,30,.92)";ctx.fillRect((w-width)/2,h-50,width,28);

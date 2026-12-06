@@ -108,13 +108,14 @@ test("o cinto bebe com 1, 2 e 3 sem pausar, com intervalo e aviso no HUD",()=>{
   ctx.drawn.length=0;
   drawMapHud(ctx,game.worldView(),960,540,new Map());
   assert.ok(!ctx.drawn.includes("1") && ctx.drawn.includes("+40 PV · Tônico Rubro"));
-  // With the middle tonic gone, space 3 stays on the right, where the d-pad sends it.
+  // With the middle tonic gone, space 3 stays on the right, where the d-pad sends it; after a
+  // gamepad press the spaces show the d-pad arrows.
   s.campaign.bag.red_tonic=5;s.campaign.bag.herbal_draught=4;
   const at=[];
   drawMapHud({...mockCanvas(),fillText(text,x){at.push([text,x]);}},game.worldView(),960,540,new Map());
   const keyX=key=>at.find(([text])=>text===key)?.[1];
-  assert.equal(keyX("2"),undefined);
-  assert.equal(keyX("3")-keyX("1"),2*40);
+  assert.equal(keyX("▲"),undefined);
+  assert.equal(keyX("▶")-keyX("◀"),2*40);
   for (let i=0;i<300;i++) game.tick(1/60);
   assert.equal(game.worldView().notices.length,0);
 });

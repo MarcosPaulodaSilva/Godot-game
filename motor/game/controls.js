@@ -51,6 +51,10 @@ export function createGameControls(options={}) {
   if (options.title) menus.page="title";
   const held=new Set(),pressed=new Set();
   let aim;
+  // A blow from the keyboard (keybindings.js "attack") goes where the hero faces until the mouse moves again.
+  let keyAim=false;
+  // The last hands on the game: the HUD prints gamepad buttons after a gamepad press.
+  let device="keyboard";
   const sound=options.createVoice?new GameSound(options.createVoice):null;
   let padStick={x:0,y:0};
   let padButtons=[],padNeedsNeutral=false;
@@ -68,7 +72,7 @@ export function createGameControls(options={}) {
   const clearActions=()=>{
     pressed.clear();
     buffered.attack=buffered.dash=0;
-    for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2"]) held.delete(key);
+    for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2","key:attack","key:secondary"]) held.delete(key);
     menus.session.player.bowCharge=null;
   };
   const panelSound=(before,handled,kind)=>{
@@ -93,12 +97,25 @@ export function createGameControls(options={}) {
     get panelOpen(){return !!menus.page;},
     get atmosphere(){return menus.prefs.atmosphere;},
     get shake(){return menus.prefs.shake;},
+    // Opções: clarões (bodies and the red edge) and damage numbers, read by the impact effects.
+    get flashes(){return menus.prefs.flashes;},
+    get numbers(){return menus.prefs.numbers;},
+    // The runtime hands over full screen when the host has it: {active, toggle()}.
+    set fullscreen(host){menus.fullscreen=host;},
+    // Physical key codes are read through the player's bindings (Opções > Teclas): `play` is the
+    // code the game knows for that key, the same one used by the menus and the simulation.
     key(code,down) {
-      if (!down) {held.delete(code);return false;}
-      if (held.has(code)) return false;
+      const play=menus.keys.play(code),id=play??"unbound:"+code;
+      if (!down) {held.delete(id);return false;}
+      if (held.has(id)) return false;
       sound?.unlock();
-      if (panelKey(code)) {held.add(code);return true;}
-      if (!menus.page) edge(code,true);
+      device="keyboard";
+      const forPanel=menus.page?menus.keys.panel(code,menus.page):play;
+      if (forPanel && panelKey(forPanel)) {held.add(id);return true;}
+      if (!menus.page && play) {
+        edge(play,true);
+        if (play==="key:attack" || play==="key:secondary") keyAim=true;
+      }
       return false;
     },
     clear() {
@@ -119,6 +136,9 @@ export function createGameControls(options={}) {
       }
       padStick={x,y};
       const rising=i=>buttons[i]&&!padButtons[i];
+      // The stick and the action buttons aim by the hero's facing, as the keyboard does.
+      if (!menus.page && (x || y || padActions.some(([i])=>rising(i)))) keyAim=true;
+      if (x || y || buttons.some((on,i)=>on && !padButtons[i])) device="pad";
       const wasPanel=!!menus.page;
       const bindings=wasPanel?padMenu:[[1,"KeyE"],[8,"KeyI"],[9,"Escape"]];
       for (const [i,code] of bindings) if (rising(i) && panelKey(code)) break;
@@ -148,6 +168,7 @@ export function createGameControls(options={}) {
         return false;
       }
       sound?.unlock();
+      keyAim=false;device="keyboard";
       if (menus.page) {
         const before=menus.page;
         const handled=(button===0 || button===2) && !!screen && panel.press(screen.x,screen.y,button);
@@ -157,7 +178,8 @@ export function createGameControls(options={}) {
       }
       edge("mouse"+button,down);return false;
     },
-    aimAt(point) {aim=point;},
+    // moved: the pointer really moved (the runtime also re-aims every frame at a still cursor).
+    aimAt(point,moved=false) {aim=point;if (moved) keyAim=false;},
     hover(screen) {return !!menus.page && !!screen && panel.move(screen.x,screen.y);},
     readLetter(id) {
       if (menus.page || !menus.openLetter(id)) return false;
@@ -172,15 +194,16 @@ export function createGameControls(options={}) {
       const previous=menus.session.player.hp, priorSwing=menus.session.player.swing;
       const wasPanel=menus.page;
       if (!menus.page) panel.cancelDrag();
-      if (pressed.has("mouse0")||pressed.has("pad:mouse0")) buffered.attack=bufferTime;
+      if (pressed.has("mouse0")||pressed.has("pad:mouse0")||pressed.has("key:attack")) buffered.attack=bufferTime;
       if (pressed.has("Space")||pressed.has("pad:Space")) buffered.dash=bufferTime;
       const priorDodge=menus.session.player.dodge;
       menus.step(dt,{
         x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
         run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:buffered.attack>0,
-        secondary:pressed.has("mouse2")||pressed.has("pad:mouse2"),secondaryHeld:any("mouse2","pad:mouse2"),
-        dash:buffered.dash>0,swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim,
+        secondary:pressed.has("mouse2")||pressed.has("pad:mouse2")||pressed.has("key:secondary"),
+        secondaryHeld:any("mouse2","pad:mouse2","key:secondary"),
+        dash:buffered.dash>0,swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim:keyAim?undefined:aim,
         belt:beltKeys.findIndex(([key,pad])=>pressed.has(key)||pressed.has(pad)||pressed.has("pad:"+key))
       });
       const s=menus.session,current=s.player;
@@ -222,7 +245,13 @@ export function createGameControls(options={}) {
     autosave() {return menus.autosave();},
     drawPanel(ctx,w,h) {return panel.draw(ctx,w,h);},
     view(){return menus.model();},
-    worldView(){return menus.session.worldView();}
+    // The HUD prints the keys the player chose (interaction, skill and belt).
+    worldView(){
+      const view=menus.session.worldView(),keys=menus.keys;
+      view.keys=device==="pad"?{interact:"B",pulse:"Y",belt:["◀","▲","▶"]}:
+        {interact:keys.name("interact"),pulse:keys.name("pulse"),belt:[keys.name("belt1"),keys.name("belt2"),keys.name("belt3")]};
+      return view;
+    }
   };
   return controls;
 }
