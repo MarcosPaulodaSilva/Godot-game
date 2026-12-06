@@ -169,6 +169,8 @@ function donate(state) {
   state.contributions++;
   if (state.contributions%4===0) state.reputation++;
 }
+// The 12-crown shares that still separate a work from its next level (0 once it is finished).
+function workShares(p,def) {return p.level<def.max?Math.ceil(Math.max(0,def.need[p.level+1]-p.progress)/12):0;}
 function project(state,id) {return state.works[id]??={progress:0,level:0};}
 function levelSum(state) {return Object.values(state.works).reduce((n,w)=>n+w.level,0);}
 function currentDaily(s,state) {
@@ -349,16 +351,27 @@ export function communityAction(s,npc,choice) {
     const [key,gain]=works[id];
     const p=project(t,id), def=data.works[id];
     if (p.level===def.max) return say("A obra está concluída.");
-    if (method==="gold" || method==="material") {
-      const paid=method==="gold" ? crowns(s,12):take(s,goods[key][0],1);
-      if (!paid) return say("Essa contribuição ainda não está disponível na sua bolsa.");
-      const contribution=method==="gold"?12:gain;
+    const contribute=(gold)=>{
+      const contribution=gold?12:gain;
       p.progress+=contribution;change(t,"morale",.5);donate(t);
       const task=currentDaily(s,t);
       if (task.id==="works" && task.status==="active") task.project+=contribution;
       if (p.progress>=def.need[p.level+1]) {p.level++;t.reputation++;change(t,"morale",4);}
+    };
+    if (method==="gold" || method==="material") {
+      const paid=method==="gold" ? crowns(s,12):take(s,goods[key][0],1);
+      if (!paid) return say("Essa contribuição ainda não está disponível na sua bolsa.");
+      contribute(method==="gold");
     }
-    return say(`${def.desc} · nível ${p.level}/${def.max} · ${p.progress}/${def.need[Math.min(def.max,p.level+1)]}`,p.level<def.max?[[`work:${id}:gold`,"Contribuir 12 coroas"],[`work:${id}:material`,"Contribuir com material"]]:[]);
+    // One choice pays every 12-crown share the next level still needs, instead of a click per share.
+    if (method==="level") {
+      const shares=workShares(p,def);
+      if (!shares || !crowns(s,12*shares)) return say("Essa contribuição ainda não está disponível na sua bolsa.");
+      for (let i=0;i<shares;i++) contribute(true);
+    }
+    const shares=workShares(p,def),choices=p.level<def.max?[[`work:${id}:gold`,"Contribuir 12 coroas"],[`work:${id}:material`,"Contribuir com material"]]:[];
+    if (shares>1 && s.campaign.coins>=12*shares) choices.splice(1,0,[`work:${id}:level`,`Pagar o nível ${p.level+1} (${12*shares} coroas)`]);
+    return say(`${def.desc} · nível ${p.level}/${def.max} · ${p.progress}/${def.need[Math.min(def.max,p.level+1)]}`,choices);
   }
   if (group==="support" && Object.hasOwn(goods,id) && goods[id][2]===npc) {
     const [item,value]=goods[id];
