@@ -600,7 +600,7 @@ export class Session {
     if (offer.id==="crypt_portal") this.beginExpedition();
     this.place(offer.to,offer.arrival);
     if (this.campaign.expedition && ["crypt_exit","crypt_retreat"].includes(offer.id)) {
-      this.campaign.expedition.riskLoot={};
+      this.secureCryptLoot(this.campaign.expedition);
       if (offer.id==="crypt_exit") {
         this.campaign.expedition.finished=true;
         delete this.encounters.crypt;
@@ -742,21 +742,42 @@ export class Session {
     this.updateStats();
   }
 
+  secureCryptLoot(expedition) {
+    expedition.riskLoot={};
+    for (const pile of this.piles("crypt")) delete pile.risk;
+  }
+
+  loseCryptLoot(expedition) {
+    const unpairedByItem=new Map();
+    for (const [id,count] of Object.entries(this.campaign.bag)) {
+      if (!atRisk(itemFor(id))) continue;
+      const entry=expedition.entry ? expedition.entry[id]??0 : count;
+      const acquired=expedition.riskLoot ? expedition.riskLoot[id]??0 : Math.max(0,count-entry);
+      const atRiskCount=Math.min(count,acquired);
+      this.campaign.bag[id]-=Math.floor(atRiskCount/2);
+      unpairedByItem.set(id,atRiskCount%2);
+    }
+    const piles=this.piles("crypt");
+    // Carry the odd unit forward so splitting loot never changes the loss per item.
+    for (const pile of piles) {
+      if (!pile.risk || !atRisk(itemFor(pile.id))) continue;
+      const atRiskCount=pile.risk+(unpairedByItem.get(pile.id)??0);
+      pile.count-=Math.floor(atRiskCount/2);
+      unpairedByItem.set(pile.id,atRiskCount%2);
+    }
+    const remaining=piles.filter(pile=>pile.count>0);
+    if (remaining.length) this.ground.crypt=remaining;
+    else delete this.ground.crypt;
+    this.secureCryptLoot(expedition);
+  }
+
   rescue() {
     const coins=this.campaign.coins;
     const crypt=this.zone==="crypt";
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
     this.campaign.xp-=Math.min(this.campaign.xp%100,crypt?10:8);
     const expedition=this.campaign.expedition;
-    if (crypt && expedition) {
-      for (const [id,count] of Object.entries(this.campaign.bag)) {
-        if (!atRisk(itemFor(id))) continue;
-        const entry=expedition.entry ? expedition.entry[id]??0 : count;
-        const acquired=expedition.riskLoot ? expedition.riskLoot[id]??0 : Math.max(0,count-entry);
-        this.campaign.bag[id]-=Math.floor(Math.min(count,acquired)/2);
-      }
-      expedition.riskLoot={};
-    }
+    if (crypt && expedition) this.loseCryptLoot(expedition);
     this.updateStats();
     this.player.hp=this.player.maxHp; this.player.stamina=this.maxStamina();
     this.place("village");
