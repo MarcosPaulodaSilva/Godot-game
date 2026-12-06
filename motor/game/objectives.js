@@ -1,3 +1,4 @@
+import { residentsAway } from "./clock.js";
 import { guidedMission, nicasiaVisitsVillage } from "./campaign.js";
 import { nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
@@ -117,7 +118,7 @@ export function residentMarker(s) {
   }
   if (s.campaign.civic?.injuries?.[id])
     return {name,point:null,note:"Em recuperação. Volte quando retomar as atividades."};
-  const rest=resident?.inside && s.environment.night?regions[s.zone].sites.wait_morning:null;
+  const rest=resident?.inside && residentsAway(s.environment.hour)?regions[s.zone].sites.wait_morning:null;
   return {name,point:rest?{x:rest[0],y:rest[1]}:null,
     note:rest?"Já se recolheu. Espere o amanhecer no ponto indicado.":"Indisponível no momento."};
 }

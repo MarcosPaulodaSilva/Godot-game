@@ -1,5 +1,5 @@
 import { personName, personalAdjustment, recordCareMemory } from "./social.js";
-import { dayAt } from "./clock.js";
+import { curfewHour, dayAt } from "./clock.js";
 import data from "./data/reference.json" with {type:"json"};
 import { recordMissedUrgent } from "./social.js";
 
@@ -355,7 +355,7 @@ export function communityView(s) {
 
 export function villageChatter(s,start=false) {
   const t=civicState(s),day=dayOf(s);
-  if (s.zone!=="village" || s.hour<18.55 || s.hour>=20) return null;
+  if (s.zone!=="village" || s.hour<18.55 || s.hour>=curfewHour) return null;
   const news={
     stores:{pair:["otto","brunna"],lines:[["otto","Alguém mexeu numa reserva. Vou conferir o que falta antes de servir."],
       ["brunna","Separe a peça de reposição. Se acertarem hoje, ninguém precisa parar o trabalho amanhã."]]},
