@@ -4,7 +4,7 @@ import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { campaignLetters, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
-import { belt, beltable, lockedStock, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
+import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -877,7 +877,7 @@ export class Session {
   }
 
   stock(shop) {
-    const unlocked=lockedStock.filter(entry=>entry.shop===shop && this.campaign.flags[entry.flag]).map(entry=>entry.id);
+    const unlocked=lockedStock.filter(entry=>entry.shop===shop && stockUnlocked(entry,this.campaign)).map(entry=>entry.id);
     return [...(Object.hasOwn(catalog.shops,shop)?catalog.shops[shop]:[]),...unlocked];
   }
 
