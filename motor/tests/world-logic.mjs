@@ -232,3 +232,25 @@ test("dash e projéteis param mesmo diante de paredes finas com intervalo maior"
   s.step(.05);
   assert.equal(s.projectiles.length,0);
 });
+
+test("a cura cresce com o ferimento e cair na vila não sai mais barato que Elsbeth",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("village");
+  s.campaign.coins=200;
+  s.player.hp=s.player.maxHp-20;
+  assert.equal(s.treatmentPrice(),12);
+  s.player.hp=s.player.maxHp-100;
+  assert.equal(s.treatmentPrice(),25);
+  assert.match(s.serviceOptions("elsbeth")[0].label,/25 coroas/);
+  assert.match(s.service("elsbeth","treatment").text,/tratou/);
+  assert.equal(s.campaign.coins,175);
+  assert.equal(s.player.hp,s.player.maxHp);
+  s.rescue();
+  assert.equal(s.campaign.coins,158);
+  s.campaign.coins=30;
+  s.rescue();
+  assert.equal(s.campaign.coins,20);
+  s.campaign.coins=6;
+  s.rescue();
+  assert.equal(s.campaign.coins,0);
+});

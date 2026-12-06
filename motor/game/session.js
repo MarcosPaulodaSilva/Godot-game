@@ -786,7 +786,8 @@ export class Session {
   rescue() {
     const coins=this.campaign.coins;
     const crypt=this.zone==="crypt";
-    this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
+    // Falling in the village costs a tenth of the purse, 10 crowns at least, so it never undercuts Elsbeth.
+    this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):Math.max(10,Math.floor(coins*.1))));
     this.campaign.xp-=Math.min(this.campaign.xp%100,crypt?10:8);
     const expedition=this.campaign.expedition;
     if (crypt && expedition) this.loseCryptLoot(expedition);
@@ -887,8 +888,13 @@ export class Session {
     return Math.max(1,Math.round(catalog.items[id].price*reputation*factor));
   }
 
+  // Elsbeth charges for the wounds she closes: 1 crown for every 4 missing hit points, 12 at least.
+  treatmentPrice() {
+    return Math.max(12,Math.ceil((this.player.maxHp-this.player.hp)/4));
+  }
+
   serviceOptions(id) {
-    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment","Tratamento por 12 coroas"]]};
+    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment",`Tratamento por ${this.treatmentPrice()} coroas`]]};
     return (actions[id]??[]).map(([id,label])=>({id,label}));
   }
 
@@ -896,8 +902,9 @@ export class Session {
     const p=this.player, bag=this.campaign.bag;
     if (choice==="shop" && this.stock(id).length) return {text:"Mercadorias disponíveis.",choices:[],shop:id};
     if (id==="elsbeth" && choice==="treatment") {
-      if (this.campaign.coins<12 || p.hp>=p.maxHp) return {text:"O tratamento requer um ferimento e 12 coroas.",choices:[]};
-      this.campaign.coins-=12;p.hp=p.maxHp;
+      const price=this.treatmentPrice();
+      if (this.campaign.coins<price || p.hp>=p.maxHp) return {text:`O tratamento requer um ferimento e ${price} coroas.`,choices:[]};
+      this.campaign.coins-=price;p.hp=p.maxHp;
       return {text:"Elsbeth tratou seus ferimentos.",choices:[]};
     }
     if (id==="otto" && choice==="pelts") {
