@@ -1,5 +1,5 @@
 import { clearSegment } from "./routes.js";
-import { activeSkill, bowDrawTime, combatStats } from "./progression.js";
+import { activeSkill, bowDrawTime, combatStats, mitigate } from "./progression.js";
 import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 
 const defs = {
@@ -17,6 +17,10 @@ const defs = {
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
 export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
+// Ancient foes: the crypt's glyph creatures and the night shades. Armour counts half against
+// them and arcane protection covers the rest (see mitigate in progression.js).
+const arcaneKinds=new Set(["sentry","captain","guardian","rune_shard","rune_wisp","shadow"]);
+export const isArcane=(e,zone)=>arcaneKinds.has(e.kind) || zone==="crypt";
 // Hurtbox: the part of the drawn body that takes hits. The movement radius (r) stays
 // small so big foes still fit the crypt gates, but a blade that reaches the Guardian's
 // stone body hits it, and a body does not stand inside another (see separate()).
@@ -77,10 +81,18 @@ function strike(p,mode,aim,profile,action,hand="main") {
   return true;
 }
 
-function hitPlayer(p,col,kit,line,amount,blocked,knockback) {
-  const damage=Math.max(1,amount-kit.defense);
-  p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1))));
+// Sound and impact effects read these cues (Session.cue); fixtures without it stay silent.
+const cue=(session,type,data)=>session.cue?.(type,data);
+// Light foes are thrown back a little by a blow, more by a heavy one. The Colossus and the
+// Guardian stand their ground.
+const immovable=new Set(["captain","guardian"]);
+const heavyActions=new Set(["heavy","greatHeavy","charged"]);
+
+function hitPlayer(session,p,col,kit,line,amount,blocked,knockback,arcane=false) {
+  const lost=mitigate(kit,amount,{arcane,blocked,warded:p.skillWard>0});
+  p.hp=Math.max(0,p.hp-lost);
   p.invulnerable=.32;
+  cue(session,blocked?"block":"hurt",{x:p.x,y:p.y,amount:lost,dx:line.x,dy:line.y,heavy:knockback>0});
   if (!blocked && knockback)
     for (let step=0;step<6;step++) col.move(p,line.x*knockback/6,line.y*knockback/6);
 }
@@ -106,12 +118,13 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
     const parried=rush && inReach && p.invulnerable<=0 && facingAttack && p.guard<=kit.parry;
     if (parried) {
       p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
+      cue(session,"parry",{x:p.x,y:p.y,dx:line.x,dy:line.y});
       e.recovery=1.2;
       return true;
     }
     if (inReach && p.invulnerable<=0) {
       const blocked=rush && facingAttack && spend(p,kit.blockCost);
-      hitPlayer(p,col,kit,impact,power(e,attack.damage),blocked,rush?23:attack.shape==="rune"?0:20);
+      hitPlayer(session,p,col,kit,impact,power(e,attack.damage),blocked,rush?23:attack.shape==="rune"?0:20,true);
     }
     if (rush) for (let step=0;step<12;step++) col.move(e,attack.dx*4,attack.dy*4);
     const guard=session.residents.konrad;
@@ -141,6 +154,7 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
   };
   e.techniqueWait=rush?3.7:secondPhase?2.6:4.2;
   e.windup=0;
+  cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind,technique:e.technique.shape});
   e.engaged=true;
   return true;
 }
@@ -205,9 +219,14 @@ export function stepCombat(session, dt, input) {
   if ((p.guard || p.bowCharge!=null) && aimPoint?.d) face(p,aimPoint);
   const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
   const aim=aimPoint?.d ? aimPoint : facing;
-  if (input.dash && !p.dodge && !p.swing && spend(p,kit.dodgeCost)) {
+  // A dodge may cut short the recovery of a blow that already landed (dodge cancel),
+  // but never its wind-up: committing to a swing still has a cost.
+  const recovering=p.swing && p.swing.struck && p.swing.time< -.06;
+  if (input.dash && !p.dodge && (!p.swing || recovering) && spend(p,kit.dodgeCost)) {
+    p.swing=null;
     p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null;
     p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
+    cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
   }
   const active=input.pulse && !p.swing && !p.dodge && p.skillCooldown===0 ? activeSkill(session) : null;
   if (active && (p.bowCharge==null || active.id==="step" && p.stamina>=active.cost)) {
@@ -220,6 +239,7 @@ export function stepCombat(session, dt, input) {
         p.dodge=.19; p.invulnerable=.24; p.bowCharge=null;
         p.dashVector=moving.d ? {x:moving.x,y:moving.y} : (aim.d===0?facing:aim);
         p.skillFollow=2.5+active.rank*.35;
+        cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
         p.skillFollowRank=active.rank;
       } else {
         const fracture=active.id==="rupture";
@@ -284,6 +304,13 @@ export function stepCombat(session, dt, input) {
         e.lastSeen={x:p.x,y:p.y};
         e.searchTime=2.2;
         e.windup=0;e.recovery=Math.max(e.recovery,.23+(swing.stagger??0));
+        const heavy=heavyActions.has(swing.action) || swing.mode==="greatsword" || swing.mode==="rupture";
+        if (e.hp && !immovable.has(e.kind)) {
+          const shove=(heavy?7:3)+(swing.stagger??0)*12;
+          for (let step=0;step<4;step++) col.move(e,line.x*shove/4,line.y*shove/4);
+        }
+        cue(session,"strike",{x:e.x,y:e.y,id:e.id,kind:e.kind,amount:damage,dx:line.x,dy:line.y,heavy,
+          killed:!e.hp,mode:swing.mode,crypt:session.zone==="crypt"});
         if (!e.hp) session.defeated(e);
         if (swing.mode==="bow") break;
       }
@@ -323,6 +350,7 @@ export function stepCombat(session, dt, input) {
         e.recovery=enraged?.64:.9;
         if (def.projectile && line.d<=def.reach+10 && clearSight(col,e,line)) {
           const spread=e.id==="crypt-sentry"?[-.24,0,.24]:[0];
+          cue(session,"shot",{x:e.x,y:e.y,projectile:def.projectile});
           const speed=def.projectile==="orb"?125:200;
           for (const angle of spread) {
             const x=line.x*Math.cos(angle)-line.y*Math.sin(angle);
@@ -339,9 +367,13 @@ export function stepCombat(session, dt, input) {
         if (!def.projectile && line.d<=def.reach+5 && p.invulnerable<=0 && clearSight(col,e,line)) {
           const protectedSide=p.guard>0 && -line.x*facing.x-line.y*facing.y>=-.2;
           const parry=protectedSide && p.guard<=kit.parry;
-          if (parry) {e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);continue;}
+          if (parry) {
+            e.recovery=.95;p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
+            cue(session,"parry",{x:p.x,y:p.y,dx:line.x,dy:line.y});
+            continue;
+          }
           const blocked=protectedSide && spend(p,kit.blockCost);
-          hitPlayer(p,col,kit,line,power(e,def.damage),blocked,heavy?22.2:0);
+          hitPlayer(session,p,col,kit,line,power(e,def.damage),blocked,heavy?22.2:0,isArcane(e,session.zone));
         }
       }
     } else if (!e.recovery && !goal.returning && line.d<=def.reach && visible) {
@@ -352,6 +384,8 @@ export function stepCombat(session, dt, input) {
       }
       e.kiting=0;
       e.windup=enraged?def.windup*.76:def.windup;
+      // Heavy blows announce themselves; quick foes would turn the warning into noise.
+      if (heavy || e.kind==="veteran") cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind});
     }
     else if (!e.recovery) {
       const speed=def.speed*(e.kind==="shadow"?shadowSpeedFactor(e,session.campaign):1)*(goal.returning?.55:1);
@@ -413,6 +447,9 @@ function updateProjectiles(session,dt,facing,kit) {
       for (const foe of session.enemies) {
         if (foe.hp<=0 || foe.fading || direction(shot,foe).d>6+hurtRadius(foe)) continue;
         foe.hp=Math.max(0,foe.hp-24);
+        const speed=Math.hypot(shot.vx,shot.vy)||1;
+        cue(session,"strike",{x:foe.x,y:foe.y,id:foe.id,kind:foe.kind,amount:24,dx:shot.vx/speed,dy:shot.vy/speed,
+          heavy:false,killed:!foe.hp,mode:"reflect",crypt:session.zone==="crypt"});
         if (!foe.hp) session.defeated(foe);
         return false;
       }
@@ -428,14 +465,16 @@ function updateProjectiles(session,dt,facing,kit) {
     const guarded=p.guard>0 && shot.vx*facing.x+shot.vy*facing.y<0;
     if (guarded && p.guard<=kit.parry) {
       p.stamina=Math.min(session.maxStamina(),p.stamina+kit.parryStamina);
+      cue(session,"parry",{x:p.x,y:p.y,dx:-facing.x,dy:-facing.y});
       shot.vx*=-1;shot.vy*=-1;shot.life=1.5;shot.friendly=true;
       return true;
     }
     const blocked=guarded && spend(p,kit.blockCost);
-    const ward=shot.type==="orb" ? kit.ward : 0;
-    const damage=shot.damage*(1-ward)*(blocked?kit.blockFactor:1)*(p.skillWard>0?.55:1);
-    p.hp=Math.max(0,p.hp-Math.max(1,Math.ceil(damage-kit.defense)));
+    const lost=mitigate(kit,shot.damage,{arcane:shot.type==="orb",blocked,warded:p.skillWard>0});
+    p.hp=Math.max(0,p.hp-lost);
     p.invulnerable=.32;
+    const speed=Math.hypot(shot.vx,shot.vy)||1;
+    cue(session,blocked?"block":"hurt",{x:p.x,y:p.y,amount:lost,dx:shot.vx/speed,dy:shot.vy/speed,heavy:false});
     return false;
   });
 }

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
-import { createEnemy } from "../game/combat.js";
+import { createEnemy, isArcane } from "../game/combat.js";
 import { catalog, expeditionLoot, rarityOrder } from "../game/equipment.js";
-import { combatStats } from "../game/progression.js";
+import { armorReduction, combatStats, levelInfo, mitigate, wardCap } from "../game/progression.js";
 import { createGameControls } from "../game/controls.js";
 import { Menus } from "../game/menus.js";
 import { MemoryStorage } from "../engine/save.js";
@@ -93,9 +93,13 @@ test("espada, espadão, adagas e arco têm alcance, impacto e defesa distintos",
   assert.ok(s.equip("river_oath"));
   assert.equal(s.player.maxHp,124);
   s.player.hp=124;
+  // Life from the sword stays while the bow is in hand: Q does not cost hit points.
   s.step(dt,{swap:true});
-  assert.equal(s.player.maxHp,110);
-  assert.equal(s.player.hp,110);
+  assert.equal(s.player.weapon,"bow");
+  assert.equal(s.player.maxHp,124);
+  assert.equal(s.player.hp,124);
+  s.step(dt,{swap:true});
+  assert.equal(s.player.hp,124);
 });
 
 test("treino exige atributos e nível, persiste e não contorna o intervalo do R",()=>{
@@ -236,4 +240,86 @@ test("um save antigo sem habilidades ou baús abre com o Pulso e preserva o equi
   assert.equal(after.points,2);
   assert.equal(after.attributes.str,6);
   assert.deepEqual(after.equipped,snapshot.equipped);
+});
+
+test("armadura reduz uma fração do golpe e a cripta pede proteção arcana",()=>{
+  const kit=(defense,ward=0)=>({defense,ward,blockFactor:.25});
+  assert.equal(mitigate(kit(0),11),11);
+  assert.equal(mitigate(kit(2),11),10);
+  // Até a 0.10.47 a armadura era subtraída: 23 pontos deixavam lobo, bandido e sombra em 1 de dano.
+  const legendary=["warden_helm","morigan_mail","keeper_gloves","warden_legs","royal_boots","stone_shield"]
+    .reduce((n,id)=>n+(catalog.items[id].stats.armor??0),0);
+  assert.ok(armorReduction(legendary)<=.7);
+  assert.ok(mitigate(kit(legendary),12)>=4);
+  assert.ok(mitigate(kit(legendary),12,{arcane:true})>mitigate(kit(legendary),12));
+  assert.ok(mitigate(kit(7,.3),26,{arcane:true})<mitigate(kit(7),26,{arcane:true}));
+  assert.equal(mitigate(kit(0,.3),20),20,"a proteção arcana não vale contra lobos e bandidos");
+  assert.ok(isArcane({kind:"shadow"},"village") && isArcane({kind:"hound"},"crypt") && !isArcane({kind:"wolf"},"village"));
+  const s=new Session({slot:"laboratorio"});
+  s.attributes.int=25;
+  for (const id of ["stone_shield","warden_helm","morigan_pendant","morigan_mail"]) {s.campaign.bag[id]=1;s.equip(id);}
+  assert.equal(combatStats(s).ward,wardCap);
+});
+
+test("cada família escala com seu atributo e cada ponto conta",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const damage=()=>combatStats(s).damage;
+  const sword=damage();
+  s.attributes.dex=15;
+  assert.equal(damage(),sword,"Destreza não mexe na espada");
+  s.attributes.str=15;
+  assert.equal(damage(),Math.round(19*1.4));
+  s.campaign.bag.smith_knives=2;
+  assert.ok(s.equip("smith_knives","main") && s.equip("smith_knives","secondary"));
+  assert.equal(damage(),Math.round(13*1.4));
+  assert.equal(combatStats(s).secondaryAttack.damage,Math.round(13*1.4));
+  s.attributes.dex=5;
+  assert.equal(damage(),13,"Força não mexe nas adagas");
+  // Força: o dano da espada nunca cai e sobe a cada dois pontos, no máximo (a escala antiga
+  // arredondava 0,55 por ponto e deixava metade dos pontos sem efeito).
+  s.campaign.bag.iron_sword=1;s.equip("iron_sword");
+  const steps=[];
+  for (let str=5;str<=25;str++) {s.attributes.str=str;steps.push(damage());}
+  assert.ok(steps.every((n,i)=>i<2 || n>steps[i-2] && n>=steps[i-1]),steps.join());
+  assert.ok(steps.filter((n,i)=>i && n>steps[i-1]).length>=steps.length*.8,steps.join());
+  s.campaign.bag.woodland_claymore=1;s.equip("woodland_claymore");
+  assert.ok(combatStats(s).stagger>=.1,"o espadão interrompe mesmo no golpe básico");
+});
+
+test("raridade maior nunca perde em tudo para uma menor no mesmo espaço",()=>{
+  const items=Object.values(catalog.items).filter(i=>i.slot);
+  const group=i=>i.family??i.slot;
+  for (const low of items) for (const high of items) {
+    if (group(low)!==group(high) || rarityOrder.indexOf(high.rarity)<=rarityOrder.indexOf(low.rarity)) continue;
+    const names=new Set([...Object.keys(low.stats),...Object.keys(high.stats)]);
+    const dominated=[...names].every(n=>(low.stats[n]??0)>=(high.stats[n]??0));
+    assert.ok(!dominated,`${high.id} (${high.rarity}) perde em tudo para ${low.id} (${low.rarity})`);
+  }
+});
+
+test("nível: mesma curva até o 12, aviso ao subir e vida nova somada",()=>{
+  for (const [xp,level] of [[0,1],[99,1],[100,2],[1000,11],[1100,12],[1224,12],[1225,13]])
+    assert.equal(levelInfo(xp).level,level,String(xp));
+  assert.deepEqual(levelInfo(1150),{level:12,into:50,next:125});
+  const s=new Session({slot:"laboratorio"});
+  s.updateStats();
+  const hp=s.player.hp,max=s.player.maxHp;
+  s.campaign.xp=210;
+  s.updateStats();
+  assert.equal(s.player.maxHp,max+12);
+  assert.equal(s.player.hp,hp+12);
+  assert.ok(s.notices.some(n=>n.text.startsWith("Nível 3! +4 pontos de atributo")));
+});
+
+test("a cripta mais desperta paga mais coroas e XP",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("crypt");
+  const pay=might=>{
+    const coins=s.campaign.coins,xp=s.campaign.xp;
+    const enemy=createEnemy([`captain-${might}`,"captain",0,0],might);
+    s.defeated(enemy);
+    return [s.campaign.coins-coins,s.campaign.xp-xp];
+  };
+  assert.deepEqual(pay(1),[20,35]);
+  assert.deepEqual(pay(1.48),[30,52]);
 });

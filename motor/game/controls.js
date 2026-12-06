@@ -13,6 +13,36 @@ const beltKeys=[["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"]];
 const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[3,"KeyF"],[8,"KeyI"],[9,"Escape"],[12,"FocusPrevious"],
   [13,"Tab"],[14,"ArrowUp"],[15,"ArrowDown"]];
 
+// A press that lands a little before the hero is free (the end of a swing, a dodge) is
+// kept this long and fires as soon as it can, so quick combos are not lost.
+const bufferTime=.16;
+const confirmKeys=new Set(["Enter","KeyE","KeyF","Space","Delete"]);
+const stoneZones=new Set(["hall","archives","crypt","city"]);
+// Notices on the HUD and the sound that goes with each tone (Session.notify).
+const noticeSounds={quest:"quest",coins:"coins",item:"pickup",use:"drink",warn:"uiDeny",save:"uiConfirm"};
+const magicModes=new Set(["pulse","rupture"]);
+
+// Feedback for sound: what the hero just did, what the world answered, what the panel did.
+function soundEvents(cues) {
+  const out=[];
+  for (const c of cues) {
+    if (c.type==="strike") {
+      const fades=c.kind==="shadow" || c.crypt;
+      out.push({sound:c.heavy?"heavyHit":"hit",x:c.x,y:c.y});
+      if (c.killed) out.push({sound:fades?"vanish":"kill",x:c.x,y:c.y});
+    } else if (c.type==="hurt") {out.push("hurt");if (c.heavy) out.push("heavyHit");}
+    else if (c.type==="block") out.push("guard");
+    else if (c.type==="parry") out.push("parry");
+    else if (c.type==="dash") out.push("dash");
+    else if (c.type==="telegraph") out.push({sound:"telegraph",x:c.x,y:c.y});
+    else if (c.type==="shot") out.push({sound:c.projectile==="orb"?"orb":"shot",x:c.x,y:c.y});
+    else if (c.type==="treasure") out.push("treasure");
+    else if (c.type==="rest") out.push("quest");
+    else if (c.type==="levelUp") out.push("levelUp");
+  }
+  return out;
+}
+
 // Menus consume input before the simulation, including in tests without a canvas.
 export function createGameControls(options={}) {
   const menus=new Menus(new Session(options));
@@ -24,6 +54,12 @@ export function createGameControls(options={}) {
   const sound=options.createVoice?new GameSound(options.createVoice):null;
   let padStick={x:0,y:0};
   let padButtons=[],padNeedsNeutral=false;
+  // Attack and dodge presses waiting for the hero to be free (see bufferTime).
+  const buffered={attack:0,dash:0};
+  // Panel sounds waiting for the next frame, and world cues waiting for the runtime's effects.
+  let uiSounds=[],cues=[];
+  const heardNotices=new WeakSet();
+  let priorWard=0,lastLevel=null,lastCampaign=null,lastFrame=0;
   const edge=(code,down)=>{
     if (down) {if (!held.has(code)) pressed.add(code);held.add(code);}
     else held.delete(code);
@@ -31,12 +67,22 @@ export function createGameControls(options={}) {
   const any=(...keys)=>keys.some(key=>held.has(key));
   const clearActions=()=>{
     pressed.clear();
+    buffered.attack=buffered.dash=0;
     for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2"]) held.delete(key);
     menus.session.player.bowCharge=null;
   };
+  const panelSound=(before,handled,kind)=>{
+    if (!sound || !handled) return;
+    const after=menus.page;
+    if (!before && after) uiSounds.push("uiOpen");
+    else if (before && !after) uiSounds.push("uiClose");
+    else if (before!==after || kind==="confirm") uiSounds.push("uiConfirm");
+    else uiSounds.push("uiMove");
+  };
   const panelKey=code=>{
-    const wasPanel=!!menus.page;
+    const wasPanel=!!menus.page,before=menus.page;
     const handled=panel.key(code);
+    panelSound(before,handled,confirmKeys.has(code)?"confirm":"move");
     if (handled && (wasPanel || menus.page)) clearActions();
     return handled;
   };
@@ -92,7 +138,9 @@ export function createGameControls(options={}) {
       if (!down) {
         edge("mouse"+button,false);
         if (button===0 && menus.page) {
+          const before=menus.page;
           const handled=panel.release(screen?.x,screen?.y,over && !!screen);
+          if (before!==menus.page) panelSound(before,handled,"confirm");
           if (handled) clearActions();
           return handled;
         }
@@ -101,7 +149,9 @@ export function createGameControls(options={}) {
       }
       sound?.unlock();
       if (menus.page) {
+        const before=menus.page;
         const handled=(button===0 || button===2) && !!screen && panel.press(screen.x,screen.y,button);
+        panelSound(before,handled,"confirm");
         if (handled) clearActions();
         return handled;
       }
@@ -112,6 +162,7 @@ export function createGameControls(options={}) {
     readLetter(id) {
       if (menus.page || !menus.openLetter(id)) return false;
       sound?.unlock();
+      if (sound) uiSounds.push("uiOpen");
       clearActions();
       return true;
     },
@@ -121,24 +172,52 @@ export function createGameControls(options={}) {
       const previous=menus.session.player.hp, priorSwing=menus.session.player.swing;
       const wasPanel=menus.page;
       if (!menus.page) panel.cancelDrag();
+      if (pressed.has("mouse0")||pressed.has("pad:mouse0")) buffered.attack=bufferTime;
+      if (pressed.has("Space")||pressed.has("pad:Space")) buffered.dash=bufferTime;
+      const priorDodge=menus.session.player.dodge;
       menus.step(dt,{
         x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
-        run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:pressed.has("mouse0")||pressed.has("pad:mouse0"),
+        run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:buffered.attack>0,
         secondary:pressed.has("mouse2")||pressed.has("pad:mouse2"),secondaryHeld:any("mouse2","pad:mouse2"),
-        dash:pressed.has("Space")||pressed.has("pad:Space"),swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim,
+        dash:buffered.dash>0,swap:pressed.has("KeyQ")||pressed.has("pad:KeyQ"),pulse:pressed.has("KeyR")||pressed.has("pad:KeyR"),aim,
         belt:beltKeys.findIndex(([key,pad])=>pressed.has(key)||pressed.has(pad)||pressed.has("pad:"+key))
       });
+      const s=menus.session,current=s.player;
+      const swung=!!current.swing && current.swing!==priorSwing;
+      buffered.attack=swung?0:Math.max(0,buffered.attack-dt);
+      buffered.dash=current.dodge>priorDodge?0:Math.max(0,buffered.dash-dt);
       if (wasPanel!==menus.page) clearActions();
+      const fresh=s.drainFeedback?.()??[];
+      // Experience only grows in play; a loaded journey (a new campaign object) stays quiet.
+      if (lastCampaign===s.campaign && s.level>lastLevel) fresh.push({type:"levelUp",x:current.x,y:current.y,level:s.level});
+      lastCampaign=s.campaign;lastLevel=s.level;
+      cues.push(...fresh);
+      if (cues.length>64) cues.splice(0,cues.length-64);
       if (sound) {
-        const current=menus.session.player;
-        const effects=[];
-        if (current.swing && current.swing!==priorSwing) effects.push(current.swing.mode==="bow"?"bow":"attack");
-        if (current.hp<previous) effects.push(current.guard?"guard":"hurt");
-        sound.apply(menus.session,menus.prefs,effects,menus.atTitle());
+        const effects=[...uiSounds];
+        uiSounds=[];
+        if (swung) effects.push(current.swing.mode==="bow"?"bow":magicModes.has(current.swing.mode)?"spell":"attack");
+        if (current.skillWard>0 && !(priorWard>0)) effects.push("spell");
+        // A hit not announced by a cue (a fixture that changes the hero's life directly).
+        if (current.hp<previous && !fresh.some(c=>c.type==="hurt" || c.type==="block")) effects.push(current.guard?"guard":"hurt");
+        effects.push(...soundEvents(fresh));
+        for (const notice of s.notices??[]) if (!heardNotices.has(notice)) {
+          heardNotices.add(notice);
+          if (noticeSounds[notice.tone]) effects.push(noticeSounds[notice.tone]);
+        }
+        // Footfalls on the first and third frames of the walk and run cycles.
+        const walking=current.animation==="walk" || current.animation==="run";
+        if (walking && current.frame!==lastFrame && (current.frame===1 || current.frame===3))
+          effects.push(stoneZones.has(s.zone)?"stepStone":"stepEarth");
+        lastFrame=walking?current.frame:0;
+        sound.apply(s,menus.prefs,effects,menus.atTitle(),{dt,paused:!!menus.page && !menus.atTitle()});
       }
+      priorWard=current.skillWard??0;
       pressed.clear();
     },
+    // World cues since the last call (hits, parries, dashes, level ups), for impact effects.
+    drainFeedback() {return cues.splice(0);},
     stopAudio() {sound?.stop();},
     autosave() {return menus.autosave();},
     drawPanel(ctx,w,h) {return panel.draw(ctx,w,h);},

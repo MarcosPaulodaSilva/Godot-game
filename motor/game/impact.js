@@ -1,0 +1,186 @@
+// Sensação de impacto: pausa curta no acerto, tremor direcional, flash do corpo atingido,
+// faíscas, poeira, números de dano e o vermelho na borda da tela quando o herói apanha.
+// Só apresentação: lê os sinais de Session.cue (via controls.drainFeedback) e nunca altera
+// a simulação ou o save. O runtime congela a lógica durante `hitstop`.
+
+const palettes={
+  flesh:["#ffe7b0","#f2b36b","#c9633e"],
+  stone:["#e8dcff","#a68bea","#6a54b8"],
+  shadow:["#cfc3e6","#6e5a8c","#2b2238"],
+  steel:["#ffffff","#ffe9a8","#c8cfd8"],
+  gold:["#fff6c8","#f2d27a","#d7a744"],
+  dust:["#d8c7a4","#a89878","#7d6e57"]
+};
+const textColors={hit:"#fff1cf",heavy:"#ffd27a",hurt:"#ff8f86",parry:"#f7f2c4",level:"#ffe08a"};
+
+export class ImpactFeedback {
+  constructor(seed=0x51f15e) {
+    this.seed=seed>>>0;
+    this.particles=[];
+    this.texts=[];
+    this.flashes=new Map();
+    this.hitstop=0;
+    this.shake={time:0,duration:0,strength:0,x:1,y:0};
+    this.hurt=0;
+    this.time=0;
+  }
+  random() {
+    this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;
+    return this.seed/4294967296;
+  }
+  // shake: player preference from 0 to 1 (Opções > Tremor de impacto).
+  take(cues,{shake=1}={}) {
+    for (const c of cues) {
+      if (c.type==="strike") {
+        const palette=c.kind==="shadow"?"shadow":c.crypt?"stone":"flesh";
+        this.flashes.set(c.id,.11);
+        this.burst(c.x,c.y-12,c.dx,c.dy,c.heavy?11:7,palette,c.heavy?95:75);
+        this.number(c.x,c.y-30,String(c.amount),c.heavy?"heavy":"hit",c.heavy);
+        this.stop(c.killed?.085:c.heavy?.07:.045);
+        this.kick(c.dx,c.dy,(c.killed?2.2:c.heavy?2:1.2)*shake,c.killed?.16:.12);
+        if (c.killed) this.puff(c.x,c.y-10,palette);
+      } else if (c.type==="hurt") {
+        this.flashes.set("player",.14);
+        this.hurt=.35;
+        this.number(c.x,c.y-34,"-"+c.amount,"hurt",c.heavy);
+        this.burst(c.x,c.y-14,c.dx,c.dy,5,"flesh",60);
+        this.stop(c.heavy?.075:.05);
+        this.kick(c.dx,c.dy,(c.heavy?3.4:2.6)*shake,.13);
+      } else if (c.type==="block") {
+        this.burst(c.x+(c.dx??0)*-6,c.y-14+(c.dy??0)*-6,-(c.dx??0),-(c.dy??0),6,"steel",80);
+        this.stop(.035);
+        this.kick(c.dx,c.dy,1.2*shake,.1);
+      } else if (c.type==="parry") {
+        this.burst(c.x,c.y-14,-(c.dx??0),-(c.dy??0),14,"steel",120);
+        this.number(c.x,c.y-38,"Aparo!","parry",true);
+        this.stop(.11);
+        this.kick(c.dx,c.dy,2*shake,.14);
+      } else if (c.type==="dash") {
+        this.dust(c.x,c.y,-(c.dx??0),-(c.dy??0),5);
+      } else if (c.type==="treasure") {
+        this.sparkle(c.x,c.y-16,10,"gold");
+      } else if (c.type==="levelUp") {
+        this.sparkle(c.x,c.y-14,16,"gold");
+        this.number(c.x,c.y-44,`Nível ${c.level}`,"level",true,1.4);
+      }
+    }
+  }
+  stop(time) {this.hitstop=Math.max(this.hitstop,time);}
+  kick(dx=1,dy=0,strength,duration) {
+    if (strength<=0 || strength<this.shake.strength*this.shake.time/(this.shake.duration||1)) return;
+    const d=Math.hypot(dx,dy)||1;
+    this.shake={time:duration,duration,strength,x:dx/d,y:dy/d};
+  }
+  burst(x,y,dx=0,dy=0,count,palette,speed) {
+    const colors=palettes[palette];
+    const base=Math.hypot(dx,dy)?Math.atan2(dy,dx):-Math.PI/2;
+    for (let i=0;i<count;i++) {
+      const angle=base+(this.random()-.5)*1.9,v=speed*(.45+this.random()*.75);
+      this.particles.push({x,y,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v-20,life:.22+this.random()*.16,
+        age:0,size:1.6+this.random()*2,color:colors[i%colors.length],drag:5,gravity:160});
+    }
+  }
+  puff(x,y,palette) {
+    const colors=palettes[palette];
+    for (let i=0;i<10;i++) {
+      const angle=i/10*Math.PI*2+this.random()*.4,v=26+this.random()*22;
+      this.particles.push({x,y,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v*.6-12,life:.45+this.random()*.2,
+        age:0,size:2.4+this.random()*1.8,color:colors[(i+1)%colors.length],drag:3.5,gravity:-18,soft:true});
+    }
+  }
+  dust(x,y,dx,dy,count) {
+    for (let i=0;i<count;i++) {
+      const v=18+this.random()*22,spread=(this.random()-.5)*1.4,angle=Math.atan2(dy,dx)+spread;
+      this.particles.push({x:x+(this.random()-.5)*6,y:y-1,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v*.5-6,
+        life:.3+this.random()*.15,age:0,size:1.8+this.random()*1.4,color:palettes.dust[i%3],drag:4,gravity:-6,soft:true});
+    }
+  }
+  sparkle(x,y,count,palette) {
+    const colors=palettes[palette];
+    for (let i=0;i<count;i++) {
+      const angle=this.random()*Math.PI*2,v=20+this.random()*40;
+      this.particles.push({x,y,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v-30,life:.5+this.random()*.4,
+        age:0,size:1+this.random()*1.2,color:colors[i%colors.length],drag:2.5,gravity:-20});
+    }
+  }
+  number(x,y,text,tone,strong=false,life=.7) {
+    this.texts.push({x:x+(this.random()-.5)*8,y,text,color:textColors[tone],strong,age:0,life});
+    if (this.texts.length>14) this.texts.shift();
+  }
+  // Real time, also during the hit stop, so the freeze reads as a pause and not a stutter.
+  update(dt) {
+    this.time+=dt;
+    this.hitstop=Math.max(0,this.hitstop-dt);
+    this.shake.time=Math.max(0,this.shake.time-dt);
+    this.hurt=Math.max(0,this.hurt-dt);
+    for (const [id,time] of this.flashes) {
+      if (time<=dt) this.flashes.delete(id);
+      else this.flashes.set(id,time-dt);
+    }
+    this.particles=this.particles.filter(p=>{
+      p.age+=dt;
+      if (p.age>=p.life) return false;
+      const drag=Math.exp(-p.drag*dt);
+      p.vx*=drag;p.vy=p.vy*drag+p.gravity*dt;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+      return true;
+    });
+    if (this.particles.length>220) this.particles.splice(0,this.particles.length-220);
+    this.texts=this.texts.filter(t=>(t.age+=dt)<t.life);
+  }
+  // Whole-pixel camera offset along the blow, alternating sides as it fades.
+  offset() {
+    const {time,duration,strength,x,y}=this.shake;
+    if (!time || !strength) return {x:0,y:0};
+    const level=time/duration,side=Math.floor((duration-time)*42)%2===0?1:-1;
+    return {x:Math.round(x*strength*level*side),y:Math.round(y*strength*level*side)};
+  }
+  // 0 to 1: how bright the body of `id` ("player" for the hero) flashes now.
+  flash(id) {
+    const time=this.flashes.get(id);
+    return time?Math.min(1,time/.08):0;
+  }
+  clear() {
+    this.particles=[];this.texts=[];this.flashes.clear();
+    this.hitstop=0;this.hurt=0;this.shake.time=0;
+  }
+  // World coordinates, after the scene (the camera transform is already applied).
+  drawWorld(ctx) {
+    if (!this.particles.length && !this.texts.length) return;
+    ctx.save();
+    for (const p of this.particles) {
+      const fade=1-p.age/p.life;
+      ctx.globalAlpha=p.soft?fade*.55:Math.min(1,fade*1.6);
+      ctx.fillStyle=p.color;
+      const size=p.soft?p.size*(1+p.age/p.life):p.size;
+      ctx.fillRect(p.x-size/2,p.y-size/2,size,size);
+    }
+    for (const t of this.texts) {
+      const k=t.age/t.life,rise=10*Math.sqrt(k)+(t.strong?2:0);
+      const pop=k<.12?1+(.12-k)*3:1;
+      ctx.globalAlpha=k<.7?1:Math.max(0,1-(k-.7)/.3);
+      ctx.font=`bold ${Math.round((t.strong?9:7.5)*pop)}px sans-serif`;
+      ctx.textAlign="center";
+      ctx.fillStyle="rgba(18,14,16,.85)";
+      ctx.fillText(t.text,t.x+.8,t.y-rise+.8);
+      ctx.fillStyle=t.color;
+      ctx.fillText(t.text,t.x,t.y-rise);
+    }
+    ctx.restore();
+  }
+  // Screen coordinates: a red edge when the hero is hit, a slow pulse when life is low.
+  drawScreen(ctx,w,h,player) {
+    const low=player && player.maxHp ? player.hp/player.maxHp : 1;
+    const danger=low>0 && low<.3 ? (.3-low)/.3*(.55+.45*Math.sin(this.time*5.5)) : 0;
+    const alpha=Math.max(this.hurt/.35*.5,danger*.32);
+    if (alpha<=.01) return;
+    ctx.save();
+    const edge=Math.round(Math.min(w,h)*.07);
+    for (let i=0;i<4;i++) {
+      ctx.fillStyle=`rgba(150,18,20,${(alpha*(1-i/4)*.55).toFixed(3)})`;
+      const e=edge*(1-i/4);
+      ctx.fillRect(0,0,w,e);ctx.fillRect(0,h-e,w,e);ctx.fillRect(0,0,e,h);ctx.fillRect(w-e,0,e,h);
+    }
+    ctx.restore();
+  }
+}
