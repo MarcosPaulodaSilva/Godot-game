@@ -304,7 +304,7 @@ export class MenuCanvas {
     const column=(at,space)=>{
       let row=top-offset;
       return {
-        label:(v,color)=>{for (const line of wrap(ctx,v,space)) {text(line,at,row+18,color);row+=23;}row+=5;},
+        label:(v,color,width=space)=>{for (const line of wrap(ctx,v,width)) {text(line,at,row+18,color);row+=23;}row+=5;},
         item:(v,item,size)=>{
           const inset=itemTile(item,at,row+1,size);
           const lines=wrap(ctx,v,space-inset);
@@ -670,6 +670,12 @@ export class MenuCanvas {
         full.label("Rastreando · "+m.tracked.title,gold);
         if (m.tracked.note) full.label(m.tracked.note,dim);
       }
+      if (m.resident) {
+        const removeWidth=136;
+        button("Remover marca",right-removeWidth,top+full.height-offset,removeWidth,"clear_resident",null,null,{h:24});
+        const label=`○ ${m.resident.name}${m.resident.note?` · ${m.resident.note}`:""}`;
+        full.label(label,light,right-left-removeWidth-12);
+      }
       const [ww,wh]=m.size;
       const mapHeight=Math.max(130,Math.min(300,limit-top-full.height-39));
       const scale=Math.min(.61,(right-left-16)/ww,mapHeight/wh);
@@ -718,6 +724,10 @@ export class MenuCanvas {
       for (const passage of m.passages) {
         const [px,py]=project(passage.x,passage.y);
         text(passage.allowed?"◇":"×",px-4,py+4,passage.allowed?gold:"#edaf92");
+      }
+      if (m.resident?.point) {
+        const [px,py]=project(m.resident.point.x,m.resident.point.y);
+        text("○",px+5,py,"#a9e2dc",16);
       }
       size=full.height+mh+12;
       text("◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);

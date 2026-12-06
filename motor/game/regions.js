@@ -166,11 +166,22 @@ function passagePoint(exit) {
   return {x:exit.axis==="x"?approach:across,y:exit.axis==="y"?approach:across,name:regionNames[exit.to]};
 }
 
-export function nextPassage(from,to) {
+function nextExit(from,to) {
   const here=roadOrder.indexOf(from),there=roadOrder.indexOf(to);
   const step=roadOrder[here+Math.sign(there-here)];
-  const exit=(exits[from]??[]).find(path=>path.to===step);
+  return (exits[from]??[]).find(path=>path.to===step);
+}
+
+export function nextPassage(from,to) {
+  const exit=nextExit(from,to);
   return exit?passagePoint(exit):null;
+}
+
+export function nextPassageAccess(from,to,campaign,cleared) {
+  const exit=nextExit(from,to);
+  if (!exit) return null;
+  const {allowed,message}=travelOffer(exit,campaign,cleared);
+  return {point:passagePoint(exit),restriction:allowed?null:message};
 }
 
 export function mapPassages(zone,campaign,cleared) {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { secondsAt } from "../game/clock.js";
-import { regions, buildCollision } from "../game/regions.js";
+import { regions, buildCollision, nextPassage } from "../game/regions.js";
 import { route } from "../game/routes.js";
 import { Menus } from "../game/menus.js";
 
@@ -92,6 +92,58 @@ test("agenda de moradores, encaminhamento e falas reagem às condições",()=>{
   assert.match(talk(s,"henry","social:news").text,/Julian/);
   assert.match(talk(s,"julian","social:news").text,/Henry/);
 });
+test("um encaminhamento marca a moradora no mapa durante a rotina sem trocar a missão rastreada",()=>{
+  const s=new Session({slot:"laboratorio"}), menu=new Menus(s);
+  approach(s,"henning");
+  assert.ok(menu.talk("henning"));
+  assert.ok(menu.action("choose","topics"));
+  assert.ok(menu.action("choose","social:ask:brunna"));
+  assert.match(menu.model().choices.find(choice=>choice.id==="social:locate:brunna").label,/Marcar Brunna/);
+  assert.ok(menu.action("choose","social:locate:brunna"));
+  assert.ok(menu.key("Escape")); assert.ok(menu.key("Escape")); assert.ok(menu.action("map"));
+  const {resident:initial,tracked:quest}=menu.model();
+  assert.equal(initial.name,"Brunna");
+  assert.deepEqual(initial.point,{x:s.residents.brunna.x,y:s.residents.brunna.y});
+  assert.ok(quest);
+
+  s.lab.setHour(14.4); s.lab.visit("village");
+  assert.match(menu.model().resident.note,/abrigo da chuva/);
+  assert.deepEqual(menu.model().resident.point,{x:s.residents.brunna.x,y:s.residents.brunna.y});
+  s.lab.setHour(19); s.lab.visit("village");
+  assert.match(menu.model().resident.note,/reunião/);
+  assert.notDeepEqual(menu.model().resident.point,initial.point);
+  assert.equal(menu.model().tracked.title,quest.title);
+  s.lab.setHour(21); s.lab.visit("village");
+  assert.match(menu.model().resident.note,/amanhecer/);
+  const [x,y]=regions.village.sites.wait_morning;
+  assert.deepEqual(menu.model().resident.point,{x,y});
+  s.save();
+  assert.ok(menu.action("clear_resident"));
+  assert.equal(menu.model().resident,null);
+  assert.ok(s.load());
+  assert.equal(menu.model().resident.name,"Brunna");
+  s.campaign.civic.injuries.brunna={severity:2,day:1};
+  s.lab.visit("village");
+  assert.equal(menu.model().resident.point,null);
+  assert.match(menu.model().resident.note,/recuperação/);
+});
+
+test("a marca de Nicasia indica a passagem para o Arquivo e acompanha a ida a Grünwald",()=>{
+  const s=new Session({slot:"laboratorio"}),menu=new Menus(s);
+  s.lab.visit("hall");
+  talk(s,"beatrice","social:ask:nicasia");
+  talk(s,"beatrice","social:locate:nicasia");
+  menu.key("Escape"); assert.ok(menu.action("map"));
+  assert.deepEqual(menu.model().resident.point,nextPassage("hall","archives"));
+  assert.match(menu.model().resident.note,/abre após a audiência/);
+  s.campaign.quests.audience="done";
+  assert.match(menu.model().resident.note,/Próxima passagem · Arquivo/);
+  s.campaign.quests.survey="done";
+  assert.deepEqual(menu.model().resident.point,nextPassage("hall","village"));
+  s.lab.visit("village");
+  assert.deepEqual(menu.model().resident.point,{x:s.residents.nicasia.x,y:s.residents.nicasia.y});
+});
+
 test("todos os compromissos de rotina têm um caminho no mapa",()=>{
   for(const [zone,map] of Object.entries(regions)) {
     const c=buildCollision(zone);

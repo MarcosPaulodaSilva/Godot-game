@@ -1,5 +1,5 @@
 import { guidedMission, nicasiaVisitsVillage } from "./campaign.js";
-import { nextPassage, regions } from "./regions.js";
+import { nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 
 const site=(zone,id)=>({zone,id});
@@ -85,4 +85,39 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     }
   }
   return {title:quest.title,points,note};
+}
+
+export function residentMarker(s) {
+  const id=s.campaign.trackedResident;
+  const name=personName(id);
+  if (typeof id!=="string" || !name) return null;
+
+  const flags=s.campaign.flags;
+  const duty=id==="konrad"?flags.konradDuty:null;
+  const post=duty==="wait"?flags.konradPost:null;
+  const postNote="Espera no posto combinado.";
+  const resident=Object.hasOwn(s.residents,id)?s.residents[id]:null;
+  if (resident && !resident.inside) {
+    const point={x:resident.x,y:resident.y};
+    if (duty==="follow") return {name,point,note:"Está acompanhando você."};
+    if (post) return {name,point,note:postNote};
+    const meeting=resident.activity==="na reunião" || resident.activity==="conversando na praça";
+    const note=resident.covered?(meeting?"Na reunião, ao abrigo da chuva.":"Ao abrigo da chuva."):
+      meeting?"Na reunião dos moradores.":null;
+    return {name,point,note};
+  }
+
+  const zone=resident?s.zone:post?.zone??Object.keys(regions).find(zone=>Object.hasOwn(s.residentDefinitions(zone),id));
+  if (!Object.hasOwn(regions,zone)) return null;
+  if (zone!==s.zone) {
+    const passage=nextPassageAccess(s.zone,zone,s.campaign,s.cleared);
+    if (!passage) return {name,point:null,note:`Destino · ${regionNames[zone]}`};
+    const direction=passage.restriction??`Próxima passagem · ${passage.point.name}`;
+    return {name,point:passage.point,note:post?`${postNote} ${direction}`:direction};
+  }
+  if (s.campaign.civic?.injuries?.[id])
+    return {name,point:null,note:"Em recuperação. Volte quando retomar as atividades."};
+  const rest=resident?.inside && s.environment.night?regions[s.zone].sites.wait_morning:null;
+  return {name,point:rest?{x:rest[0],y:rest[1]}:null,
+    note:rest?"Já se recolheu. Espere o amanhecer no ponto indicado.":"Indisponível no momento."};
 }

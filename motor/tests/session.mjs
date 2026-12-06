@@ -5,6 +5,7 @@ import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptLayout, regions } from "../game/regions.js";
 import { outdoorPassages, toPainting } from "../game/data/districts.js";
 import { secondsAt } from "../game/clock.js";
+import { residentMarker } from "../game/objectives.js";
 
 const STEP = 1 / 60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -277,22 +278,31 @@ test("sombras retornam ao revisitar a vila na mesma noite e cessam ao amanhecer"
 test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
   const g=new Session({slot:"laboratorio"});
   Object.assign(g.campaign.quests,{road:"done",herbs:"done",forge:"done"});
+  assert.ok(talk(g,"otto","social:ask:konrad").choices.some(option=>option.id==="social:locate:konrad"));
+  talk(g,"otto","social:locate:konrad");
   talk(g,"konrad","follow");
   assert.ok(walkOutdoor(g,"portal"));
   assert.ok(g.residents.konrad);
+  assert.match(residentMarker(g).note,/acompanhando você/);
   talk(g,"konrad","wait");
   const post={...g.campaign.flags.konradPost};
+  assert.deepEqual(residentMarker(g).point,{x:post.x,y:post.y});
+  assert.match(residentMarker(g).note,/posto combinado/);
   walk(g,{x:45,y:250});
   assert.equal(g.residents.konrad.x,post.x);
   g.lab.mark();
   assert.ok(walkAcross(g,"y",310,0,1));
   assert.equal(g.residents.konrad,undefined);
+  assert.match(residentMarker(g).note,/posto combinado.*Cripta/);
   assert.ok(walkOutdoor(g,"portal"));
   assert.equal(g.residents.konrad.x,post.x);
   talk(g,"konrad","post");
   assert.equal(g.residents.konrad,undefined);
+  assert.match(residentMarker(g).note,/Próxima passagem · Grünwald/);
+  assert.doesNotMatch(residentMarker(g).note,/posto combinado/);
   g.lab.repeat();
   assert.equal(g.residents.konrad.x,post.x);
+  assert.match(residentMarker(g).note,/posto combinado/);
 });
 
 test("ronda intercepta as sombras quando o jogador está longe",()=>{

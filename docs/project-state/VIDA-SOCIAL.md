@@ -38,6 +38,16 @@ Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro 
 
 O escalonamento de destinos por horário foi comparado com a proposta de agenda e tarefas do OpenMW. Os personagens de Projeto R usam suas próprias ocupações e o mapa local. [Proposta de agendas do OpenMW](https://github.com/OpenMW/openmw/blob/master/docs/openmw-stage1.md).
 
+### Encontrar um morador
+
+Em **Outros assuntos**, pergunte pela pessoa indicada na conversa e escolha a opção de marcá-la no mapa. Em **ESC → Mapa**, o círculo acompanha o morador enquanto ele está disponível. Se estiver em outra região, a marca aponta para a próxima passagem. À noite, o mapa pode indicar onde esperar o amanhecer. Se a pessoa estiver recolhida em recuperação, o mapa orienta a voltar quando ela retomar a rotina.
+
+O mapa informa se a pessoa está na reunião ou ao abrigo da chuva. Se uma passagem estiver fechada, mostra a condição de abertura. A marca fica no save e pode ser removida no mapa. Cada novo encaminhamento marcado substitui o anterior. O objetivo da campanha continua com seu próprio rastreio.
+
+Quando Konrad está marcado, o mapa indica se ele acompanha o jogador ou espera no posto combinado. Se a espera for em outra região, o mapa aponta a passagem até lá.
+
+O OpenMW usa marcadores personalizados no mapa local. No Projeto R, a marca é ligada à pessoa mencionada na conversa e acompanha a posição dela. [Marcadores no mapa do OpenMW](https://github.com/OpenMW/openmw/blob/master/apps/openmw/mwgui/windowmanagerimp.cpp).
+
 ## Ciclo do dia, clima e casas
 
 O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde começa às 18h. Às 20h, os moradores caminham até os pontos de entrada das casas e saem do mapa ao chegar. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
