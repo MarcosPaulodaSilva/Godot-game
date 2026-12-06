@@ -4,17 +4,21 @@ import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { campaignLetters, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, trackableStatuses } from "./campaign.js";
 import { dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
-import { belt, beltable, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
+import { belt, beltable, lockedStock, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, weight } from "./equipment.js";
 import { buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, regions, travelOffer } from "./regions.js";
 import { createEnemy, createFighter, cryptActor, isEnemyKind, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
-import { advanceCivic, civicState, communityAction, communityOptions, communityView, recordCivicKill, recordDiscovery, recordHouseSupport, villageChatter } from "./community.js";
+import { advanceCivic, civicState, communityAction, communityOptions, communityView, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, villageChatter } from "./community.js";
 import { advanceSocial, personName, socialAction, socialGreeting, socialOptions, socialPrice, socialView } from "./social.js";
 import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, rank, skills } from "./progression.js";
 import { Laboratory } from "./laboratory.js";
 import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective } from "./objectives.js";
+import { settleUrgentRequest } from "./community.js";
+import { itemIcon } from "./item-art.js";
+
+const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;};
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
@@ -37,7 +41,10 @@ const pileLimit=24, pileMerge=18, pilePrefix="pile:";
 const isPile=id=>typeof id==="string" && id.startsWith(pilePrefix);
 // 2: colisão traçada sobre as pinturas (máscara em docs/arte/novos-mapas/colisao).
 // 3: pátios, margens e ruas abertos; entulho da ruína e carroça no lugar desenhado.
-const mapEdition=3;
+// 4: Vadronia redesenhada, compacta e na escala dos personagens.
+const mapEdition=4;
+const retracedVillage=3;
+const redrawnCity=4;
 const previousOutdoorSizes={village:[1280,720],city:[1024,680]};
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
@@ -49,7 +56,7 @@ const siteNames={
   ...cryptSites,
   old_stone:"Pedra marcada",crossing:"Travessia",village_stash:"Baú da jornada",city_stash:"Baú da jornada",
   village_crate:"Reserva da estalagem",supply_crate:"Caixote da praça",forge_tools:"Ferramentas da forja",
-  market_crate:"Sacos de farinha",market_manifest:"Registro dos carregamentos",
+  market_crate:"Sacos de farinha",market_manifest:"Comprovante da feira",
   wait_morning:"Esperar até de manhã",wedding:"Praça da vila",herb_north:"Ervas da margem",
   herb_south:"Ervas da horta",herb_east:"Ervas da estrada"
 };
@@ -61,6 +68,14 @@ function encounterScope(zone,day,expedition) {
 const atRisk=item=>item && !item.unique && ["material","consumable"].includes(item.type);
 const record=value=>!!value && typeof value==="object" && !Array.isArray(value);
 const validBody=body=>record(body) && [body.x,body.y,body.r].every(Number.isFinite) && body.r>0;
+function validTechnique(attack) {
+  return record(attack) && ["lane","circle","rune"].includes(attack.shape) && typeof attack.name==="string" &&
+    [attack.time,attack.duration,attack.dx,attack.dy,attack.range,attack.halfWidth,attack.damage,attack.recovery,attack.phase].every(Number.isFinite) &&
+    attack.time>=0 && attack.time<=attack.duration && attack.duration>0 && attack.range>0 &&
+    attack.halfWidth>=0 && attack.damage>0 && attack.recovery>=0 &&
+    (attack.shape!=="rune" || [attack.x,attack.y].every(Number.isFinite) &&
+      Number.isSafeInteger(attack.remaining) && attack.remaining>=0);
+}
 const statIds=["vit","str","dex","int","vig"];
 const cryptStages=[
   ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
@@ -139,7 +154,8 @@ function validate(s) {
     if (!validBody(actor)) throw new Error("Morador inválido");
   for (const enemy of s.enemies)
     if (!validBody(enemy) || typeof enemy.id!=="string" || !isEnemyKind(enemy.kind) ||
-        ![enemy.hp,enemy.maxHp,enemy.spawnX,enemy.spawnY,enemy.windup,enemy.recovery].every(Number.isFinite))
+        ![enemy.hp,enemy.maxHp,enemy.spawnX,enemy.spawnY,enemy.windup,enemy.recovery].every(Number.isFinite) ||
+        enemy.technique!=null && !validTechnique(enemy.technique))
       throw new Error("Inimigo inválido");
   if (s.projectiles!=null && (!Array.isArray(s.projectiles) || s.projectiles.some(shot=>
     !record(shot) || ![shot.x,shot.y,shot.vx,shot.vy,shot.life,shot.damage].every(Number.isFinite))))
@@ -277,10 +293,11 @@ export class Session {
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       objective:journeyObjective(this),letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),
-      walls:this.zone==="crypt"?this.collision.rects.map(({x,y,w,h})=>[x,y,w,h]):[],
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
         main,off,bowCharge:p.bowCharge,
+        mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
+        offIcon:off?iconFor(this.equipped.secondary):null,
         attack:swing?{mode:swing.mode,action:swing.action,hand:swing.hand,time:swing.time,reach:swing.reach,
           cone:swing.cone,aim:{...swing.aim}}:null},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
@@ -376,11 +393,17 @@ export class Session {
     return id!=="wedding" || !!flags.betrothed || flags.ending==="casamento";
   }
 
+  // E acts on the target the hero is facing: a target in front counts as up to 14 units closer
+  // and one behind as 14 units farther, so a pile at the feet does not steal a conversation ahead.
   nearestInteraction() {
     let nearest=null,best=Infinity;
+    const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];
     const check=(id,target)=>{
-      const d=distance(this.player,target);
-      if (d<best && this.canReach(target)) {nearest=id;best=d;}
+      const d=distance(p,target);
+      if (!this.canReach(target)) return;
+      const facing=d>.5?((target.x-p.x)*fx+(target.y-p.y)*fy)/d:0;
+      const score=d-14*facing;
+      if (score<best) {nearest=id;best=score;}
     };
     for (const [id,position] of Object.entries(regions[this.zone].sites))
       if (this.siteVisible(id)) check(id,point(position));
@@ -449,6 +472,7 @@ export class Session {
     if (!Number.isFinite(dt) || dt<=0 || dt>0.05) throw new RangeError("Passo de simulação inválido");
     if (this.pendingTravel?.allowed) return;
     this.noticeGains();
+    this.noticeLoad();
     const before={ x:this.player.x,y:this.player.y };
     const day=dayAt(this.seconds);
     this.seconds+=dt;
@@ -483,12 +507,16 @@ export class Session {
     if (!this.player.hp) { this.rescue(); return; }
     const definitions=this.residentDefinitions(this.zone);
     const injuries=civicState(this).injuries;
+    const shadows=this.zone==="village" && night?this.enemies.filter(e=>e.kind==="shadow" && e.hp>0 && !e.fading):[];
     for (const [id,actor] of Object.entries(this.residents)) {
       const def=definitions[id];
       if (id==="konrad") {
         this.moveKonrad(actor,def,dt,night);
       } else if (def) {
-        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,!!injuries[id]);
+        const injured=!!injuries[id];
+        const fleeing=!actor.inside && !injured && shadows.some(shadow=>
+          distance(actor,shadow)<=60 && clearSegment(this.collision,actor,shadow,1));
+        stepResident(actor,def,this.collision,this.seconds,hour,dt,weather,injured,fleeing);
       } else if (id==="nicasia") {
         if (night) {
           const home=this.zone==="archives"?regions.archives.residents.nicasia:fieldNicasia;
@@ -577,7 +605,7 @@ export class Session {
     if (offer.id==="crypt_portal") this.beginExpedition();
     this.place(offer.to,offer.arrival);
     if (this.campaign.expedition && ["crypt_exit","crypt_retreat"].includes(offer.id)) {
-      this.campaign.expedition.riskLoot={};
+      this.secureCryptLoot(this.campaign.expedition);
       if (offer.id==="crypt_exit") {
         this.campaign.expedition.finished=true;
         delete this.encounters.crypt;
@@ -672,7 +700,10 @@ export class Session {
   skipTo(seconds) {
     const dawn=dayAt(seconds)>dayAt(this.seconds);
     this.seconds=seconds;
-    if (dawn) this.resetVillageEncounters();
+    if (dawn) {
+      this.resetVillageEncounters();
+      settleUrgentRequest(this);
+    }
   }
 
   waitForMorning(choice) {
@@ -689,6 +720,7 @@ export class Session {
   }
 
   resetVillageEncounters() {
+    finishVillageNight(this);
     this.harvested={};
     delete this.encounters.village;
     for (const [id] of regions.village.enemies) delete this.cleared[id];
@@ -710,6 +742,7 @@ export class Session {
       if (source==="player") {
         this.campaign.xp+=12;
         this.campaign.flags.shadowsDefeated=(this.campaign.flags.shadowsDefeated??0)+1;
+        if (this.zone==="village" && isNight(this.hour)) recordNightDefense(this);
       }
     } else if (["captain","sentry","hound","husk","rune_shard","rune_wisp"].includes(enemy.kind)) {
       const minor=enemy.kind.startsWith("rune_") && enemy.id!=="crypt-branch";
@@ -719,21 +752,42 @@ export class Session {
     this.updateStats();
   }
 
+  secureCryptLoot(expedition) {
+    expedition.riskLoot={};
+    for (const pile of this.piles("crypt")) delete pile.risk;
+  }
+
+  loseCryptLoot(expedition) {
+    const unpairedByItem=new Map();
+    for (const [id,count] of Object.entries(this.campaign.bag)) {
+      if (!atRisk(itemFor(id))) continue;
+      const entry=expedition.entry ? expedition.entry[id]??0 : count;
+      const acquired=expedition.riskLoot ? expedition.riskLoot[id]??0 : Math.max(0,count-entry);
+      const atRiskCount=Math.min(count,acquired);
+      this.campaign.bag[id]-=Math.floor(atRiskCount/2);
+      unpairedByItem.set(id,atRiskCount%2);
+    }
+    const piles=this.piles("crypt");
+    // Carry the odd unit forward so splitting loot never changes the loss per item.
+    for (const pile of piles) {
+      if (!pile.risk || !atRisk(itemFor(pile.id))) continue;
+      const atRiskCount=pile.risk+(unpairedByItem.get(pile.id)??0);
+      pile.count-=Math.floor(atRiskCount/2);
+      unpairedByItem.set(pile.id,atRiskCount%2);
+    }
+    const remaining=piles.filter(pile=>pile.count>0);
+    if (remaining.length) this.ground.crypt=remaining;
+    else delete this.ground.crypt;
+    this.secureCryptLoot(expedition);
+  }
+
   rescue() {
     const coins=this.campaign.coins;
     const crypt=this.zone==="crypt";
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):4));
     this.campaign.xp-=Math.min(this.campaign.xp%100,crypt?10:8);
     const expedition=this.campaign.expedition;
-    if (crypt && expedition) {
-      for (const [id,count] of Object.entries(this.campaign.bag)) {
-        if (!atRisk(itemFor(id))) continue;
-        const entry=expedition.entry ? expedition.entry[id]??0 : count;
-        const acquired=expedition.riskLoot ? expedition.riskLoot[id]??0 : Math.max(0,count-entry);
-        this.campaign.bag[id]-=Math.floor(Math.min(count,acquired)/2);
-      }
-      expedition.riskLoot={};
-    }
+    if (crypt && expedition) this.loseCryptLoot(expedition);
     this.updateStats();
     this.player.hp=this.player.maxHp; this.player.stamina=this.maxStamina();
     this.place("village");
@@ -820,7 +874,8 @@ export class Session {
   }
 
   stock(shop) {
-    return [...(Object.hasOwn(catalog.shops,shop)?catalog.shops[shop]:[]),...(shop==="brunna" && this.campaign.flags.guardian?["warden_blade"]:[])];
+    const unlocked=lockedStock.filter(entry=>entry.shop===shop && this.campaign.flags[entry.flag]).map(entry=>entry.id);
+    return [...(Object.hasOwn(catalog.shops,shop)?catalog.shops[shop]:[]),...unlocked];
   }
 
   price(id,shop="brunna") {
@@ -1037,6 +1092,17 @@ export class Session {
     }
   }
   acknowledgeBag() {this.seenBag=null;}
+  // Crossing the weight limit slows the hero, so the HUD says so at that moment, also after a
+  // purchase or a pickup, like the burdened messages of NetHack. Loading a save stays quiet.
+  noticeLoad() {
+    const heavy=this.carriedWeight>this.capacity, before=this.seenHeavy;
+    this.seenHeavy=heavy;
+    if (before===undefined || before===heavy) return;
+    const kg=n=>n.toLocaleString("pt-BR",{maximumFractionDigits:2});
+    const load=`${kg(this.carriedWeight)} de ${kg(this.capacity)} kg`;
+    if (heavy) this.notify(`Sobrecarga · ${load} · mais lento e cansa mais`,"warn");
+    else this.notify(`Carga normal de novo · ${load}`,"info");
+  }
 
   consumeItem(id) {
     this.campaign.bag[id]--;
@@ -1082,11 +1148,16 @@ export class Session {
     const flags=copy.campaign.flags;
     const following=flags.konradDuty==="follow" && flags.konradHp!==0;
     const oldExterior=state.mapEdition===undefined && !!districts[zone];
-    const retraced=(state.mapEdition??0)<mapEdition;
-    if (oldExterior || collision.blocked(copy.player.x,copy.player.y,7)) {
+    const edition=state.mapEdition??0;
+    const oldVillage=edition<retracedVillage;
+    // The old Vadronia coordinates point to other streets in the new painting.
+    const oldCity=edition<redrawnCity;
+    const relocated=oldExterior || oldCity && zone==="city";
+    if (oldCity && copy.ground.city) for (const pile of copy.ground.city) Object.assign(pile,point(regions.city.spawn));
+    if (relocated || collision.blocked(copy.player.x,copy.player.y,7)) {
       Object.assign(copy.player,point(regions[copy.zone].spawn),{swing:null,dodge:0,guard:0});
     }
-    if (retraced) {
+    if (oldVillage) {
       const villageRoster=[...regions.village.enemies,...nightSpawns];
       const starts=new Map(villageRoster.map(([id,,x,y])=>[id,{x,y}]));
       for (const [id,enemy] of Object.entries(encounters.village?.living??{}))
@@ -1095,9 +1166,10 @@ export class Session {
         const position=starts.get(enemy.id);
         if (position) Object.assign(enemy,position,{spawnX:position.x,spawnY:position.y,marchKey:null,lastSeen:null,windup:0});
       }
-      const post=flags.konradPost;
-      if (post && districts[post.zone]) Object.assign(post,point(regions[post.zone].spawn));
     }
+    const post=flags.konradPost;
+    if (post && (post.zone==="village" && oldVillage || post.zone==="city" && oldCity))
+      Object.assign(post,point(regions[post.zone].spawn));
     if (oldExterior) copy.projectiles=[];
     if (following && !copy.residents.konrad) {
       copy.residents.konrad={x:copy.player.x,y:copy.player.y,r:6,inside:false,frame:0,activity:"acompanhando"};
@@ -1106,6 +1178,7 @@ export class Session {
     const restored=Object.assign(Object.create(Session.prototype),copy,{
       collision,pendingTravel:null,activeEncounter:encounterScope(zone,dayAt(seconds),campaign.expedition)
     });
+    settleUrgentRequest(restored);
     if (zone==="hall")
       for (const id of Object.keys(houses)) residents[id]??=restored.initialResident(id,regions.hall.residents[id]);
     const definitions=restored.residentDefinitions(zone);
@@ -1114,15 +1187,15 @@ export class Session {
     const injuries=civicState(restored).injuries;
     for (const [id,actor] of Object.entries(residents)) {
       const def=definitions[id];
-      if (oldExterior && id==="konrad" && following) {
+      if (relocated && id==="konrad" && following) {
         Object.assign(actor,{x:player.x,y:player.y,inside:false,marchKey:null});
         continue;
       }
-      if (oldExterior && id==="konrad" && flags.konradDuty==="wait" && flags.konradPost?.zone===zone) {
+      if (relocated && id==="konrad" && flags.konradDuty==="wait" && flags.konradPost?.zone===zone) {
         Object.assign(actor,{x:flags.konradPost.x,y:flags.konradPost.y,inside:false,marchKey:null});
         continue;
       }
-      if (!def || !oldExterior && !collision.blocked(actor.x,actor.y,actor.r) &&
+      if (!def || !relocated && !collision.blocked(actor.x,actor.y,actor.r) &&
           (!actor.inside || !isNight(restored.hour) && !injuries[id])) continue;
       // A household entrance can move without making a resident reappear during the night.
       const position=restored.initialResident(id,def);
@@ -1138,6 +1211,7 @@ export class Session {
     this.restore(state);
     this.notices=[];
     this.seenBag=null;
+    this.seenHeavy=undefined;
     return true;
   }
 }

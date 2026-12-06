@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Engine } from "../engine/engine.js";
 import { FrameClock, logicStep } from "../engine/frame-clock.js";
-import { Input } from "../engine/input.js";
+import { SurfaceCache } from "../engine/surface-cache.js";
+import { wrapText } from "../engine/text-layout.js";
+import { FrameStats } from "../engine/frame-stats.js";
 import { CollisionWorld, circleHitsCircle, circleHitsRect } from "../engine/collision.js";
 import { route } from "../game/routes.js";
 import { createGameControls } from "../game/controls.js";
@@ -27,6 +29,7 @@ function canvasFixture() {
   const labels=[];
   const context={
     setTransform(){},fillRect(){},strokeRect(){},translate(){},scale(){},save(){},restore(){},beginPath(){},rect(){},clip(){},
+    moveTo(){},lineTo(){},arc(){},stroke(){},fill(){},
     fillText(label,x,y){labels.push({label,x,y});},
     measureText(label){return {width:label.length*8};}
   };
@@ -152,7 +155,7 @@ test("pausar e retomar o motor cancela quadros antigos e perder o foco limpa ent
     request(cb){requests.set(++id,cb);return id;},
     cancel(frame){canceled.push(frame);}
   };
-  const engine=new Engine(canvas,{inputTarget:target,scheduler});
+  const engine=new Engine(canvas,{scheduler});
   engine.onUpdate=dt=>seconds+=dt;
   assert.equal(engine.start(),true);
   assert.equal(engine.start(),false);
@@ -165,15 +168,7 @@ test("pausar e retomar o motor cancela quadros antigos e perder o foco limpa ent
   assert.equal(seconds,logicStep);
   engine.dispose();
   assert.deepEqual(canceled,[1,3]);
-  fire(target,"keydown",{code:"KeyW"});
-  assert.equal(engine.input.isDown("KeyW"),false);
-
-  const input=new Input(target);
-  fire(target,"keydown",{code:"KeyW"});
-  assert.equal(input.wasPressed("KeyW"),true);
-  fire(target,"blur");
-  assert.equal(input.wasPressed("KeyW")||input.isDown("KeyW"),false);
-  input.dispose();
+  assert.equal(engine.start(),false);
 });
 
 test("a entrada do motor liga título, introdução, menus, movimento, clique dimensionado e pausa",()=>{
@@ -341,12 +336,12 @@ test("um erro de desenho fecha o ciclo, preserva o Canvas e permite reiniciar",(
   ctx.save=()=>depth++;
   ctx.restore=()=>depth--;
   const engine=new Engine(canvas,{scheduler:{now:()=>0,request(fn){callback=fn;return 1;},cancel(){}}});
-  engine.scene={update(){},draw(){throw Error("Falha de desenho");}};
+  engine.onDraw=()=>{throw Error("Falha de desenho");};
   engine.start();
   assert.throws(()=>callback(17),/Falha de desenho/);
   assert.equal(engine.running,false);
   assert.equal(depth,0);
-  engine.scene=null;
+  engine.onDraw=null;
   assert.equal(engine.start(),true);
   callback(17);
   engine.dispose();
@@ -377,4 +372,87 @@ test("a trilha inicial espera nova interação se o host bloquear reprodução a
   assert.equal(voices[0].paused,false);
   game.stopAudio();
   assert.equal(voices[0].paused,true);
+});
+
+test("o cache de superfícies pinta uma vez, reaproveita pela chave e descarta a menos usada",()=>{
+  const created=[];
+  const surfaceContext=()=>({scale(){},fillRect(){}});
+  const cache=new SurfaceCache((w,h)=>{const surface={w,h,ctx:surfaceContext(),getContext(){return this.ctx;}};created.push(surface);return surface;},{limit:2});
+  const drawn=[];
+  const ctx={drawImage:(...args)=>drawn.push(args)};
+  let paints=0;
+  const paint=g=>{paints++;g.fillRect(0,0,10,10);};
+  cache.draw(ctx,"a",5,6,10,4,paint,1.5);
+  cache.draw(ctx,"a",7,8,10,4,paint,1.5);
+  assert.equal(paints,1);
+  assert.deepEqual([created[0].w,created[0].h],[15,6]);
+  assert.deepEqual(drawn.map(args=>args.slice(1)),[[5,6,10,4],[7,8,10,4]]);
+  cache.draw(ctx,"a",0,0,10,4,paint,3);
+  assert.equal(paints,2,"outra densidade de pixels pinta de novo, nítida");
+  cache.draw(ctx,"b",0,0,10,4,paint,1.5);
+  assert.equal(cache.size,2);
+  cache.draw(ctx,"a",0,0,10,4,paint,3);
+  assert.equal(paints,3,"a entrada mais antiga foi descartada");
+
+  const direct=new SurfaceCache(null);
+  const calls=[];
+  const target={save:()=>calls.push("save"),restore:()=>calls.push("restore"),translate:(x,y)=>calls.push(["translate",x,y])};
+  assert.equal(direct.draw(target,"c",3,4,10,10,()=>calls.push("paint")),false);
+  assert.deepEqual(calls,["save",["translate",3,4],"paint","restore"]);
+});
+
+test("a quebra de texto do HUD mede cada texto uma vez por fonte e largura",()=>{
+  let measured=0;
+  const ctx={font:"13px test",measureText(text){measured++;return {width:text.length*6};}};
+  const lines=wrapText(ctx,"Fale com Konrad perto do portão leste da vila",60);
+  assert.deepEqual([...lines],["Fale com","Konrad","perto do","portão","leste da","vila"]);
+  const first=measured;
+  assert.equal(wrapText(ctx,"Fale com Konrad perto do portão leste da vila",60),lines);
+  assert.equal(measured,first);
+  ctx.font="14px test";
+  wrapText(ctx,"Fale com Konrad perto do portão leste da vila",60);
+  assert.ok(measured>first);
+  assert.deepEqual([...wrapText(ctx,"  ",60)],[]);
+});
+
+test("as medidas do quadro acompanham FPS, lógica e desenho",()=>{
+  const stats=new FrameStats();
+  for (let i=0;i<40;i++) stats.record(1/60,1,2,1);
+  assert.equal(stats.fps,60);
+  assert.equal(stats.frameMs,3);
+  stats.record(1/60,1,40,2);
+  assert.ok(stats.drawMs>2 && stats.drawMs<10);
+  assert.equal(stats.steps,2);
+});
+
+test("F1 liga o painel de depuração sem chegar aos controles do jogo",()=>{
+  const {canvas,labels}=canvasFixture(),target=new EventTarget();
+  const game=createGameRuntime(canvas,{title:false,inputTarget:target,slot:"laboratorio",storage:new MemoryStorage()});
+  fire(target,"focus");
+  game.advance(0);
+  assert.equal(labels.some(({label})=>/FPS/.test(label)),false);
+  fire(target,"keydown",{code:"F1"});
+  assert.equal(game.debug,true);
+  assert.equal(game.controls.panelOpen,false);
+  game.advance(logicStep);
+  assert.ok(labels.some(({label})=>/FPS/.test(label)));
+  assert.ok(labels.some(({label})=>/obstáculos/.test(label)));
+  fire(target,"keydown",{code:"F1"});
+  assert.equal(game.debug,false);
+  game.dispose();
+});
+
+test("portões e marcas da cripta passam pelo cache e repintam quando o portão abre",async ()=>{
+  const {drawCryptGate,drawCryptFloorMarks}=await import("../game/crypt-art.js");
+  const keys=[];
+  const surfaces={draw:(ctx,key)=>{keys.push(key);return true;}};
+  const ctx={};
+  drawCryptGate(ctx,[-49,-326,98,29],false,2,{surfaces,scale:3});
+  drawCryptGate(ctx,[-49,-326,98,29],true,2,{surfaces,scale:3});
+  drawCryptFloorMarks(ctx,{surfaces,scale:3});
+  assert.equal(new Set(keys).size,3,"aberto e fechado são pinturas diferentes");
+  const calls=[];
+  const direct=new Proxy({},{get:(_,name)=>(...args)=>calls.push(name),set:()=>true});
+  drawCryptGate(direct,[0,0,40,10],false,0);
+  assert.ok(calls.includes("fillRect"),"sem cache, desenha direto");
 });

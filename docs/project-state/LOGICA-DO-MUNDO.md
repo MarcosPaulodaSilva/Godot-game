@@ -2,13 +2,13 @@
 
 ## Ao viajar ou recuar
 
-Voltar à vila ou à cripta durante a mesma incursão conserva a posição e a vida dos inimigos sobreviventes, além das vitórias e dos baús abertos. Os ataques em preparação param quando você sai do mapa. Um save feito dentro do encontro guarda também o tempo do aviso. As sombras sobreviventes permanecem na mesma noite. Ao amanhecer, a estrada volta a receber inimigos ao revisitar a vila.
+Voltar à vila ou à cripta durante a mesma incursão conserva a posição e a vida dos inimigos sobreviventes, além das vitórias e dos baús abertos. Os ataques em preparação param quando você sai do mapa. Um save feito dentro do encontro guarda também o tempo do aviso. Se os dados de um ataque especial estiverem incompletos, o jogo tenta carregar uma cópia de segurança válida. As sombras sobreviventes permanecem na mesma noite. Ao amanhecer, a estrada volta a receber inimigos ao revisitar a vila.
 
 As condições de abertura dos portões e o registro de prêmios seguem o uso de eventos ligados ao progresso da campanha. [Eventos de mapa do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
 ## Ao perder a luta na cripta
 
-A derrota ainda cobra coroas e parte do XP acumulado no nível atual. A metade dos materiais e consumíveis recém-adquiridos que ainda estiverem na mochila é retirada, arredondada para baixo por tipo de item. Objetos de missão e peças permanentes ficam com o jogador. Consumir um tônico encontrado reduz o espólio em risco. Chegar à vila pela entrada ou vencer e usar a saída coloca o espólio em segurança.
+A derrota ainda cobra coroas e parte do XP acumulado no nível atual. Para cada material ou consumível recém-adquirido, some o que está em risco na mochila e no chão da cripta. O resgate retira metade desse total, arredondada para baixo. O espólio restante fica protegido nessa incursão. Objetos de missão e peças permanentes ficam com o jogador. Consumir um tônico encontrado reduz o espólio em risco. Chegar à vila pela entrada ou vencer e usar a saída também protege o espólio nos dois lugares.
 
 Depois de um resgate, inimigos sobreviventes da cripta voltam à vida cheia. As vitórias e os baús da mesma incursão continuam registrados. O Guardião libera a saída normal e os prêmios únicos continuam ligados à primeira vitória.
 

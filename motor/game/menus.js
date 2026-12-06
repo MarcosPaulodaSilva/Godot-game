@@ -1,5 +1,6 @@
 import { campaignLetters, chapters, guidedMission, readCampaignLetter, trackableStatuses } from "./campaign.js";
-import { journeyObjective, questMarkers } from "./objectives.js";
+import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
+import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, kindRank, offHandFits, rarityOrder, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
 import { mapPassages, regionNames, regions } from "./regions.js";
 import { districts, villageArrival } from "./data/districts.js";
@@ -38,6 +39,8 @@ export class Menus {
     this.sortOrder="type";
     this.equipSlot=null;
     this.amount=1;
+    this.wholeStack=false;
+    this.contextMenu=null;
     this.notice=null;
     this.chapter=session.journal().currentChapter;
     this.journalHistory=false;
@@ -66,6 +69,18 @@ export class Menus {
   }
 
   key(code) {
+    // The item menu answers first: Escape closes it without leaving the inventory.
+    if (this.page!=="inventory") this.contextMenu=null;
+    if (this.contextMenu) {
+      if (code==="Escape" || code==="KeyF" || code==="ContextMenu") {this.contextMenu=null;return true;}
+      const index=["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7"].indexOf(code.replace("Numpad","Digit"));
+      if (index>=0) {this.action("context",index);return true;}
+      // Keyboard and gamepad walk the list; Enter, E or A runs the highlighted action.
+      const menu=this.contextMenu, step={ArrowDown:1,ArrowRight:1,Tab:1,ArrowUp:-1,ArrowLeft:-1,FocusPrevious:-1}[code];
+      if (step) {menu.focus=(menu.focus+step+menu.actions.length)%menu.actions.length;return true;}
+      if (code==="Enter" || code==="KeyE" || code==="NumpadEnter") {this.action("context",menu.focus);return true;}
+      return true;
+    }
     if (this.page==="intro") {
       if (code==="Escape" || code==="Enter") return this.action("begin");
       return code==="KeyI";
@@ -85,11 +100,17 @@ export class Menus {
       const primary=this.dialogue.choices[0];
       if (["accept","turn_in","invite"].includes(primary.id)) return this.action("choose",primary.id);
     }
-    if (code==="KeyE" && this.page==="inventory") {this.action("primary");return true;}
+    if (this.page==="inventory" && (code==="KeyF" || code==="ContextMenu")) {
+      const source=this.selectedSource();
+      if (source) this.openContext(source);
+      else this.askForItem();
+      return true;
+    }
+    if (code==="KeyE" && this.page==="inventory") {if (!this.selected) this.askForItem();else this.action("primary");return true;}
     if (this.page==="inventory") {
       const slot=["Digit1","Digit2","Digit3"].indexOf(code.replace("Numpad","Digit"));
-      if (slot>=0) {this.action("belt",slot);return true;}
-      if (code==="Delete" || code==="Backspace") {this.action("drop");return true;}
+      if (slot>=0) {if (!this.selected) this.askForItem();else this.action("belt",slot);return true;}
+      if (code==="Delete" || code==="Backspace") {if (!this.selected) this.askForItem();else this.action("drop");return true;}
       if (code==="Minus" || code==="NumpadSubtract") {this.action("amount",-1);return true;}
       if (code==="Equal" || code==="NumpadAdd") {this.action("amount",1);return true;}
     }
@@ -180,7 +201,7 @@ export class Menus {
       // The equipment figure: a worn piece opens its sheet, an empty slot lists what fits it.
       if (name==="slot" && Object.hasOwn(slotNames,value)) {
         const id=s.equipped[value];
-        if (id) {this.pick(id);this.equipSlot=value;this.amount=1;}
+        if (id) {this.pick(id);this.equipSlot=value;this.amount=1;this.wholeStack=false;}
         else {this.category="slot:"+value;this.selected=null;this.equipSlot=null;}
         return true;
       }
@@ -200,7 +221,11 @@ export class Menus {
       }
       if (name==="primary" && item) {
         if (item.effect) return this.action("use");
-        if (!item.slot) return false;
+        if (!item.slot) {
+          // E (X on the gamepad) on a pelt or a quest piece used to do nothing at all.
+          this.notice={text:`${item.name} não se usa nem se veste. Veja na ficha para que serve.`,tone:"warn"};
+          return false;
+        }
         const slot=this.equipSlot??targetSlot(s.equipped,item);
         return this.action(s.equipped[slot]===item.id?"unequip":"equip",slot);
       }
@@ -232,18 +257,21 @@ export class Menus {
       }
       if (name==="amount" && item) {
         const free=Math.max(1,s.freeCount(this.selected));
-        this.amount=value==="all"?free:Math.max(1,Math.min(free,this.amount+(Number.isInteger(value)?value:0)));
+        this.amount=value==="all"?free:Math.max(1,Math.min(free,this.chosenAmount()+(Number.isInteger(value)?value:0)));
+        this.wholeStack=this.amount===free;
         return true;
       }
-      if (name==="drop") return this.dropSelected(Number.isInteger(value)?value:this.amount);
+      if (name==="drop") return this.dropSelected(Number.isInteger(value)?value:this.chosenAmount());
       // 1, 2 and 3 in the inventory put the chosen consumable in that belt space, or take it out.
       if (name==="belt" && Number.isInteger(value) && value>=0 && value<beltSize) {
         if (!item) return false;
         if (!beltable(item)) {this.notice={text:"Só consumíveis vão para o cinto.",tone:"warn"};return false;}
-        const clear=s.beltSlots()[value]===item.id;
-        s.setBelt(value,clear?null:item.id);
-        this.notice={text:clear?`${item.name} saiu do cinto.`:`${item.name} no espaço ${value+1} do cinto.`,tone:"good"};
-        return true;
+        if (s.beltSlots()[value]===item.id) {
+          s.setBelt(value,null);
+          this.notice={text:`${item.name} saiu do cinto.`,tone:"good"};
+          return true;
+        }
+        return this.toBelt(value,item.id);
       }
       if (name==="unbelt" && Number.isInteger(value) && s.beltSlots()[value]) {
         const label=itemFor(s.beltSlots()[value]).name;
@@ -256,9 +284,19 @@ export class Menus {
         const id=s.beltSlots()[value];
         if (id && s.campaign.bag[id]>0) {this.pick(id);return true;}
         this.category="consumable";this.selected=null;this.equipSlot=null;
-        this.notice={text:id?`Sem ${itemFor(id).name} na mochila.`:`Arraste um consumível para o espaço ${value+1}.`,tone:"warn"};
+        // An empty shortcut also says where to get more, from the same lines as "Onde achar".
+        const where=id && itemContext(s,id).origins[0];
+        this.notice={text:!id?`Arraste um consumível para o espaço ${value+1}.`:
+          `Sem ${itemFor(id).name} na mochila.${where?` ${where}.`:""}`,tone:"warn"};
         return true;
       }
+      if (name==="context") {
+        const entry=this.contextMenu?.actions[value];
+        this.contextMenu=null;
+        if (!entry) return false;
+        return entry.place?this.place(entry.place.from,entry.place.to):this.action(entry.action,entry.value);
+      }
+      if (name==="closeContext") {this.contextMenu=null;return true;}
       if (name==="place") return this.place(value?.from,value?.to);
       if (name==="character") {this.page="character";return true;}
     }
@@ -278,6 +316,10 @@ export class Menus {
       const ok=s.transfer(value?.id,value?.count??1,name==="deposit");
       if (ok) s.acknowledgeBag();
       return ok;
+    }
+    if (this.page==="map" && name==="clear_resident") {
+      delete s.campaign.trackedResident;
+      return true;
     }
     if (this.page==="journal") {
       if (name==="letter") return this.openLetter(value);
@@ -354,12 +396,111 @@ export class Menus {
     }
     return false;
   }
+  // The actions that make sense for one item, in the order a player reaches for them.
+  contextActions(source) {
+    const s=this.session, beltSlots=s.beltSlots();
+    const id=source?.kind==="belt"?beltSlots[source.index]:source?.kind==="slot"?s.equipped[source.slot]:source?.id;
+    const item=itemFor(id);
+    if (!item) return [];
+    const actions=[], add=(label,action,value)=>actions.push({label,action,value}),
+      move=(label,to)=>actions.push({label,place:{from:source,to}});
+    if (source.kind==="belt") {
+      if (s.campaign.bag[id]>0) add("Ver na ficha","beltSlot",source.index);
+      add(`Tirar do espaço ${source.index+1}`,"unbelt",source.index);
+      return actions;
+    }
+    const free=s.freeCount(id);
+    if (source.kind==="slot") {
+      add("Desequipar","unequip",source.slot);
+      if (item.slot==="ring") move(`Passar para ${slotNames[source.slot==="ring1"?"ring2":"ring1"]}`,{kind:"slot",slot:source.slot==="ring1"?"ring2":"ring1"});
+      if (isDagger(item)) move(`Passar para ${slotNames[source.slot==="main"?"secondary":"main"]}`,{kind:"slot",slot:source.slot==="main"?"secondary":"main"});
+      if (droppable(item)) move("Largar no chão",{kind:"ground"});
+      return actions;
+    }
+    if (item.slot && free>0) {
+      const targets=item.slot==="ring"?["ring1","ring2"]:isDagger(item)?["main","secondary"]:[targetSlot(s.equipped,item)];
+      for (const slot of targets)
+        if (fitsSlot(item,slot) && withEquipped({...s.equipped},id,slot))
+          move(targets.length>1?`Equipar em ${slotNames[slot].toLowerCase()}`:"Equipar",{kind:"slot",slot});
+    }
+    if (item.effect) add("Usar","use");
+    if (beltable(item)) {
+      for (let i=0;i<beltSize;i++) if (beltSlots[i]!==id) move(this.beltChange(i,id).label||`Pôr no cinto · espaço ${i+1}`,{kind:"belt",index:i});
+      const at=beltSlots.indexOf(id);
+      if (at>=0) add(`Tirar do espaço ${at+1}`,"unbelt",at);
+    }
+    if (droppable(item) && free>0) {
+      // "Largar todas" read wrong for a masculine item (dois tônicos), and a single copy
+      // read as if more were left; the sheet's button already says "Largar no chão".
+      move(free>1?"Largar 1 no chão":"Largar no chão",{kind:"ground"});
+      actions.at(-1).place.from={...source,count:1};
+      if (free>1) {move(`Largar a pilha (${free})`,{kind:"ground"});actions.at(-1).place.from={...source,count:free};}
+    }
+    return actions;
+  }
+
+  // The chosen item as F sees it: the worn piece when it was picked on the figure, else the bag.
+  selectedSource() {
+    const s=this.session, id=this.selected;
+    if (!id) return null;
+    const slot=this.equipSlot??(s.freeCount(id)?null:slots.find(k=>s.equipped[k]===id));
+    return slot && s.equipped[slot]===id?{kind:"slot",slot}:{kind:"bag",id};
+  }
+
+  openContext(source) {
+    const actions=this.contextActions(source);
+    if (!actions.length) {
+      this.contextMenu=null;
+      // A quest piece has nothing to do; F and the right button used to stay silent on it.
+      const item=source?.kind==="bag"?itemFor(source.id):null;
+      if (item) this.notice={text:`${item.name} não se usa, não se veste e fica com você.`,tone:"warn"};
+      return false;
+    }
+    const id=source.kind==="belt"?this.session.beltSlots()[source.index]:source.kind==="slot"?this.session.equipped[source.slot]:source.id;
+    if (this.session.campaign.bag[id]>0) {this.pick(id);if (source.kind==="slot") {this.equipSlot=source.slot;this.amount=1;this.wholeStack=false;}}
+    this.contextMenu={source,title:itemFor(id).name,actions,focus:0};
+    return true;
+  }
+
+  // F, E, Delete and 1 2 3 act on the chosen item; with none chosen (the inventory just opened,
+  // the last one was dropped) the key says how to choose instead of doing nothing.
+  askForItem() {
+    this.notice={text:this.model().visible.length?"Escolha um item primeiro: setas, direcional ou clique.":"Nada na mochila nesta aba.",tone:"warn"};
+  }
+
+  // An occupied belt space is not overwritten in silence: the action says the tonic there leaves
+  // the belt or trades places (the two spaces show below the list), and the notice confirms it.
+  beltChange(index,id) {
+    const slots=this.session.beltSlots(), there=slots[index], from=slots.indexOf(id);
+    if (!there || there===id) return {label:"",note:""};
+    const name=itemFor(there).name;
+    // Short labels keep the list beside the item without covering the sheet.
+    return from>=0?{label:`Trocar com o espaço ${index+1}`,note:`; ${name} passou para o ${from+1}`}:
+      {label:`Pôr no espaço ${index+1} · sai ${name}`,note:`, no lugar de ${name}`};
+  }
+
+  toBelt(index,id) {
+    const change=this.beltChange(index,id);
+    if (!this.session.setBelt(index,id)) return false;
+    this.notice={text:`${itemFor(id).name} no espaço ${index+1} do cinto${change.note}.`,tone:"good"};
+    return true;
+  }
+
   pick(id) {
     this.selected=id;this.equipSlot=null;
     this.amount=Math.max(1,this.session.freeCount(id));
+    this.wholeStack=true;
   }
 
-  dropSelected(count=this.amount) {
+  // The quantity on the sheet. It starts on the whole free stack and follows the stack when it
+  // grows or shrinks (a tonic drunk with 1, a pile picked up); a smaller number the player chose
+  // stays, but never above what is free, so Delete drops exactly what the sheet shows.
+  chosenAmount(id=this.selected) {
+    const free=Math.max(1,this.session.freeCount(id));
+    return this.wholeStack?free:Math.min(this.amount,free);
+  }
+
+  dropSelected(count=this.chosenAmount()) {
     const s=this.session, item=itemFor(this.selected);
     if (!item) return false;
     const problem=s.dropProblem(this.selected,count);
@@ -367,7 +508,7 @@ export class Menus {
     s.drop(this.selected,count);
     this.notice={text:`${count>1?count+" × ":""}${item.name} no chão · E recolhe`,tone:"good"};
     if (!s.freeCount(this.selected)) this.selected=null;
-    else this.amount=Math.min(this.amount,s.freeCount(this.selected));
+    else this.amount=this.chosenAmount();
     return true;
   }
 
@@ -382,9 +523,7 @@ export class Menus {
     if (from.kind==="belt") {
       if (to.kind==="belt" && Number.isInteger(to.index)) {
         if (to.index===from.index) return false;
-        s.setBelt(to.index,id);
-        this.notice={text:`${item.name} no espaço ${to.index+1} do cinto.`,tone:"good"};
-        return true;
+        return this.toBelt(to.index,id);
       }
       // Dragging a shortcut off the belt only empties the space; the tonics stay in the bag.
       return this.action("unbelt",from.index);
@@ -392,9 +531,7 @@ export class Menus {
     if (to.kind==="belt") {
       if (!Number.isInteger(to.index) || to.index<0 || to.index>=beltSize) return false;
       if (!beltable(item)) {this.notice={text:"Só consumíveis vão para o cinto.",tone:"warn"};return false;}
-      s.setBelt(to.index,id);
-      this.notice={text:`${item.name} no espaço ${to.index+1} do cinto.`,tone:"good"};
-      return true;
+      return this.toBelt(to.index,id);
     }
     if (from.kind==="bag" && to.kind==="slot") {
       if (!Object.hasOwn(slotNames,to.slot)) return false;
@@ -419,7 +556,7 @@ export class Menus {
         if (!this.dropSelected(1)) {Object.assign(s.equipped,worn);s.updateStats();return false;}
         return true;
       }
-      const count=Math.min(Math.max(1,from.count??this.amount),s.freeCount(id));
+      const count=Math.min(Math.max(1,from.count??this.chosenAmount(id)),s.freeCount(id));
       this.pick(id);
       return this.dropSelected(count);
     }
@@ -446,7 +583,7 @@ export class Menus {
     Object.assign(s.equipped,next);
     s.player.bowCharge=null;
     s.updateStats();
-    this.pick(A);this.equipSlot=b;this.amount=1;
+    this.pick(A);this.equipSlot=b;this.amount=1;this.wholeStack=false;
     this.notice={text:`${itemA.name} em ${slotNames[b].toLowerCase()}.`,tone:"good"};
     return true;
   }
@@ -513,20 +650,36 @@ export class Menus {
           replaces:!equipped && equipSlot && state.equipped[equipSlot]?itemFor(state.equipped[equipSlot]).name:null,
           sale:{value:sellValue(item.item),buyers:["brunna","otto","mathilde"].filter(shop=>buyerAccepts(shop,item.item))},
           use:effect?{problem:s.useProblem(item.id),heal:effect.heal?effect.heal+state.character.derived.tonicBonus:0,
+            baseHeal:effect.heal??0,healBonus:effect.heal?state.character.derived.tonicBonus:0,
             stamina:effect.stamina??0,key:s.beltSlots().indexOf(item.id)+1}:null,
-          amount:Math.min(this.amount,Math.max(1,item.free)),
-          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,Math.min(this.amount,Math.max(1,item.free)))}};
+          amount:this.chosenAmount(item.id),
+          drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,this.chosenAmount(item.id))},
+          context:itemContext(s,item.id)};
       }
       const derived=state.character.derived;
-      return {page,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
+      // The footer lists only the keys that do something for the chosen item, like the action list.
+      const keys=["Setas · escolher"];
+      if (selected) {
+        const it=selected.item;
+        if (it.effect) keys.push("E · usar");
+        else if (it.slot) keys.push(selected.equipped?"E · desequipar":"E · equipar");
+        if (this.contextActions(this.selectedSource()).length) keys.push("F · ações");
+        if (beltable(it)) keys.push("1 2 3 · cinto");
+        // − and + change how many Delete drops, so they only show for a stack that can be dropped.
+        if (selected.drop.allowed && selected.free>1) keys.push("− + · quantidade");
+        if (selected.drop.allowed && selected.free>0) keys.push("Delete · largar");
+      }
+      keys.push("ESC · voltar");
+      return {page,keys,coins:state.coins,weight:state.weight,capacity:state.capacity,bag,visible:bag.filter(row=>row.free>0),selected,
         categories,category:this.category,slotFilter:this.category.startsWith("slot:")?slotNames[this.category.slice(5)]:null,
         sort:this.sortOrder,secondaryAction:derived.secondaryAction,notice:this.notice,
+        contextMenu:this.contextMenu?{title:this.contextMenu.title,actions:this.contextMenu.actions.map(a=>a.label),focus:this.contextMenu.focus}:null,
         summary:{damage:derived.damage,defense:derived.defense,ward:derived.ward,hp:state.character.hp,maxHp:state.character.maxHp,
           stamina:state.character.stamina,maxStamina:state.character.maxStamina},
         equipment:slots.map(slot=>({slot,id:state.equipped[slot]??null,name:itemFor(state.equipped[slot])?.name??null})),
         belt:s.beltSlots().map((id,index)=>({index,id,item:itemFor(id),count:id?state.bag.find(row=>row.id===id)?.count??0:0})),
         actions:["select","slot","move","primary","equip","unequip","use","character","filter","sort","ringSlot","handSlot",
-          "amount","drop","belt","beltSlot","unbelt","place"]};
+          "amount","drop","belt","beltSlot","unbelt","place","context","closeContext"]};
     }
     if (page==="character") return {page,...state.character,companion:state.companion,actions:["invest","reset","skills","inventory"]};
     if (page==="skills") return {page,...state.character.skills,attributes:state.character.attributes};
@@ -547,7 +700,8 @@ export class Menus {
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") {
       const district=districts[s.zone];
-      return {page,zone:regionNames[s.zone],environment:state.environment,tracked:questMarkers(s),
+      return {page,zone:regionNames[s.zone],zoneId:s.zone,painted:district?district.size:null,environment:state.environment,tracked:questMarkers(s),
+        resident:residentMarker(s),
         size:[...regions[s.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,
         obstacles:s.collision.rects.map(rect=>({...rect})),passages:mapPassages(s.zone,s.campaign,s.cleared),
         terrain:district?{paths:district.paths,water:district.water}:null};

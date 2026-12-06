@@ -2,6 +2,7 @@ import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
+import { wrapText } from "../engine/text-layout.js";
 
 const labels={pause:"Pausa",intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Diário",letter:"Correspondência",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
@@ -27,15 +28,7 @@ const figure=[["hands",0,0],["head",1,0],["amulet",2,0],["ring1",0,1],["torso",1
 
 function wrap(ctx,value,width,size=16) {
   ctx.font=`${size}px system-ui, sans-serif`;
-  const lines=[];
-  let line="";
-  for(const word of String(value??"").split(/\s+/)) {
-    const next=line ? line+" "+word : word;
-    if (line && ctx.measureText(next).width>width) {lines.push(line);line=word;}
-    else line=next;
-  }
-  if (line) lines.push(line);
-  return lines;
+  return wrapText(ctx,String(value??""),width);
 }
 
 export class MenuCanvas {
@@ -55,17 +48,41 @@ export class MenuCanvas {
     this.drops=[];
     this.drag=null;
     this.panelRect=null;
+    this.contextAt=null;
+    this.contextHits=[];
   }
   // A press on a draggable cell waits for the release: a short press is a click,
   // a press that travels carries the item. Everything else clicks right away.
-  press(x,y) {
+  press(x,y,button=0) {
     if (this.lastPage!==this.menus.page) return false;
+    // While the item menu is open, a press picks one of its lines or closes it.
+    if (this.menus.contextMenu) {
+      const line=this.contextHits.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
+      if (line && button===0) return this.activate(line);
+      this.menus.action("closeContext");
+      if (button!==2) return true;
+    }
+    // Right press on an item opens the actions that fit it, next to the pointer.
+    if (button===2) {
+      const cell=this.lastPage==="inventory" && this.drags.find(d=>x>=d.x && x<d.x+d.w && y>=d.y && y<d.y+d.h);
+      if (!cell) return false;
+      this.drag=null;
+      if (!this.menus.openContext(cell.source)) return false;
+      this.contextAt={x,y,menu:this.menus.contextMenu};
+      this.offsets.set("inventory:detail",0);
+      return true;
+    }
+    if (button!==0) return false;
     const source=this.lastPage==="inventory" && this.drags.find(d=>x>=d.x && x<d.x+d.w && y>=d.y && y<d.y+d.h);
     if (!source) return this.click(x,y);
     this.drag={source:source.source,item:source.item,x0:x,y0:y,x,y,moved:false};
     return true;
   }
   move(x,y) {
+    this.pointer={x,y};
+    // The pointer highlights an action of the item menu, like the arrows do.
+    const line=this.menus.contextMenu && this.contextHits.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
+    if (line) this.menus.contextMenu.focus=line.value;
     const d=this.drag;
     if (!d) return false;
     if (this.lastPage!==this.menus.page) {this.drag=null;return false;}
@@ -160,6 +177,7 @@ export class MenuCanvas {
     this.regions=[];
     this.drags=[];
     this.drops=[];
+    this.contextHits=[];
     if (m.page!=="inventory") this.drag=null;
     if (!m.page) {this.lastPage=null;return false;}
     if (this.lastPage!==m.page) {
@@ -167,20 +185,43 @@ export class MenuCanvas {
       if (["pause","dialogue","journal","letter"].includes(m.page)) this.offsets.set(m.page,0);
     }
     ctx.save();
-    const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter";
+    const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter",title=m.page==="title";
     ctx.fillStyle=dialogue?"rgba(9,15,18,.16)":"rgba(9,15,18,.76)";
+    if (title) {
+      // The title opens on Grünwald itself: the scene stays visible behind a soft vignette,
+      // with the name set large and a short column of choices in the lower corner.
+      const shade=ctx.createLinearGradient?.(0,0,width*.7,0);
+      shade?.addColorStop(0,"rgba(9,15,18,.82)");shade?.addColorStop(.55,"rgba(9,15,18,.38)");shade?.addColorStop(1,"rgba(9,15,18,.08)");
+      ctx.fillStyle=shade??"rgba(9,15,18,.4)";
+    }
     ctx.fillRect(0,0,width,height);
-    const w=Math.min(dialogue || letter?690:pause?408:860,width-28);
+    if (title) {
+      ctx.fillStyle="rgba(0,0,0,.45)";ctx.font="bold 64px Georgia, 'Times New Roman', serif";ctx.fillText("Projeto R",62,152);
+      ctx.fillStyle=gold;ctx.fillText("Projeto R",58,148);
+      ctx.font="italic 26px Georgia, 'Times New Roman', serif";ctx.fillStyle="#e9dcc0";ctx.fillText("Vadronia",62,190);
+      ctx.fillStyle=gold;ctx.fillRect(60,206,150,2);
+    }
+    const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28);
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
     const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
-      pause?123+m.options.length*39:
+      pause?123+m.options.length*39:title?214:
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
-    const h=Math.min(desiredHeight,height-28),x=(width-w)/2,y=dialogue?height-h-14:(height-h)/2;
+    const h=Math.min(desiredHeight,height-28),x=title?Math.min(58,(width-w)/2):(width-w)/2,
+      y=dialogue?height-h-14:title?Math.max(230,height-h-44):(height-h)/2;
     if (w<250 || h<(dialogue?120:210)) {ctx.restore();return false;}
     this.panelRect={x,y,w,h};
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
     ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    // The speaker's face beside the conversation, painted at up to three real pixels per point.
+    const portrait=dialogue && this.icons?.get("portrait:"+m.speaker);
+    if (portrait && x>=134) {
+      const pw=120,ph=140,px=x-pw-10,py=y+h-ph;
+      ctx.fillStyle="#132225";ctx.fillRect(px,py,pw,ph);
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+      ctx.drawImage(portrait,px+2,py+2,pw-4,ph-4);
+      ctx.strokeStyle=gold;ctx.strokeRect(px+.5,py+.5,pw-1,ph-1);
+    }
     const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
     const text=(str,at,yPos,color=light,size=16)=>{
       ctx.font=`${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.fillText(String(str),at,yPos);
@@ -214,7 +255,9 @@ export class MenuCanvas {
       this.hit.push({x:at,y:yPos,w:space,h:bh,action,value});
     };
     // Square item cell: icon, rarity frame, stack count and selection.
-    const cell=(item,at,yPos,size,{action,value,selected,count,placeholder,area,drag,drop}={})=>{
+    // A belt space passes stock:true, so it always shows how many are left, even 1 or 0,
+    // like the belt on the game screen; elsewhere a single copy needs no number.
+    const cell=(item,at,yPos,size,{action,value,selected,count,stock,placeholder,area,drag,drop}={})=>{
       if (area && (yPos+size<=area.top || yPos>=area.limit)) return;
       const visible=!area || yPos>=area.top && yPos+size<=area.limit;
       const carrying=this.drag?.moved;
@@ -222,7 +265,8 @@ export class MenuCanvas {
       if (drag && item && visible) this.drags.push({x:at,y:yPos,w:size,h:size,source:drag,item});
       const focused=action && this.hit.length===this.focus;
       ctx.fillStyle=selected?"#33494c":focused?"#2c4043":"#182629";ctx.fillRect(at,yPos,size,size);
-      ctx.strokeStyle=item?rarityColor[item.rarity]??dim:"#3a4d50";ctx.strokeRect(at+.5,yPos+.5,size-1,size-1);
+      const empty=stock && item && !(count>0);
+      ctx.strokeStyle=item && !empty?rarityColor[item.rarity]??dim:"#3a4d50";ctx.strokeRect(at+.5,yPos+.5,size-1,size-1);
       if (selected || focused) {ctx.strokeStyle=selected?gold:light;ctx.strokeRect(at-1.5,yPos-1.5,size+3,size+3);}
       if (carrying && drop && this.drag.x>=at && this.drag.x<at+size && this.drag.y>=yPos && this.drag.y<yPos+size) {
         ctx.strokeStyle=good;ctx.strokeRect(at-2.5,yPos-2.5,size+5,size+5);
@@ -236,17 +280,19 @@ export class MenuCanvas {
         ctx.drawImage(icon,Math.round(at+(size-iw)/2),Math.round(yPos+(size-ih)/2),iw,ih);
         ctx.globalAlpha=1;
       } else if (item) text(item.name.split(/\s+/).map(w=>w[0]).slice(0,2).join(""),at+8,yPos+size/2+5,rarityColor[item.rarity]??light,14);
-      if (count>1) {
-        const label=String(count);
+      // A belt space with no stock is dimmed, and the zero stays readable on top.
+      if (empty) {ctx.fillStyle="rgba(9,15,18,.55)";ctx.fillRect(at+1,yPos+1,size-2,size-2);}
+      if (count>1 || stock && item) {
+        const label=String(count??0);
         ctx.font="12px system-ui, sans-serif";
         const lw=ctx.measureText(label).width+6;
         ctx.fillStyle="rgba(9,15,18,.85)";ctx.fillRect(at+size-lw-2,yPos+size-15,lw,13);
-        text(label,at+size-lw+1,yPos+size-4,light,12);
+        text(label,at+size-lw+1,yPos+size-4,empty?bad:light,12);
       }
       if (action && (!area || yPos>=area.top && yPos+size<=area.limit)) this.hit.push({x:at,y:yPos,w:size,h:size,action,value});
     };
     const heading=dialogue?m.context?.name??m.speakerName??"Conversa":
-      m.page==="slots" && m.launching?"Escolher jornada":labels[m.page]??m.page;
+      m.page==="slots" && m.launching?"Escolher jornada":title?"Jornada":labels[m.page]??m.page;
     text(heading,left,y+37,gold,25);
     if (dialogue && m.context?.role) {
       ctx.font="14px system-ui, sans-serif";
@@ -258,7 +304,7 @@ export class MenuCanvas {
     const column=(at,space)=>{
       let row=top-offset;
       return {
-        label:(v,color)=>{for (const line of wrap(ctx,v,space)) {text(line,at,row+18,color);row+=23;}row+=5;},
+        label:(v,color,width=space)=>{for (const line of wrap(ctx,v,width)) {text(line,at,row+18,color);row+=23;}row+=5;},
         item:(v,item,size)=>{
           const inset=itemTile(item,at,row+1,size);
           const lines=wrap(ctx,v,space-inset);
@@ -340,11 +386,10 @@ export class MenuCanvas {
       text("Cinto · 1 2 3",dollX,dy+13,gold,13);
       for (const slot of m.belt) {
         const bx=dollX+slot.index*(T+12), by=dy+20;
-        cell(slot.item,bx,by,T,{action:"beltSlot",value:slot.index,count:slot.count,placeholder:"red_tonic",
+        cell(slot.item,bx,by,T,{action:"beltSlot",value:slot.index,count:slot.count,stock:true,placeholder:"red_tonic",
           selected:!!slot.id && m.selected?.id===slot.id && !m.selected.equipped,
           drag:{kind:"belt",index:slot.index},drop:{kind:"belt",index:slot.index}});
         text(String(slot.index+1),bx+4,by+13,slot.id?light:dim,11);
-        if (slot.id && !slot.count) {ctx.fillStyle="rgba(9,15,18,.55)";ctx.fillRect(bx+1,by+1,T-2,T-2);}
       }
       dy+=20+T+6;
       const sum=m.summary;
@@ -396,11 +441,29 @@ export class MenuCanvas {
         }
         if (sel.use) {
           if (sel.use.heal) line(`Recupera ${sel.use.heal} PV`,good,14,0);
+          // Vitality and Intelligence raise every heal, so the sheet shows where the extra comes from.
+          if (sel.use.heal && sel.use.healBonus>0) line(`${sel.use.baseHeal} de base + ${sel.use.healBonus} de Vitalidade e Inteligência`,dim,13,0);
           if (sel.use.stamina) line(`Recupera ${sel.use.stamina} de fôlego`,good,14,0);
           line(sel.use.key?`Cinto · tecla ${sel.use.key} durante o jogo`:"Fora do cinto · arraste para um espaço ou aperte 1, 2 ou 3",dim,13);
           iy+=4;
         }
         if (sel.stowed) line(`Volta à mochila · ${sel.stowed}`,dim,13);
+        // Where the item comes from and what Grünwald does with it, read from the game rules.
+        const contextLines=(title,rows)=>{
+          if (!rows.length) return;
+          iy+=2;line(title,gold,13,0);
+          // Bullets with a hanging indent, so a wrapped line never looks like a new entry.
+          for (const row of rows) {
+            wrap(ctx,row,infoW-14,13).forEach((part,i)=>{
+              if (iy+18>=sheet.top && iy<sheet.limit) {
+                if (!i) text("•",infoX+2,iy+14,dim,13);
+                text(part,infoX+14,iy+14,dim,13);
+              }
+              iy+=18;
+            });
+          }
+          iy+=4;
+        };
         const buyers=sel.sale.buyers.map(id=>shopNames[id]).join(" ou ");
         line(`${decimal(item.weight)} kg · ${sel.sale.value?`vale ${sel.sale.value} coroas com ${buyers}`:"não se vende"}`,dim,13);
         if (sel.use) act("Usar","use");
@@ -432,6 +495,9 @@ export class MenuCanvas {
             act(`Largar no chão${sel.amount>1?` · ${sel.amount}`:""}`,"drop");
           }
         }
+        iy+=4;
+        contextLines("Serve para",sel.context.uses);
+        contextLines("Onde achar",sel.context.origins);
       } else {
         line("Selecione um item na mochila ou uma peça no equipamento.",light,14);
         line("Um espaço vazio do equipamento mostra o que serve nele.",dim,13);
@@ -511,6 +577,16 @@ export class MenuCanvas {
         if (m.guide.progress.length) full.label(m.guide.progress.map(p=>`${p.label} ${p.have}/${p.need}`).join(" · "),dim);
       }
       if (!m.history && !m.guide) full.label("Capítulo concluído.");
+      const jobs=m.social.jobs.filter(job=>m.history || job.status!=="done");
+      if (jobs.length) {
+        full.label("Compromissos",gold);
+        for (const job of jobs) {
+          const status={promised:"em andamento",late:"atrasado",done:job.late?"concluído com atraso":"concluído"}[job.status];
+          full.label(`${job.title} · ${status}`);
+          if (job.next) full.label(job.next,dim);
+          if (job.status==="promised") full.label(`Entregue até o amanhecer do dia ${job.day+1}.`,dim);
+        }
+      }
       for (const letter of m.letters) full.btn(`Carta de ${letter.from}`,"letter",letter.id,null,
         letter.unread?{note:"Nova"}:{});
       full.label(`Fama · Grünwald ${m.fame.village} · Vadronia ${m.fame.city}`,dim);
@@ -536,10 +612,6 @@ export class MenuCanvas {
         full.label(m.expedition.objective);
         for (const stage of m.expedition.stages)
           full.label(`${stage.name} · ${stage.cleared?"vencido":"adiante"}`,dim);
-      }
-      if (m.history && m.social.jobs.length) {
-        full.label("Compromissos",gold);
-        for (const job of m.social.jobs) full.label(`${job.title} · ${{promised:"em andamento",late:"atrasado",done:"concluído"}[job.status]}`);
       }
     } else if (m.page==="letter") {
       full.label(m.title,gold);
@@ -604,7 +676,15 @@ export class MenuCanvas {
         full.label("Rastreando · "+m.tracked.title,gold);
         if (m.tracked.note) full.label(m.tracked.note,dim);
       }
-      const [ww,wh]=m.size,scale=Math.min(.61,(right-left-16)/ww,300/wh);
+      if (m.resident) {
+        const removeWidth=136;
+        button("Remover marca",right-removeWidth,top+full.height-offset,removeWidth,"clear_resident",null,null,{h:24});
+        const label=`○ ${m.resident.name}${m.resident.note?` · ${m.resident.note}`:""}`;
+        full.label(label,light,right-left-removeWidth-12);
+      }
+      const [ww,wh]=m.size;
+      const mapHeight=Math.max(130,Math.min(300,limit-top-full.height-39));
+      const scale=Math.min(.61,(right-left-16)/ww,mapHeight/wh);
       const mw=ww*scale,mh=wh*scale,ox=left+8,oy=top+full.height+12-offset;
       const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
       const line=(points)=>{
@@ -613,7 +693,17 @@ export class MenuCanvas {
         for (const point of points.slice(1)) ctx.lineTo(...project(...point));
       };
       ctx.fillStyle="#253d35"; ctx.fillRect(ox,oy,mw,mh);
-      if (m.terrain) {
+      // Outdoors the map is the scene's own painting in miniature; buildings, roads and water
+      // read from the art. The traced collision strips used before left light seams between rows.
+      const painting=m.painted && this.icons?.get("terrain:"+m.zoneId);
+      if (painting) {
+        const [pw,ph]=m.painted,[px0,py0]=project(-pw/2,-ph/2);
+        ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+        ctx.drawImage(painting,px0,py0,pw*mw/ww,ph*mh/wh);
+        ctx.fillStyle="rgba(12,18,20,.18)";ctx.fillRect(ox,oy,mw,mh);
+        ctx.restore();
+      } else if (m.terrain) {
         ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
         ctx.lineCap="round";ctx.lineJoin="round";
         for (const path of m.terrain.paths) {
@@ -624,8 +714,12 @@ export class MenuCanvas {
         ctx.restore();
       }
       ctx.fillStyle="#637065";
-      for(const block of m.obstacles) ctx.fillRect(ox+(.5+block.x/ww)*mw,oy+(.5+block.y/wh)*mh,block.w*mw/ww,block.h*mh/wh);
-      for (const polygon of m.terrain?.water??[]) {
+      // Whole device pixels with a pixel of overlap, so adjacent mask rows join without seams.
+      if (!painting) for(const block of m.obstacles) {
+        const x0=Math.floor(ox+(.5+block.x/ww)*mw),y0=Math.floor(oy+(.5+block.y/wh)*mh);
+        ctx.fillRect(x0,y0,Math.ceil(block.w*mw/ww)+1,Math.ceil(block.h*mh/wh)+1);
+      }
+      if (!painting) for (const polygon of m.terrain?.water??[]) {
         line(polygon);ctx.closePath();ctx.fillStyle="#396474";ctx.fill();
       }
       const objectives=(m.tracked?.points??[]).map(p=>({...p,objective:true}));
@@ -637,6 +731,10 @@ export class MenuCanvas {
         const [px,py]=project(passage.x,passage.y);
         text(passage.allowed?"◇":"×",px-4,py+4,passage.allowed?gold:"#edaf92");
       }
+      if (m.resident?.point) {
+        const [px,py]=project(m.resident.point.x,m.resident.point.y);
+        text("○",px+5,py,"#a9e2dc",16);
+      }
       size=full.height+mh+12;
       text("◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
       size+=27;
@@ -645,6 +743,11 @@ export class MenuCanvas {
         full.label(`${bond.name} · ${bond.status}`,gold);
         full.label(bond.detail,dim);
         if (bond.location) full.label(bond.location,dim);
+      }
+      if (m.social.memories.length) {
+        full.label("Acontecimentos em Grünwald",gold);
+        for (const memory of m.social.memories)
+          full.label(`Dia ${memory.day} · ${memory.text}`,dim);
       }
       if (m.social.residents.length) {
         full.label("Moradores da região",gold);
@@ -684,10 +787,35 @@ export class MenuCanvas {
         `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
       pause?"I · inventário e personagem     ESC · voltar ao jogo":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
-      m.page==="inventory"?(this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
-        "Setas · escolher     E · equipar ou usar     1 2 3 · cinto     Delete · largar     ESC · voltar"):
+      m.page==="inventory"?(m.contextMenu?"Clique, aperte o número ou use as setas e Enter     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
+        m.keys.join("    ")):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     ESC · voltar":"Tab · selecionar     ESC · voltar";
     text(footer,left,y+h-19,dim,14);
+    if (m.contextMenu && m.page==="inventory") {
+      // Item menu: a title and one line per action, kept inside the panel.
+      const lineH=26, mw=Math.max(200,...[m.contextMenu.title,...m.contextMenu.actions.map((a,i)=>`${i+1}  ${a}`)].map(str=>{
+        ctx.font="14px system-ui, sans-serif";return ctx.measureText(str).width+28;}));
+      const mh=30+m.contextMenu.actions.length*lineH+6;
+      // F and the gamepad open the list beside the item's cell, so it stays next to the
+      // item and leaves the sheet readable; the mouse opens it at the pointer.
+      const source=this.menus.contextMenu.source;
+      const cell=this.drags.find(d=>d.source.kind===source.kind &&
+        d.source.id===source.id && d.source.slot===source.slot && d.source.index===source.index);
+      const pointer=this.contextAt?.menu===this.menus.contextMenu?this.contextAt:null;
+      const at=pointer??(cell?{x:cell.x+cell.w,y:cell.y}:{x:x+w/2,y:y+h/2});
+      const mx=Math.max(x+4,Math.min(x+w-mw-4,at.x+4)), my=Math.max(y+4,Math.min(y+h-mh-4,at.y+4));
+      ctx.fillStyle="rgba(8,13,15,.96)";ctx.fillRect(mx,my,mw,mh);
+      ctx.strokeStyle=gold;ctx.strokeRect(mx+.5,my+.5,mw-1,mh-1);
+      text(m.contextMenu.title,mx+12,my+20,gold,14);
+      m.contextMenu.actions.forEach((label,i)=>{
+        const ly=my+30+i*lineH;
+        if (m.contextMenu.focus===i) {ctx.fillStyle="#34474a";ctx.fillRect(mx+2,ly,mw-4,lineH);}
+        text(String(i+1),mx+12,ly+18,dim,13);
+        text(label,mx+30,ly+18,light,14);
+        const entry={x:mx,y:ly,w:mw,h:lineH,action:"context",value:i};
+        this.hit.push(entry);this.contextHits.push(entry);
+      });
+    } else this.contextAt=null;
     const d=this.drag;
     if (d?.moved && m.page==="inventory") {
       // The carried item follows the pointer; outside the panel it shows that it will be left on the ground.

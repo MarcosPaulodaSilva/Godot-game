@@ -1,14 +1,37 @@
-import { personalAdjustment } from "./social.js";
+import { personName, personalAdjustment, recordCareMemory } from "./social.js";
+import { dayAt } from "./clock.js";
 import data from "./data/reference.json" with {type:"json"};
+import { recordMissedUrgent } from "./social.js";
 
 const goods={security:["bandit_token",7,"konrad"],supplies:["wolf_pelt",6,"otto"],medicine:["silverleaf",9,"elsbeth"]};
 const works={palisade:["security",11],infirmary:["medicine",10],storehouse:["supplies",9]};
 const keys=["security","supplies","medicine","morale"];
+const shadowInjuryCause="Ataque durante a retirada para casa";
 const done=(s,id)=>s.campaign.quests[id]==="done";
 const occupied=(s,id)=>s.campaign.bag[id]??0;
 const gift=(s,id,n=1)=>{s.campaign.bag[id]=occupied(s,id)+n;};
-const dayOf=s=>1+Math.floor(s.seconds/420);
+const dayOf=s=>dayAt(s.seconds);
 const say=(text,choices=[])=>({text,choices:choices.map(([id,label])=>({id,label}))});
+
+// What the village does with a material, read from the same tables the actions above use.
+const reserveNames={security:"segurança",supplies:"suprimentos",medicine:"remédios"};
+const favorGifts={brunna:"red_tonic",gerda:"silverleaf"};
+export function communityItemUses(id) {
+  const uses=[];
+  for (const [key,[item,,npc]] of Object.entries(goods)) {
+    if (item!==id) continue;
+    uses.push({npc,text:`reforça as reservas de ${reserveNames[key]} de Grünwald`});
+    for (const [work,[metric]] of Object.entries(works))
+      if (metric===key) uses.push({npc:data.works[work].npc,text:`material para a obra ${data.works[work].name}`});
+    // Only the supply and medicine requests take items from the bag; the others count kills or coins.
+    if (!["supplies","medicine"].includes(key)) continue;
+    const board=[Object.hasOwn(data.daily,key) && `${data.daily[key].name} (2)`,Object.hasOwn(data.needs,key) && `${data.needs[key].name} (${data.needs[key].need})`].filter(Boolean);
+    if (board.length) uses.push({npc:"otto",text:`pedidos que podem aparecer no quadro: ${board.join(" e ")}`});
+  }
+  if (id==="silverleaf") uses.push({npc:null,text:"Cuida de moradores feridos"});
+  return uses;
+}
+export const communityItemSources=id=>Object.entries(favorGifts).filter(([,item])=>item===id).map(([npc])=>npc);
 
 export function civicState(s) {
   const civic=s.campaign.civic??={
@@ -25,6 +48,33 @@ function change(state,key,value) {
 }
 export function recordHouseSupport(s,pledge) {
   change(civicState(s),pledge.metric,pledge.amount);
+}
+
+export function recordNightDefense(s) {
+  const state=civicState(s),day=dayOf(s);
+  if (state.nightDefense?.day!==day) state.nightDefense={day,defeated:0};
+  state.nightDefense.defeated++;
+}
+
+export function recordShadowInjury(s,id) {
+  const state=civicState(s);
+  if (state.injuries[id]) return;
+  state.injuries[id]={severity:2,day:dayOf(s),cause:shadowInjuryCause};
+  change(state,"medicine",-2);
+}
+
+export function finishVillageNight(s) {
+  const state=civicState(s),day=dayOf(s)-1;
+  const defeated=state.nightDefense?.day===day?state.nightDefense.defeated:0;
+  const breaches=Object.keys(s.campaign.flags.raidReachedSquare??{}).length;
+  const wounded=Object.keys(state.injuries).filter(id=>{
+    const injury=state.injuries[id];
+    return injury.day===day && injury.cause===shadowInjuryCause;
+  });
+  delete state.nightDefense;
+  if (!breaches && !defeated && !wounded.length) return;
+  state.lastNight={day,defeated,breaches,wounded};
+  if (defeated && !breaches) change(state,"morale",2);
 }
 
 function relation(s,id) {
@@ -56,9 +106,25 @@ function currentDaily(s,state) {
   if (state.daily?.day!==day) state.daily={day,id:Object.keys(data.daily)[(day*17+5)%4],status:"available",bandit:0,wolf:0,project:0};
   return state.daily;
 }
+export function settleUrgentRequest(s,state=civicState(s)) {
+  const task=state.urgent;
+  if (task?.status!=="active") return;
+  // Earlier saves could record the full donation while leaving the request active.
+  if (task.day>=state.lastDay && task.id==="morale" && ready(s,task,true)) {
+    completeTask(s,state,task,data.needs.morale,true);
+    return;
+  }
+  if (task.day>=dayOf(s)) return;
+  task.status="expired";
+  // Saves from before expiration was recorded may already include this day's penalty.
+  if (task.day<state.lastDay) return;
+  change(state,task.id,-3);
+  recordMissedUrgent(s,task.id,data.needs[task.id].name);
+}
 function currentUrgent(s,state) {
   const day=dayOf(s);
   if (state.urgent?.day!==day) {
+    settleUrgentRequest(s,state);
     const id=keys.reduce((a,b)=>state.metrics[a]<=state.metrics[b]?a:b);
     state.urgent={day,id,status:state.metrics[id]<48?"available":"none",progress:0};
   }
@@ -76,19 +142,23 @@ function ready(s,task,urgent=false) {
     case "works":return task.project>=20;
   }
 }
+function completeTask(s,state,task,def,urgent) {
+  if (["medicine","supplies"].includes(task.id)) take(s,goods[task.id][0],urgent?def.need:2);
+  task.status="done";
+  reward(s,def.xp,def.gold??def.reward);
+  if (urgent) {change(state,task.id,12);change(state,"morale",3);state.reputation++;}
+}
 function taskAction(s,state,task,action,urgent=false) {
   if (!done(s,"road") || task.status==="none") return say("O quadro ainda não tem esse pedido.");
   const def=(urgent?data.needs:data.daily)[task.id];
   if (action==="accept" && task.status==="available") task.status="active";
   if (action==="donate" && urgent && task.id==="morale" && task.status==="active") {
-    if (task.progress>=def.need || !crowns(s,def.need)) return say("O fundo precisa de 25 coroas disponíveis.");
+    if (!ready(s,task,true) && !crowns(s,def.need)) return say(`O fundo precisa de ${def.need} coroas disponíveis.`);
     task.progress=def.need;
+    action="complete";
   }
   if (action==="complete" && task.status==="active" && ready(s,task,urgent)) {
-    if (["medicine","supplies"].includes(task.id)) take(s,goods[task.id][0],urgent?def.need:2);
-    task.status="done";
-    reward(s,def.xp,def.gold??def.reward);
-    if (urgent) {change(state,task.id,12);change(state,"morale",3);state.reputation++;}
+    completeTask(s,state,task,def,urgent);
     return say("Pedido concluído. Grünwald recebeu sua ajuda.");
   }
   if (task.status==="done") return say("Pedido concluído hoje.");
@@ -135,7 +205,7 @@ export function advanceCivic(s) {
     state.injuries.konrad={severity:2,day,cause:"Ronda noturna"};
   if (day>state.lastDay) {
     const days=day-state.lastDay;
-    if (state.urgent?.status==="active") change(state,state.urgent.id,-3);
+    settleUrgentRequest(s,state);
     change(state,"security",days*(done(s,"road")?2:0.5));
     change(state,"supplies",days*2);
     change(state,"medicine",days*(done(s,"herbs")?2.5:1));
@@ -188,7 +258,7 @@ export function communityOptions(s,npc) {
   if (bond && relation(s,npc)>=bond.min && t.favors[npc]!==dayOf(s)) options.push(["favor",bond.name]);
   if (t.injuries[npc]) options.push(["care:show","Cuidar do ferimento"]);
   if (npc==="elsbeth") for (const id of Object.keys(t.injuries))
-    if (id!=="elsbeth") options.push([`clinic:${id}:show`,`Cuidado para ${id[0].toUpperCase()+id.slice(1)}`]);
+    if (id!=="elsbeth") options.push([`clinic:${id}:show`,`Perguntar pelo ferimento de ${personName(id)??id}`]);
   return options.map(([id,label])=>({id,label}));
 }
 
@@ -248,13 +318,17 @@ export function communityAction(s,npc,choice) {
     const operation=group==="care"?id:method;
     const injury=t.injuries[patient];
     if (!injury) return say("Esse morador está recuperado.");
+    if (patient==="konrad" && s.campaign.flags.konradHp===0)
+      return say("Já cuidei do ferimento de Konrad. Ele vai ficar em repouso até amanhecer.");
     if (injury.cared===dayOf(s)) return say("O morador já recebeu cuidados hoje.");
     if (operation==="herb" || operation==="gold") {
       if (!(operation==="herb"?take(s,"silverleaf",1):crowns(s,8+injury.severity*4))) return say("Faltam recursos para o cuidado.");
       injury.cared=dayOf(s);injury.severity--;
       if (injury.severity===0) delete t.injuries[patient];
       change(t,"morale",2);t.relations[patient]=(t.relations[patient]??0)+1;
-      return say("O morador recebeu cuidados.");
+      recordCareMemory(s,patient);
+      const name=personName(patient)??"O morador";
+      return say(injury.severity>0?`${name} ainda precisa repousar.`:`${name} já pode voltar ao trabalho.`);
     }
     const prefix=group==="clinic"?`clinic:${patient}`:"care";
     return say(injury.cause,[[prefix+":herb","Cuidar com Folha-prata"],[prefix+":gold",`Cuidar com ${8+injury.severity*4} coroas`]]);
@@ -285,15 +359,18 @@ export function villageChatter(s,start=false) {
   const news={
     stores:{pair:["otto","brunna"],lines:[["otto","Alguém mexeu numa reserva. Vou conferir o que falta antes de servir."],
       ["brunna","Separe a peça de reposição. Se acertarem hoje, ninguém precisa parar o trabalho amanhã."]]},
-    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marca de sombra perto da praça. Amanhã troco o primeiro posto."],
+    watch:{pair:["konrad","elsbeth"],lines:[["konrad","Encontrei marca de sombra perto da praça. Tem marca até junto ao poço."],
       ["elsbeth","Deixe um recado para os moradores. Quem chegar pela estrada não vai saber por onde desviar."]]},
+    defense:{pair:["konrad","elsbeth"],lines:[["konrad","O viajante enfrentou as sombras. Nenhuma chegou à praça."],
+      ["elsbeth","Bom saber. Hoje o pessoal pode ficar na praça até fechar o posto."]]},
     road:{pair:["gerda","otto"],lines:[["gerda","As rodas passaram na margem alta sem arrancar outra estaca."],
       ["otto","Então amanhã eu consigo receber a farinha antes de pôr o caldo no fogo."]]}
   };
   const stories=s.campaign.social?.debts??{};
+  const lastNight=t.lastNight?.day===day-1?t.lastNight:null;
   const variant=t.chatter?.day===day?t.chatter.variant:
-    stories["property:village_crate"]?"stores":s.campaign.flags.raidReachedSquare && Object.keys(s.campaign.flags.raidReachedSquare).length?"watch":
-    done(s,"inspect")?"road":"usual";
+    stories["property:village_crate"]?"stores":lastNight?.breaches?"watch":lastNight?.defeated?"defense":
+      done(s,"inspect")?"road":"usual";
   const conversation=news[variant]??data.chatter[day%data.chatter.length];
   if (t.chatter?.day!==day) {
     if (!start) return null;

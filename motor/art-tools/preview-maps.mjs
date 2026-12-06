@@ -1,25 +1,13 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { districts } from "../game/data/districts.js";
-import { createMapRuntime } from "../game/runtime.js";
+import { createNodeGame } from "./node-host.mjs";
 
 const target=new URL("../../local-artifacts/novos-mapas/",import.meta.url);
 await mkdir(target,{recursive:true});
-const canvasFor=(width,height)=>{
-  const surface=createCanvas(width,height);
-  const canvas=new EventTarget();
-  canvas.getContext=()=>surface.getContext("2d");
-  return {canvas,surface};
-};
 
 for (const zone of ["village","city","hall","archives","crypt"]) {
   const [w,h]=districts[zone]?.size??[900,540];
-  const {canvas,surface}=canvasFor(w,h);
-  canvas.getBoundingClientRect=()=>({left:0,top:0,width:w,height:h});
-  const game=await createMapRuntime(canvas,{
-    width:w,height:h,title:false,slot:"laboratorio",loadImage:url=>loadImage(fileURLToPath(url))
-  });
+  const {game,surface}=await createNodeGame({width:w,height:h});
   const s=game.controls.session;
   if (zone==="crypt") s.beginExpedition();
   s.lab.visit(zone);
@@ -45,7 +33,10 @@ for (const zone of ["village","city","hall","archives","crypt"]) {
     };
     key("Escape");
     game.advance(0);
-    for (let i=0;i<4;i++) key("Tab");
+    // Pick "map" by name, so the preview keeps working when the pause menu gains options.
+    const mapOption=game.controls.view().options?.indexOf("map")??-1;
+    if (mapOption<0) throw Error("O menu de pausa não tem a opção do mapa.");
+    for (let i=0;i<mapOption;i++) key("Tab");
     key("Enter");
     if (game.controls.view().zone!=="Grünwald") throw Error("O mapa não abriu pelo menu de pausa.");
     game.advance(0);

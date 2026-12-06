@@ -1,16 +1,19 @@
-// Coordinates are traced against the source PNG at 1672 × 941. The engine
-// applies the same uniform transform to the artwork and to every mark.
-// Collision comes from the mask in docs/arte/novos-mapas/colisao (see
-// regions.js). The outlines below remain the contours of the roof overlays,
-// the map menu and the marked stone; they no longer block movement.
-const source=[1672,941];
+// Coordinates are traced in pixels of each district painting. The engine applies
+// the same uniform transform to the artwork and to every mark. Collision comes
+// from the mask in docs/arte/novos-mapas/colisao (see regions.js). The outlines
+// below are the contours of the map menu; they do not block movement.
+// Grünwald is the approved 1672 × 941 painting. Vadronia was redrawn in 0.10.22 as
+// a compact 1920 × 1080 town in which a house is about three characters tall.
+const sources={village:[1672,941],city:[1920,1080]};
 const villageScale=.75;
-const cityScale=.61;
-const point=(scale,x,y)=>[Math.round((x-source[0]/2)*scale),Math.round((y-source[1]/2)*scale)];
-export const villageAt=(x,y)=>point(villageScale,x,y);
-export const paintingSize=source;
+const cityScale=.6;
+const point=(source,scale,x,y)=>[Math.round((x-source[0]/2)*scale),Math.round((y-source[1]/2)*scale)];
+export const villageAt=(x,y)=>point(sources.village,villageScale,x,y);
+export const paintingSizes=sources;
 export const districtScale={village:villageScale,city:cityScale};
-export const cityAt=(x,y)=>point(cityScale,x,y);
+export const cityAt=(x,y)=>point(sources.city,cityScale,x,y);
+// World position back to painting pixels, for review tools and test messages.
+export const toPainting=(zone,[x,y])=>[Math.round(x/districtScale[zone]+sources[zone][0]/2),Math.round(y/districtScale[zone]+sources[zone][1]/2)];
 const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 const solid=(id,outline)=>({id,outline});
 const roof=(y,contour)=>({y,contour});
@@ -33,8 +36,8 @@ export const crossingSite=Object.fromEntries(villageAt(731,210).map((n,i)=>[i?"y
 export const outdoorPassages={
   west: {position:villageAt(32,573),span:[villageAt(0,551)[1],villageAt(0,595)[1]],arrival:villageAt(73,572)},
   portal:{position:villageAt(1471,157),span:cryptSill.map(x=>villageAt(x,157)[0]),arrival:villageAt(1471,206)},
-  city:  {position:cityAt(837,881),span:[cityAt(812,0)[0],cityAt(862,0)[0]],arrival:cityAt(837,781)},
-  hall:  {position:cityAt(845,152),span:[cityAt(805,0)[0],cityAt(888,0)[0]],arrival:cityAt(845,224)}
+  city:  {position:cityAt(962,1000),span:[cityAt(918,0)[0],cityAt(1006,0)[0]],arrival:cityAt(962,850)},
+  hall:  {position:cityAt(962,150),span:[cityAt(908,0)[0],cityAt(1016,0)[0]],arrival:cityAt(962,235)}
 };
 
 const village={
@@ -143,99 +146,16 @@ const village={
 };
 
 const city={
-  scale:cityScale,water:[],
-  solids:[
-    solid("roof-guild",[[206,394],[246,340],[282,331],[308,289],[357,275],[478,272],[507,285],[528,219],
-      [541,220],[563,276],[657,284],[702,307],[721,354],[711,378],[661,384],[224,401]]),
-    solid("roof-guild-annex-west",[[201,458],[227,429],[281,414],[301,456],[294,474],[199,476]]),
-    solid("roof-guild-annex-east",[[671,462],[687,430],[722,407],[738,434],[740,463],[728,472]]),
-    solid("roof-market-hall",[[277,587],[318,550],[428,546],[488,530],[528,537],[631,544],
-      [668,553],[701,580],[714,602],[682,613],[288,613]]),
-    solid("roof-market-side",[[195,609],[228,577],[267,586],[286,636],[280,664],[196,664]]),
-    solid("roof-warehouse",[[944,587],[972,552],[1030,530],[1179,538],[1211,559],[1211,593],[1154,612],[941,612]]),
-    solid("roof-east-market",[[1364,580],[1393,548],[1468,539],[1507,552],[1530,579],[1530,601],[1363,600]]),
-    solid("roof-east-shops",[[937,379],[973,351],[997,329],[1030,356],[1124,338],[1154,350],[1201,350],
-      [1309,331],[1347,350],[1419,332],[1477,343],[1506,377],[1503,402],[945,406]]),
-    solid("roof-south-west-row",[[101,785],[146,747],[212,747],[241,739],[288,744],[336,742],[391,730],[441,742],
-      [483,727],[525,747],[600,740],[659,740],[713,775],[699,791],[101,803]]),
-    solid("roof-south-east-row",[[966,787],[985,746],[1027,731],[1117,741],[1181,729],[1256,734],[1319,737],
-      [1405,726],[1473,738],[1522,743],[1552,776],[1537,802],[981,803]]),
-    solid("roof-west-north-row",[[89,186],[121,147],[179,152],[223,149],[286,151],[289,185],[106,207]]),
-    solid("roof-west-middle-row",[[77,247],[133,208],[181,210],[215,214],[266,217],[277,245],[257,261],[91,262]]),
-    solid("roof-east-north-row",[[1180,183],[1216,151],[1260,144],[1327,145],[1379,152],[1430,147],
-      [1480,147],[1520,156],[1550,153],[1575,179],[1576,198],[1192,206]]),
-    solid("roof-east-middle-row",[[1115,264],[1152,222],[1189,212],[1230,215],[1280,222],[1321,241],[1309,277],[1131,283]]),
-    solid("roof-gate-west",[[716,754],[745,709],[779,749],[794,782],[802,814],[721,822]]),
-    solid("roof-gate-east",[[880,813],[900,755],[925,710],[955,750],[971,789],[967,819]]),
-    ...crowns([
-      [120,120,19,24],[267,132,22,23],[362,119,26,27],[462,132,22,25],
-      [594,253,35,29],[636,259,28,28],[698,282,25,24],[725,308,20,23],
-      [334,432,25,20],[137,356,18,24],[152,445,19,24],[149,534,24,21],
-      [1005,251,26,23],[1055,265,23,22],[1188,257,25,23],[1338,242,26,28],[1410,255,26,23],
-      [1504,386,21,22],[1545,455,29,28],[1232,552,20,17],
-      [1262,649,27,17],[1561,671,24,30],[733,688,13,19],[161,690,16,20]
-    ]),
-    solid("north-palace",[[494,0],[1220,0],[1220,108],[1156,151],[895,187],[895,127],[793,127],[793,187],[649,175],[508,137]]),
-    solid("north-wall-west",[[69,112],[500,83],[517,120],[70,147]]),
-    solid("north-wall-east",[[1222,86],[1596,106],[1601,142],[1222,122]]),
-    solid("west-rampart",[[47,119],[74,123],[30,299],[24,684],[64,771],[48,811],[0,753],[0,273]]),
-    solid("east-rampart",[[1596,126],[1624,124],[1672,307],[1672,756],[1624,820],[1607,774],[1643,709],[1644,306]]),
-    solid("wall-south-west",[[50,795],[754,809],[754,889],[69,879],[47,849]]),
-    solid("wall-south-east",[[916,807],[1623,797],[1620,858],[1591,884],[916,890]]),
-    solid("gate-west-pier",rect(747,814,55,78)),solid("gate-east-pier",rect(873,813,55,77)),
-    solid("palace-gardens-west",[[602,146],[777,170],[787,212],[608,218],[590,193]]),
-    solid("palace-gardens-east",[[896,173],[1066,148],[1113,139],[1101,200],[895,217]]),
-    solid("west-houses-north",[[91,163],[291,153],[291,199],[190,217],[87,212]]),
-    solid("west-houses-mid",[[75,221],[274,229],[267,289],[180,299],[94,286]]),
-    solid("west-houses-edge",[[21,324],[141,320],[165,353],[148,418],[28,420]]),
-    solid("west-houses-lower",[[25,432],[146,432],[165,482],[151,511],[24,510]]),
-    solid("palace-west-terrace",[[314,157],[463,143],[483,213],[515,229],[500,275],[313,263]]),
-    solid("guild",[[261,341],[545,325],[683,325],[720,363],[717,420],[545,425],[304,429],[259,409]]),
-    solid("guild-west-annex",rect(204,464,91,46)),
-    solid("guild-east-annex",rect(675,455,63,53)),
-    solid("guild-fountain",rect(406,453,64,32)),
-    solid("guild-crates",rect(521,454,44,30)),solid("guild-east-crates",rect(623,434,46,61)),
-    solid("guild-flower-bed",rect(526,492,82,12)),
-    solid("city-gardens-west-north",rect(759,314,29,62)),
-    solid("city-gardens-east-north",rect(887,313,30,62)),
-    solid("city-gardens-west-mid",rect(762,411,27,81)),
-    solid("city-gardens-east-mid",rect(887,409,26,80)),
-    solid("city-gardens-west-south",rect(760,588,29,69)),solid("city-gardens-east-south",rect(882,582,29,73)),
-    solid("city-gardens-west-entry",rect(758,683,31,75)),solid("city-gardens-east-entry",rect(881,681,34,73)),
-    solid("east-houses-north",[[1194,158],[1558,154],[1580,213],[1502,224],[1199,216]]),
-    solid("east-houses-mid",[[1175,232],[1324,219],[1306,295],[1138,294],[1118,269]]),
-    solid("east-houses-fringe",[[1449,237],[1599,239],[1631,344],[1571,359],[1488,317]]),
-    solid("east-shops",[[952,370],[1201,370],[1489,380],[1507,455],[1458,480],[958,472],[941,437]]),
-    solid("east-shops-garden",rect(1052,492,113,10)),
-    solid("east-houses-wall",rect(1561,425,80,86)),
-    solid("west-market-building",[[195,606],[270,599],[275,693],[238,711],[198,702]]),
-    solid("west-market-row-one",rect(284,622,115,37)),solid("west-market-row-two",rect(443,619,88,40)),
-    solid("west-market-row-three",rect(566,621,120,38)),
-    solid("west-market-row-four",rect(283,689,111,34)),solid("west-market-row-five",rect(450,690,77,34)),
-    solid("west-market-row-six",rect(572,689,108,35)),
-    solid("market-back",rect(303,580,367,20)),
-    solid("south-west-housing",[[97,774],[233,757],[686,757],[713,796],[701,815],[104,820]]),
-    solid("south-west-housing-two",rect(26,579,126,108)),
-    solid("warehouse",[[951,594],[1177,585],[1213,596],[1190,620],[951,640]]),
-    solid("freight-stacks-west",rect(952,669,62,54)),solid("freight-stacks-east",rect(1036,675,55,28)),
-    solid("freight-turning-island",[[1197,663],[1240,651],[1275,670],[1262,695],[1216,702],[1197,687]]),
-    solid("southern-east-housing",[[971,775],[1004,747],[1494,738],[1557,775],[1557,818],[971,814]]),
-    solid("east-market-west-row",[[1355,625],[1467,608],[1500,637],[1495,688],[1452,699],[1370,674]]),
-    solid("east-market-east-row",rect(1441,701,84,29)),solid("east-warehouse",rect(1391,580,142,33)),
-    solid("city-side-lane-east",rect(1580,577,59,114))
-  ],
-  trees:trunks([[110,144,12],[303,138],[579,282,13],[336,460,15],[144,383,15],[148,469,13],[722,488,12],
-    [754,267,11],[1001,281,12],[1183,273,13],[1380,252,17],[1447,273,11],[1553,404,12],
-    [1530,483,14],[1552,689,16],[1232,566,12],[1275,592,13],[751,701,9],[157,715,15]]),
-  roofs:[],
-  paths:[{width:133,stone:true,points:[[838,934],[838,646],[840,320],[844,174]]},
-    {width:52,stone:true,points:[[172,530],[502,530],[840,529],[1126,531],[1535,529]]},
-    {width:28,stone:true,points:[[742,551],[742,685],[730,747],[417,737]]},
-    {width:43,stone:true,points:[[916,662],[1135,659],[1316,651],[1561,568]]}]
+  // Characters keep the Grünwald size: the town was painted at their scale.
+  scale:cityScale,actorScale:1,source:sources.city,water:[],solids:[],trees:[],roofs:[],
+  paths:[{width:230,stone:true,points:[[962,1000],[962,540],[962,180]]},
+    {width:100,stone:true,points:[[110,492],[962,492],[1830,492]]},
+    {width:80,stone:true,points:[[172,492],[172,760]]}]
 };
 
 function compile(plan) {
-  const convert=([x,y])=>point(plan.scale,x,y);
+  const source=plan.source??sources.village;
+  const convert=([x,y])=>point(source,plan.scale,x,y);
   const solids=plan.solids.map(({id,outline})=>({id,outline:outline.map(convert)}));
   const roofs=plan.roofs.map(({y,contour})=>{
     const outline=typeof contour==="string"?solids.find(s=>s.id===contour).outline:contour.map(convert);
@@ -245,6 +165,8 @@ function compile(plan) {
   });
   return {
     scale:plan.scale,
+    actorScale:plan.actorScale??plan.scale/villageScale,
+    source,
     size:source.map(n=>Math.round(n*plan.scale)),
     water:plan.water.map(outline=>outline.map(convert)),
     solids,

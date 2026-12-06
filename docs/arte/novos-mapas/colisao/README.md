@@ -1,6 +1,6 @@
 # Colisão traçada sobre as pinturas
 
-Desde a versão 0.10.14, Grünwald e Vadronia usam as pinturas aprovadas sem alteração. A colisão é uma máscara do mesmo tamanho de cada pintura (1672 × 941). Branco bloqueia, preto é chão.
+Desde a versão 0.10.14, Grünwald e Vadronia usam as pinturas aprovadas sem alteração. A colisão é uma máscara do mesmo tamanho de cada pintura: 1672 × 941 em Grünwald e 1920 × 1080 em Vadronia, que foi redesenhada na 0.10.22. Branco bloqueia, preto é chão.
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -14,7 +14,7 @@ Desde a versão 0.10.14, Grünwald e Vadronia usam as pinturas aprovadas sem alt
 
 1. Um classificador de floresta aleatória separa chão de objetos pela cor e pela textura local de cada pixel. Ele aprende com as amostras manuais e com o traçado da 0.10.3, usado só longe das bordas.
 2. Os ajustes manuais corrigem o que a cor não resolve. Exemplos são a ponte, o tabuado do ancoradouro, a viela entre a estalagem e a forja, os corredores da lavoura e o acampamento.
-3. Em Vadronia, sólidos grandes perdem 4 px de borda. A pintura da capital está em escala 0,61, e várias ruas têm a largura exata do corpo. Postes, lampiões e barris ficam intactos.
+3. Vadronia não passa pelo classificador. O chão começa livre, e os retângulos de `ajustes.json` marcam muralha, torres, prédios, árvores, fonte, canteiros e a base dos lampiões. As ruas da pintura nova são mais largas que o corpo, então nenhum sólido perde borda.
 4. Áreas de chão sem ligação com a chegada viram sólido. O cálculo considera o raio do corpo. Isso fecha frestas sob copas, pátios cercados e vielas mais estreitas que o corpo.
 5. Degraus de 1 a 2 px são arredondados para o corpo deslizar sem travar em quinas que não aparecem na pintura.
 6. A máscara é exportada como faixas horizontais. O motor aplica a mesma transformação da pintura em `regions.js`.
@@ -35,7 +35,7 @@ Telhados, paredes, copas, troncos, cercas, água, canteiros e objetos sólidos b
 - **Campo ao norte da ponte.** O gramado florido entre as pedras do riacho e as copas, a leste do riacho, é transitável a partir da cabeceira leste da ponte.
 - **Sem sobreposição de telhados.** A colisão fecha todo o chão sob telhados e copas, então nenhum desenho precisa passar por cima do personagem. A sobreposição antiga do guarda-corpo da ponte cobria o personagem no tabuleiro e foi retirada, assim como as dos telhados.
 - **Acampamento.** A passagem entre o toco e a fogueira foi alargada para o corpo alcançar o centro.
-- **Vadronia.** Avenida, adro, escadaria, rua oeste, rua leste, pátio da Guilda, praça da esquina do mercado e pátio de cargas são transitáveis. A rua diagonal e o jardim do bairro nordeste, a escadaria do bairro noroeste, a pracinha ajardinada a oeste e a rua leste até a torre também são transitáveis. Os corredores entre as bancas do mercado continuam fechados por serem mais estreitos que o corpo. A muralha fecha o campo fora dela, e o portão continua até a linha de viagem.
+- **Vadronia.** Desde a 0.10.22, a cidade compacta é traçada à mão. A avenida, a praça em volta da fonte, a escadaria, a rua transversal, o terraço da Guilda pelos degraus do meio, a rua oeste ao lado do mercado, a faixa de grama entre a padaria e a avenida, o gramado sob a oficina e a frente do armazém são transitáveis. Os lampiões bloqueiam só a base do poste. O quintal murado do noroeste, o pátio de cargas cercado e o jardim murado do sudeste não têm entrada desenhada e ficam fechados. O portão continua até a linha de viagem.
 
 ## Regenerar
 

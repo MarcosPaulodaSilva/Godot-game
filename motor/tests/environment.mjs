@@ -85,6 +85,25 @@ test("a luz muda aos poucos e a animação da chuva usa o relógio da jornada",(
   assert.deepEqual(draw(23,"chuva",420,false),draw(23,"limpo",420));
 });
 
+test("uma sombra à vista faz o morador correr para se abrigar",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(20.2);
+  s.lab.visit("village");
+  for (const [id] of nightSpawns) s.cleared[id]=true;
+  const [x,y]=villageAt(403,558);
+  const brunna=s.residents.brunna;
+  Object.assign(brunna,{x,y,inside:false});
+  const shadow=createEnemy(["shade-fixture","shadow",x+28,y]);
+  s.enemies=[shadow];
+  s.step();
+  assert.equal(brunna.activity,"correndo para se abrigar");
+  assert.equal(brunna.inside,false);
+  assert.equal(civicState(s).injuries.brunna,undefined);
+  s.enemies=[];
+  s.step();
+  assert.equal(brunna.activity,"voltando para casa");
+});
+
 test("morador ferido caminha ao portal da casa e só então fica fora do mapa",()=>{
   const s=new Session({slot:"laboratorio"});
   s.lab.setHour(20.2);

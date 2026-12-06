@@ -3,8 +3,9 @@ import test from "node:test";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptLayout, regions } from "../game/regions.js";
-import { outdoorPassages } from "../game/data/districts.js";
+import { outdoorPassages, toPainting } from "../game/data/districts.js";
 import { secondsAt } from "../game/clock.js";
+import { residentMarker } from "../game/objectives.js";
 
 const STEP = 1 / 60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -48,7 +49,7 @@ function nearby(g,id) {
       clearSegment(g.collision,p,target,1) &&
       (clearSegment(g.collision,g.player,p,7) || route(g.collision,g.player,p,7).length))
       .sort((a,b)=>distance(g.player,a)-distance(g.player,b));
-    assert.ok(available.length,id+" sem acesso em "+Math.round(target.x/(g.zone==="city"?.61:.75)+836)+","+Math.round(target.y/(g.zone==="city"?.61:.75)+470.5)+" "+g.hour.toFixed(1)+"h "+target.activity);
+    assert.ok(available.length,id+" sem acesso em "+(g.zone==="village"||g.zone==="city"?toPainting(g.zone,[target.x,target.y]):[target.x,target.y])+" "+g.hour.toFixed(1)+"h "+target.activity);
     walk(g,available[0]);
 
   }
@@ -108,6 +109,32 @@ test("geometria dos pontos de diálogo, entradas e spawns",()=>{
     const spawn={x:region.spawn[0],y:region.spawn[1]};
     for (const [id,[x,y]] of Object.entries(region.sites))
       assert.ok(route(col,spawn,{x,y},7).length,zone+" "+id+" deve ser alcançável a pé");
+  }
+});
+
+test("o comprovante sai do pátio de cargas e chega a Signe a pé na nova Vadronia",()=>{
+  for (const [hour,weather] of [[8,"limpo"],[14.4,"chuva"]]) {
+    const g=new Session({slot:"laboratorio"});
+    g.lab.setHour(hour);
+    g.lab.visit("city");
+    assert.equal(g.localWeather,weather);
+    const coins=g.campaign.coins, fame=g.journal().fame.city;
+    assert.match(talk(g,"rikard","social:job:city_slip").text,/armazém, junto ao pátio de cargas/);
+    talk(g,"rikard","social:promise:city_slip");
+    assert.match(g.view().social.jobs[0].next,/armazém de Vadronia/);
+    assert.ok(g.view().targets.some(target=>target.id==="market_manifest" && target.objective));
+    assert.equal(g.interactionName("market_manifest"),"Comprovante da feira");
+    talk(g,"market_manifest","collect");
+    assert.equal(g.view().social.jobs[0].target,"signe");
+    assert.match(g.view().social.jobs[0].next,/Signe em Vadronia/);
+    g.save();
+    assert.ok(g.load());
+    assert.match(talk(g,"signe","social:deliver:city_slip").text,/fecha a conta/);
+    assert.equal(g.campaign.coins,coins+10);
+    assert.equal(g.journal().fame.city,fame+1);
+    assert.equal(g.view().social.jobs[0].status,"done");
+    assert.match(talk(g,"rikard","social:followup:city_slip").text,/livro da feira/);
+    assert.equal(g.campaign.coins,coins+10);
   }
 });
 
@@ -277,22 +304,31 @@ test("sombras retornam ao revisitar a vila na mesma noite e cessam ao amanhecer"
 test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
   const g=new Session({slot:"laboratorio"});
   Object.assign(g.campaign.quests,{road:"done",herbs:"done",forge:"done"});
+  assert.ok(talk(g,"otto","social:ask:konrad").choices.some(option=>option.id==="social:locate:konrad"));
+  talk(g,"otto","social:locate:konrad");
   talk(g,"konrad","follow");
   assert.ok(walkOutdoor(g,"portal"));
   assert.ok(g.residents.konrad);
+  assert.match(residentMarker(g).note,/acompanhando você/);
   talk(g,"konrad","wait");
   const post={...g.campaign.flags.konradPost};
+  assert.deepEqual(residentMarker(g).point,{x:post.x,y:post.y});
+  assert.match(residentMarker(g).note,/posto combinado/);
   walk(g,{x:45,y:250});
   assert.equal(g.residents.konrad.x,post.x);
   g.lab.mark();
   assert.ok(walkAcross(g,"y",310,0,1));
   assert.equal(g.residents.konrad,undefined);
+  assert.match(residentMarker(g).note,/posto combinado.*Cripta/);
   assert.ok(walkOutdoor(g,"portal"));
   assert.equal(g.residents.konrad.x,post.x);
   talk(g,"konrad","post");
   assert.equal(g.residents.konrad,undefined);
+  assert.match(residentMarker(g).note,/Próxima passagem · Grünwald/);
+  assert.doesNotMatch(residentMarker(g).note,/posto combinado/);
   g.lab.repeat();
   assert.equal(g.residents.konrad.x,post.x);
+  assert.match(residentMarker(g).note,/posto combinado/);
 });
 
 test("ronda intercepta as sombras quando o jogador está longe",()=>{

@@ -67,7 +67,7 @@ test("margem do lago, ponte, saída da vila e avenida do castelo mantêm acesso 
     outdoorPassages.west.arrival,outdoorPassages.portal.arrival,villageArrival];
   for (const [x,y] of sites) assert.ok(route(s.collision,s.player,{x,y},7).length,"Grünwald "+x+","+y);
   s.lab.visit("city");
-  assert.ok(clearSegment(s.collision,xy(outdoorPassages.city.position),xy(outdoorPassages.hall.position),7));
+  assert.ok(route(s.collision,xy(outdoorPassages.city.position),xy(outdoorPassages.hall.position),7).length,"portão sul ao castelo");
   for (const [x,y] of Object.values(regions.city.sites))
     assert.ok(route(s.collision,s.player,{x,y},7).length,"Vadronia "+x+","+y);
 });
@@ -76,7 +76,7 @@ test("a saída fica no vão desenhado dos arcos e o diário reconhece o bloqueio
   const s=new Session(),col=buildCollision("city");
   const [gateX,gateY]=outdoorPassages.city.position;
   assert.equal(col.blocked(gateX,gateY,7),false);
-  assert.equal(col.blocked(...cityAt(782,881),7),true);
+  assert.equal(col.blocked(...cityAt(830,900),7),true);
   assert.equal(detectExit("city",{x:gateX-30,y:gateY-1},{x:gateX-30,y:gateY+2}),null);
   assert.equal(detectExit("city",{x:gateX,y:gateY-1},{x:gateX,y:gateY+2}).id,"city_exit");
   const village=buildCollision("village");
@@ -139,9 +139,10 @@ test("a forja, os corredores da lavoura e o pátio da estalagem correspondem ao 
     [522,495],[560,430],[575,472],[570,520],[195,522],[305,507],[200,546],[880,732],[1360,220],[1405,420],[1540,442],[580,250]])
     assert.ok(world.blocked(...villageAt(x,y),7),"obstáculo em "+x+","+y);
   const city=buildCollision("city");
-  assert.ok(city.blocked(...cityAt(488,554),7),"telhado do mercado");
-  assert.ok(city.blocked(...cityAt(1338,231),7),"copa da árvore da travessa");
-  assert.ok(city.blocked(...cityAt(420,640),7),"bancas do mercado");
+  assert.ok(city.blocked(...cityAt(380,600),7),"bancas do mercado coberto");
+  assert.ok(city.blocked(...cityAt(962,470),7),"fonte da praça");
+  assert.ok(city.blocked(...cityAt(1300,300),7),"oficina do nordeste");
+  assert.ok(city.blocked(...cityAt(1500,700),7),"pátio de cargas cercado");
 });
 
 test("moradores e inimigos visíveis começam no chão livre em todos os horários",()=>{
@@ -163,9 +164,9 @@ test("a entrada norte da lavoura e as ruas estreitas ligam as áreas ao mapa pri
     assert.ok(route(s.collision,s.player,{x,y},7).length,"entrada e fileiras da lavoura "+pixel);
   }
   s.lab.visit("city");
-  for(const pixel of [[725,664],[1130,660],[160,520],[1228,545],[1342,560],[1500,502]]) {
+  for(const pixel of [[184,700],[905,775],[1360,882],[1700,420],[437,410],[1790,450]]) {
     const [x,y]=cityAt(...pixel);
-    assert.ok(route(s.collision,s.player,{x,y},7).length,"rua ou corredor do mercado "+pixel);
+    assert.ok(route(s.collision,s.player,{x,y},7).length,"rua ou terraço de Vadronia "+pixel);
   }
 });
 
@@ -251,5 +252,43 @@ test("saves da malha anterior saem do entulho da ruína e reencontram os bandido
   assert.deepEqual([s.player.x,s.player.y],regions.village.spawn);
   const restored=s.enemies.find(enemy=>enemy.id==="bandit-1");
   assert.equal(s.collision.blocked(restored.x,restored.y,restored.r??7),false);
-  assert.equal(s.snapshot().mapEdition,3);
+  assert.equal(s.snapshot().mapEdition,4);
+});
+
+test("saves da Vadronia antiga voltam ao portão, com moradores e pilhas na cidade nova",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("city");
+  const old=s.snapshot();
+  old.mapEdition=3;
+  // Um ponto livre da cidade antiga que hoje cai num telhado.
+  Object.assign(old.player,{x:cityAt(1250,620)[0],y:cityAt(1250,620)[1]});
+  for (const actor of Object.values(old.residents)) Object.assign(actor,{x:cityAt(1500,700)[0],y:cityAt(1500,700)[1],inside:false});
+  old.ground={city:[{key:"pile:wolf_pelt:1:0",id:"wolf_pelt",count:1,x:400,y:-200}]};
+  old.campaign.flags.konradPost={zone:"city",x:400,y:-200};
+  s.restore(old);
+  assert.deepEqual([s.player.x,s.player.y],regions.city.spawn);
+  for (const [id,actor] of Object.entries(s.residents))
+    if (!actor.inside) assert.equal(s.collision.blocked(actor.x,actor.y,actor.r),false,id);
+  assert.deepEqual([s.ground.city[0].x,s.ground.city[0].y],regions.city.spawn);
+  assert.deepEqual([s.campaign.flags.konradPost.x,s.campaign.flags.konradPost.y],regions.city.spawn);
+});
+
+test("a troca de planta de Vadronia preserva o encontro e o posto de Konrad em Grünwald",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const [x,y]=villageAt(1490,472);
+  const [postX,postY]=villageAt(728,551);
+  Object.assign(s.enemies.find(enemy=>enemy.id==="bandit-1"),{x,y,hp:13,windup:.2});
+  const post={zone:"village",x:postX,y:postY};
+  s.campaign.flags.konradDuty="wait";
+  s.campaign.flags.konradPost={...post};
+  for (const zone of ["village","city"]) {
+    if (s.zone!==zone) s.lab.visit(zone);
+    const old=s.snapshot();
+    old.mapEdition=3;
+    s.restore(old);
+    const enemy=zone==="village"?s.enemies.find(e=>e.id==="bandit-1"):s.encounters.village.living["bandit-1"];
+    assert.deepEqual([enemy.x,enemy.y,enemy.hp],[x,y,13]);
+    if (zone==="village") assert.equal(enemy.windup,.2);
+    assert.deepEqual(s.campaign.flags.konradPost,post);
+  }
 });

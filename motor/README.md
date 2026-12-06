@@ -12,13 +12,15 @@ O teste não requer a instalação de pacotes do projeto. Os testes de save usam
 |---|---|
 | Sessão e comandos de simulação | [Regras do mundo](../docs/project-state/LOGICA-DO-MUNDO.md) e game/session.js |
 | Ciclo, entrada e integração da tela | [game/runtime.js](game/runtime.js) e [guia do motor](../docs/project-state/MOTOR-E-VALIDACAO.md) |
+| Serviços do motor: ciclo, câmera, colisão, cache de pinturas, texto e depuração (F1) | engine/ e [organização do motor](../docs/project-state/MOTOR-E-VALIDACAO.md#organização) |
 | Missões, fama, diálogos e desfechos | game/campaign.js |
 | Estradas, portal, colisões e pontos de interação | game/regions.js, game/data/districts.js e a [máscara de colisão](../docs/arte/novos-mapas/colisao/README.md) (game/data/colisao-*.json) |
 | Arte de Grünwald e Vadronia | [Plantas e sprites novos](../docs/arte/novos-mapas/README.md) e game/map-art.js |
 | Rotinas, navegação e poses lógicas | game/residents.js, game/routes.js e game/combat.js |
 | Personagem, habilidades e equipamentos | [Guia de progressão](../docs/project-state/PERSONAGEM.md) |
 | Inventário, cinto e ícones dos itens | game/menus.js, game/menu-canvas.js, game/item-art.js e art-tools/item-icons.mjs (`npm --prefix motor run art:items`) |
-| Arrastar, cinto configurável e itens no chão | `Session.setBelt`, `drop` e `pickUp` em game/session.js, `Menus.place` em game/menus.js e `press`, `move` e `release` em game/menu-canvas.js |
+| Arrastar, cinto configurável, itens no chão e aviso de sobrecarga | `Session.setBelt`, `drop`, `pickUp` e `noticeLoad` em game/session.js, `Menus.place` em game/menus.js e `press`, `move` e `release` em game/menu-canvas.js |
+| Ações do item, Serve para e Onde achar | `Menus.contextActions` em game/menus.js e `itemContext` em game/item-context.js |
 | Painéis, comandos e áudio | game/menus.js, game/menu-canvas.js, game/controls.js e game/sound.js |
 | Comunidade e diálogos de referência | game/community.js e game/data/reference.json |
 | Slots e teste repetível | engine/save.js, engine/file-storage.js e game/laboratory.js |
