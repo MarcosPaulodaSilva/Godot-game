@@ -277,3 +277,21 @@ test("a estrada acompanha o herói depois do nível 3 e paga na mesma proporçã
   s.defeated(wolf);
   assert.ok(s.campaign.xp-before.xp>10,"o lobo mais forte rende mais experiência");
 });
+
+test("cada queda na mesma expedição acalma a cripta um passo, até o primeiro despertar",async()=>{
+  const {cryptWake}=await import("../game/combat.js");
+  const c=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
+  c.beginExpedition();
+  c.lab.visit("crypt");
+  assert.equal(c.enemies.find(e=>e.kind==="guardian").might,cryptWake(5));
+  c.rescue();
+  assert.ok(c.notices.some(n=>/A cripta se acalma/.test(n.text)));
+  c.lab.visit("crypt");
+  assert.equal(c.enemies.find(e=>e.kind==="guardian").might,cryptWake(4),"depois de uma queda, um passo a menos");
+  c.campaign.expedition.falls=10;
+  c.lab.visit("village");c.lab.visit("crypt");
+  assert.equal(c.enemies.find(e=>e.kind==="guardian").might??1,1,"nunca abaixo do primeiro despertar");
+  c.campaign.expedition.finished=true;
+  c.lab.visit("village");c.beginExpedition();
+  assert.equal(c.campaign.expedition.falls,undefined,"uma expedição nova começa sem quedas");
+});

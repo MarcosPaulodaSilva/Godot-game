@@ -24,6 +24,10 @@ A Pedra Marcada dá pistas sobre os encontros sem traduzir as inscrições. Cada
 
 O diário mostra o encontro atual. O motor fornece à apresentação os cinco sprites novos, os pontos de vida dos inimigos e a geometria dos avisos em preparação. Os portões condicionados às vitórias seguem o modelo de eventos de mapa do RPG Flare. [Eventos e requisitos de mapa](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
+## Quedas acalmam a cripta
+
+Cada expedição desperta a cripta um pouco mais (12% de vida e dano por expedição, até +48%), e a expedição que leva o Fragmento ao relicário vem no despertar máximo. Desde a 0.10.66, cada queda na mesma expedição acalma a cripta um passo (12% a menos), até o despertar da primeira expedição; o HUD avisa ("A cripta se acalma um pouco depois da sua queda"). A contagem fica em `campaign.expedition.falls`, campo opcional, e uma expedição nova começa sem quedas. Antes, um jogador que não comprava equipamento nem distribuía pontos podia cair sem fim diante do Guardião do Capítulo 4: na partida simulada `ruim 2 noshop cripta sempontos`, foram 13 resgates e a partida desistiu; agora termina o Capítulo 5 com 6. Quem vence de primeira não vê diferença.
+
 ## Retomada e testes
 
 Sair pela entrada preserva a expedição, a saúde e a posição dos inimigos vivos e deixa o espólio em segurança. Ao perder a luta, os inimigos sobreviventes recuperam a vida e os encontros vencidos continuam registrados. Um save feito dentro da cripta preserva inclusive golpes em preparação. [Regras de retomada e espólio](LOGICA-DO-MUNDO.md). As expedições iniciadas antes da 0.7.2 mantêm os portões centrais. Expedições que já estavam em andamento antes da 0.7.3 conservam a quantidade de inimigos até serem concluídas.
