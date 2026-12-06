@@ -94,3 +94,23 @@ test("expedições mudam a disposição sem reabrir prêmio único",()=>{
   s.defeated(s.enemies.find(e=>e.kind==="guardian"));
   assert.equal(s.campaign.bag.guardian_clasp,clasp);
 });
+
+test("uma escolha paga o próximo nível de uma obra, sem um clique por parcela",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const state=civicState(s);
+  dock(s,"konrad");
+  s.campaign.coins=200;
+  const offer=s.interact("konrad","work:palisade");
+  assert.ok(offer.choices.some(c=>c.id==="work:palisade:level" && c.label==="Pagar o nível 1 (36 coroas)"));
+  const contributions=state.contributions;
+  const after=s.interact("konrad","work:palisade:level");
+  assert.equal(state.works.palisade.level,1);
+  assert.equal(state.works.palisade.progress,36);
+  assert.equal(s.campaign.coins,164);
+  assert.equal(state.contributions-contributions,3,"cada parcela conta como contribuição, como antes");
+  assert.ok(after.choices.some(c=>c.label==="Pagar o nível 2 (24 coroas)"));
+  s.campaign.coins=20;
+  assert.ok(!s.interact("konrad","work:palisade").choices.some(c=>c.id==="work:palisade:level"),"sem coroas para o nível, a escolha não aparece");
+  assert.match(s.interact("konrad","work:palisade:level").text,/não está disponível/);
+  assert.equal(state.works.palisade.progress,36);
+});
