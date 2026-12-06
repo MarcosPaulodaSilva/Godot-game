@@ -439,12 +439,14 @@ export class MenuCanvas {
         const sel=m.selected,{item}=sel;
         cell(item,infoX,iy,T,{});
         const kind=gearName[item.family]??itemKind[item.type]??slotName[item.slot]??"Item";
-        const titleLines=wrap(ctx,item.name,infoW-T-10,17);
+        const titleLines=wrap(ctx,item.name+(sel.refined?` +${sel.refined}`:""),infoW-T-10,17);
         titleLines.forEach((part,i)=>text(part,infoX+T+10,iy+17+i*21,rarityColor[item.rarity]??light,17));
         text(`${rarities[item.rarity]??item.rarity} · ${kind}`,infoX+T+10,iy+17+titleLines.length*21,dim,13);
         iy+=Math.max(T,titleLines.length*21+18)+10;
         line(item.desc,light,14,6);
-        if (sel.equipped) line(`Em uso · ${slotName[sel.equipSlot]}`,gold,13);
+        if (sel.refined) line(`Aprimorada por Brunna · ${sel.refined} de ${sel.refineMax}`,gold,13);
+        else if (sel.refineMax) line(`Brunna pode aprimorar ${sel.refineMax===1?"uma vez":`${sel.refineMax} vezes`} na forja`,dim,13);
+                if (sel.equipped) line(`Em uso · ${slotName[sel.equipSlot]}`,gold,13);
         else if (sel.replaces) line(`Substitui ${sel.replaces} · ${slotName[sel.equipSlot]}`,dim,13);
         for (const stat of sel.stats) {
           const label=stat.value?`${stats[stat.id]??stat.id} ${format(stat.id,stat.value)}`:stats[stat.id]??stat.id;
@@ -700,7 +702,7 @@ export class MenuCanvas {
         sell.btn(row.item.name,"sell",row.id,row.item,{h:38,sub:`${row.free} na mochila`,note:`+${row.value} c`,noteColor:good});
       size=Math.max(wares.height,sell.height);
     } else if (m.page==="settings") {
-      for (const [key,display] of Object.entries({master:"Volume geral",sfx:"Volume dos efeitos",shake:"Tremor de impacto",atmosphere:"Atmosfera animada"})) {
+      for (const [key,display] of Object.entries({master:"Volume geral",music:"Volume da música",sfx:"Volume dos efeitos e ambiente",shake:"Tremor de impacto",atmosphere:"Atmosfera animada"})) {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
         full.btn(`${display} · ${typeof n==="boolean"?(n?"Ligada":"Desligada"):Math.round(n*100)+"%"}`,"set",{key,setting:next});
       }

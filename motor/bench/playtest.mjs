@@ -225,6 +225,7 @@ function upgrade(shopId) {
       if (g.buy(id, shopId)) { g.equip(id); stats.buys.push({ id, price:g.price(id,shopId), day:1+Math.floor(g.seconds/420) }); break; }
     }
   }
+  if (shopId==="brunna") refineWorn();
   // vende o que sobrou de equipamento
   if (shopId==="brunna") for (const [id,n] of Object.entries(g.campaign.bag)) {
     const it = itemFor(id); if (!it?.slot || id==="round_shield") continue;
@@ -232,6 +233,12 @@ function upgrade(shopId) {
   }
 }
 
+// Com o troco, Brunna aprimora as peças vestidas (arma primeiro), guardando 60 coroas.
+function refineWorn() {
+  if (!shop) return;
+  for (const id of Object.values(g.equipped))
+    while (g.campaign.coins-g.refineOptions().find(o=>o.id===id)?.cost>=60 && g.refine(id)) stats.refines=(stats.refines??0)+1;
+}
 function stockTonics(min=3) {
   if (!shop) return;
   nearby("otto");
@@ -302,11 +309,11 @@ try {
   walkOutdoor("hall"); talk("beatrice","ensaio");
   walkAcross("x",272,133,1); talk("nicasia");
   walkAcross("y",179,0,1); walkAcross("y",179,0,1);
-  talk("rikard"); walkOutdoor("city"); talk("brunna");
+  talk("rikard"); walkOutdoor("city"); talk("brunna"); refineWorn();
   stats.chapterAt[3] = g.seconds; mark("capítulo 3");
   walkOutdoor("west"); walkOutdoor("hall"); walkAcross("x",272,133,1); talk("nicasia");
   walkAcross("y",179,0,1); talk("kian"); walkAcross("y",179,0,1); walkOutdoor("city");
-  talk("gerda"); talk("elsbeth"); talk("nicasia"); talk("brunna","lanterna"); talk("crossing");
+  talk("gerda"); talk("elsbeth"); talk("nicasia"); talk("brunna","lanterna"); refineWorn(); talk("crossing");
   walkOutdoor("west"); walkOutdoor("hall"); walkAcross("x",272,133,1); talk("nicasia","anonimo");
   walkAcross("y",179,0,1); talk("beatrice");
   for (const id of ["falkenberg","eichenwald","silberhain"]) talk(id,"hear_house");

@@ -1,0 +1,231 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { Session } from "../game/session.js";
+import { createEnemy } from "../game/combat.js";
+import { createGameControls } from "../game/controls.js";
+import { GameSound, effectSounds, musicTracks, ambienceFor } from "../game/sound.js";
+import { ImpactFeedback } from "../game/impact.js";
+import { createGameRuntime } from "../game/runtime.js";
+import { MemoryStorage } from "../engine/save.js";
+import { logicStep } from "../engine/frame-clock.js";
+
+function voices() {
+  const made=[];
+  const createVoice=path=>{
+    const voice={path,paused:true,plays:0,volume:1,
+      play(){this.paused=false;this.plays++;},pause(){this.paused=true;}};
+    made.push(voice);
+    return voice;
+  };
+  const played=name=>made.filter(v=>v.path.endsWith("/"+name) && v.plays>0);
+  return {made,createVoice,played};
+}
+
+test("todo efeito e trilha apontam para um arquivo existente em assets/audio",()=>{
+  const files=[...Object.values(effectSounds),...Object.values(musicTracks)].map(s=>s.file);
+  for (const name of [...files,"amb-rain.wav","amb-night.wav","amb-birds.wav","amb-crypt.wav","combat-drums.wav"])
+    assert.ok(existsSync(new URL("../assets/audio/"+name,import.meta.url)),name);
+});
+
+test("golpe que acerta soa, empurra o inimigo leve e o abate soa diferente",()=>{
+  const {createVoice,played}=voices();
+  const game=createGameControls({slot:"laboratorio",createVoice});
+  const s=game.session;
+  s.lab.visit("crypt");
+  const foe=createEnemy(["alvo","bandit",s.player.x+24,s.player.y]);
+  foe.hp=foe.maxHp=200;
+  s.enemies=[foe];
+  const before=foe.x;
+  game.pointer({button:0,down:true});game.pointer({button:0,down:false});
+  game.aimAt({x:foe.x,y:foe.y});
+  const cues=[];
+  for (let i=0;i<30;i++) {game.tick(logicStep);cues.push(...game.drainFeedback());}
+  const strike=cues.find(c=>c.type==="strike");
+  assert.ok(strike,"o acerto gera um sinal");
+  assert.equal(strike.amount,200-foe.hp);
+  assert.ok(foe.x>before+2,"o bandido recua com o golpe");
+  assert.ok(played("swing.wav").length && played("hit.wav").length);
+  assert.equal(played("kill.wav").length,0);
+
+  const boss=createEnemy(["chefe","captain",s.player.x+30,s.player.y]);
+  s.enemies=[boss];
+  const anchored=boss.x;
+  s.player.swing=null;s.player.stamina=100;
+  game.pointer({button:0,down:true});game.pointer({button:0,down:false});
+  game.aimAt({x:boss.x,y:boss.y});
+  for (let i=0;i<20;i++) game.tick(logicStep);
+  assert.ok(boss.hp<boss.maxHp);
+  assert.ok(Math.abs(boss.x-anchored)<1.5,"o Colosso não é empurrado");
+
+  const last=createEnemy(["ultimo","wolf",s.player.x+24,s.player.y]);
+  last.hp=1;
+  s.enemies=[last];
+  s.player.swing=null;s.player.stamina=100;
+  game.pointer({button:0,down:true});game.pointer({button:0,down:false});
+  game.aimAt({x:last.x,y:last.y});
+  for (let i=0;i<20;i++) game.tick(logicStep);
+  assert.equal(last.hp,0);
+  assert.ok(played("vanish.wav").length,"na cripta o abatido se desfaz");
+});
+
+test("ataque apertado no fim do golpe sai assim que o herói fica livre",()=>{
+  const game=createGameControls({slot:"laboratorio"});
+  const s=game.session;
+  s.lab.visit("crypt");s.enemies=[];
+  game.pointer({button:0,down:true});game.pointer({button:0,down:false});
+  game.tick(logicStep);
+  const first=s.player.swing;
+  assert.ok(first);
+  // Wait until the swing has almost ended, then press again while it still runs.
+  while (s.player.swing===first && first.time>-(first.recovery-.08)) game.tick(logicStep);
+  assert.equal(s.player.swing,first);
+  game.pointer({button:0,down:true});game.pointer({button:0,down:false});
+  game.tick(logicStep);
+  assert.equal(s.player.swing,first,"o golpe anterior ainda não terminou");
+  for (let i=0;i<8;i++) game.tick(logicStep);
+  assert.ok(s.player.swing && s.player.swing!==first,"o segundo golpe saiu do buffer");
+});
+
+test("a esquiva corta a recuperação de um golpe que já acertou, nunca a preparação",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");g.enemies=[];
+  g.step(1/60,{attack:true});
+  g.step(1/60,{dash:true,x:1});
+  assert.ok(g.player.swing,"durante a preparação a esquiva não sai");
+  assert.equal(g.player.dodge,0);
+  while (!g.player.swing.struck || g.player.swing.time>-.07) g.step(1/60);
+  g.step(1/60,{dash:true,x:1});
+  assert.equal(g.player.swing,null);
+  assert.ok(g.player.dodge>0);
+  assert.ok(g.drainFeedback().some(c=>c.type==="dash"));
+});
+
+test("música troca com transição, respeita o volume próprio e o ambiente segue a cena",()=>{
+  const {made,createVoice}=voices();
+  const sound=new GameSound(createVoice);
+  const s=new Session({slot:"laboratorio"});
+  const prefs={master:1,music:1,sfx:1};
+  s.lab.setHour(10);
+  for (let i=0;i<12;i++) sound.apply(s,prefs,[],false,{dt:.1});
+  const village=made.find(v=>v.path.endsWith("village.ogg"));
+  assert.ok(village && !village.paused);
+  s.lab.visit("crypt");s.enemies=[];
+  sound.apply(s,prefs,[],false,{dt:.1});
+  const crypt=made.find(v=>v.path.endsWith("crypt.ogg"));
+  assert.ok(crypt && !crypt.paused);
+  assert.equal(village.paused,false,"a faixa anterior sai aos poucos");
+  for (let i=0;i<12;i++) sound.apply(s,prefs,[],false,{dt:.1});
+  assert.equal(village.paused,true);
+  assert.ok(made.some(v=>v.path.endsWith("amb-crypt.wav") && !v.paused));
+  sound.apply(s,{...prefs,music:0},[],false,{dt:.1});
+  assert.equal(crypt.paused,true,"música em 0% pausa só a música");
+  assert.ok(made.some(v=>v.path.endsWith("amb-crypt.wav") && !v.paused));
+  sound.stop();
+  assert.ok(made.every(v=>v.paused));
+});
+
+test("ambiente: pássaros de dia, chuva, grilos à noite e cripta",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(10);
+  const day=ambienceFor(s,false);
+  assert.ok(day==="birds" || day==="rain");
+  assert.equal(ambienceFor(s,true),null);
+  s.lab.setHour(23);
+  assert.equal(ambienceFor(s,false),s.localWeather==="chuva"?"rain":"night");
+  s.lab.visit("hall");
+  assert.equal(ambienceFor(s,false),null);
+  s.lab.visit("crypt");
+  assert.equal(ambienceFor(s,false),"crypt");
+});
+
+test("tambores entram quando um inimigo próximo caça o herói e saem depois",()=>{
+  const {made,createVoice}=voices();
+  const sound=new GameSound(createVoice);
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("crypt");
+  const foe=createEnemy(["perto","bandit",s.player.x+60,s.player.y]);
+  foe.engaged=true;
+  s.enemies=[foe];
+  const prefs={master:1,music:1,sfx:1};
+  sound.apply(s,prefs,[],false,{dt:.1});
+  const drums=made.find(v=>v.path.endsWith("combat-drums.wav"));
+  assert.ok(drums && !drums.paused);
+  s.enemies=[];
+  for (let i=0;i<60;i++) sound.apply(s,prefs,[],false,{dt:.1});
+  assert.equal(drums.paused,true);
+});
+
+test("avisos do HUD, menus e passos têm som; carregar não toca subida de nível",()=>{
+  const {createVoice,played}=voices();
+  const game=createGameControls({slot:"laboratorio",createVoice});
+  const s=game.session;
+  s.notify("Missão concluída · teste","quest");
+  game.tick(logicStep);
+  assert.equal(played("quest.wav").length,1);
+  game.tick(logicStep);
+  assert.equal(played("quest.wav")[0].plays,1,"cada aviso soa uma vez");
+  game.key("KeyI",true);game.key("KeyI",false);
+  game.tick(logicStep);
+  assert.ok(played("ui-open.wav").length);
+  // Escape leads from the inventory to the pause menu, and from there back to play.
+  for (let i=0;i<2 && game.panelOpen;i++) {game.key("Escape",true);game.key("Escape",false);game.tick(logicStep);}
+  assert.equal(game.panelOpen,false);
+  assert.ok(played("ui-close.wav").length);
+  game.key("KeyD",true);
+  for (let i=0;i<40;i++) game.tick(logicStep);
+  game.key("KeyD",false);
+  assert.ok(played("step-earth.wav").length,"passos na terra da vila");
+  s.campaign.xp+=100;
+  game.tick(logicStep);
+  assert.ok(played("levelup.wav").length,`nível ${s.level}`);
+});
+
+test("impacto: pausa curta, flash, faíscas, tremor na direção do golpe e nada com tremor 0",()=>{
+  const fx=new ImpactFeedback();
+  fx.take([{type:"strike",id:"a",x:10,y:10,dx:1,dy:0,amount:12,heavy:false,killed:false}]);
+  assert.ok(fx.hitstop>0 && fx.hitstop<=.05);
+  assert.ok(fx.flash("a")>0);
+  assert.ok(fx.particles.length>0 && fx.texts[0].text==="12");
+  assert.ok(fx.offset().x>0 && fx.offset().y===0);
+  for (let i=0;i<60;i++) fx.update(logicStep);
+  assert.equal(fx.flash("a"),0);
+  assert.deepEqual(fx.offset(),{x:0,y:0});
+  assert.equal(fx.particles.length,0);
+  const calm=new ImpactFeedback();
+  calm.take([{type:"hurt",x:0,y:0,dx:0,dy:1,amount:5}],{shake:0});
+  assert.deepEqual(calm.offset(),{x:0,y:0});
+  assert.ok(calm.hitstop>0,"a pausa no acerto não depende do tremor");
+});
+
+test("o runtime segura a simulação durante a pausa do acerto",()=>{
+  const canvas=new EventTarget();
+  canvas.getContext=()=>new Proxy({},{get:(t,k)=>k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true;}});
+  canvas.getBoundingClientRect=()=>({left:0,top:0,width:960,height:540});
+  const game=createGameRuntime(canvas,{title:false,storage:new MemoryStorage(),slot:"laboratorio",inputTarget:new EventTarget()});
+  const s=game.controls.session;
+  s.lab.visit("crypt");game.advance(0);
+  const foe=createEnemy(["alvo","bandit",s.player.x+24,s.player.y]);
+  foe.hp=foe.maxHp=300;
+  s.enemies=[foe];
+  game.controls.pointer({button:0,down:true});game.controls.pointer({button:0,down:false});
+  game.controls.aimAt({x:foe.x,y:foe.y});
+  let frozen=0;
+  for (let i=0;i<40;i++) {
+    const t=s.seconds;
+    game.advance(logicStep);
+    if (game.impact.hitstop>0 && s.seconds===t) frozen++;
+  }
+  assert.ok(foe.hp<300);
+  assert.ok(frozen>=1 && frozen<=4,String(frozen));
+  game.dispose();
+});
+
+test("preferências antigas sem volume da música continuam válidas",()=>{
+  const storage=new MemoryStorage();
+  storage.setItem("projeto-r-js-preferences-v1",JSON.stringify({master:.5,sfx:.25,shake:0,atmosphere:false}));
+  const game=createGameControls({storage});
+  assert.equal(game.shake,0,"quem desligou o tremor continua sem tremor");
+  const fresh=createGameControls({storage:new MemoryStorage()});
+  assert.equal(fresh.shake,.5);
+});

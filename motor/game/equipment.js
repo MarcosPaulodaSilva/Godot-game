@@ -18,6 +18,31 @@ export const beltable=item=>item?.type==="consumable" && !!item.effect;
 export const droppable=item=>!!item && item.type!=="quest" && !item.unique;
 export const itemFor=id=>Object.hasOwn(catalog.items,id)?catalog.items[id]:null;
 export const isDagger=item=>item?.family==="daggers";
+
+// Brunna's refinement. The forge improves a model of gear the player owns: every copy of that
+// item id gets the bonus, as the smith reworks both blades of a pair or both rings. Common
+// pieces take one refinement, uncommon two, rarer ones three. Each step adds the piece's main
+// trait: +1 damage on a weapon, +1 block on a shield, +1 armour on armour and +3 life on
+// jewellery or cloth without armour. Selling the last copy forgets the work.
+const refineSteps={common:1,uncommon:2,rare:3,epic:3,legendary:3};
+const refineBase={common:20,uncommon:50,rare:100,epic:150,legendary:250};
+export const refinable=item=>!!item?.slot && Object.hasOwn(refineSteps,item.rarity);
+export const refineMax=item=>refinable(item)?refineSteps[item.rarity]:0;
+export function refineTrait(item) {
+  if (item.type==="weapon") return "damage";
+  if (item.type==="shield") return "block";
+  return item.stats?.armor?"armor":"hp";
+}
+export const refineStep=item=>refineTrait(item)==="hp"?3:1;
+// Crowns for the next step from level n: a third of the piece's worth per step already taken, plus one.
+export const refineCost=(item,n)=>Math.round(Math.max(item.price??0,refineBase[item.rarity])*.35*(n+1));
+export const refineLevel=(upgrades,id)=>Math.min(refineMax(itemFor(id)),upgrades?.[id]??0);
+export function itemStats(item,upgrades) {
+  const n=item?refineLevel(upgrades,item.id):0;
+  if (!n) return item?.stats??{};
+  const trait=refineTrait(item);
+  return {...item.stats,[trait]:(item.stats?.[trait]??0)+n*refineStep(item)};
+}
 export const shieldAvailable=(equipment,mode="sword")=>mode==="sword" &&
   itemFor(equipment.main)?.family==="sword" && itemFor(equipment.secondary)?.type==="shield";
 
@@ -57,14 +82,14 @@ export function equip(bag,equipped,id,slot=targetSlot(equipped,itemFor(id))) {
   return true;
 }
 
-export function bonuses(equipped,mode="sword",hand="main") {
+export function bonuses(equipped,mode="sword",hand="main",upgrades={}) {
   const total={};
   for (const [slot,id] of Object.entries(equipped)) {
     const item=itemFor(id);
     if (!matches(item,slot)) continue;
     if (slot==="secondary" && (mode==="bow" || !offHandFits(equipped,item)) ||
         slot==="main" && mode==="bow" || slot==="bow" && mode!=="bow") continue;
-    for (const [name,value] of Object.entries(item.stats??{})) {
+    for (const [name,value] of Object.entries(itemStats(item,upgrades))) {
       if (isDagger(item) && slot!==hand && (name==="damage" || name==="stagger")) continue;
       total[name]=(total[name]??0)+value;
     }
@@ -75,23 +100,24 @@ export function bonuses(equipped,mode="sword",hand="main") {
 // Life and breath come from everything the hero wears, whatever weapon is in hand, so
 // switching to the bow with Q never shrinks the life bar (until 0.10.47 it cut the hit
 // points a sword or shield had added and they did not come back).
-export function vitalBonuses(equipped) {
+export function vitalBonuses(equipped,upgrades={}) {
   const total={hp:0,stamina:0};
   for (const [slot,id] of Object.entries(equipped)) {
     const item=itemFor(id);
     if (!matches(item,slot) || slot==="secondary" && !offHandFits(equipped,item)) continue;
-    for (const name of Object.keys(total)) total[name]+=item.stats?.[name]??0;
+    const stats=itemStats(item,upgrades);
+    for (const name of Object.keys(total)) total[name]+=stats[name]??0;
   }
   return total;
 }
 
-export function compare(equipped,id,slot=targetSlot(equipped,itemFor(id))) {
+export function compare(equipped,id,slot=targetSlot(equipped,itemFor(id)),upgrades={}) {
   const next=withEquipped(equipped,id,slot);
   if (!next) return {};
   const mode=slot==="bow"?"bow":"sword";
   const hand=slot==="secondary" && isDagger(itemFor(id))?"secondary":"main";
-  const before=bonuses(equipped,mode,hand);
-  const after=bonuses(next,mode,hand);
+  const before=bonuses(equipped,mode,hand,upgrades);
+  const after=bonuses(next,mode,hand,upgrades);
   return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(after)])]
     .map(name=>[name,Math.round(((after[name]??0)-(before[name]??0))*1000)/1000]));
 }
@@ -101,9 +127,12 @@ export function buyerAccepts(shop,item) {
   if (!item?.price || item.unique || item.type==="quest") return false;
   return shop==="brunna" ? !!item.slot : ["otto","mathilde"].includes(shop) && ["material","consumable"].includes(item.type);
 }
-export function sellValue(item) {
+// A refined piece sells for a fifth of what its refinement cost on top of the usual price.
+export function sellValue(item,refined=0) {
   if (!item?.price || item.unique || item.type==="quest") return 0;
-  return item.id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)));
+  let worth=0;
+  for (let n=0;n<refined;n++) worth+=refineCost(item,n);
+  return item.id==="wolf_pelt"?7:Math.max(1,Math.floor(item.price*(item.type==="material"?.55:.42)+worth*.2));
 }
 // Bag order: weapons, off hand, armour from head to feet, jewellery, then supplies.
 const kindOrder=["main","secondary","bow","head","torso","hands","legs","boots","amulet","ring","consumable","material","quest"];

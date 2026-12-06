@@ -64,7 +64,7 @@ As sombras continuam ativas na madrugada. Nos últimos cinco segundos antes das 
 
 ## O mundo sem o jogador
 
-Desde a 0.10.51, Grünwald continua vivendo enquanto o jogador está em Vadronia, na cripta, dormindo na estalagem ou esperando a manhã.
+Desde a 0.10.53, Grünwald continua vivendo enquanto o jogador está em Vadronia, na cripta, dormindo na estalagem ou esperando a manhã.
 
 - **Reservas com equilíbrio.** A cada amanhecer, segurança, suprimentos, remédios e ânimo se aproximam do nível que a vila sustenta sozinha, no ritmo diário anterior (segurança 2 com a estrada livre, senão 0,5; suprimentos 2; remédios 2,5 depois das ervas, senão 1; ânimo 1). O nível parte de 44 a 48 e sobe com a estrada, as ervas e a remessa concluídas, com cada nível das obras, com a vitória sobre o Guardião e com metade do apoio da Casa escolhida no Capítulo 4. Cada morador ferido tira 3 do ânimo esperado. Os pisos das obras continuam valendo. Antes, as reservas só subiam, e a necessidade urgente (abaixo de 48) quase nunca aparecia.
 - **Noites fora.** Uma noite em que o jogador passa menos de 20 segundos em Grünwald é resolvida ao amanhecer. A defesa soma a segurança, 12 se Konrad estiver na ronda ou esperando na vila e 4 pela lanterna da travessia. Com 52 ou mais, a noite passa sem incidentes. De 42 a 51, uma sombra chega à praça, com as mesmas perdas de uma invasão vista no mapa. Abaixo de 42, ela também fere um morador. A noite jogada no mapa continua sendo resolvida pelo combate.
