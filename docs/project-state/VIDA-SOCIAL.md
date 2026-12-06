@@ -62,6 +62,20 @@ A luz do amanhecer e do entardecer muda gradualmente. A noite ganha tons frios. 
 
 As sombras continuam ativas na madrugada. Nos últimos cinco segundos antes das 06h, param de atacar e somem na virada do dia. O guarda derrubado volta ao serviço ao amanhecer, com sua recuperação registrada no mesmo estado usado para interação. A passagem da meia-noite mantém a mesma noite. A espera e a viagem que passam das 06h aplicam a virada do dia.
 
+## O mundo sem o jogador
+
+Desde a 0.10.53, Grünwald continua vivendo enquanto o jogador está em Vadronia, na cripta, dormindo na estalagem ou esperando a manhã.
+
+- **Reservas com equilíbrio.** A cada amanhecer, segurança, suprimentos, remédios e ânimo se aproximam do nível que a vila sustenta sozinha, no ritmo diário anterior (segurança 2 com a estrada livre, senão 0,5; suprimentos 2; remédios 2,5 depois das ervas, senão 1; ânimo 1). O nível parte de 44 a 48 e sobe com a estrada, as ervas e a remessa concluídas, com cada nível das obras, com a vitória sobre o Guardião e com metade do apoio da Casa escolhida no Capítulo 4. Cada morador ferido tira 3 do ânimo esperado. Os pisos das obras continuam valendo. Antes, as reservas só subiam, e a necessidade urgente (abaixo de 48) quase nunca aparecia.
+- **Noites fora.** Uma noite em que o jogador passa menos de 20 segundos em Grünwald é resolvida ao amanhecer. A defesa soma a segurança, 12 se Konrad estiver na ronda ou esperando na vila e 4 pela lanterna da travessia. Com 52 ou mais, a noite passa sem incidentes. De 42 a 51, uma sombra chega à praça, com as mesmas perdas de uma invasão vista no mapa. Abaixo de 42, ela também fere um morador. A noite jogada no mapa continua sendo resolvida pelo combate.
+- **Konrad fora do posto.** Ao segui-lo, Konrad avisa que a vila fica só com a paliçada, e o Diário repete o aviso no vínculo.
+- **Notícias.** Ao voltar a Grünwald, um aviso conta a invasão. Konrad, Elsbeth, a reunião e **Diário → Vida da vila** distinguem a invasão vista pelo jogador da que aconteceu na ausência dele.
+- **Conversas.** Em **Perguntar como vão as coisas**, Konrad e Brunna falam da segurança, Otto e Eliza da despensa, Elsbeth dos remédios, Gerda e Henning do ânimo, quando a reserva cai abaixo de 48 (ou, para alguns, passa de 80). A reunião do entardecer discute a reserva mais baixa.
+- **Cuidados em casa.** Das 7h30 às 9h30, Elsbeth vai até a porta de um morador ferido e depois volta ao posto.
+- **Tempo e fama.** O HUD avisa quando a chuva começa, a névoa baixa ou o tempo abre, só ao ar livre. A fama no Diário ganha nome: Malvisto, Forasteiro, Conhecido, Bem-visto e Protetor.
+
+A ideia das notícias por reserva e da visita de Elsbeth vem do Cloud Base 0.25.9 (rumores locais de `villageLoreRumor` e `mergeCareTarget`), adaptada às rotinas e falas atuais. [Testes do mundo vivo](../../motor/tests/living-world.mjs).
+
 ## Reações à defesa e aos cuidados
 
 Em Grünwald, um morador que vê uma sombra próxima corre para casa. Se estiver ferido, continua pelo caminho de volta até se recolher. Fale com Elsbeth em **Outros assuntos** para contribuir com o tratamento. Ela informa se a pessoa já pode retomar a rotina ou precisa de mais repouso. O morador atendido lembra da ajuda e comenta o ferimento ou a recuperação quando vocês voltam a conversar.
@@ -74,7 +88,7 @@ Depois de derrotar o Guardião pela primeira vez, Konrad, Brunna, Elsbeth, Otto 
 
 Os acontecimentos reaproveitam os estados de encontro e campanha. A ideia de condicionar reações a eventos persistentes também aparece no motor de RPG aberto Flare. [Eventos de mapa do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
-Na raiz do repositório, rode `node --test motor/tests/social.mjs motor/tests/environment.mjs`. Os testes usam encontros preparados para verificar a fuga, a incursão com e sem defesa do jogador, o tratamento, as falas após a cripta e o save durante a noite.
+Na raiz do repositório, rode `node --test motor/tests/social.mjs motor/tests/environment.mjs motor/tests/living-world.mjs`. Os testes usam encontros preparados para verificar a fuga, a incursão com e sem defesa do jogador, o tratamento, as falas após a cripta e o save durante a noite.
 
 ## Validação das rotinas
 

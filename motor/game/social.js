@@ -82,6 +82,8 @@ export function personalAdjustment(campaign,id) {
   return -Object.values(campaign.social?.debts??{}).filter(d=>d.person===id).reduce((n,d)=>n+d.amount,0);
 }
 const label=id=>people[id]?.name??id;
+// How a region speaks of the player, from the same fame the journal shows.
+export const fameTier=n=>n<0?"Malvisto":n<2?"Forasteiro":n<5?"Conhecido":n<8?"Bem-visto":"Protetor";
 export const personName=id=>people[id]?.name;
 
 export function recordCareMemory(s,id) {
@@ -89,8 +91,32 @@ export function recordCareMemory(s,id) {
   memories[id]={day:dayFor(s)};
 }
 
+// Who speaks for each village reserve when it runs low or is well stocked.
+const reserveTalk={
+  konrad:["security","A estrada anda movimentada demais à noite. Sem reforço na paliçada, as sombras chegam perto das portas. Um pedido no quadro de Otto já ajudaria.",
+    "As noites andam mais calmas. A paliçada segura o que eu não consigo ver."],
+  brunna:["security","Deixei as ferramentas pesadas perto da porta da forja. Com a estrada desse jeito, prefiro ter alguma coisa à mão.",null],
+  otto:["supplies","A despensa está mais vazia do que eu gostaria. Se encontrar peles na estrada, a estalagem troca por farinha.",
+    "A despensa está cheia. Pela primeira vez em meses, consigo guardar alguma coisa para o inverno."],
+  eliza:["supplies","Estamos colhendo antes da hora. A despensa de Otto não aguenta esperar.",null],
+  elsbeth:["medicine","Estou economizando cada frasco e pano limpo. Folha-prata me ajudaria mais do que moedas agora.",
+    "O posto está bem abastecido. Se alguém se ferir, temos com que tratar."],
+  gerda:["morale","O pessoal anda calado na reunião. Quando a vila desanima, até a vala fica por limpar.",
+    "Ontem ficaram conversando depois da reunião até Konrad mandar todo mundo para casa. Fazia tempo."],
+  henning:["morale","Ninguém vem buscar ferramenta emprestada. Gente desanimada não começa conserto.",null]
+};
+function reserveNews(s,id) {
+  const talk=reserveTalk[id],metrics=s.campaign.civic?.metrics;
+  if (!talk || !metrics || s.zone!=="village") return null;
+  const [key,low,high]=talk;
+  return metrics[key]<48?low:metrics[key]>=80?high:null;
+}
+
 function nightReaction(id,night) {
   const wounded=night.wounded?.map(label).join(", ");
+  if (id==="konrad" && night.absent) return night.guard
+    ?"Fiz a ronda inteira, mas a paliçada não aguentou a pressão. Uma sombra chegou ao poço antes que eu fechasse o acesso."
+    :"Enquanto eu estava fora, a vila ficou só com a paliçada. Uma sombra chegou à praça. Quando eu sair com você, a cerca precisa estar firme.";
   if (id==="konrad") {
     if (night.breaches) return night.defeated
       ?"Você derrubou algumas sombras naquela ronda, mas outras chegaram à praça. Encontrei marcas junto ao poço."
@@ -228,7 +254,7 @@ export function socialAction(s,id,choice) {
     const wounded=s.campaign.civic?.injuries;
     if (s.zone==="village" && id!=="elsbeth" && Object.keys(wounded??{}).length)
       return dialog("Tem gente em recuperação. Elsbeth sabe quem precisa de ajuda e o que ainda falta no posto.");
-    return dialog(profile.news);
+    return dialog(reserveNews(s,id) ?? profile.news);
   }
   if (action==="ask" || action==="locate") {
     const ref=profile.referrals.find(([target])=>target===subject);
@@ -321,7 +347,9 @@ export function socialView(s,fame=s.journal().fame) {
   }));
   const night=s.campaign.civic?.lastNight;
   if (night) {
-    const defense=night.breaches
+    const defense=night.absent
+      ?night.guard?"Na sua ausência, sombras passaram pela ronda de Konrad e chegaram à praça.":"Com Konrad fora da ronda, sombras chegaram à praça de Grünwald."
+      :night.breaches
       ?night.defeated?"Você enfrentou as sombras, mas algumas chegaram à praça.":"Sombras chegaram à praça de Grünwald."
       :night.defeated?"Você enfrentou as sombras. A praça ficou protegida e o ânimo da vila melhorou.":"";
     const wounded=night.wounded?.map(label).join(", ");
