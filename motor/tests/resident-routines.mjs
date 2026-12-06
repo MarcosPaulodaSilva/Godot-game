@@ -120,3 +120,17 @@ test("a visita de campo de Nicasia é exclusiva e sua relação responde à escu
   g.save();assert.ok(g.load());
   assert.equal(g.campaign.flags.nicasiaMargin,"ouviu");
 });
+
+test("Konrad acompanha a estrada: derruba a sombra mais forte com os mesmos golpes",async()=>{
+  const {konradBlow}=await import("../game/night-watch.js");
+  const {roadMight}=await import("../game/combat.js");
+  const blows=level=>{
+    const g=new Session({slot:"laboratorio"});
+    g.campaign.xp=level>1?100000:0;
+    const shadow=createEnemy(["fixture-shade","shadow",0,0],roadMight(g.level));
+    return Math.ceil(shadow.maxHp/konradBlow(g));
+  };
+  const g=new Session({slot:"laboratorio"});
+  assert.equal(konradBlow(g),8,"no nível 1 o golpe de Konrad é o de sempre");
+  assert.equal(blows(30),blows(1),"no nível alto a sombra cresce e Konrad também");
+});
