@@ -79,7 +79,8 @@ export function activeSkill(s) {
 }
 export function combatStats(s,mode=s.player.weapon,equipped=s.equipped) {
   const attr=s.attributes;
-  const gear=bonuses(equipped,mode);
+  const upgrades=s.campaign.upgrades;
+  const gear=bonuses(equipped,mode,"main",upgrades);
   const attack=weaponProfile(equipped,mode);
   const heavy=s.carriedWeight>s.capacity;
   const hasShield=shieldAvailable(equipped,mode);
@@ -97,7 +98,7 @@ export function combatStats(s,mode=s.player.weapon,equipped=s.equipped) {
       reach:270,cost:cost(22),windup:.06,recovery:.29,stagger:gear.stagger??0};
   } else if (attack.family==="daggers" && isDagger(itemFor(equipped.secondary))) {
     secondaryAction="offhand";
-    const offhand=bonuses(equipped,mode,"secondary");
+    const offhand=bonuses(equipped,mode,"secondary",upgrades);
     secondaryAttack={...attack,damage:scaled(attack.base+(offhand.damage??0)),cost:cost(attack.cost),stagger:offhand.stagger??0};
   } else if (equipped.main && heavyAttacks[attack.family]) {
     secondaryAction=attack.family==="greatsword"?"greatHeavy":"heavy";
