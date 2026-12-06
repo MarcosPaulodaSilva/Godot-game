@@ -65,6 +65,16 @@ Desde a 0.10.45, cada inimigo tem um corpo que recebe golpes do tamanho do desen
 
 Os corpos não se sobrepõem. Dois lobos ou duas fagulhas se afastam em vez de virar um só desenho, e o herói não atravessa os inimigos. Os leves dão passagem e o Colosso e o Guardião empurram o herói, como num Action RPG de vista de cima. A esquiva atravessa os corpos durante os quadros de invulnerabilidade. A arqueira da estrada e as Fagulhas Rúnicas recuam quando o herói chega a um braço de distância e voltam a atirar depois de 1,2 s ou quando uma parede ou o limite do posto as segura. O painel F1 desenha os corpos em amarelo sobre a malha de colisão. [combat.js](../../motor/game/combat.js).
 
+### Postura, combo e esquiva perfeita
+
+Desde a 0.10.57, apertar ataque sem parar deixou de vencer tudo. Inimigos leves (lobos, bandidos, arqueira, sombras e as formas menores da cripta) continuam interrompidos por qualquer golpe. O morto-vivo, o veterano, o Colosso de Basalto e o Guardião têm **postura** (20, 30, 48 e 80, multiplicada pela força do encontro): golpes leves não interrompem o ataque deles, só enchem a barra clara que aparece sob a vida. Golpes fortes contam 1,5×, o Pulso Arcano e a Ruptura 2,5×, o aparo enche 50% a 60% da postura e a flecha devolvida também conta. A barra esvazia depois de 1,4 s sem golpes. Quando ela enche, a postura quebra: o inimigo cambaleia por 1,15 s, perde o ataque ou a técnica em preparo, aparecem "Postura quebrada!" e três faíscas girando na cabeça, e cada golpe nesse intervalo tira 30% a mais.
+
+Golpes básicos de espada, espadão, adagas e mãos vazias formam um **combo de três**: o próximo golpe continua a sequência se sair até 0,5 s depois do anterior terminar, com a mesma arma. O segundo corta do outro lado e o terceiro é um golpe final com 1,5× de dano, alcance +6, um pouco mais de preparação e de recuperação e mais impacto (conta como golpe forte para empurrar e quebrar a postura). Trocar de arma ou esperar recomeça a sequência.
+
+Uma esquiva que atravessa um golpe, um projétil ou uma técnica da cripta é uma **esquiva perfeita**: "Esquiva perfeita!", devolve 14 de fôlego e abre 1,1 s de contra-ataque, em que o próximo golpe tira 40% a mais. Vale uma vez por esquiva, também pelo Passo ligeiro. A flecha atravessa quem esquiva em vez de sumir.
+
+Os inimigos também ganharam variedade: lobos e cães saltam até 20 a 22 unidades no fim da mordida, então recuar um passo não basta e é preciso esquivar para o lado; o veterano emenda um segundo corte com 60% da preparação antes de recuar. Na partida simulada (quatro perfis, sementes 1 e 2), o jogador hábil perdeu o mesmo que antes, e os perfis iniciante e ruim passaram a perder mais vida no Colosso e no Guardião, como se espera quando ler o ataque importa. Testes: [combat-depth.mjs](../../motor/tests/combat-depth.mjs). A postura segue o precedente do [Veloren](https://github.com/veloren/veloren/blob/master/common/src/comp/poise.rs), em que golpes acumulam dano de postura até derrubar o alvo.
+
 A carga que aumenta até o limite e o disparo no momento em que o botão é solto seguem um precedente do Veloren. [Código do disparo carregado](https://github.com/veloren/veloren/blob/master/common/src/states/charged_ranged.rs).
 
 ## Equipamento e carga
