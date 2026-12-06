@@ -143,3 +143,20 @@ test("cada nova expedição desperta a cripta um pouco mais",async ()=>{
   const tough=createEnemy(["g","guardian",0,0],cryptWake(3));
   assert.equal(tough.maxHp,Math.round(280*1.24));
 });
+
+test("inimigos corpo a corpo se revezam: no máximo dois preparam golpe ao mesmo tempo",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  const {x,y}=g.player;
+  g.enemies=[[24,0],[-24,0],[0,24],[0,-24]].map(([dx,dy],i)=>createEnemy([`ring-${i}`,"bandit",x+dx,y+dy]));
+  let most=0,waited=0;
+  for (let i=0;i<120;i++) {
+    g.player.hp=g.player.maxHp;
+    g.step(1/60);
+    const winding=g.enemies.filter(e=>e.hp>0 && e.windup>0).length;
+    most=Math.max(most,winding);
+    waited+=g.enemies.some(e=>e.windup<=0 && e.recovery>0 && e.recovery<=.3)?1:0;
+  }
+  assert.equal(most,2,"quatro bandidos colados: dois atacam, os outros esperam a vez");
+  assert.ok(waited>0);
+});

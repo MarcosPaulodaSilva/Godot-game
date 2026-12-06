@@ -75,6 +75,8 @@ Uma esquiva que atravessa um golpe, um projétil ou uma técnica da cripta é um
 
 Os inimigos também ganharam variedade: lobos e cães saltam até 20 a 22 unidades no fim da mordida, então recuar um passo não basta e é preciso esquivar para o lado; o veterano emenda um segundo corte com 60% da preparação antes de recuar. Na partida simulada (quatro perfis, sementes 1 e 2), o jogador hábil perdeu o mesmo que antes, e os perfis iniciante e ruim passaram a perder mais vida no Colosso e no Guardião, como se espera quando ler o ataque importa. Testes: [combat-depth.mjs](../../motor/tests/combat-depth.mjs). A postura segue o precedente do [Veloren](https://github.com/veloren/veloren/blob/master/common/src/comp/poise.rs), em que golpes acumulam dano de postura até derrubar o alvo.
 
+**Revezamento.** Desde a 0.10.63, no máximo dois inimigos corpo a corpo preparam golpe contra o herói ao mesmo tempo. Um terceiro que chega ao alcance espera 0,3 s e tenta de novo, parado no lugar. Arqueiros, sentinelas e outros atiradores, golpes encadeados do veterano, o Colosso e o Guardião não entram na fila, e golpes contra Konrad não contam. Antes, quatro bandidos colados no herói preparavam os quatro golpes no mesmo quadro, e a tela virava um muro de "!". É a mesma ideia das fichas de ataque de jogos de ação em grupo, como Doom (2016) e a série Batman: Arkham.
+
 A carga que aumenta até o limite e o disparo no momento em que o botão é solto seguem um precedente do Veloren. [Código do disparo carregado](https://github.com/veloren/veloren/blob/master/common/src/states/charged_ranged.rs).
 
 ## Equipamento e carga

@@ -475,7 +475,14 @@ export function stepCombat(session, dt, input) {
         continue;
       }
       e.kiting=0;
+      // Melee foes take turns: with two blows already being wound up at the hero, a third waits a
+      // beat for an opening, so a crowd reads as a rhythm of dodges and not one unreadable wall.
+      if (!def.projectile && !targetGuard && !e.followUp && !heavy && meleeWindups(foes,e)>=meleeAtOnce) {
+        e.recovery=.3;
+        continue;
+      }
       e.windup=(enraged?def.windup*.76:def.windup)*(e.followUp?.6:1);
+      e.windupGuard=!!targetGuard;
       e.followUp=false;
       // Heavy blows announce themselves; quick foes would turn the warning into noise.
       if (heavy || e.kind==="veteran") cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind});
@@ -488,6 +495,9 @@ export function stepCombat(session, dt, input) {
   separate(session);
   updateProjectiles(session,dt,facing,kit);
 }
+
+const meleeAtOnce=2;
+const meleeWindups=(foes,self)=>foes.filter(f=>f!==self && f.hp>0 && f.windup>0 && !defs[f.kind].projectile && !f.windupGuard).length;
 
 // An archer backs away from a hero at arm's length. Returns false when a wall or
 // the edge of its post holds it, so a cornered archer shoots instead.
