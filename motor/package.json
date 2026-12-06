@@ -1,13 +1,14 @@
 {
   "name": "projeto-r-motor",
   "private": true,
-  "version": "0.10.49",
+  "version": "0.10.50",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test tests/*.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"engine/**\" --test-coverage-include=\"game/**\" tests/*.mjs",
     "bench": "node bench/measure.mjs",
     "bench:frame": "node bench/frame.mjs",
     "art:review": "node art-tools/review-captures.mjs ../local-artifacts/revisao-arte",
