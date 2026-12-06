@@ -70,3 +70,13 @@ test("o desenho do mundo aguenta seta, marcas e barras em todas as regiões",()=
     assert.doesNotThrow(()=>game.advance(0));
   }
 });
+
+test("pontos de atributo ou habilidade por gastar ficam marcados no nível do HUD",()=>{
+  const {game,session:s}=host;
+  s.lab.visit("village");
+  const fresh=game.controls.worldView();
+  assert.equal(fresh.player.unspent,s.points+s.skillPoints);
+  const draw=view=>{const hud=textCanvas();drawMapHud(hud,view,960,540,new Map());return hud.drawn;};
+  assert.ok(!draw({...fresh,player:{...fresh.player,unspent:0}}).some(t=>/^\+\d+$/.test(t)),"sem pontos, sem marca");
+  assert.ok(draw({...fresh,player:{...fresh.player,unspent:3}}).includes("+3"));
+});

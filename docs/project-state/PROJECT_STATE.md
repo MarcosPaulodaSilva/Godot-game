@@ -4,6 +4,8 @@
 
 Atualizado em 06/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.67, o HUD lembra dos pontos por gastar. Enquanto houver pontos de atributo ou de habilidade livres, o quadro do nível mostra uma marca dourada com o total. Antes, só o aviso de subida de nível, que some em segundos, falava deles; a partida simulada que nunca distribui pontos foi a que ficou presa no Guardião. O save não mudou. Validação: 303 testes e captura do HUD em 960 × 540, sem partida manual. [Pontos](PERSONAGEM.md).
+
 Na 0.10.66, cair na cripta deixa a próxima tentativa um pouco mais fácil. Cada queda na mesma expedição acalma a cripta um passo (12% menos vida e dano), até o despertar da primeira expedição. Antes, um jogador sem equipamento novo e sem pontos distribuídos podia ficar preso para sempre no Guardião do Capítulo 4 (13 resgates na partida simulada mais fraca); agora termina com 6. O save ganhou o campo opcional `campaign.expedition.falls`; saves antigos carregam sem mudança. Validação: 302 testes e partida simulada nos quatro perfis com três sementes, todas até o fim do Capítulo 5, sem partida manual. [Quedas](CRIPTA.md#quedas-acalmam-a-cripta).
 
 Na 0.10.65, o analógico do controle ficou mais preciso. A zona morta passou a valer para o comprimento do empurrão, não para cada eixo; um empurrão quase horizontal mantém o ângulo em vez de grudar no eixo, e o herói anda nas diagonais suaves que o analógico pede. O save não mudou. Validação: 301 testes, sem partida manual nem teste com controle físico. [Zona morta](MOTOR-E-VALIDACAO.md#leitura-da-tela).
