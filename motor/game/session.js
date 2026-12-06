@@ -6,7 +6,7 @@ import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampai
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
-import { ambushMight, createEnemy, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
+import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
@@ -372,10 +372,8 @@ export class Session {
     const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone)];
     // Carrying the Fragment to the reliquary (chapter 4) wakes the whole crypt, so the Guardian
     // of that expedition is the chapter's climax and not a lighter copy of the first fight.
-    const might=zone==="crypt"?(shardCalling(this.campaign)?cryptWake(5):cryptWake(this.campaign.expedition?.number)):1;
-    const ambush=ambushMight(this.level);
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
-      const e=createEnemy(def,def[0].startsWith("ambush-")?ambush:might),old=living[e.id];
+      const e=createEnemy(def,this.enemyMight(def)),old=living[e.id];
       if (old) {
         const location=collision.blocked(old.x,old.y,e.r)?{x:e.x,y:e.y}:{x:old.x,y:old.y};
         Object.assign(e,old,location);
@@ -418,7 +416,7 @@ export class Session {
       if (this.zone==="village") {
         this.activeEncounter=dayAt(this.seconds);
         for (const def of regions.village.enemies)
-          if (!this.enemies.some(e=>e.id===def[0] && e.hp>0)) this.enemies.push(createEnemy(def));
+          if (!this.enemies.some(e=>e.id===def[0] && e.hp>0)) this.enemies.push(createEnemy(def,this.enemyMight(def)));
         this.enemies=this.enemies.filter(e=>e.hp>0 && e.kind!=="shadow");
       }
     }
@@ -442,7 +440,7 @@ export class Session {
         }
       } else for (const def of nightSpawns) {
         const id=def[0];
-        if (!this.cleared[id] && !this.enemies.some(e=>e.id===id)) this.enemies.push(createEnemy(def));
+        if (!this.cleared[id] && !this.enemies.some(e=>e.id===id)) this.enemies.push(createEnemy(def,this.enemyMight(def)));
       }
     }
     this.player.beltCooldown=Math.max(0,(this.player.beltCooldown??0)-dt);
@@ -685,6 +683,14 @@ export class Session {
     delete this.campaign.flags.raidReachedSquare;
   }
 
+  // How awake an enemy is: the crypt by expedition (fully awake while the Fragment is on its way),
+  // the chapter 4 ambush by the hero's level, and the road and its night shadows by the hero's level.
+  enemyMight([id]) {
+    if (this.zone==="crypt") return shardCalling(this.campaign)?cryptWake(5):cryptWake(this.campaign.expedition?.number);
+    if (id.startsWith("ambush-")) return ambushMight(this.level);
+    return roadMight(this.level);
+  }
+
   defeated(enemy,source="player") {
     if (this.cleared[enemy.id]) return;
     this.cleared[enemy.id]=true;
@@ -695,7 +701,7 @@ export class Session {
       this.collision=collisionFor(this.zone,this.cleared,this.campaign.expedition);
     if (enemy.kind==="shadow") {
       if (source==="player") {
-        this.campaign.xp+=12;
+        this.campaign.xp+=Math.round(12*(enemy.might??1));
         this.campaign.flags.shadowsDefeated=(this.campaign.flags.shadowsDefeated??0)+1;
         if (this.zone==="village" && isNight(this.hour)) recordNightDefense(this);
       }
@@ -705,7 +711,14 @@ export class Session {
       const might=enemy.might??1;
       this.campaign.coins+=Math.round((minor?2:enemy.kind==="captain"?20:9)*might);
       this.campaign.xp+=Math.round((minor?5:enemy.kind==="captain"?35:16)*might);
-    } else recordCampaignEvent(this.campaign,type);
+    } else {
+      recordCampaignEvent(this.campaign,type);
+      // A road foe that kept up with the hero (roadMight) pays the difference; the ambush keeps its fixed reward.
+      const extra=(enemy.might??1)-1,[xp,coins]=type==="wolf"?[10,2]:[14,5];
+      if (extra>0 && ["wolf","bandit"].includes(type) && !enemy.id.startsWith("ambush-")) {
+        this.campaign.xp+=Math.round(xp*extra);this.campaign.coins+=Math.round(coins*extra);
+      }
+    }
     this.updateStats();
   }
 
