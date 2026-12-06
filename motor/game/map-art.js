@@ -222,7 +222,9 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
       return;
     }
     const [name,w]=weaponSprites[held];
-    const rotation=name==="bow"?angle:attacking?angle+(active ? .36 : -.82)*side:angle+.83*side;
+    // The second blow of a combo swings back the other way.
+    const sweep=attacking && p.attack.combo===1?-1:1;
+    const rotation=name==="bow"?angle:attacking?angle+(active ? .36 : -.82)*side*sweep:angle+.83*side;
     if (icon && iconPose[held]) heldIcon(ctx,icon,held,x,y,scale,rotation);
     else gearSprite(ctx,images,name,x,y,w*scale,rotation);
     if (name==="bow" && charging) {
@@ -247,7 +249,9 @@ function drawHeroImpact(ctx,p) {
   const angle=Math.atan2(hit.aim.y,hit.aim.x);
   const span=Math.acos(hit.cone);
   const magic=hit.mode==="pulse" || hit.mode==="rupture";
-  const heavy=hit.action==="heavy" || hit.action==="greatHeavy" || hit.mode==="greatsword";
+  const heavy=hit.action==="heavy" || hit.action==="greatHeavy" || hit.action==="finisher" || hit.mode==="greatsword";
+  // The second blow of a combo cuts from the other side, the finisher sweeps wider.
+  const side=hit.combo===1?-1:1,wide=hit.action==="finisher"?1.15:1;
   const arc=(radius,start,end,width,color)=>{
     ctx.beginPath();ctx.arc(p.x,p.y,radius,start,end);
     ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
@@ -259,8 +263,10 @@ function drawHeroImpact(ctx,p) {
   } else {
     arc(hit.reach,angle-span,angle+span,1,"rgba(255,223,159,.49)");
     const edge=hit.reach*(heavy?.76:.67);
-    arc(edge,angle-span*.78,angle+span*.72,heavy?5:3,"rgba(228,159,88,.65)");
-    arc(edge,angle-span*.52,angle+span*.57,1.5,"#fff2c3");
+    const cut=(a,b,width,color)=>side>0?arc(edge,angle-span*a*wide,angle+span*b*wide,width,color)
+      :arc(edge,angle-span*b*wide,angle+span*a*wide,width,color);
+    cut(.78,.72,heavy?5:3,"rgba(228,159,88,.65)");
+    cut(.52,.57,1.5,"#fff2c3");
   }
   ctx.restore();
 }
@@ -501,10 +507,23 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     depth.push({y:e.y,draw:()=>{
       const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
       actor(ctx,images,e,name,height,mirror,hit,pose,paint);
+      const y=e.y-height-5-(pose?.lift??0);
       if (e.windup>0 || e.hp<e.maxHp) {
-        const y=e.y-height-5-(pose?.lift??0);
         ctx.fillStyle="#2e2630";ctx.fillRect(e.x-12,y,24,3);
         ctx.fillStyle=e.windup>0?"#dfb569":"#b76166";ctx.fillRect(e.x-12,y,24*e.hp/e.maxHp,3);
+      }
+      // Poise under the life bar for foes that keep their swing through light blows; once the
+      // stance breaks, three sparks circle the head while the foe reels.
+      if (e.broken>0) {
+        const turn=view.environment.seconds*7;
+        ctx.fillStyle="#ffd27a";
+        for (let i=0;i<3;i++) {
+          const a=turn+i*Math.PI*2/3;
+          ctx.fillRect(Math.round(e.x+Math.cos(a)*10)-1.5,Math.round(y-5+Math.sin(a)*3.5)-1.5,3,3);
+        }
+      } else if (e.poise>0) {
+        ctx.fillStyle="#2e2630";ctx.fillRect(e.x-12,y+4,24,2);
+        ctx.fillStyle="#e9e2c8";ctx.fillRect(e.x-12,y+4,24*e.poise,2);
       }
     }});
   }

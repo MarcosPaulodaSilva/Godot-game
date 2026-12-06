@@ -94,8 +94,10 @@ function defeat(g,id) {
     const range=distance(g.player,enemy);
     const intent={aim:enemy};
     if(range>49) {intent.x=enemy.x-g.player.x;intent.y=enemy.y-g.player.y;}
-    if (enemy.technique && !g.player.swing) {
-      if (enemy.technique.time<.17 && !g.player.dodge) {
+    // Heavy foes keep their swing through light blows (poise): read the wind-up and dodge.
+    const telegraph=enemy.technique?.time ?? (enemy.windup>0 ? enemy.windup : null);
+    if (telegraph!=null && !g.player.swing) {
+      if (telegraph<.17 && !g.player.dodge) {
         intent.x=g.player.x-enemy.x;intent.y=g.player.y-enemy.y;intent.dash=true;
       }
     } else if(range<=52 && !g.player.swing && g.player.stamina>=10) intent.attack=true;
@@ -300,6 +302,9 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(g.campaign.quests.escort,"done");
   assert.match(talk(g,"elara").text,/Pinheirais Negros/);
   assert.equal(walkOutdoor(g,"portal"),true);
+  // The Guardian no longer flinches at every light blow (poise): like a person, this scripted
+  // hero carries tonics into the awakened crypt instead of trading blows with nothing in the bag.
+  g.campaign.bag.red_tonic=(g.campaign.bag.red_tonic??0)+4;
   for (const id of ["crypt-sentry","crypt-captain","crypt-guardian"]) defeat(g,id);
   assert.ok(talk(g,"crypt_reliquary").choices.some(c=>c.id==="shard"));
   assert.match(talk(g,"crypt_reliquary","shard").text,/Nada se abre/);
