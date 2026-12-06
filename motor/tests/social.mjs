@@ -372,7 +372,8 @@ test("a defesa da vila sobrevive ao save noturno e repercute ao esperar o amanhe
   assert.ok(s.load());
   talk(s,"wait_morning","wait");
   assert.ok(Math.abs(s.hour-7)<1e-9);
-  assert.equal(s.campaign.civic.metrics.morale,morale+3);
+  // +2 pela defesa; o ânimo acima do que a vila sustenta sozinha volta 1 ponto por dia.
+  assert.equal(s.campaign.civic.metrics.morale,morale+1);
   assert.equal(s.journal().fame.village,fame);
   assert.ok(talk(s,"konrad","topics").choices.some(option=>option.id==="social:watch"));
   assert.match(talk(s,"konrad","social:watch").text,/nenhuma chegou à praça/);
@@ -386,7 +387,7 @@ test("a defesa da vila sobrevive ao save noturno e repercute ao esperar o amanhe
 
   s.seconds=839.99;
   s.step();
-  assert.equal(s.campaign.civic.metrics.morale,morale+4);
+  assert.equal(s.campaign.civic.metrics.morale,morale);
   assert.equal(s.view().social.memories[0].day,1);
 });
 
@@ -407,7 +408,7 @@ test("uma invasão da praça é lembrada sem atribuir ao jogador os golpes de Ko
   const morale=s.campaign.civic.metrics.morale;
   s.seconds=419.99;
   s.step();
-  assert.equal(s.campaign.civic.metrics.morale,morale-1);
+  assert.equal(s.campaign.civic.metrics.morale,morale-3);
   s.lab.setHour(8);s.lab.visit("village");
   assert.match(talk(s,"konrad","social:watch").text,/chegou à praça/);
   assert.equal(s.view().social.memories[0].text,"Sombras chegaram à praça de Grünwald.");

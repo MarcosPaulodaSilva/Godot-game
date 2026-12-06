@@ -303,7 +303,7 @@ export function interactCampaign(s, target, choice, zone=null) {
     }
     if (duties.some(([id]) => id === choice)) {
       s.flags.konradDuty = choice;
-      return answer({follow:"Konrad pega o escudo e acompanha você.",wait:"Konrad fica de vigia neste ponto.",post:"Konrad volta ao posto de Grünwald."}[choice]);
+      return answer({follow:"Konrad pega o escudo e acompanha você. «Enquanto eu estiver fora, a vila conta só com a paliçada à noite.»",wait:"Konrad fica de vigia neste ponto.",post:"Konrad volta ao posto de Grünwald."}[choice]);
     }
     const duty=s.flags.konradDuty??"post";
     if (duty==="follow") return answer("«Vou ficar perto de você. Se alguém se aproximar com intenção de lutar, eu cubro a distância.»",duties.filter(([id])=>id!=="follow"));

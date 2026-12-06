@@ -77,6 +77,8 @@ export function bondView(campaign,fame,nicasiaInVillage) {
   } else if (quests.road==="done") {
     konrad="Reconhece sua ajuda";konradNote="Chegue a 3 de fama em Grünwald para convidá-lo.";
   }
+  if (flags.konradDuty==="follow" && flags.konradHp!==0)
+    konradNote+=" Enquanto ele acompanha você, a ronda noturna de Grünwald fica sem ele.";
   if (flags.konradSignal && personalAdjustment(campaign,"konrad")>=0)
     konradNote+=" Dois toques no escudo são o sinal combinado de recuo.";
 
