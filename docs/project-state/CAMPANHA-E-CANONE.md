@@ -57,6 +57,8 @@ Cada Casa parte da afinidade da bíblia: Falkenberg perto de Julian (+1), Eichen
 
 O capítulo soma 265 XP e 155 coroas. Leif e Elara usam figuras do elenco recoloridas por [recolor-guests.py](../../motor/art-tools/recolor-guests.py): Leif usa a armadura da guarda com tabardo cinza, e Elara usa as roupas de viagem nas cores da casa Nachtwald. Desde a 0.10.46, o mesmo script dá figura própria aos enviados das Casas: Maren (Falkenberg) em carmesim, Tobias (Eichenwald) em verde de carvalho e Adela (Silberhain) em prata. Nebelheim e uma segunda ruína ficam para quando houver pintura e colisão próprias. A escolta e a pedra usam a entrada oeste e a margem de Grünwald, e a ruína do capítulo é a própria cripta do Marco Partido. Hóspedes que aparecem e somem conforme o estado da história seguem as condições de presença de NPC do Flare. [Eventos do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).
 
+Depois da conversa com Nicasia, o HUD e o Diário mostram o cartão "Enquanto as Casas decidem": a sucessão fica para depois e seguem abertos o quadro de Otto, as obras de Grünwald e novas expedições à cripta. Antes, o HUD ficava sem objetivo e o Diário só dizia "Capítulo concluído.", e não dava para saber se faltava algo. O cartão some quando houver um Capítulo 5. [Regra](../../motor/game/objectives.js) · [Teste](../../motor/tests/treaty.mjs).
+
 ## A conferência do Capítulo 3
 
 Depois de decidir com Nicasia como proteger os depoimentos, registre as três propostas no salão. O diário indica quem falta ouvir. Beatrice permite assinar um termo. Cada Casa acrescenta 10 ou 16 pontos à medida correspondente em Grünwald, até o limite de 100.

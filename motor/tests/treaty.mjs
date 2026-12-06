@@ -211,3 +211,23 @@ test("o Diário chama a cripta pelo nome do cânone",async()=>{
   assert.ok(!JSON.stringify(reference).includes("Pedra-Muda"));
   assert.equal(reference.places.ruins.name,"Cripta do Marco Partido");
 });
+
+test("depois do Conselho o HUD e o Diário dizem que a história pausa e o que segue aberto",async()=>{
+  const {journeyObjective}=await import("../game/objectives.js");
+  const chapterFour=["summons","north_guests","pine_guests","kings_ledger","treaty_counts","escort","old_marks",
+    "shard_door","hypotheses","kian_night","house_council"];
+  const s=afterChapterThree("amizade",chapterFour);
+  assert.equal(s.worldView().objective.id,"after_council","a conversa com Nicasia ainda guia o jogador");
+  s.campaign.quests.after_council="done";
+  const rest=s.worldView().objective;
+  assert.equal(rest.id,"campaign_rest");
+  assert.match(rest.instruction,/quadro de Otto/);
+  assert.match(rest.instruction,/Cripta do Marco Partido/);
+  assert.equal(rest.resident,null);
+  const menu=new Menus(s);
+  menu.page="pause";
+  assert.ok(menu.action("journal"));
+  assert.equal(menu.model().guide.title,"Enquanto as Casas decidem","o Diário mostra o cartão no lugar de \"Capítulo concluído.\"");
+  const fresh=new Session({slot:"laboratorio"});
+  assert.equal(journeyObjective(fresh,null),null,"fora do fim da campanha, sem missão continua sem cartão");
+});
