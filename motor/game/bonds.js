@@ -50,8 +50,8 @@ function nicasiaBond(campaign,choice) {
   if (flags.ending==="amizade") return say("Nicasia abre espaço à mesa. «Pode voltar mesmo quando não vier com notícia. É bom ter alguém com quem eu possa discordar e ainda dividir um chá.»");
   if (flags.endingDeferred) return say("Nicasia abre o caderno de trabalho. «O tempo que você pediu está combinado. Hoje podemos só falar da travessia.»");
   if (flags.nicasiaMargin) return say(flags.nicasiaMargin==="ouviu"
-    ? "Nicasia sorri quando vê você. «Depois daquela conversa, pedi que duas testemunhas lessem a própria folha. Uma me corrigiu. Fez bem deixar.»"
-    : "Nicasia aponta para o banco. «Voltei aqui sozinha e consegui ouvir a água sem ter de anotá-la. Hoje já posso falar um pouco.»");
+    ? "Nicasia sorri quando vê você. «Depois daquela conversa, pedi que duas testemunhas lessem a própria folha. Uma me corrigiu. Foi bom ter deixado.»"
+    : "Nicasia aponta para o banco. «Voltei aqui sozinha e consegui ouvir a água sem ter de anotá-la. Hoje consigo falar um pouco.»");
   return say("Nicasia fecha a pasta. «Está todo mundo me perguntando pelo relatório. Você quer sentar um instante antes de eu voltar a ele?»",
     [option("bond:listen","Sentar e ouvir o que ela quiser contar"),option("bond:quiet","Deixar que ela descanse em silêncio")]);
 }

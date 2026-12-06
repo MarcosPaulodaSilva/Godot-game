@@ -140,7 +140,7 @@
     },
     "rune_blade": {
       "id": "rune_blade",
-      "name": "Lâmina de Pedra-Muda",
+      "name": "Lâmina Rúnica",
       "type": "weapon",
       "slot": "main",
       "rarity": "rare",
@@ -187,7 +187,7 @@
         "damage": 1,
         "block": 1
       },
-      "desc": "Luvas de couro duro com placas pequenas. Melhoram firmeza da arma e da guarda.",
+      "desc": "Luvas de couro duro com placas pequenas. Melhoram a firmeza da arma e da guarda.",
       "weight": 0.8,
       "loot": [
         "chest",

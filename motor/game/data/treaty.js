@@ -89,7 +89,7 @@ export default {
       proteger:"Julian guarda a espada. «Eu queria ter ido atrás deles. Ainda bem que não fui.» Elara assente. «Em Vitehria, quem protege o viajante antes de perseguir o lobo ganha um lugar perto da fogueira.»"
     },
     village:"Julian observa a estrada. «Elara quer ver a pedra perto do ancoradouro antes de voltar. Vou junto.»",
-    after:"Julian cruza os braços. «Henry e eu ainda discordamos. Pelo menos agora discordamos na frente de todo mundo, e ninguém saiu ferido.»"
+    after:"Julian cruza os braços. «Henry e eu ainda discordamos. Pelo menos agora é na frente de todo mundo, e não pelos corredores.»"
   },
   kian:"Kian enrola uma planta sem olhar para você. «Henry passou a noite refazendo contas. Julian passou a noite andando no pátio. Eu passei a noite desenhando a estrada para Nebelheim, que ninguém me pediu.» Ele ri, nervoso. «Meu pai dizia que o reino era uma família grande demais para caber numa mesa. Amanhã vão tentar pôr tudo na mesa mesmo assim. Fique perto deles. Dos dois.»",
   kianAfter:"Kian mostra a planta de Nebelheim. «Um dia alguém vai precisar dela. Eu prefiro estar pronto.»",
