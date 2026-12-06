@@ -441,6 +441,8 @@ export class MenuCanvas {
         }
         if (sel.use) {
           if (sel.use.heal) line(`Recupera ${sel.use.heal} PV`,good,14,0);
+          // Vitality and Intelligence raise every heal, so the sheet shows where the extra comes from.
+          if (sel.use.heal && sel.use.healBonus>0) line(`${sel.use.baseHeal} de base + ${sel.use.healBonus} de Vitalidade e Inteligência`,dim,13,0);
           if (sel.use.stamina) line(`Recupera ${sel.use.stamina} de fôlego`,good,14,0);
           line(sel.use.key?`Cinto · tecla ${sel.use.key} durante o jogo`:"Fora do cinto · arraste para um espaço ou aperte 1, 2 ou 3",dim,13);
           iy+=4;

@@ -646,6 +646,7 @@ export class Menus {
           replaces:!equipped && equipSlot && state.equipped[equipSlot]?itemFor(state.equipped[equipSlot]).name:null,
           sale:{value:sellValue(item.item),buyers:["brunna","otto","mathilde"].filter(shop=>buyerAccepts(shop,item.item))},
           use:effect?{problem:s.useProblem(item.id),heal:effect.heal?effect.heal+state.character.derived.tonicBonus:0,
+            baseHeal:effect.heal??0,healBonus:effect.heal?state.character.derived.tonicBonus:0,
             stamina:effect.stamina??0,key:s.beltSlots().indexOf(item.id)+1}:null,
           amount:this.chosenAmount(item.id),
           drop:{allowed:droppable(item.item),problem:s.dropProblem(item.id,this.chosenAmount(item.id))},
