@@ -29,9 +29,11 @@ test("game/data/ guarda só dados, sem regras nem serviços",()=>{
 
 test("o jogo roda sem dependências externas nem módulos do Node",()=>{
   // Only the Node file storage may touch the disk; everything else also runs in the browser.
+  // game/version.js reads the manifest as a JSON module, which the browser loads as well.
   for (const [file,targets] of Object.entries(imports))
     for (const target of targets)
-      assert.ok(/^(engine|game)\//.test(target) || file==="engine/file-storage.js",`${file} importa ${target}`);
+      assert.ok(/^(engine|game)\//.test(target) || file==="engine/file-storage.js" ||
+        file==="game/version.js" && target==="package.json",`${file} importa ${target}`);
 });
 
 test("os módulos não se importam em ciclo",()=>{

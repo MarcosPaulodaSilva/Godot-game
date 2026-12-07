@@ -91,3 +91,15 @@ test("setas escolhem nas listas curtas e ajustam as Opções; o HUD mostra níve
   drawMapHud(hud,menu.session.worldView(),960,540,new Map());
   assert.ok(hud.drawn.includes("Nv 1") && hud.drawn.includes("110/110") && hud.drawn.includes("R"));
 });
+
+test("o título e a pausa mostram a versão lida de package.json",async()=>{
+  const {default:pkg}=await import("../package.json",{with:{type:"json"}});
+  const menu=new Menus(new Session({storage:new MemoryStorage(),slot:"jornada-1"}));
+  for (const [page,label] of [["title","Versão "+pkg.version],["pause","v"+pkg.version]]) {
+    menu.page=page;
+    assert.equal(menu.model().version,pkg.version);
+    const ctx=mockCanvas();
+    assert.ok(new MenuCanvas(menu).draw(ctx,960,540));
+    assert.ok(ctx.drawn.includes(label),`${page}: ${label}`);
+  }
+});
