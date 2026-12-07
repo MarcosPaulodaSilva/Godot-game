@@ -4,6 +4,8 @@
 
 Atualizado em 07/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.83, os portões da cripta viraram grades de ferro entre batentes de pedra, com a runa da câmara acesa quando fechados e só os dentes da grade à vista quando abertos. [Portões](../arte/portoes-cripta-0.10.83.jpg).
+
 Na 0.10.82, as peças da cripta (sarcófago, coluna quebrada, entulho, urna, ossos e velas) foram refeitas com volume e luz, no mesmo tamanho e com a mesma colisão. Validação: testes no Node, sem partida manual. [Peças](../arte/pecas-cripta-0.10.82.jpg).
 
 Na 0.10.81, a pedido de Marcos, o chão da Cripta do Marco Partido e o de Vadronia foram refeitos com pedra procedural de relevo, em vez de enfeites por cima. A cripta ganhou lajes irregulares, poças, musgo, frestas violetas e muralhas no contorno que bloqueiam o corpo. Em Vadronia, todo o chão por onde se anda virou paralelepípedos, lajes e uma roda de pedras na praça, com sombras das casas; as construções continuam da pintura. As mesmas pedras viraram chão no editor de cenários (dois chãos novos da cripta). O save não mudou: quem salvou dentro de uma muralha nova volta à chegada da cripta. Validação: 330 testes e `art:walk` no Node, sem partida manual. [Antes e depois](../arte/cenarios-antes-depois-0.10.81.jpg), [editor](../arte/EDITOR-DE-CENARIOS.md#sexta-revisão-01081-chão-novo-da-cripta-e-de-vadronia).
