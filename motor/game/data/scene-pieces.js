@@ -79,9 +79,9 @@ export const sceneCreatures=[
   {id:"wolf",nome:"Lobo",sprite:"wolf"},
   {id:"hound",nome:"Cão sombrio",sprite:"hound"},
   {id:"bandit",nome:"Bandido",sprite:"outlaw"},
-  {id:"veteran",nome:"Veterano",sprite:"outlaw"},
+  {id:"veteran",nome:"Veterano",sprite:"veteran"},
   {id:"archer",nome:"Arqueira",sprite:"archer"},
-  {id:"husk",nome:"Casca",sprite:"shade"},
+  {id:"husk",nome:"Casca",sprite:"husk"},
   {id:"shadow",nome:"Sombra",sprite:"shade"},
   {id:"rune_shard",nome:"Fragmento rúnico",sprite:"shard"},
   {id:"rune_wisp",nome:"Fagulha rúnica",sprite:"wisp"}

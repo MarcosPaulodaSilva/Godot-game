@@ -18,6 +18,7 @@ export class ImpactFeedback {
   constructor(seed=0x51f15e) {
     this.seed=seed>>>0;
     this.particles=[];
+    this.rings=[];
     this.texts=[];
     this.flashes=new Map();
     this.hitstop=0;
@@ -48,6 +49,7 @@ export class ImpactFeedback {
         this.stop(c.broke?.12:c.killed?.085:c.counter?.08:c.heavy?.07:.045);
         this.kick(c.dx,c.dy,(c.killed?2.2:c.heavy?2:1.2)*shake,c.killed?.16:.12);
         if (c.killed) this.puff(c.x,c.y-10,palette);
+        if (c.killed || c.heavy || c.broke) this.ring(c.x,c.y-10,palette,c.killed?22:16);
       } else if (c.type==="hurt") {
         this.flashes.set("player",.14);
         this.hurt=.35;
@@ -62,6 +64,7 @@ export class ImpactFeedback {
       } else if (c.type==="parry") {
         this.burst(c.x,c.y-14,-(c.dx??0),-(c.dy??0),14,"steel",120);
         this.number(c.x,c.y-38,"Aparo!","parry",true);
+        this.ring(c.x,c.y-14,"steel",20);
         this.stop(.11);
         this.kick(c.dx,c.dy,2*shake,.14);
       } else if (c.type==="evade") {
@@ -100,6 +103,11 @@ export class ImpactFeedback {
       this.particles.push({x,y,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v*.6-12,life:.45+this.random()*.2,
         age:0,size:2.4+this.random()*1.8,color:colors[(i+1)%colors.length],drag:3.5,gravity:-18,soft:true});
     }
+  }
+  // Onda de choque: um anel que se abre e some (golpe forte, aparo, abate).
+  ring(x,y,palette,radius) {
+    this.rings.push({x,y,radius,color:palettes[palette][0],age:0,life:.24});
+    if (this.rings.length>8) this.rings.shift();
   }
   dust(x,y,dx,dy,count) {
     for (let i=0;i<count;i++) {
@@ -140,6 +148,7 @@ export class ImpactFeedback {
     });
     if (this.particles.length>220) this.particles.splice(0,this.particles.length-220);
     this.texts=this.texts.filter(t=>(t.age+=dt)<t.life);
+    this.rings=this.rings.filter(r=>(r.age+=dt)<r.life);
   }
   // Whole-pixel camera offset along the blow, alternating sides as it fades.
   offset() {
@@ -154,13 +163,19 @@ export class ImpactFeedback {
     return time?Math.min(1,time/.08):0;
   }
   clear() {
-    this.particles=[];this.texts=[];this.flashes.clear();
+    this.particles=[];this.rings=[];this.texts=[];this.flashes.clear();
     this.hitstop=0;this.hurt=0;this.shake.time=0;
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {
-    if (!this.particles.length && !this.texts.length) return;
+    if (!this.particles.length && !this.texts.length && !this.rings.length) return;
     ctx.save();
+    for (const r of this.rings) {
+      const k=r.age/r.life,radius=r.radius*(.35+.65*Math.sqrt(k));
+      ctx.globalAlpha=(1-k)*.7;
+      ctx.strokeStyle=r.color;ctx.lineWidth=2.4*(1-k)+.6;
+      ctx.beginPath();ctx.ellipse(r.x,r.y,radius,radius*.62,0,0,Math.PI*2);ctx.stroke();
+    }
     for (const p of this.particles) {
       const fade=1-p.age/p.life;
       ctx.globalAlpha=p.soft?fade*.55:Math.min(1,fade*1.6);
