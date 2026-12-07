@@ -138,3 +138,7 @@ A aba **Moradores** põe figurantes de pé: trabalhador, carregadora, escrivão,
 
 Moradores não bloqueiam a passagem e valem em todos os cenários, inclusive nas camadas de Grünwald, Vadronia, Salão, Arquivo e cripta. Os personagens da história não estão na lista, para não aparecerem duas vezes. O limite é 24 por cenário, e eles entram no copiar e colar, na caixa de seleção e no Ctrl+A como os outros.
 
+## Décima segunda revisão (0.10.90): peças de campo
+
+Peças novas na paleta: **Fogueira** e **Lenha empilhada**, **Monte de feno** e **Placa de caminho** (aba Objetos) e **Arbusto** (aba Natureza). A fogueira solta faíscas e fumaça e acende uma luz à noite, como o braseiro. Para refazer os desenhos: `python3 art-tools/outdoor-props.py` dentro de `motor/`.
+
