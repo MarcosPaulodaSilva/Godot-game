@@ -7,6 +7,7 @@ import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-i
 import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
+import { bowLooks } from "./data/bow-looks.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { drawAmbientBack, drawAmbientFront } from "./ambient-life.js";
@@ -194,12 +195,51 @@ function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0) {
   ctx.restore();
 }
 
+// Drawing the bow (or the instant after the shot): in profile the hero shows the frame with
+// the arm stretched toward the target.
+const aimingBow=p=>p.bowCharge!=null || p.attack?.mode==="bow" && p.attack.time<=0 && p.attack.time>-.11;
+
+// A drawn bow: the limbs bend, the string goes back to the nock and the arrow lies on the
+// grip. Local frame: +x toward the target, the grip in the fist at (0, 0).
+function drawDrawnBow(ctx,look,x,y,angle,scale,drawn,arrow) {
+  const len=19*look.size*scale,half=len/2,belly=(3.2+1.4*drawn)*scale;
+  const tipX=-(1+1.4*drawn)*scale-look.recurve*.12*scale,tipY=half*(1-.06*drawn);
+  const nock=tipX-(1.2+7*drawn)*scale;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.strokeStyle=look.string;ctx.lineWidth=Math.max(.6,.45*scale);
+  ctx.beginPath();ctx.moveTo(tipX,-tipY);ctx.lineTo(nock,0);ctx.lineTo(tipX,tipY);ctx.stroke();
+  if (arrow) {
+    const head=Math.max(nock+15*scale,belly+5*scale);
+    ctx.strokeStyle=look.arrow??"#a07c52";ctx.lineWidth=Math.max(.9,.9*scale);
+    ctx.beginPath();ctx.moveTo(nock,0);ctx.lineTo(head-2.4*scale,0);ctx.stroke();
+    ctx.fillStyle="#b9c0c4";
+    ctx.beginPath();ctx.moveTo(head,0);ctx.lineTo(head-3*scale,-1.3*scale);ctx.lineTo(head-3*scale,1.3*scale);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#c8473c";ctx.lineWidth=Math.max(.6,.5*scale);
+    ctx.beginPath();ctx.moveTo(nock+.6*scale,0);ctx.lineTo(nock-1.2*scale,-1.4*scale);
+    ctx.moveTo(nock+.6*scale,0);ctx.lineTo(nock-1.2*scale,1.4*scale);ctx.stroke();
+  }
+  const limb=()=>{
+    ctx.beginPath();ctx.moveTo(tipX,-tipY);
+    if (ctx.quadraticCurveTo) {ctx.quadraticCurveTo(belly*1.9,-half*.55,belly,0);ctx.quadraticCurveTo(belly*1.9,half*.55,tipX,tipY);}
+    else {ctx.lineTo(belly,0);ctx.lineTo(tipX,tipY);}
+  };
+  limb();ctx.strokeStyle="rgba(24,17,14,1)";ctx.lineWidth=2.3*scale;ctx.stroke();
+  limb();ctx.strokeStyle=look.dark;ctx.lineWidth=1.4*scale;ctx.stroke();
+  ctx.save();ctx.translate(-.35*scale,0);limb();ctx.strokeStyle=look.light;ctx.lineWidth=.6*scale;ctx.stroke();ctx.restore();
+  ctx.fillStyle=look.tips;
+  for (const ty of [-tipY,tipY]) ctx.fillRect(tipX-.9*scale,ty-.9*scale,1.8*scale,1.8*scale);
+  ctx.fillStyle=look.grip;ctx.fillRect(belly-1.3*scale,-2.2*scale,2.6*scale,4.4*scale);
+  ctx.restore();
+}
+
 // The painted frame the hero shows now and its drawn height.
 function heroFrame(images,p,height) {
   const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
   const row=p.animation==="walk"?(walkRows[p.frame-1]??0):0;
   // A blow has its own two frames: the arm drawn back (a) and swung through (b).
-  const blow=p.attack && p.attack.mode!=="bow"?(p.attack.time>0?"attack-a":"attack-b"):null;
+  const blow=p.attack && p.attack.mode!=="bow"?(p.attack.time>0?"attack-a":"attack-b")
+    :aimingBow(p) && (direction==="left" || direction==="right")?"attack-b":null;
   const movement=blow??(p.animation==="dodge"?"dash":p.animation==="run"?(p.frame<=2?"run-a":"run-b"):null);
   const sprite=movement?`hero-${movement}-${direction}`:`hero-${row*4+facings[direction]}`;
   // Frames keep the sheet's scale: a crouched dodge is shorter, the head stays the same size.
@@ -259,26 +299,32 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
       return;
     }
     const [name,w]=weaponSprites[held];
+    if (name==="bow" && (charging || released)) {
+      // In profile the fist is at the end of the stretched arm; facing or turned away the bow
+      // is held up at the chest, in front of the body or behind it.
+      const grip=direction==="left" || direction==="right"?at
+        :{x:p.x+forwardX*3*scale,y:originY+(direction==="down"?-1:-4)*scale};
+      const drawn=charging?Math.min(1,p.bowCharge/bowDrawTime):0;
+      drawDrawnBow(ctx,bowLooks[p.mainIcon]??bowLooks.yew_bow,grip.x,grip.y,angle,scale,drawn,charging);
+      if (released) {
+        const distance=(14-p.attack.time*86)*scale;
+        gearSprite(ctx,images,"arrow",grip.x+forwardX*distance,grip.y+forwardY*distance,16*scale,angle);
+      }
+      if (front(off) && grip===at) regrip(at);
+      return;
+    }
     const side=off?-1:1;
     // The second blow of a combo swings back the other way.
     const sweep=attacking && p.attack.combo===1?-1:1;
     const carry=heroCarry[direction]?.[off?"off":"main"]??angle;
-    // At rest the bow hangs low and forward of the body; drawn, it turns to the aim.
+    // At rest the bow hangs low and forward of the body.
     const bowAngle={down:-.45,up:-2.7,right:1.05,left:Math.PI-1.05}[direction];
     // In a blow the blade follows the painted arm; the second blow of a combo turns it over.
     const swung=attacking && fists?.angle!=null && !off?fists.angle+(sweep<0?.35:0):null;
-    const rotation=name==="bow"?(charging||released?angle:bowAngle)
+    const rotation=name==="bow"?bowAngle
       :swung??(attacking?angle+(active ? .36 : -.82)*side*sweep:carry);
     if (icon && iconPose[held]) heldIcon(ctx,icon,held,at.x,at.y,scale,rotation);
     else gearSprite(ctx,images,name,at.x,at.y,w*scale,rotation);
-    if (name==="bow" && charging) {
-      const drawn=Math.min(1,p.bowCharge/bowDrawTime);
-      gearSprite(ctx,images,"arrow",at.x-forwardX*drawn*8*scale,at.y-forwardY*drawn*8*scale,17*scale,angle);
-    }
-    if (name==="bow" && released) {
-      const distance=(14-p.attack.time*86)*scale;
-      gearSprite(ctx,images,"arrow",at.x+forwardX*distance,at.y+forwardY*distance,16*scale,angle);
-    }
     if (front(off)) regrip(at);
   };
   const blocking=p.animation==="block";
