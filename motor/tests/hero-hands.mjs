@@ -17,3 +17,12 @@ test("cada quadro do herói tem as duas mãos marcadas dentro da figura",()=>{
   }
   for (const d of ["down","up","left","right"]) assert.ok(Number.isFinite(heroCarry[d].main) && Number.isFinite(heroCarry[d].off));
 });
+
+test("o golpe tem quadro de preparo e de golpe nas quatro direções, com a mão e o ângulo da arma",()=>{
+  for (const pose of ["a","b"]) for (const d of ["down","left","right","up"]) {
+    const name=`hero-attack-${pose}-${d}`,hands=heroHands[name];
+    assert.ok(hands && Number.isFinite(hands.angle),name);
+    const [w,h]=size(new URL(`../assets/new-world/actor/${name}.png`,import.meta.url));
+    for (const [x,y] of [hands.main,hands.off]) assert.ok(x>=0 && x<w && y>=0 && y<h,`${name}: ${x},${y}`);
+  }
+});
