@@ -1,4 +1,4 @@
-"""Pintura HD de Vadronia (0.10.91), montada a partir de edições do SpriteCook.
+"""Pintura HD de Vadronia (0.10.92), montada a partir de edições do SpriteCook.
 
 A pintura original (docs/arte/novos-mapas/city.png) foi cortada em 9 pedaços de
 960 x 540 com sobreposição (passo de 480 x 270) e cada pedaço foi redesenhado no

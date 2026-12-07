@@ -10,7 +10,7 @@ fonte, canteiros e postes da pintura:
   - sombra de cada construção no chão, meio-fio escuro junto às paredes e musgo só nas juntas.
 Escreve assets/new-world/terrain/city.png. Rode a partir de motor/:
     python3 art-tools/city-terrain.py
-A base é docs/arte/novos-mapas/city-hd.png (SpriteCook, 0.10.91; ver art-tools/city-hd.py);
+A base é docs/arte/novos-mapas/city-hd.png (SpriteCook, 0.10.92; ver art-tools/city-hd.py);
 as máscaras de chão e grama continuam saindo da pintura original city.png.
 """
 import json

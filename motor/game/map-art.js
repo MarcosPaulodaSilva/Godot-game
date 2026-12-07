@@ -468,6 +468,7 @@ function drawDanger(ctx,enemies) {
 }
 
 // An item left on the ground: a shadow, its icon at a readable size and a ring when it can be picked up.
+const pileGlow={uncommon:"140,214,140",rare:"120,172,245",epic:"196,150,240",legendary:"245,198,112"};
 function drawPile(ctx,pile,icons,scale,phase) {
   const item=itemFor(pile.id), icon=item && icons?.get(itemIcon(item));
   const size=Math.round(16*scale), x=Math.round(pile.x), y=Math.round(pile.y);
@@ -478,10 +479,22 @@ function drawPile(ctx,pile,icons,scale,phase) {
     ctx.strokeStyle=`rgba(244,223,173,${.55+.3*phase})`;ctx.lineWidth=1;
     ctx.beginPath();ctx.ellipse(x,y,size*.78,size*.32,0,0,Math.PI*2);ctx.stroke();
   }
+  // Peças raras ou melhores brilham na cor da raridade, como no inventário.
+  const tint=pileGlow[item?.rarity];
+  if (tint) {
+    ctx.fillStyle=`rgba(${tint},${((item.rarity==="epic"||item.rarity==="legendary"?.28:.18)+.14*phase).toFixed(3)})`;
+    ctx.beginPath();ctx.ellipse(x,y-size*.35,size*.62,size*.5,0,0,Math.PI*2);ctx.fill();
+  }
   if (icon) {
-    const k=size/Math.max(icon.width,icon.height);
+    const k=size/Math.max(icon.width,icon.height),lift=Math.round(phase*1.5);
     ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(icon,x-icon.width*k/2,y-icon.height*k-1,icon.width*k,icon.height*k);
+    ctx.drawImage(icon,x-icon.width*k/2,y-icon.height*k-1-lift,icon.width*k,icon.height*k);
+    // Um brilho em cruz passa pelo canto do item de tempos em tempos.
+    if (phase>.8) {
+      const a=(phase-.8)/.2,gx=x+size*.28,gy=y-size*.8-lift,r=1+a*2.2*scale;
+      ctx.fillStyle=`rgba(255,250,228,${(.9*a).toFixed(3)})`;
+      ctx.fillRect(gx-r,gy-.4,r*2,.8);ctx.fillRect(gx-.4,gy-r,.8,r*2);
+    }
   } else {
     ctx.fillStyle="#c9b48a";ctx.fillRect(x-size/3,y-size*.7,size*.66,size*.6);
   }
