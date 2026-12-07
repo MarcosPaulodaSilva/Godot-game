@@ -7,6 +7,7 @@ import { districts, villageArrival } from "./data/districts.js";
 import { combatStats, levelInfo } from "./progression.js";
 import { dayAt } from "./clock.js";
 import { KeyBindings, bindable, validBindings, keyName } from "./keybindings.js";
+import { gameVersion } from "./version.js";
 
 const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
@@ -690,7 +691,7 @@ export class Menus {
     const s=this.session;
     const page=this.page;
     if (!page) return {page};
-    if (page==="title") return {page,editor:!!this.openEditor};
+    if (page==="title") return {page,editor:!!this.openEditor,version:gameVersion};
     if (page==="intro") return {page,paragraphs:[...introduction]};
     if (page==="dialogue") return {page,speaker:this.speaker,speakerName:s.interactionName(this.speaker),...this.dialogue};
     if (page==="letter") return {page,...campaignLetters(s.campaign).find(letter=>letter.id===this.letter)};
@@ -699,7 +700,7 @@ export class Menus {
       return {page,allowed:!!offer?.allowed,message:offer?.message};
     }
     if (page==="pause") return {page,options:s.slot==="laboratorio"?[...pauseOptions,"laboratory"]:[...pauseOptions],
-      letter:campaignLetters(s.campaign).some(letter=>letter.unread)};
+      letter:campaignLetters(s.campaign).some(letter=>letter.unread),version:gameVersion};
     if (page==="settings") return {page,prefs:{...this.prefs},controls:controlLines(this.keys),
       bindings:bindable.map(entry=>({id:entry.id,label:entry.label,key:this.keys.name(entry.id),changed:this.keys.code(entry.id)!==entry.code})),
       rebinding:this.rebinding,notice:this.notice,fullscreen:this.fullscreen?!!this.fullscreen.active:null};

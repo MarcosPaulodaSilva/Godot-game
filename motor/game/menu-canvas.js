@@ -226,6 +226,15 @@ export class MenuCanvas {
       ctx.fillStyle=gold;ctx.fillText("Projeto R",58,base);
       ctx.font="italic 26px Georgia, 'Times New Roman', serif";ctx.fillStyle="#e9dcc0";ctx.fillText("Vadronia",62,base+42);
       ctx.fillStyle=gold;ctx.fillRect(60,base+58,150,2);
+      // The version sits in the lower right corner, clear of the choices on the left.
+      if (m.version) {
+        const label="Versão "+m.version;
+        ctx.font="13px system-ui, sans-serif";
+        const lw=ctx.measureText(label).width,vx=width-lw-20;
+        // A dark plate keeps it legible over the lit village.
+        ctx.fillStyle="rgba(9,15,18,.72)";ctx.fillRect(vx-8,height-34,lw+16,24);
+        ctx.fillStyle="#e9dcc0";ctx.fillText(label,vx,height-17);
+      }
     }
     this.panelRect={x,y,w,h};
     ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
@@ -325,6 +334,11 @@ export class MenuCanvas {
       ctx.font="14px system-ui, sans-serif";
       const roleX=right-ctx.measureText(m.context.role).width;
       if (roleX>left+w*.45) text(m.context.role,roleX,y+37,dim,14);
+    }
+    if (pause && m.version) {
+      ctx.font="13px system-ui, sans-serif";
+      const label="v"+m.version;
+      text(label,right-ctx.measureText(label).width,y+35,dim,13);
     }
     ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,limit-top);ctx.clip();
     const offset=this.offsets.get(m.page)??0;
