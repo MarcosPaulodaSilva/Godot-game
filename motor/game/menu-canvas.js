@@ -214,7 +214,7 @@ export class MenuCanvas {
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
     const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
-      pause?123+m.options.length*39:title?190:
+      pause?123+m.options.length*39:title?(m.editor?229:190):
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
     const h=Math.min(desiredHeight,height-28),x=title?Math.min(58,(width-w)/2):(width-w)/2,
       y=dialogue?height-h-14:title?Math.min(Math.max(230,height-h-44),height-h-14):(height-h)/2;
@@ -562,6 +562,7 @@ export class MenuCanvas {
       size=limit-top;
     } else if (m.page==="title") {
       full.btn("Jogar","play");full.btn("Opções","settings");
+      if (m.editor) full.btn("Editor de cenários","editor");
     } else if (m.page==="intro") {
       for (const paragraph of m.paragraphs) full.label(paragraph);
       full.btn("Entrar na vila","begin");
@@ -569,7 +570,7 @@ export class MenuCanvas {
       full.label(`${m.zone} · ${m.hour.toFixed(1)}h · PV ${m.resources.hp} · ${m.enemies.length} inimigos`,gold);
       full.btn("Marcar ponto de teste","mark");full.btn("Repetir ponto de teste","repeat");
       for (const [id,label] of [[8,"Manhã"],[18.5,"Entardecer"],[21,"Noite"]]) full.btn(label,"hour",id);
-      for (const [id,label] of [["village","Grünwald"],["city","Vadronia"],["hall","Salão"],["archives","Arquivo"],["crypt","Cripta"]]) full.btn("Visitar "+label,"visit",id);
+      for (const [id,label] of [["village","Grünwald"],["city","Vadronia"],["hall","Salão"],["archives","Arquivo"],["crypt","Cripta"],["oficina","Oficina (cenário do editor)"]]) full.btn("Visitar "+label,"visit",id);
     } else if (m.page==="pause") {
       for (const id of m.options) full.btn(labels[id],id,undefined,null,id==="journal" && m.letter?{note:"Carta nova"}:{});
     } else if (m.page==="character") {

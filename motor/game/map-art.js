@@ -1,3 +1,5 @@
+import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
+import { sceneSize } from "./scenes.js";
 import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
@@ -281,9 +283,12 @@ export async function loadMapArt(loadImage) {
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
   for (const name of heroMotionSprites) names.add("actor/"+name);
   for (const sprite of combatSprites) names.add("combat/"+sprite);
-  const images=new Map(await Promise.all([...names].map(async name=>[
-    name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))
-  ])));
+  const [loaded,sceneArt]=await Promise.all([
+    Promise.all([...names].map(async name=>[name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))])),
+    loadSceneArt(loadImage)
+  ]);
+  // Scenery from the editor (scene-art.js): ground textures and every palette sprite.
+  const images=new Map([...sceneArt,...loaded]);
   // frame: {camera, atmosphere, itemIcons, surfaces, scale}; see createGameRuntime.
   // The tracker remembers each body between frames (steps, wind-ups, the fallen).
   const motion=new MotionTracker();
@@ -426,6 +431,16 @@ function sceneLights(zone) {
     points.map(([x,y])=>{const [wx,wy]=at(x,y);return {x:wx,y:wy,kind};}));
 }
 
+// Lamps and fires placed in the editor light up at night like the painted ones.
+const sceneryLightKinds={lantern:["lamp",18],brazier:["fire",20],stoneHearth:["fire",12],floorCandles:["lamp",14]};
+function sceneryLights(scene) {
+  if (!scene) return [];
+  return scene.objetos.filter(o=>sceneryLightKinds[o.peca]).map(o=>{
+    const [kind,rise]=sceneryLightKinds[o.peca];
+    return {x:o.x,y:o.y-rise*(o.escala??1),kind};
+  });
+}
+
 function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
   const paint={surfaces,scale,time};
@@ -433,16 +448,20 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   const animate=true;
   motion.frame(view.zone,time);
   const map=districts[view.zone];
+  const scene=view.scenery??null;
   const ground=images.get("terrain/"+view.zone);
-  const [width,height]=map?.size??(view.zone==="crypt"?[700,680]:[600,420]);
+  const [width,height]=map?.size??(scene?.base==="vazio"?sceneSize(scene):view.zone==="crypt"?[700,680]:[600,420]);
   const actorScale=map?.actorScale??1;
   ctx.imageSmoothingEnabled=!!map;
   ctx.imageSmoothingQuality="high";
-  ctx.drawImage(ground,-width/2,-height/2,width,height);
+  if (ground) ctx.drawImage(ground,-width/2,-height/2,width,height);
+  else {ctx.fillStyle="#2f3d2a";ctx.fillRect(-width/2,-height/2,width,height);}
   // Sprites are cut larger than they appear, so they are reduced with filtering.
   ctx.imageSmoothingEnabled=true;
+  if (scene) drawSceneGround(ctx,scene,images,{surfaces,scale,
+    view:camera?{x:camera.x-camera.viewW/2,y:camera.y-camera.viewH/2,w:camera.viewW,h:camera.viewH}:null});
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
-  const props=fixtures(view,atmosphere);
+  const props=[...fixtures(view,atmosphere),...sceneProps(scene)];
   if (view.zone==="crypt") {
     drawCryptFloorMarks(ctx,paint);
     for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});
@@ -466,7 +485,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
   for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level,paint)});
   }
@@ -553,7 +572,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }
   }
   drawHeroImpact(ctx,p);
-  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,sceneLights(view.zone),paint);
+  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
   if (!view.panel) {drawGuide(ctx,view,camera,atmosphere);drawInteractionKey(ctx,view,camera);}
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     drawGlow(ctx,crossingSite.x-10,crossingSite.y-16,44,"245,197,103",.31,paint);

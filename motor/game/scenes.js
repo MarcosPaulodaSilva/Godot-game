@@ -1,0 +1,257 @@
+// Cenários montados no editor (motor/editor): chão pintado em células, objetos da paleta,
+// criaturas e itens. Um cenário com base "village" ou "city" é uma camada por cima da
+// pintura de Grünwald ou de Vadronia e vale na jornada normal. Um cenário com base
+// "vazio" é um lugar novo, jogado na Oficina (Laboratório ou botão Testar do editor).
+//
+// Formato (versão 1), em JSON:
+//   {formato:1, id, nome, base:"village"|"city"|"vazio", tamanho:[w,h] (só no vazio),
+//    chegada:[x,y] (só no vazio), chao:{tipos:["grama",…], linhas:["..00..", …]},
+//    objetos:[{peca,x,y,escala?,espelhar?,solido?}], criaturas:[{tipo,x,y}], itens:[{item,qtd,x,y}]}
+// Coordenadas em unidades do mundo, com (0,0) no centro do mapa; x,y de um objeto é o pé.
+// Em chao.linhas, cada caractere é o índice (0-9, a-z) do tipo em chao.tipos; "." é vazio.
+// A camada separada de chão, objetos e colisão segue o formato de mapas do Tiled
+// (https://doc.mapeditor.org/en/stable/reference/json-map-format/).
+import { groundTexture, groundTypes, sceneCreatures, scenePieces } from "./data/scene-pieces.js";
+import { catalog, droppable } from "./equipment.js";
+import { paintingSizes, districtScale, outdoorPassages } from "./data/districts.js";
+import { ambushSpawns, crossingSite, guestResidents, regions } from "./regions.js";
+import { nightSpawns } from "./night-watch.js";
+import villageScene from "./data/cenarios/village.json" with {type:"json"};
+import citySceneData from "./data/cenarios/city.json" with {type:"json"};
+import sampleScene from "./data/cenarios/clareira.json" with {type:"json"};
+
+export const sceneFormat=1;
+export const workshopZone="oficina";
+export const sceneBases=["village","city","vazio"];
+export const pieceById=new Map(scenePieces.map(p=>[p.id,p]));
+export const groundById=new Map(groundTypes.map(t=>[t.id,t]));
+export const creatureById=new Map(sceneCreatures.map(c=>[c.id,c]));
+export const sceneItems=Object.values(catalog.items).filter(droppable).map(item=>({id:item.id,nome:item.name}));
+const itemIds=new Set(sceneItems.map(i=>i.id));
+const glyphs="0123456789abcdefghijklmnopqrstuvwxyz";
+const limits={objetos:600,criaturas:24,itens:24,lado:4000};
+// Chaves de armazenamento: o jogo e o editor leem e gravam os mesmos nomes.
+export const sceneKey=id=>"cenario-"+id;
+export const sceneIndexKey="cenarios-indice";
+// Cenários que vêm com o jogo; os do jogador, gravados no armazenamento, têm precedência.
+export const builtInScenes={village:villageScene,city:citySceneData,clareira:sampleScene};
+
+export function baseSize(base,size) {
+  if (base==="vazio") return size;
+  const [w,h]=paintingSizes[base],k=districtScale[base];
+  return [Math.round(w*k),Math.round(h*k)];
+}
+
+const finite=(...n)=>n.every(Number.isFinite);
+const round=n=>Math.round(n*10)/10;
+
+/** Valida e devolve uma cópia limpa; lança erro com mensagem em português se algo não serve. */
+export function normalizeScene(raw) {
+  if (!raw || typeof raw!=="object" || Array.isArray(raw)) throw new Error("Cenário inválido");
+  if (raw.formato!==sceneFormat) throw new Error("Formato de cenário desconhecido");
+  const id=String(raw.id??"");
+  if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error("Nome de arquivo do cenário inválido");
+  if (!sceneBases.includes(raw.base)) throw new Error("Base do cenário inválida");
+  if (raw.base!=="vazio" && id!==raw.base) throw new Error("Cenário de Grünwald ou Vadronia precisa ter o id da região");
+  let size;
+  if (raw.base==="vazio") {
+    const [w,h]=raw.tamanho??[];
+    if (!finite(w,h) || w<160 || h<160 || w>limits.lado || h>limits.lado) throw new Error("Tamanho do cenário inválido");
+    size=[Math.round(w),Math.round(h)];
+  }
+  const [w,h]=baseSize(raw.base,size);
+  const inside=(x,y)=>finite(x,y) && Math.abs(x)<=w/2 && Math.abs(y)<=h/2;
+  const scene={formato:sceneFormat,id,nome:String(raw.nome??id).slice(0,60),base:raw.base};
+  if (size) scene.tamanho=size;
+  if (raw.base==="vazio") {
+    const [x,y]=raw.chegada??[0,0];
+    if (!inside(x,y)) throw new Error("Chegada fora do cenário");
+    scene.chegada=[round(x),round(y)];
+  }
+  const cols=Math.ceil(w/groundTexture.cell),rows=Math.ceil(h/groundTexture.cell);
+  const tipos=raw.chao?.tipos??[],linhas=raw.chao?.linhas??[];
+  if (!Array.isArray(tipos) || tipos.length>glyphs.length || tipos.some(t=>!groundById.has(t)) ||
+      !Array.isArray(linhas) || linhas.length>rows || linhas.some(l=>typeof l!=="string" || l.length>cols))
+    throw new Error("Chão do cenário inválido");
+  for (const line of linhas) for (const c of line)
+    if (c!=="." && !(glyphs.indexOf(c)>=0 && glyphs.indexOf(c)<tipos.length)) throw new Error("Chão do cenário inválido");
+  scene.chao={tipos:[...tipos],linhas:linhas.map(l=>l.replace(/\.+$/,""))};
+  while (scene.chao.linhas.length && !scene.chao.linhas.at(-1)) scene.chao.linhas.pop();
+  const list=(name,max)=>{
+    const value=raw[name]??[];
+    if (!Array.isArray(value) || value.length>max) throw new Error(`Lista de ${name} inválida`);
+    return value;
+  };
+  scene.objetos=list("objetos",limits.objetos).map(o=>{
+    if (!pieceById.has(o?.peca) || !inside(o.x,o.y)) throw new Error("Objeto inválido: "+(o?.peca??"?"));
+    const out={peca:o.peca,x:round(o.x),y:round(o.y)};
+    if (o.escala!==undefined && o.escala!==1) {
+      if (!finite(o.escala) || o.escala<.25 || o.escala>4) throw new Error("Escala inválida");
+      out.escala=round(o.escala*10)/10;
+    }
+    if (o.espelhar) out.espelhar=true;
+    if (o.solido===false) out.solido=false;
+    return out;
+  });
+  scene.criaturas=list("criaturas",limits.criaturas).map(c=>{
+    if (!creatureById.has(c?.tipo) || !inside(c.x,c.y)) throw new Error("Criatura inválida");
+    return {tipo:c.tipo,x:round(c.x),y:round(c.y)};
+  });
+  scene.itens=list("itens",limits.itens).map(i=>{
+    const qtd=i?.qtd??1;
+    if (!itemIds.has(i?.item) || !inside(i.x,i.y) || !Number.isSafeInteger(qtd) || qtd<1 || qtd>99) throw new Error("Item inválido");
+    return {item:i.item,qtd,x:round(i.x),y:round(i.y)};
+  });
+  return scene;
+}
+
+export const sceneSize=scene=>baseSize(scene.base,scene.tamanho);
+
+/** Tipo de chão por célula: devolve uma função (col,row) → id ou null, e as dimensões da grade. */
+export function groundGrid(scene) {
+  const [w,h]=sceneSize(scene),cell=groundTexture.cell;
+  const {tipos,linhas}=scene.chao;
+  return {cols:Math.ceil(w/cell),rows:Math.ceil(h/cell),cell,left:-w/2,top:-h/2,
+    at:(col,row)=>{
+      const c=linhas[row]?.[col];
+      return c && c!=="." ? tipos[glyphs.indexOf(c)] ?? null : null;
+    }};
+}
+
+/** Grava a grade de volta no formato compacto (usado pelo editor). */
+export function encodeGround(cells,cols,rows) {
+  const tipos=[...new Set(cells.filter(Boolean))].slice(0,glyphs.length);
+  const linhas=[];
+  for (let r=0;r<rows;r++) {
+    let line="";
+    for (let c=0;c<cols;c++) {
+      const t=cells[r*cols+c],i=t?tipos.indexOf(t):-1;
+      line+=i<0?".":glyphs[i];
+    }
+    linhas.push(line.replace(/\.+$/,""));
+  }
+  while (linhas.length && !linhas.at(-1)) linhas.pop();
+  return {tipos,linhas};
+}
+
+/** Retângulo [x,y,w,h] que a base de um objeto ocupa, ou null se ele não bloqueia. */
+export function objectFootprint(o) {
+  const piece=pieceById.get(o.peca);
+  if (!piece || o.solido===false) return null;
+  const k=o.escala??1,[frac,depth]=piece.base;
+  if (!frac || !depth) return null;
+  const w=piece.w*k*frac,d=depth*k;
+  return [o.x-w/2,o.y-d,w,d];
+}
+
+const blocksPoint=([x,y,w,h],[px,py],margin)=>px>x-margin && px<x+w+margin && py>y-margin && py<y+h+margin;
+
+/**
+ * Retângulos que bloqueiam o corpo: bases dos objetos sólidos e faixas de água.
+ * `keep` lista pontos que nunca podem ficar presos (chegadas, postos dos moradores,
+ * pontos de interação); um retângulo que cobre um deles não bloqueia e vai em `skipped`.
+ */
+export function sceneSolids(scene,keep=[],margin=9) {
+  const rects=[],skipped=[];
+  for (const [i,o] of scene.objetos.entries()) {
+    const rect=objectFootprint(o);
+    if (!rect) continue;
+    if (keep.some(p=>blocksPoint(rect,p,margin))) skipped.push(i);
+    else rects.push(rect);
+  }
+  const grid=groundGrid(scene);
+  for (let row=0;row<grid.rows;row++) {
+    let start=-1;
+    for (let col=0;col<=grid.cols;col++) {
+      const wet=col<grid.cols && groundById.get(grid.at(col,row))?.blocks;
+      if (wet && start<0) start=col;
+      if (!wet && start>=0) {
+        const rect=[grid.left+start*grid.cell,grid.top+row*grid.cell,(col-start)*grid.cell,grid.cell];
+        if (!keep.some(p=>blocksPoint(rect,p,margin))) rects.push(rect);
+        start=-1;
+      }
+    }
+  }
+  return {rects,skipped};
+}
+
+/** Lê um cenário salvo; devolve null (sem lançar) se o texto estiver ausente ou estragado. */
+export function readScene(text) {
+  if (!text) return null;
+  try {return normalizeScene(JSON.parse(text));} catch {return null;}
+}
+
+/**
+ * Os cenários que uma partida usa. Para Grünwald e Vadronia vale a versão gravada pelo
+ * jogador (cenario-village / cenario-city) ou, sem ela, a que vem com o jogo. A Oficina
+ * joga o cenário marcado em cenarios-indice ("oficina"), ou a clareira de exemplo.
+ */
+export class SceneBook {
+  constructor(storage=null,{builtIn=builtInScenes}={}) {
+    this.storage=storage;
+    this.builtIn=builtIn;
+    this.overrides=new Map();
+    this.workshop=null;
+  }
+  stored(id) {
+    let text=null;
+    try {text=this.storage?.getItem(sceneKey(id))??null;} catch {text=null;}
+    return readScene(text);
+  }
+  scene(id) {
+    if (this.overrides.has(id)) return this.overrides.get(id);
+    const stored=this.stored(id);
+    if (stored) return stored;
+    const builtIn=this.builtIn[id];
+    return builtIn?normalizeScene(builtIn):null;
+  }
+  workshopId() {
+    if (this.workshop) return this.workshop;
+    try {
+      const index=JSON.parse(this.storage?.getItem(sceneIndexKey)??"null");
+      if (typeof index?.oficina==="string") return index.oficina;
+    } catch {/* índice estragado: usa o exemplo */}
+    return "clareira";
+  }
+  /** Cenário em uso numa região do jogo (null se não houver). */
+  forZone(zone) {
+    if (zone==="village" || zone==="city") return this.scene(zone);
+    if (zone!==workshopZone) return null;
+    const scene=this.scene(this.workshopId());
+    return scene?.base==="vazio"?scene:normalizeScene(builtInScenes.clareira);
+  }
+  /** Usa este cenário no lugar do gravado (o botão Testar do editor). */
+  use(scene) {
+    const clean=normalizeScene(scene);
+    this.overrides.set(clean.id,clean);
+    if (clean.base==="vazio") this.workshop=clean.id;
+    return clean;
+  }
+}
+
+// Pontos que um objeto do cenário nunca pode prender: chegadas, passagens, pontos de
+// interação, postos e paradas dos moradores (inclusive convidados) e inimigos iniciais.
+function pairs(value,out=[]) {
+  if (Array.isArray(value)) {
+    if (value.length>=2 && Number.isFinite(value[0]) && Number.isFinite(value[1]) &&
+        (value.length===2 || typeof value[2]!=="number")) out.push([value[0],value[1]]);
+    else if (value.length>=4 && typeof value[0]==="string" && Number.isFinite(value[2])) out.push([value[2],value[3]]);
+    else for (const v of value) pairs(v,out);
+  } else if (value && typeof value==="object") for (const v of Object.values(value)) pairs(v,out);
+  return out;
+}
+export function protectedPoints(zone) {
+  const region=regions[zone];
+  if (!region) return [];
+  const extra=zone==="village"?[nightSpawns,ambushSpawns,crossingSite]:[];
+  const passages=Object.values(outdoorPassages).flatMap(p=>[p.arrival,p.position]);
+  const points=pairs([region.spawn,region.sites,region.residents,region.enemies,guestResidents[zone]??{},passages,...extra]);
+  if (zone==="village") points.push([crossingSite.x,crossingSite.y]);
+  return points;
+}
+
+// Criaturas e itens de um cenário recebem ids próprios, separados dos do jogo.
+export const sceneEnemyId=(scene,i)=>`cena-${scene.id}-${i}`;
+export const scenePileKey=(scene,i)=>`pile:cena:${scene.id}:${i}`;
+export const isScenePile=key=>typeof key==="string" && key.startsWith("pile:cena:");
+export const sceneEnemies=scene=>scene.criaturas.map((c,i)=>[sceneEnemyId(scene,i),c.tipo,c.x,c.y]);

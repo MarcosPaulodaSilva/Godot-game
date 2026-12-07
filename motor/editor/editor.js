@@ -1,0 +1,641 @@
+// Editor de cenários do Projeto R. Abre em /motor/editor/ (botão "Editor de cenários" no
+// título do jogo). Monta cenários com o chão em células, as peças da paleta, criaturas e
+// itens, e grava no mesmo armazenamento do jogo: com o Jogar Projeto R.exe, um arquivo
+// cenario-<id>.json ao lado dos saves; num servidor comum, o localStorage do navegador.
+// O formato e as regras ficam em ../game/scenes.js; o desenho em ../game/scene-art.js.
+import { groundTexture, groundTypes, pieceGroups, sceneCreatures, scenePieces } from "../game/data/scene-pieces.js";
+import { baseSize, builtInScenes, encodeGround, groundGrid, normalizeScene, objectFootprint, pieceById,
+  protectedPoints, readScene, sceneIndexKey, sceneItems, sceneKey, sceneSize, sceneSolids, SceneBook } from "../game/scenes.js";
+import { drawSceneGround, drawSceneObject, groundUrl, loadSceneArt, pieceUrl } from "../game/scene-art.js";
+import { maskRects } from "../game/regions.js";
+import { inventoryAtlas, itemIcon, pieceIcons } from "../game/item-art.js";
+import { itemFor } from "../game/equipment.js";
+
+const $=id=>document.getElementById(id);
+const canvas=$("mapa"),ctx=canvas.getContext("2d");
+const status=(text,tone="")=>{$("estado").textContent=text;$("estado").className=tone;};
+const loadImage=url=>new Promise((resolve,reject)=>{
+  const image=new Image();
+  image.onload=()=>resolve(image);
+  image.onerror=()=>reject(new Error("Imagem não encontrada: "+url));
+  image.src=url;
+});
+
+// ---------- Armazenamento: o mesmo do jogo ----------
+// Com o Jogar Projeto R.exe há /api/saves (um arquivo por chave em %APPDATA%\Projeto R\saves);
+// sem ele, o localStorage desta página. Os saves de jornada nunca são lidos nem escritos aqui.
+async function openStorage() {
+  try {
+    const answer=await fetch("/api/saves",{cache:"no-store"});
+    if (!answer.ok) throw new Error();
+    const all=await answer.json();
+    const memory=new Map(Object.entries(all).filter(([key])=>key.startsWith("cenario")));
+    const send=(key,value)=>fetch("/api/saves/"+key,{method:value==null?"DELETE":"PUT",body:value})
+      .then(r=>{if (!r.ok) throw new Error(r.statusText);});
+    return {where:"arquivos do jogo",
+      getItem:key=>memory.get(key)??null,
+      async setItem(key,value) {await send(key,value);memory.set(key,value);},
+      async removeItem(key) {await send(key,null);memory.delete(key);}};
+  } catch {
+    $("voltar").href="../../tools/jogar/";
+    return {where:"este navegador",
+      getItem:key=>localStorage.getItem(key),
+      async setItem(key,value) {localStorage.setItem(key,value);},
+      async removeItem(key) {localStorage.removeItem(key);}};
+  }
+}
+const storage=await openStorage();
+const readIndex=()=>{
+  try {
+    const index=JSON.parse(storage.getItem(sceneIndexKey)??"null");
+    if (index && Array.isArray(index.cenarios)) return index;
+  } catch {/* índice estragado: recomeça */}
+  return {cenarios:[],oficina:null};
+};
+let index=readIndex();
+
+// ---------- Arte ----------
+status("Carregando a arte…");
+const art=await loadSceneArt(loadImage);
+const terrain={village:await loadImage(new URL("../assets/new-world/terrain/village.png",import.meta.url)),
+  city:await loadImage(new URL("../assets/new-world/terrain/city.png",import.meta.url))};
+const creatureArt=new Map(await Promise.all(sceneCreatures.map(async c=>[c.id,await loadImage(new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url))])));
+const iconUrl=id=>{
+  const icon=itemIcon(itemFor(id));
+  return new URL(pieceIcons.includes(icon)?`../assets/new-world/icon/items/${icon}.png`:inventoryAtlas.includes(icon)?`../assets/new-world/icon/${icon}.png`:"../assets/new-world/icon/pouch.png",import.meta.url);
+};
+const itemArt=new Map();
+const itemImage=id=>{
+  if (!itemArt.has(id)) {
+    itemArt.set(id,null);
+    loadImage(iconUrl(id)).then(image=>{itemArt.set(id,image);draw();}).catch(()=>{});
+  }
+  return itemArt.get(id);
+};
+
+// ---------- Estado do editor ----------
+let scene;            // cenário normalizado em edição
+let cells;            // chão: array cols*rows com o id do tipo ou null
+let grid;             // {cols, rows, cell, left, top}
+let selection=null;   // {list:"objetos"|"criaturas"|"itens", i}
+let tool="selecionar";
+let brush={kind:"chao",id:"grama"};  // o que está "na mão": {kind:"peca"|"criatura"|"item"|"chao", id}
+let dirty=false;
+const undo=[],redo=[];
+const view={x:0,y:0,zoom:1};
+let pointer=null,hover=null,spaceHeld=false;
+
+const sceneChoices=()=>{
+  const out=[{id:"village",nome:"Grünwald (por cima da pintura)"},{id:"city",nome:"Vadronia (por cima da pintura)"},
+    {id:"clareira",nome:"Clareira de exemplo"}];
+  for (const entry of index.cenarios) if (!out.some(o=>o.id===entry.id)) out.push({id:entry.id,nome:entry.nome});
+  return out;
+};
+function fillSceneList(current) {
+  $("cenario").replaceChildren(...sceneChoices().map(o=>new Option(o.nome,o.id,false,o.id===current)));
+}
+
+function loadScene(id) {
+  const book=new SceneBook(storage);
+  const found=book.scene(id) ?? readScene(storage.getItem(sceneKey(id)));
+  if (!found) {status("Cenário não encontrado: "+id,"erro");return;}
+  setScene(found);
+  fitView();
+  undo.length=0;redo.length=0;dirty=false;
+  status(`${scene.nome} aberto. ${storage.getItem(sceneKey(id))?"Versão salva por você.":"Versão que vem com o jogo."}`);
+}
+function setScene(next) {
+  scene=next;
+  const g=groundGrid(scene);
+  grid=g;
+  cells=new Array(g.cols*g.rows);
+  for (let r=0;r<g.rows;r++) for (let c=0;c<g.cols;c++) cells[r*g.cols+c]=g.at(c,r);
+  selection=null;
+  fillSceneList(scene.id);
+  refreshPanel();
+  draw();
+}
+// Cada mudança passa por aqui: guarda o estado anterior para desfazer.
+function remember() {
+  undo.push(JSON.stringify(currentScene()));
+  if (undo.length>200) undo.shift();
+  redo.length=0;
+  dirty=true;
+}
+function currentScene() {
+  return {...scene,chao:encodeGround(cells,grid.cols,grid.rows)};
+}
+function restoreFrom(text) {
+  const keep=view.x+","+view.y+","+view.zoom;
+  setScene(normalizeScene(JSON.parse(text)));
+  [view.x,view.y,view.zoom]=keep.split(",").map(Number);
+  draw();
+}
+
+// ---------- Vista ----------
+let pixelRatio=1;
+function resize() {
+  const box=canvas.getBoundingClientRect();
+  pixelRatio=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(box.width*pixelRatio);
+  canvas.height=Math.round(box.height*pixelRatio);
+  draw();
+}
+function fitView() {
+  const [w,h]=sceneSize(scene),box=canvas.getBoundingClientRect();
+  view.zoom=Math.min(box.width/(w+40),box.height/(h+40));
+  view.x=0;view.y=0;
+}
+const toWorld=(sx,sy)=>{
+  const box=canvas.getBoundingClientRect();
+  return {x:view.x+(sx-box.left-box.width/2)/view.zoom,y:view.y+(sy-box.top-box.height/2)/view.zoom};
+};
+const snap=n=>$("encaixe").checked?Math.round(n/4)*4:Math.round(n);
+const inside=(x,y)=>{const [w,h]=sceneSize(scene);return Math.abs(x)<=w/2 && Math.abs(y)<=h/2;};
+
+// ---------- Desenho ----------
+const creatureHeight=34;
+function spriteBox(list,o) {
+  if (list==="objetos") {
+    const piece=pieceById.get(o.peca),image=art.get("prop/"+o.peca);
+    const w=piece.w*(o.escala??1),h=image?w*image.height/image.width:w;
+    return {x:o.x-w/2,y:o.y-h,w,h};
+  }
+  if (list==="criaturas") {
+    const image=creatureArt.get(o.tipo),h=creatureHeight,w=image?h*image.width/image.height:h;
+    return {x:o.x-w/2,y:o.y-h,w,h};
+  }
+  return {x:o.x-8,y:o.y-14,w:16,h:16};
+}
+function draw() {
+  if (!scene) return;
+  const W=canvas.width,H=canvas.height,k=view.zoom*pixelRatio;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle="#0b1113";ctx.fillRect(0,0,W,H);
+  ctx.setTransform(k,0,0,k,W/2-view.x*k,H/2-view.y*k);
+  const [w,h]=sceneSize(scene);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  if (terrain[scene.base]) ctx.drawImage(terrain[scene.base],-w/2,-h/2,w,h);
+  else {ctx.fillStyle="#2f3d2a";ctx.fillRect(-w/2,-h/2,w,h);}
+  const live=currentScene();
+  const left=view.x-W/2/k,top=view.y-H/2/k;
+  drawSceneGround(ctx,live,art,{view:{x:left,y:top,w:W/k,h:H/k}});
+  if ($("grade").checked) {
+    ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1/k;
+    ctx.beginPath();
+    for (let c=0;c<=grid.cols;c++) {ctx.moveTo(grid.left+c*grid.cell,-h/2);ctx.lineTo(grid.left+c*grid.cell,h/2);}
+    for (let r=0;r<=grid.rows;r++) {ctx.moveTo(-w/2,grid.top+r*grid.cell);ctx.lineTo(w/2,grid.top+r*grid.cell);}
+    ctx.stroke();
+  }
+  // Objetos, criaturas e itens em ordem de profundidade, como no jogo.
+  const nodes=[];
+  for (const [i,o] of scene.objetos.entries()) nodes.push({y:o.y,draw:()=>{
+    const piece=pieceById.get(o.peca);
+    drawSceneObject(ctx,art.get("prop/"+o.peca),{x:o.x,y:o.y,w:piece.w*(o.escala??1),mirror:!!o.espelhar,depth:piece.base[1]?undefined:0});
+  },list:"objetos",i});
+  for (const [i,c] of scene.criaturas.entries()) nodes.push({y:c.y,draw:()=>{
+    const b=spriteBox("criaturas",c),image=creatureArt.get(c.tipo);
+    ctx.fillStyle="rgba(190,40,40,.45)";ctx.beginPath();ctx.ellipse(c.x,c.y,10,4,0,0,Math.PI*2);ctx.fill();
+    if (image) ctx.drawImage(image,b.x,b.y,b.w,b.h);
+  },list:"criaturas",i});
+  for (const [i,it] of scene.itens.entries()) nodes.push({y:it.y,draw:()=>{
+    const image=itemImage(it.item);
+    ctx.fillStyle="rgba(255,240,190,.35)";ctx.beginPath();ctx.ellipse(it.x,it.y,9,4,0,0,Math.PI*2);ctx.fill();
+    if (image) ctx.drawImage(image,it.x-8,it.y-15,16,16);
+    if (it.qtd>1) {ctx.fillStyle="#fff";ctx.font="7px system-ui";ctx.fillText("×"+it.qtd,it.x+5,it.y);}
+  },list:"itens",i});
+  nodes.sort((a,b)=>a.y-b.y);
+  for (const n of nodes) n.draw();
+  if (scene.base==="vazio") {
+    const [x,y]=scene.chegada;
+    ctx.strokeStyle="#e8bf78";ctx.lineWidth=2/k;
+    ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#e8bf78";ctx.font=`${11/view.zoom}px system-ui`;ctx.fillText("chegada",x+9,y+3);
+  }
+  if ($("colisao").checked) drawCollision(live,k);
+  if (selection) {
+    const o=scene[selection.list][selection.i];
+    if (o) {
+      const b=spriteBox(selection.list,o);
+      ctx.strokeStyle="#e8bf78";ctx.lineWidth=2/k;ctx.setLineDash([6/k,4/k]);
+      ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([]);
+    }
+  }
+  // Fantasma da peça na mão, onde ela cairá.
+  if (hover && tool==="colocar" && brush.kind!=="chao" && inside(hover.x,hover.y)) {
+    ctx.globalAlpha=.55;
+    const x=snap(hover.x),y=snap(hover.y);
+    if (brush.kind==="peca") {
+      const piece=pieceById.get(brush.id);
+      drawSceneObject(ctx,art.get("prop/"+brush.id),{x,y,w:piece.w},{shadow:false});
+    } else if (brush.kind==="criatura") {
+      const b=spriteBox("criaturas",{tipo:brush.id,x,y}),image=creatureArt.get(brush.id);
+      if (image) ctx.drawImage(image,b.x,b.y,b.w,b.h);
+    } else {
+      const image=itemImage(brush.id);
+      if (image) ctx.drawImage(image,x-8,y-15,16,16);
+    }
+    ctx.globalAlpha=1;
+  }
+  if (hover && (tool==="pincel" || tool==="borracha")) {
+    const size=Number($("pincel").value),{c,r}=cellAt(hover);
+    const c0=c-Math.floor((size-1)/2),r0=r-Math.floor((size-1)/2);
+    ctx.strokeStyle=tool==="pincel"?"#e8bf78":"#efaa8b";ctx.lineWidth=2/k;
+    ctx.strokeRect(grid.left+c0*grid.cell,grid.top+r0*grid.cell,size*grid.cell,size*grid.cell);
+  }
+  ctx.strokeStyle="rgba(232,191,120,.6)";ctx.lineWidth=1.5/k;ctx.strokeRect(-w/2,-h/2,w,h);
+}
+function drawCollision(live,k) {
+  if (scene.base!=="vazio") {
+    ctx.fillStyle="rgba(220,70,70,.28)";
+    for (const [x,y,w,h] of maskRects(scene.base)) ctx.fillRect(x,y,w,h);
+  }
+  const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(scene.base);
+  const {rects,skipped}=sceneSolids(live,keep);
+  ctx.fillStyle="rgba(255,120,40,.45)";
+  for (const [x,y,w,h] of rects) ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle="rgba(255,230,120,.9)";ctx.lineWidth=1.5/k;ctx.setLineDash([3/k,3/k]);
+  for (const i of skipped) {const r=objectFootprint(scene.objetos[i]);ctx.strokeRect(...r);}
+  ctx.setLineDash([]);
+  ctx.fillStyle="#9fe3ff";
+  for (const [x,y] of keep) {ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();}
+}
+
+// ---------- Paleta ----------
+const tabs=[{id:"chao",nome:"Chão"},...pieceGroups];
+let tab="chao";
+function paletteEntries() {
+  if (tab==="chao") return groundTypes.map(t=>({kind:"chao",id:t.id,nome:t.nome,src:groundUrl(t.id)}));
+  if (tab==="criaturas") return sceneCreatures.map(c=>({kind:"criatura",id:c.id,nome:c.nome,src:new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url)}));
+  if (tab==="itens") return sceneItems.map(i=>({kind:"item",id:i.id,nome:i.nome,src:iconUrl(i.id)}));
+  return scenePieces.filter(p=>p.grupo===tab).map(p=>({kind:"peca",id:p.id,nome:p.nome,src:pieceUrl(p.id)}));
+}
+function fillPalette() {
+  $("abas").replaceChildren(...tabs.map(t=>{
+    const b=document.createElement("button");
+    b.textContent=t.nome;b.className=t.id===tab?"ativo":"";
+    b.onclick=()=>{tab=t.id;fillPalette();};
+    return b;
+  }));
+  const query=$("busca").value.trim().toLowerCase();
+  const entries=paletteEntries().filter(e=>!query || e.nome.toLowerCase().includes(query));
+  $("pecas").replaceChildren(...entries.map(e=>{
+    const div=document.createElement("div");
+    div.className="peca"+(brush.kind===e.kind && brush.id===e.id?" ativo":"");
+    div.title=e.nome;
+    const img=new Image();img.src=e.src;img.alt="";
+    div.append(img,document.createTextNode(e.nome));
+    div.onclick=()=>{
+      brush={kind:e.kind,id:e.id};
+      setTool(e.kind==="chao"?"pincel":"colocar");
+      fillPalette();
+    };
+    return div;
+  }));
+}
+function setTool(next) {
+  tool=next;
+  for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("ativo",b.dataset.tool===tool);
+  const tips={selecionar:"Clique num objeto para selecionar; arraste para mover.",
+    colocar:"Clique no mapa para colocar a peça escolhida na paleta. Esc solta a peça.",
+    pincel:"Clique e arraste para pintar o chão escolhido na paleta (aba Chão).",
+    borracha:"Clique e arraste para apagar o chão pintado (volta a aparecer o que está embaixo)."};
+  $("dica").textContent=tips[tool];
+  draw();
+}
+
+// ---------- Painel da seleção ----------
+function refreshPanel() {
+  const box=$("selecao");
+  const o=selection && scene[selection.list][selection.i];
+  if (!o) {box.innerHTML='<p class="vazio">Clique num objeto do cenário para editar.</p>';}
+  else {
+    box.replaceChildren();
+    const title=document.createElement("p");
+    const add=(...nodes)=>box.append(...nodes);
+    if (selection.list==="objetos") {
+      const piece=pieceById.get(o.peca);
+      title.innerHTML=`<b>${piece.nome}</b>`;add(title);
+      const scale=document.createElement("label");
+      scale.innerHTML=`Tamanho <input type="range" min=".25" max="3" step=".05" value="${o.escala??1}"> <span>${Math.round((o.escala??1)*100)}%</span>`;
+      const range=scale.querySelector("input");
+      range.onpointerdown=()=>remember();
+      range.oninput=()=>{o.escala=Number(range.value);scale.querySelector("span").textContent=Math.round(o.escala*100)+"%";draw();};
+      add(scale);
+      add(checkbox("Espelhar",!!o.espelhar,v=>{o.espelhar=v;}));
+      if (piece.base[1]) add(checkbox("Bloqueia a passagem",o.solido!==false,v=>{o.solido=v;}));
+      const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(scene.base);
+      if (o.solido!==false && sceneSolids({...currentScene(),objetos:[o],chao:{tipos:[],linhas:[]}},keep).skipped.length) {
+        const warn=document.createElement("p");warn.className="aviso";
+        warn.textContent="Este objeto cobre um ponto importante (chegada, posto de morador ou ponto de interação). No jogo ele não bloqueia, para ninguém ficar preso.";
+        add(warn);
+      }
+    } else if (selection.list==="criaturas") {
+      title.innerHTML=`<b>${sceneCreatures.find(c=>c.id===o.tipo).nome}</b>`;add(title);
+      const note=document.createElement("p");note.className="nota";
+      note.textContent=scene.base==="vazio"?"Aparece quando você entra na Oficina.":"Criaturas só aparecem nos cenários novos (Oficina). Em Grünwald e Vadronia elas ficam guardadas, mas não entram no jogo.";
+      add(note);
+    } else {
+      title.innerHTML=`<b>${itemFor(o.item).name}</b>`;add(title);
+      const count=document.createElement("label");
+      count.innerHTML=`Quantidade <input type="number" min="1" max="99" value="${o.qtd}" style="width:64px">`;
+      const input=count.querySelector("input");
+      input.onfocus=()=>remember();
+      input.oninput=()=>{o.qtd=Math.max(1,Math.min(99,Math.round(Number(input.value)||1)));draw();};
+      add(count);
+      const note=document.createElement("p");note.className="nota";
+      note.textContent="O herói recolhe uma vez por jornada (na Oficina, a cada visita).";
+      add(note);
+    }
+    const buttons=document.createElement("div");buttons.className="botoes";
+    const btn=(label,f)=>{const b=document.createElement("button");b.textContent=label;b.onclick=f;buttons.append(b);};
+    btn("Duplicar",duplicate);btn("Apagar",removeSelected);
+    add(buttons);
+  }
+  const [w,h]=sceneSize(scene);
+  const painted=cells.filter(Boolean).length;
+  $("info").innerHTML=`<p><b>${scene.nome}</b></p>
+    <p class="nota">${scene.base==="vazio"?"Lugar novo, jogado na Oficina.":"Camada por cima da pintura; vale na jornada normal."}</p>
+    <p class="nota">${w} × ${h} unidades · ${scene.objetos.length} objetos · ${painted} células de chão · ${scene.criaturas.length} criaturas · ${scene.itens.length} itens</p>
+    <p class="nota">Grava em: ${storage.where}.</p>`;
+  if (scene.base==="vazio") {
+    const name=document.createElement("label");
+    name.innerHTML=`Nome <input value="" maxlength="60" style="width:140px">`;
+    const input=name.querySelector("input");input.value=scene.nome;
+    input.onfocus=()=>remember();
+    input.onchange=()=>{scene.nome=input.value.trim()||scene.nome;refreshPanel();};
+    const arrival=document.createElement("button");
+    arrival.textContent="Mudar a chegada do herói";
+    arrival.onclick=()=>{setTool("selecionar");placingArrival=true;$("dica").textContent="Clique no mapa onde o herói deve chegar.";};
+    $("info").append(name,arrival);
+  }
+}
+let placingArrival=false;
+function checkbox(label,value,set) {
+  const el=document.createElement("label");
+  el.innerHTML=`${label} <input type="checkbox" ${value?"checked":""}>`;
+  el.querySelector("input").onchange=e=>{remember();set(e.target.checked);refreshPanel();draw();};
+  return el;
+}
+
+// ---------- Ações ----------
+function pick(at) {
+  const order=[];
+  for (const list of ["objetos","criaturas","itens"]) for (const [i,o] of scene[list].entries()) order.push({list,i,y:o.y,o});
+  order.sort((a,b)=>b.y-a.y);
+  // Itens e criaturas são pequenos: ganham do objeto grande atrás deles.
+  order.sort((a,b)=>(a.list==="objetos")-(b.list==="objetos"));
+  for (const entry of order) {
+    const b=spriteBox(entry.list,entry.o);
+    if (at.x>=b.x && at.x<=b.x+b.w && at.y>=b.y && at.y<=b.y+b.h) return {list:entry.list,i:entry.i};
+  }
+  return null;
+}
+function place(at) {
+  if (!inside(at.x,at.y)) return;
+  const x=snap(at.x),y=snap(at.y);
+  const limit={peca:["objetos",600],criatura:["criaturas",24],item:["itens",24]}[brush.kind];
+  if (scene[limit[0]].length>=limit[1]) {status(`O cenário já tem o máximo de ${limit[1]} ${limit[0]}.`,"erro");return;}
+  remember();
+  if (brush.kind==="peca") scene.objetos.push({peca:brush.id,x,y});
+  if (brush.kind==="criatura") scene.criaturas.push({tipo:brush.id,x,y});
+  if (brush.kind==="item") scene.itens.push({item:brush.id,qtd:1,x,y});
+  selection={list:limit[0],i:scene[limit[0]].length-1};
+  refreshPanel();draw();
+}
+function removeSelected() {
+  if (!selection) return;
+  remember();
+  scene[selection.list].splice(selection.i,1);
+  selection=null;refreshPanel();draw();
+}
+function duplicate() {
+  if (!selection) return;
+  const list=selection.list,o=scene[list][selection.i];
+  remember();
+  scene[list].push({...o,x:Math.min(o.x+12,sceneSize(scene)[0]/2),y:o.y+6});
+  selection={list,i:scene[list].length-1};
+  refreshPanel();draw();
+}
+const cellAt=({x,y})=>({c:Math.floor((x-grid.left)/grid.cell),r:Math.floor((y-grid.top)/grid.cell)});
+function paint(at) {
+  const size=Number($("pincel").value),{c,r}=cellAt(at);
+  const c0=c-Math.floor((size-1)/2),r0=r-Math.floor((size-1)/2);
+  const value=tool==="pincel"?brush.id:null;
+  if (tool==="pincel" && brush.kind!=="chao") return;
+  for (let rr=r0;rr<r0+size;rr++) for (let cc=c0;cc<c0+size;cc++)
+    if (cc>=0 && rr>=0 && cc<grid.cols && rr<grid.rows) cells[rr*grid.cols+cc]=value;
+  draw();
+}
+
+// ---------- Mouse e teclado ----------
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+canvas.addEventListener("pointerdown",e=>{
+  canvas.focus();
+  canvas.setPointerCapture(e.pointerId);
+  const at=toWorld(e.clientX,e.clientY);
+  if (e.button===2 || e.button===1 || spaceHeld) {pointer={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};return;}
+  if (placingArrival) {
+    if (inside(at.x,at.y)) {remember();scene.chegada=[snap(at.x),snap(at.y)];}
+    placingArrival=false;setTool(tool);refreshPanel();draw();return;
+  }
+  if (tool==="pincel" || tool==="borracha") {remember();paint(at);pointer={paint:true};return;}
+  if (tool==="colocar") {
+    const hit=pick(at);
+    if (e.altKey || !hit) {place(at);return;}
+  }
+  const hit=pick(at);
+  selection=hit;refreshPanel();draw();
+  if (hit) {
+    const o=scene[hit.list][hit.i];
+    pointer={move:true,dx:o.x-at.x,dy:o.y-at.y,moved:false};
+  }
+});
+canvas.addEventListener("pointermove",e=>{
+  hover=toWorld(e.clientX,e.clientY);
+  if (pointer?.pan) {
+    view.x=pointer.vx-(e.clientX-pointer.sx)/view.zoom;view.y=pointer.vy-(e.clientY-pointer.sy)/view.zoom;
+  } else if (pointer?.paint) paint(hover);
+  else if (pointer?.move && selection) {
+    if (!pointer.moved) {remember();pointer.moved=true;}
+    const o=scene[selection.list][selection.i];
+    const [w,h]=sceneSize(scene);
+    o.x=Math.max(-w/2,Math.min(w/2,snap(hover.x+pointer.dx)));
+    o.y=Math.max(-h/2,Math.min(h/2,snap(hover.y+pointer.dy)));
+  }
+  const [x,y]=[Math.round(hover.x),Math.round(hover.y)];
+  status(`x ${x} · y ${y}${dirty?" · alterações não salvas":""}`);
+  draw();
+});
+canvas.addEventListener("pointerup",()=>{if (pointer?.paint || pointer?.move) refreshPanel();pointer=null;});
+canvas.addEventListener("pointerleave",()=>{hover=null;draw();});
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const before=toWorld(e.clientX,e.clientY);
+  view.zoom=Math.max(.2,Math.min(8,view.zoom*Math.exp(-e.deltaY*.0015)));
+  const after=toWorld(e.clientX,e.clientY);
+  view.x+=before.x-after.x;view.y+=before.y-after.y;
+  draw();
+},{passive:false});
+window.addEventListener("keydown",e=>{
+  if ($("teste").hidden===false) {if (e.code==="F2") {e.preventDefault();closeTest();}return;}
+  if (e.target.matches("input,select,textarea") && e.target.type!=="checkbox") return;
+  const ctrl=e.ctrlKey||e.metaKey;
+  if (e.code==="Space") {spaceHeld=true;e.preventDefault();return;}
+  if (ctrl && e.code==="KeyZ") {e.preventDefault();e.shiftKey?doRedo():doUndo();return;}
+  if (ctrl && e.code==="KeyY") {e.preventDefault();doRedo();return;}
+  if (ctrl && e.code==="KeyS") {e.preventDefault();save();return;}
+  if (ctrl && e.code==="KeyD") {e.preventDefault();duplicate();return;}
+  if (ctrl) return;
+  if (e.code==="Delete" || e.code==="Backspace") {e.preventDefault();removeSelected();return;}
+  if (e.code==="Escape") {setTool("selecionar");selection=null;placingArrival=false;refreshPanel();draw();return;}
+  if (e.code==="KeyV") setTool("selecionar");
+  if (e.code==="KeyC") setTool("colocar");
+  if (e.code==="KeyB") setTool("pincel");
+  if (e.code==="KeyE") setTool("borracha");
+  if (e.code==="KeyT") openTest();
+  if (e.code==="KeyG") {$("grade").checked=!$("grade").checked;draw();}
+  const o=selection && scene[selection.list][selection.i];
+  if (!o) return;
+  if (e.code==="KeyF" && selection.list==="objetos") {remember();o.espelhar=!o.espelhar;refreshPanel();draw();}
+  if ((e.code==="BracketLeft" || e.code==="BracketRight") && selection.list==="objetos") {
+    remember();
+    o.escala=Math.max(.25,Math.min(3,Math.round(((o.escala??1)+(e.code==="BracketRight"?.1:-.1))*100)/100));
+    refreshPanel();draw();
+  }
+  const step=e.shiftKey?8:1,arrows={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.code];
+  if (arrows) {e.preventDefault();remember();o.x+=arrows[0];o.y+=arrows[1];draw();}
+});
+window.addEventListener("keyup",e=>{if (e.code==="Space") spaceHeld=false;});
+function doUndo() {
+  if (!undo.length) return;
+  redo.push(JSON.stringify(currentScene()));
+  restoreFrom(undo.pop());dirty=true;
+}
+function doRedo() {
+  if (!redo.length) return;
+  undo.push(JSON.stringify(currentScene()));
+  restoreFrom(redo.pop());dirty=true;
+}
+
+// ---------- Salvar, exportar, importar ----------
+async function save() {
+  try {
+    const clean=normalizeScene(currentScene());
+    await storage.setItem(sceneKey(clean.id),JSON.stringify(clean));
+    if (clean.base==="vazio") {
+      index.cenarios=index.cenarios.filter(e=>e.id!==clean.id);
+      index.cenarios.push({id:clean.id,nome:clean.nome});
+      index.oficina=clean.id;
+      await storage.setItem(sceneIndexKey,JSON.stringify(index));
+    }
+    dirty=false;
+    fillSceneList(clean.id);
+    status(`Salvo em ${storage.where}. ${clean.base==="vazio"?"É o cenário da Oficina agora.":"Vale na jornada normal."} Se o jogo estiver aberto, aperte F5 nele para carregar a versão nova.`,"ok");
+  } catch (error) {status("Não foi possível salvar: "+error.message,"erro");}
+}
+$("salvar").onclick=save;
+$("desfazer").onclick=doUndo;
+$("refazer").onclick=doRedo;
+$("exportar").onclick=()=>{
+  const blob=new Blob([JSON.stringify(normalizeScene(currentScene()),null,1)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=`cenario-${scene.id}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  status(`Arquivo cenario-${scene.id}.json baixado. Para ele vir junto com o jogo, mande para o Claude ou o Codex.`,"ok");
+};
+$("importar").onclick=()=>$("arquivo").click();
+$("arquivo").onchange=async e=>{
+  const file=e.target.files[0];e.target.value="";
+  if (!file) return;
+  try {
+    const next=normalizeScene(JSON.parse(await file.text()));
+    remember();setScene(next);fitView();draw();
+    status(`${next.nome} importado. Clique em Salvar para o jogo usar.`,"ok");
+  } catch (error) {status("Arquivo de cenário inválido: "+error.message,"erro");}
+};
+$("restaurar").onclick=async()=>{
+  if (!builtInScenes[scene.id]) {status("Este cenário não vem com o jogo; não há outra versão.","erro");return;}
+  if (!confirm(`Apagar a sua versão de "${scene.nome}" e voltar à que vem com o jogo?`)) return;
+  await storage.removeItem(sceneKey(scene.id));
+  loadScene(scene.id);
+  status("Voltou à versão que vem com o jogo.","ok");
+};
+$("cenario").onchange=e=>{
+  if (dirty && !confirm("Há alterações não salvas. Trocar de cenário mesmo assim?")) {fillSceneList(scene.id);return;}
+  loadScene(e.target.value);
+};
+$("novo").onclick=()=>{
+  $("novo-chao").replaceChildren(new Option("Nenhum","",false,false),...groundTypes.map(t=>new Option(t.nome,t.id,false,t.id==="grama")));
+  $("dialogo-novo").showModal();
+};
+$("dialogo-novo").addEventListener("close",()=>{
+  if ($("dialogo-novo").returnValue!=="criar") return;
+  const nome=$("novo-nome").value.trim()||"Cenário";
+  const base=nome.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"cenario";
+  let id=base,n=2;
+  const taken=new Set(sceneChoices().map(o=>o.id));
+  while (taken.has(id)) id=`${base}-${n++}`;
+  const w=Number($("novo-largura").value)||800,h=Number($("novo-altura").value)||480;
+  const floor=$("novo-chao").value;
+  const cols=Math.ceil(w/groundTexture.cell),rows=Math.ceil(h/groundTexture.cell);
+  try {
+    const next=normalizeScene({formato:1,id,nome,base:"vazio",tamanho:[w,h],chegada:[0,Math.round(h/2-48)],
+      chao:floor?{tipos:[floor],linhas:Array.from({length:rows},()=>"0".repeat(cols))}:{tipos:[],linhas:[]},
+      objetos:[],criaturas:[],itens:[]});
+    setScene(next);fitView();draw();
+    undo.length=0;redo.length=0;dirty=true;
+    status(`${nome} criado. Monte e clique em Salvar.`,"ok");
+  } catch (error) {status(error.message,"erro");}
+});
+for (const b of document.querySelectorAll("[data-tool]")) b.onclick=()=>setTool(b.dataset.tool);
+for (const id of ["grade","colisao","encaixe"]) $(id).onchange=()=>{draw();canvas.focus();};
+$("busca").oninput=fillPalette;
+window.addEventListener("beforeunload",e=>{if (dirty) e.preventDefault();});
+
+// ---------- Testar no jogo ----------
+// Uma partida de Laboratório só na memória: nenhuma jornada salva é lida ou alterada.
+let testGame=null;
+async function openTest() {
+  if (testGame) return;
+  let clean;
+  try {clean=normalizeScene(currentScene());} catch (error) {status(error.message,"erro");return;}
+  $("teste").hidden=false;
+  status("Abrindo o teste…");
+  const memory=new Map();
+  const testStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)};
+  const scenes=new SceneBook(testStorage);
+  scenes.use(clean);
+  const { createMapRuntime }=await import("../game/runtime.js");
+  const screen=$("tela");
+  testGame=await createMapRuntime(screen,{width:960,height:540,title:false,slot:"laboratorio",storage:testStorage,scenes,
+    loadImage,openEditor:null,getGamepad:()=>[...(navigator.getGamepads?.()??[])].find(Boolean)??null,
+    createVoice:path=>new Audio(new URL("../"+path,import.meta.url))});
+  const session=testGame.controls.session;
+  const zone=clean.base==="vazio"?"oficina":clean.base;
+  // O herói começa no centro da vista do editor, se ali estiver livre; senão na chegada.
+  const center=[Math.round(view.x),Math.round(view.y)];
+  try {session.place(zone,center);} catch {session.place(zone);}
+  session.lab.setHour(10);
+  testGame.start();
+  screen.focus();
+  status("Testando. Ande com WASD; F2 ou o botão volta ao editor.","ok");
+}
+function closeTest() {
+  testGame?.dispose();
+  testGame=null;
+  $("teste").hidden=true;
+  canvas.focus();
+  status("De volta ao editor.");
+}
+$("testar").onclick=openTest;
+$("fechar-teste").onclick=closeTest;
+
+// ---------- Início ----------
+new ResizeObserver(resize).observe(canvas);
+fillPalette();
+setTool("selecionar");
+const asked=new URLSearchParams(location.search).get("cenario");
+loadScene(asked && sceneChoices().some(o=>o.id===asked)?asked:"village");
+resize();fitView();draw();
+status(`Pronto. Escolha uma peça na paleta à esquerda e clique no mapa. Os cenários gravam em ${storage.where}.`);

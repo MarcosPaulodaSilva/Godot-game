@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Projeto R · Editor de cenários</title>
+<link rel="stylesheet" href="editor.css">
+<body>
+<header id="barra">
+  <b class="marca">Editor de cenários</b>
+  <label>Cenário <select id="cenario"></select></label>
+  <button id="novo" title="Criar um cenário vazio para a Oficina">Novo</button>
+  <span class="sep"></span>
+  <button id="desfazer" title="Desfazer (Ctrl+Z)">↶</button>
+  <button id="refazer" title="Refazer (Ctrl+Y)">↷</button>
+  <span class="sep"></span>
+  <button id="salvar" class="forte" title="Gravar para o jogo usar (Ctrl+S)">Salvar</button>
+  <button id="testar" class="forte" title="Andar pelo cenário com o herói (T)">▶ Testar</button>
+  <span class="sep"></span>
+  <button id="exportar" title="Baixar o cenário como arquivo .json">Exportar</button>
+  <button id="importar" title="Abrir um arquivo .json de cenário">Importar</button>
+  <button id="restaurar" title="Apagar a sua versão e voltar à que vem com o jogo">Versão do jogo</button>
+  <input id="arquivo" type="file" accept=".json,application/json" hidden>
+  <span class="fim"></span>
+  <a id="voltar" href="/">Voltar ao jogo</a>
+</header>
+<main>
+  <aside id="paleta">
+    <nav id="abas"></nav>
+    <input id="busca" type="search" placeholder="Procurar peça…">
+    <div id="pecas"></div>
+  </aside>
+  <section id="area">
+    <canvas id="mapa" tabindex="0"></canvas>
+    <div id="ferramentas">
+      <button data-tool="selecionar" title="Selecionar e mover (V)">✥ Mover</button>
+      <button data-tool="colocar" title="Colocar a peça escolhida (C)">✚ Colocar</button>
+      <button data-tool="pincel" title="Pintar o chão (B)">🖌 Pintar chão</button>
+      <button data-tool="borracha" title="Apagar o chão pintado (E)">⌫ Apagar chão</button>
+      <label title="Tamanho do pincel">Pincel <select id="pincel"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
+      <label><input type="checkbox" id="grade"> Grade</label>
+      <label><input type="checkbox" id="colisao"> Colisão</label>
+      <label title="Encaixar objetos de 4 em 4 unidades"><input type="checkbox" id="encaixe" checked> Encaixar</label>
+    </div>
+    <div id="dica"></div>
+  </section>
+  <aside id="painel">
+    <h2>Peça selecionada</h2>
+    <div id="selecao"><p class="vazio">Clique num objeto do cenário para editar.</p></div>
+    <h2>Cenário</h2>
+    <div id="info"></div>
+    <h2>Atalhos</h2>
+    <ul class="atalhos">
+      <li><b>Clique</b> coloca ou seleciona</li>
+      <li><b>Arrastar</b> move o objeto</li>
+      <li><b>Botão direito</b> ou <b>espaço + arrastar</b> move a vista</li>
+      <li><b>Roda do mouse</b> aproxima e afasta</li>
+      <li><b>Delete</b> apaga · <b>Ctrl+D</b> duplica</li>
+      <li><b>F</b> espelha · <b>[ ]</b> diminui e aumenta</li>
+      <li><b>Setas</b> ajustam a posição</li>
+      <li><b>Esc</b> solta a peça da mão</li>
+    </ul>
+  </aside>
+</main>
+<footer id="estado"></footer>
+
+<dialog id="dialogo-novo">
+  <form method="dialog">
+    <h2>Novo cenário</h2>
+    <label>Nome <input id="novo-nome" required maxlength="60" value="Meu cenário"></label>
+    <label>Largura <input id="novo-largura" type="number" min="160" max="4000" step="16" value="800"></label>
+    <label>Altura <input id="novo-altura" type="number" min="160" max="4000" step="16" value="480"></label>
+    <label>Chão inicial <select id="novo-chao"></select></label>
+    <p class="nota">O cenário novo é jogado na Oficina: no Laboratório (ESC · Laboratório · Visitar Oficina) ou no botão Testar.</p>
+    <menu><button value="cancelar" formnovalidate>Cancelar</button><button value="criar" class="forte">Criar</button></menu>
+  </form>
+</dialog>
+
+<div id="teste" hidden>
+  <canvas id="tela" width="960" height="540" tabindex="0"></canvas>
+  <button id="fechar-teste">✕ Voltar ao editor (F2)</button>
+  <div id="teste-dica">Este teste não mexe nas suas jornadas: é uma partida de Laboratório só na memória.</div>
+</div>
+<script type="module" src="editor.js"></script>
+</body>
+</html>
