@@ -1,8 +1,8 @@
 import { access, copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { heroMotionSprites, makeRandom, residentAtlases } from "../game/map-art.js";
-import { castleWalls, palaceFurnishings } from "../game/data/castle-interiors.js";
+import { heroMotionSprites, residentAtlases } from "../game/map-art.js";
+import { palaceFurnishings } from "../game/data/castle-interiors.js";
 import { inventoryAtlas } from "../game/item-art.js";
 
 const sources=new URL("../../docs/arte/novos-mapas/fontes/",import.meta.url);
@@ -175,97 +175,5 @@ for (const zone of ["village"]) {
   } else await copyFile(new URL("../"+zone+".png",sources),new URL("terrain/"+zone+".png",output));
 }
 
-// Interior floors are laid as flagstones of uneven length, two texture pixels per world
-// unit. The old running-bond bricks at half a pixel per unit read as a wall seen from the
-// front and were enlarged six times on screen.
-const floorScale=2;
-function flagstones(ctx,x0,y0,w,h,palette,next,{row=[16,24],slab=[20,38],seam="rgba(20,16,18,.55)"}={}) {
-  ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
-  for (let y=y0;y<y0+h;) {
-    const rh=row[0]+next()*(row[1]-row[0]);
-    for (let x=x0-next()*slab[1];x<x0+w;) {
-      const sw=slab[0]+next()*(slab[1]-slab[0]);
-      ctx.fillStyle=palette[Math.floor(next()*palette.length)];ctx.fillRect(x,y,sw,rh);
-      ctx.fillStyle="rgba(255,240,215,.07)";ctx.fillRect(x+1,y+1,sw-2,1.5);
-      ctx.fillStyle="rgba(10,8,10,.16)";ctx.fillRect(x+1,y+rh-2.5,sw-2,1.5);
-      for (let k=0;k<3;k++) if (next()<.55) {
-        ctx.fillStyle=next()<.5?"rgba(0,0,0,.07)":"rgba(255,255,255,.05)";
-        ctx.fillRect(x+2+next()*(sw-6),y+2+next()*(rh-6),1+next()*3,1+next()*2);
-      }
-      if (next()<.12) {
-        ctx.strokeStyle="rgba(15,12,14,.35)";ctx.lineWidth=.6;ctx.beginPath();
-        const cx=x+sw*(.3+next()*.4);ctx.moveTo(cx,y+1);ctx.lineTo(cx+(next()-.5)*6,y+rh*.6);ctx.stroke();
-      }
-      ctx.fillStyle=seam;ctx.fillRect(x+sw-1,y,1.2,rh);
-      x+=sw;
-    }
-    ctx.fillStyle=seam;ctx.fillRect(x0,y+rh-1,w,1.2);
-    y+=rh;
-  }
-  ctx.restore();
-}
-
-// Raised walls in the three-quarter view: a lit cap of slabs, a darker front face of
-// stone courses on the southern side and a shadow cast on the floor below. A long wall
-// shows a tall face; a side wall seen end-on shows its cap with a short face at its foot.
-function stoneWall(ctx,x,y,w,h,palette,next) {
-  const face=w>h?Math.min(h-6,Math.max(8,h*.6)):6,cap=h-face;
-  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h+8);ctx.clip();
-  const fall=ctx.createLinearGradient(0,y+h,0,y+h+8);
-  fall.addColorStop(0,"rgba(8,6,8,.45)");fall.addColorStop(1,"rgba(8,6,8,0)");
-  ctx.fillStyle=fall;ctx.fillRect(x,y+h,w,8);
-  ctx.fillStyle="#2f2925";ctx.fillRect(x,y,w,h);
-  for (let band=0;band<face;band+=9) for (let bx=x-(band/9%2)*11;bx<x+w;bx+=22) {
-    ctx.fillStyle=palette[Math.floor(next()*palette.length)];ctx.fillRect(bx+.6,y+cap+band+.6,20.8,7.8);
-    ctx.fillStyle="rgba(255,236,200,.10)";ctx.fillRect(bx+1,y+cap+band+.6,20,1);
-    ctx.fillStyle="rgba(0,0,0,.22)";ctx.fillRect(bx+.6,y+cap+band+6.8,20.8,1.6);
-  }
-  const shade=ctx.createLinearGradient(0,y+cap,0,y+h);
-  shade.addColorStop(0,"rgba(20,14,10,.08)");shade.addColorStop(1,"rgba(20,14,10,.5)");
-  ctx.fillStyle=shade;ctx.fillRect(x,y+cap,w,face);
-  for (let row=0;row<cap;) {
-    const rh=Math.min(cap-row,7+next()*4);
-    for (let bx=x-next()*12;bx<x+w;) {
-      const sw=12+next()*14;
-      ctx.fillStyle=palette[Math.floor(next()*palette.length)];
-      ctx.fillRect(bx+.6,y+row+.6,sw-1.2,rh-1.2);
-      ctx.fillStyle="rgba(255,240,215,.16)";ctx.fillRect(bx+1,y+row+.6,sw-2,1);
-      bx+=sw;
-    }
-    row+=rh;
-  }
-  ctx.fillStyle="rgba(255,236,200,.26)";ctx.fillRect(x,y,w,1.5);
-  if (cap>0) {ctx.fillStyle="rgba(20,14,10,.55)";ctx.fillRect(x,y+cap-1,w,1.6);}
-  ctx.restore();
-}
-
-// The crypt floor and its walls are made by art-tools/crypt-terrain.py since 0.10.80
-// (flagstones with relief, wall faces, puddles and moss); this script leaves them alone.
-
-for (const [zone,walls] of Object.entries(castleWalls)) {
-  const canvas=createCanvas(600*floorScale,420*floorScale),ctx=canvas.getContext("2d");
-  const royal=zone==="hall",next=makeRandom(royal?2026:2027);
-  ctx.scale(floorScale,floorScale);ctx.translate(300,210);
-  ctx.fillStyle=royal?"#4b443e":"#4a3e34";ctx.fillRect(-300,-210,600,420);
-  const pavers=royal?["#8d8070","#857868","#80766a","#928472","#887b6b"]:["#7a6c5c","#806e5b","#857565","#776757","#7e705f"];
-  flagstones(ctx,-300,-210,600,420,pavers,next,{row:[18,26],slab:[24,44],seam:"rgba(40,30,26,.6)"});
-  const runnerY=royal?-92:46,runnerWidth=royal?98:80;
-  const fabric=royal?["#634041","#744b4a","#b99a68"]:["#424c42","#4c5a4c","#a69d69"];
-  ctx.fillStyle="rgba(30,22,18,.35)";ctx.fillRect(-runnerWidth/2-2,runnerY+3,runnerWidth+6,187-runnerY);
-  ctx.fillStyle=fabric[0];ctx.fillRect(-runnerWidth/2,runnerY,runnerWidth,187-runnerY);
-  ctx.fillStyle=fabric[1];ctx.fillRect(-runnerWidth/2+9,runnerY+9,runnerWidth-18,169-runnerY);
-  ctx.strokeStyle=fabric[2];ctx.lineWidth=2;
-  ctx.strokeRect(-runnerWidth/2+5,runnerY+5,runnerWidth-10,177-runnerY);
-  ctx.strokeRect(-runnerWidth/2+9,runnerY+9,runnerWidth-18,169-runnerY);
-  for (let y=runnerY+24;y<166;y+=26) {
-    ctx.beginPath();ctx.moveTo(0,y-7);ctx.lineTo(7,y);ctx.lineTo(0,y+7);ctx.lineTo(-7,y);
-    ctx.closePath();ctx.stroke();
-  }
-  const stones=royal?["#6f655a","#776b5f","#695f55"]:["#665748","#6d5d4d","#605242"];
-  // Light falls off toward the walls, so the middle of the room reads as its open floor.
-  const vignette=ctx.createRadialGradient(0,-10,120,0,-10,380);
-  vignette.addColorStop(0,"rgba(25,18,12,0)");vignette.addColorStop(1,"rgba(25,18,12,.32)");
-  ctx.fillStyle=vignette;ctx.fillRect(-300,-210,600,420);
-  for (const [x,y,w,h] of walls) stoneWall(ctx,x,y,w,h,stones,next);
-  await writeFile(new URL("terrain/"+zone+".png",output),canvas.encodeSync("png"));
-}
+// The floors of the hall and the archive come from art-tools/castle-rooms.py since 0.10.97
+// (Grünwald style, docs/arte/GUIA-DE-ESTILO.md); this script leaves them alone.

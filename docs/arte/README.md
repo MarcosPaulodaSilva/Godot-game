@@ -1,6 +1,7 @@
 # Referências de arte
 
 - [Guia de estilo dos mapas](GUIA-DE-ESTILO.md): todo mapa segue a pintura de Grünwald (câmera, escala, luz, paleta e passos para gerar um mapa novo).
+- [castelo-unificado-0.10.97.jpg](castelo-unificado-0.10.97.jpg): Salão e Arquivo antes e depois de serem repintados no estilo de Grünwald (0.10.97).
 - [vadronia-unificada-0.10.95.jpg](vadronia-unificada-0.10.95.jpg): Vadronia antes e depois de ser repintada no estilo e na escala de Grünwald (0.10.95).
 
 - mapas/ reúne os conceitos de Grünwald e Vadronia.

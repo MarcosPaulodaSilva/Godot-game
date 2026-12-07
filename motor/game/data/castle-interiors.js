@@ -3,10 +3,12 @@ const furniture=(sprite,x,y,w,depth=0,light=0)=>({sprite,x,y,w,depth,light});
 export const archiveDoor={at:272,span:[109,161]};
 export const palaceFurnishings=["royalThrone","councilTable","archiveCase","stoneHearth",
   "wineBanner","leafBanner","floorCandles","archiveLectern"];
-const rim=[[-294,-204,588,30],[-294,-174,13,378],[-281,187,231,17],[50,187,231,17]];
+// The back wall is 54 units deep since 0.10.97: the Grünwald-style rooms show its face
+// with the arched windows (art-tools/castle-rooms.py).
+const rim=[[-294,-204,588,54],[-294,-150,13,354],[-281,187,231,17],[50,187,231,17]];
 export const castleWalls={
-  hall:[...rim,[281,-174,13,archiveDoor.span[0]+174],[281,archiveDoor.span[1],13,204-archiveDoor.span[1]]],
-  archives:[...rim,[281,-174,13,378]]
+  hall:[...rim,[281,-150,13,archiveDoor.span[0]+150],[281,archiveDoor.span[1],13,204-archiveDoor.span[1]]],
+  archives:[...rim,[281,-150,13,354]]
 };
 export const castleFurniture={
   hall:[
