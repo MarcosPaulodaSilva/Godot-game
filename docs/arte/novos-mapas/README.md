@@ -14,7 +14,9 @@ Na 0.10.22, Vadronia foi redesenhada como uma cidade compacta de 1920 × 1080 pi
 
 O portão sul abre para a avenida, que passa pela praça da fonte e chega à escadaria do castelo. A rua transversal liga a Guilda, o mercado coberto, a padaria, a oficina e a casa do nordeste. Signe trabalha no terraço da Guilda, ao lado do livro. Mathilde fica entre a padaria e a avenida, com os sacos de farinha e o baú da jornada. Rikard cuida da frente do armazém, ao lado do pátio de cargas cercado. A passagem do castelo fica no alto da escadaria.
 
-[Desenho de Vadronia](city.png) · [Versão HD do SpriteCook, 0.10.92](city-hd.png) · [Cidade nova no jogo, em 1920 × 1080](vadronia-compacta-no-jogo.jpg) · [Malha de colisão](colisao/city-malha.jpg) · [Prompt do desenho](fontes/PROMPTS.md#vadronia-compacta)
+Na 0.10.95, a cidade foi repintada no estilo de Grünwald, seguindo o [guia de estilo](../GUIA-DE-ESTILO.md). As ruas, a praça, o portão e a escadaria continuam nos mesmos lugares, mas as casas agora têm o tamanho das casas da vila, com mais construções por quarteirão. O mercado ficou num largo a oeste e o pátio de cargas no sudeste. [Antes e depois](../vadronia-unificada-0.10.95.jpg) · [Guia da geração](fontes/vadronia-guia-0.10.95.jpg).
+
+[Desenho de Vadronia](city.png) · [Cidade nova no jogo, em 1920 × 1080](vadronia-compacta-no-jogo.jpg) · [Malha de colisão](colisao/city-malha.jpg) · [Prompt do desenho](fontes/PROMPTS.md#vadronia-compacta)
 
 Signe, Mathilde e Rikard têm frente, costas e perfis próprios. O sprite muda conforme a direção da rotina ou da conversa. A captura mostra os três nos postos da cidade compacta, ao lado do herói em 1920 × 1080: Signe no terraço da Guilda, Mathilde entre a padaria e a avenida, e Rikard na frente do armazém. [Moradores na cidade nova](city-residents-in-game.jpg) · [Atlas original](fontes/city-residents.png).
 

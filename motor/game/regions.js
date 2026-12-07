@@ -13,7 +13,7 @@ const paintedMasks={village:villageMask,city:cityMask};
 const fixtureAspect={stone:100/83,chest:.75,crate:100/97,ledger:40/48};
 export const paintedFixtures={
   village:[["chest",[262,557],16],["crate",[758,530],15]],
-  city:[["ledger",[608,452],18],["ledger",[1360,860],17],["chest",[862,785],17],["crate",[862,662],17]]
+  city:[["ledger",[608,452],18],["ledger",[1360,860],17],["chest",[870,790],17],["crate",[870,662],17]]
 };
 export function fixtureRects(zone) {
   const at=zone==="village"?villageAt:cityAt;
@@ -175,7 +175,7 @@ placeResident("village","eliza",villageAt,{home:[1018,742],work:[1086,739],shelt
 placeResident("city","signe",cityAt,{home:[437,425],work:[575,458],shelter:[437,418],
   stops:[[650,470],[437,446]],errands:[[185,520]]});
 placeResident("city","mathilde",cityAt,{home:[868,742],work:[868,700],shelter:[866,722],
-  stops:[[900,690],[870,620]],errands:[[185,600],[185,700]]});
+  stops:[[900,690],[870,620]],errands:[[160,600],[160,665]]});
 placeResident("city","rikard",cityAt,{home:[1350,805],work:[1290,805],shelter:[1265,790],
   stops:[[1320,850],[1250,880]],errands:[[1020,840]]});
 
