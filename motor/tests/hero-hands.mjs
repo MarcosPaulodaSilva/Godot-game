@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { heroCarry, heroHands } from "../game/data/hero-hands.js";
+
+// Largura e altura de um PNG lidas do cabeçalho.
+const size=path=>{const b=readFileSync(path);return [b.readUInt32BE(16),b.readUInt32BE(20)];};
+
+test("cada quadro do herói tem as duas mãos marcadas dentro da figura",()=>{
+  const frames=[...Array.from({length:12},(_,i)=>"hero-"+i),
+    ...["run-a","run-b","dash"].flatMap(m=>["down","left","right","up"].map(d=>`hero-${m}-${d}`))];
+  for (const name of frames) {
+    const hands=heroHands[name];
+    assert.ok(hands,name);
+    const [w,h]=size(new URL(`../assets/new-world/actor/${name}.png`,import.meta.url));
+    for (const [x,y] of [hands.main,hands.off]) assert.ok(x>=0 && x<w && y>=h*.3 && y<h*.75,`${name}: ${x},${y}`);
+  }
+  for (const d of ["down","up","left","right"]) assert.ok(Number.isFinite(heroCarry[d].main) && Number.isFinite(heroCarry[d].off));
+});
