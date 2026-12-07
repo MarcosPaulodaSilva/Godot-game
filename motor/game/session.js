@@ -18,6 +18,7 @@ import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective, questMarkers } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
+import { SceneBook, isScenePile, protectedPoints, sceneEnemies, scenePileKey, sceneSize, sceneSolids, workshopZone } from "./scenes.js";
 
 const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;};
 
@@ -71,8 +72,10 @@ function hudSkill(s) {
 }
 
 export class Session {
-  constructor({ slot="jornada-1", storage=new MemoryStorage() }={}) {
+  constructor({ slot="jornada-1", storage=new MemoryStorage(), scenes=new SceneBook(storage) }={}) {
     this.saves=new SaveSlots(storage,validateJourney);
+    // Cenários do editor (scenes.js): camadas sobre Grünwald e Vadronia e o lugar da Oficina.
+    this.scenery=scenes;
     this.saves.key(slot);
     if (slot==="laboratorio-marco") throw new Error("O marco não é uma jornada");
     this.slot=slot;
@@ -196,8 +199,8 @@ export class Session {
       interaction,interactionAction:this.residents[id]?"Falar com "+interaction:
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       interactionPoint:this.interactionPoint(id),
-      objective:journeyObjective(this),guide:questMarkers(this)?.points??[],letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
-      progress:this.sceneProgress(),
+      objective:this.zone===workshopZone?null:journeyObjective(this),guide:this.zone===workshopZone?[]:questMarkers(this)?.points??[],letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
+      progress:this.sceneProgress(),scenery:this.sceneHere(),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),winded:(p.windedCue??0)>0,weapon:p.weapon,
         level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),unspent:this.points+this.skillPoints,
@@ -366,8 +369,30 @@ export class Session {
     this.encounters[this.zone]={scope,living};
   }
 
-  place(zone, arrival=regions[zone]?.spawn) {
+  // Collision of a zone with the scenery built in the editor on top (scenes.js).
+  collisionIn(zone) {
     const collision=collisionFor(zone,this.cleared,this.campaign.expedition);
+    const scene=this.scenery?.forZone(zone);
+    if (!scene) return collision;
+    if (zone===workshopZone) {
+      const [w,h]=sceneSize(scene);
+      collision.bounds={x:-w/2+6,y:-h/2+6,w:w-12,h:h-12};
+    }
+    const keep=zone===workshopZone?[scene.chegada]:protectedPoints(zone);
+    for (const rect of sceneSolids(scene,keep).rects) collision.addRect(...rect);
+    return collision;
+  }
+  sceneHere(zone=this.zone) {return this.scenery?.forZone(zone)??null;}
+
+  place(zone, arrival) {
+    const scene=zone===workshopZone?this.sceneHere(zone):null;
+    arrival??=scene?.chegada??regions[zone]?.spawn;
+    // The workshop is a test bench: its creatures and finds come back on every visit.
+    if (scene) {
+      for (const id of Object.keys(this.cleared)) if (id.startsWith("cena-")) delete this.cleared[id];
+      if (this.campaign.flags.sceneFinds) delete this.campaign.flags.sceneFinds[scene.id];
+    }
+    const collision=this.collisionIn(zone);
     const p=point(arrival);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.rememberEncounters();
@@ -382,7 +407,8 @@ export class Session {
     const living=saved?.scope===this.activeEncounter?saved.living:{};
     const nightHere=zone==="village" && isNight(this.hour);
     const extra=nightHere?nightSpawns.filter(([id])=>!nearSunrise(this.seconds) || living[id]):[];
-    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone)];
+    const sceneRoster=zone===workshopZone && scene?sceneEnemies(scene):[];
+    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone),...sceneRoster];
     // Carrying the Fragment to the reliquary (chapter 4) wakes the whole crypt, so the Guardian
     // of that expedition is the chapter's climax and not a lighter copy of the first fight.
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
@@ -722,7 +748,7 @@ export class Session {
     const type=["veteran","archer"].includes(enemy.kind)?"bandit":enemy.kind;
     recordCivicKill(this,enemy.kind);
     if (regions[this.zone].gates?.some(([id])=>id===enemy.id))
-      this.collision=collisionFor(this.zone,this.cleared,this.campaign.expedition);
+      this.collision=this.collisionIn(this.zone);
     if (enemy.kind==="shadow") {
       if (source==="player") {
         this.campaign.xp+=Math.round(12*(enemy.might??1));
@@ -1082,7 +1108,15 @@ export class Session {
     return true;
   }
 
-  piles(zone=this.zone) {return this.ground[zone]??[];}
+  piles(zone=this.zone) {return [...this.ground[zone]??[],...this.scenePiles(zone)];}
+  // Items placed in the editor lie on the ground until picked up once in this journey.
+  scenePiles(zone=this.zone) {
+    const scene=this.sceneHere(zone);
+    if (!scene?.itens.length) return [];
+    const taken=this.campaign.flags.sceneFinds?.[scene.id]??[];
+    return scene.itens.map((item,i)=>({key:scenePileKey(scene,i),id:item.item,count:item.qtd,x:item.x,y:item.y,index:i}))
+      .filter(pile=>!taken.includes(pile.index));
+  }
   pile(key) {return this.piles().find(pile=>pile.key===key)??null;}
   // How many copies can leave the bag: worn pieces stay on the body.
   freeCount(id) {return Math.max(0,(this.campaign.bag[id]??0)-equippedCopies(this.equipped,id));}
@@ -1093,7 +1127,7 @@ export class Session {
     if (!Number.isSafeInteger(count) || count<=0) return "Escolha quantas unidades largar.";
     if (this.freeCount(id)<count) return this.freeCount(id)?`Só ${this.freeCount(id)} estão livres na mochila.`:"Desequipe a peça antes de largá-la.";
     if (this.pendingTravel?.allowed) return "Termine a travessia antes de largar itens.";
-    if (this.piles().length>=pileLimit && !this.dropLanding(id).pile) return "Já há itens demais no chão por aqui.";
+    if ((this.ground[this.zone]??[]).length>=pileLimit && !this.dropLanding(id).pile) return "Já há itens demais no chão por aqui.";
     return null;
   }
   dropLanding(id) {
@@ -1101,7 +1135,7 @@ export class Session {
     const ahead={down:[0,17],up:[0,-14],left:[-15,0],right:[15,0]}[p.facing]??[0,0];
     let spot={x:p.x+ahead[0],y:p.y+ahead[1]};
     if (this.collision.blocked(spot.x,spot.y,4) || !clearSegment(this.collision,p,spot,1)) spot={x:p.x,y:p.y};
-    const pile=this.piles().find(other=>other.id===id && distance(other,spot)<=pileMerge && this.canReach(other));
+    const pile=(this.ground[this.zone]??[]).find(other=>other.id===id && distance(other,spot)<=pileMerge && this.canReach(other));
     return {spot,pile};
   }
   // The pile lands a short step in front of the player, or at the feet against a wall.
@@ -1128,6 +1162,14 @@ export class Session {
     return {...pile};
   }
   pickUp(key) {
+    if (isScenePile(key)) {
+      const pile=this.scenePiles().find(p=>p.key===key),scene=this.sceneHere();
+      if (!pile || !this.canReach(pile)) return null;
+      const finds=this.campaign.flags.sceneFinds??={};
+      (finds[scene.id]??=[]).push(pile.index);
+      this.campaign.bag[pile.id]=(this.campaign.bag[pile.id]??0)+pile.count;
+      return {text:`Você recolheu ${pile.count>1?pile.count+" × ":""}${itemFor(pile.id).name}.`,choices:[],pickedUp:{id:pile.id,count:pile.count}};
+    }
     const piles=this.ground[this.zone]??[], at=piles.findIndex(pile=>pile.key===key), pile=piles[at];
     if (!pile || !this.canReach(pile)) return null;
     piles.splice(at,1);
@@ -1240,6 +1282,13 @@ export class Session {
       Object.assign(actor,position,{routeKey:null});
     }
     restored.updateStats();
+    // Scenery from the editor may have changed since the save; never leave the hero inside it.
+    restored.scenery=this.scenery;
+    if (restored.sceneHere(zone)) {
+      restored.collision=restored.collisionIn(zone);
+      if (restored.collision.blocked(player.x,player.y,player.r))
+        Object.assign(player,point(restored.sceneHere(zone).chegada??regions[zone].spawn));
+    }
     Object.assign(this,restored);
   }
   save() { this.saves.save(this.slot,this.snapshot()); }

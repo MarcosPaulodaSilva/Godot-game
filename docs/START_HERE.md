@@ -27,6 +27,7 @@ Na tabela, **G** = `motor/game/`, **E** = `motor/engine/`, **D** = `docs/project
 | Saves, migrações e Laboratório | E/save.js, E/file-storage.js, G/journey-format.js, G/laboratory.js, motor/tests/fixtures/saves/ | [Motor](project-state/MOTOR-E-VALIDACAO.md): Saves e cobertura dos testes |
 | Motor, câmera, desempenho e testes | E/, G/runtime.js, motor/tests/, motor/bench/ | [Motor](project-state/MOTOR-E-VALIDACAO.md): Organização, Desempenho; [comandos](../motor/package.json) |
 | Cânone, personagens e lore | G/campaign.js, G/data/reference.json | [Mundo e elenco](world/WORLD_AND_CAST_REFERENCE.md), [Campanha](project-state/CAMPANHA-E-CANONE.md) |
+| Editor de cenários: chão em células, objetos, criaturas e itens sobre os mapas e na Oficina | motor/editor/, G/scenes.js, G/scene-art.js, G/data/scene-pieces.js, G/data/cenarios/ | [Editor de cenários](arte/EDITOR-DE-CENARIOS.md): Como usar, Onde o jogo usa cada coisa, Para quem programa |
 | Sprites, retratos, sons e ícones | motor/assets/, G/map-art.js, G/item-art.js, motor/art-tools/ | [Mídia](../motor/assets/README.md), [originais](arte/README.md) |
 | Executável Windows / atualização | tools/jogar/ | [Jogar](../tools/jogar/README.md) |
 

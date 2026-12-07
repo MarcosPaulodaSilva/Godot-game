@@ -81,6 +81,9 @@ export const regions = {
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
     residents:{nicasia:{home:[57,-91],work:[29,17],job:"organizando os relatos",offset:6,stops:[[49,27,"comparando testemunhos na mesa"],[12,39,"separando os depoimentos reservados"]],errands:[{from:15,to:16.5,point:[-135,40],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
   },
+  // Lugar dos cenários próprios feitos no editor (scenes.js): tamanho, chegada, criaturas e
+  // itens vêm do cenário em uso. Só o Laboratório e o botão Testar do editor levam até aqui.
+  oficina:{size:[640,400],spawn:[0,120],sites:{},residents:{},enemies:[]},
   crypt:{
     size:[700,680],spawn:[0,280],
     sites:{crypt_inscription:[65,262],crypt_chest:[-56,183],crypt_altar:[-126,5],crypt_reliquary:[57,-242],crypt_branch:[-262,258]},
@@ -179,7 +182,7 @@ placeResident("city","rikard",cityAt,{home:[1350,805],work:[1290,805],shelter:[1
 const roadEnemies=[[1260,547],[1316,560],[1475,470],[1545,412],[1558,486],[1380,532]];
 regions.village.enemies=regions.village.enemies.map(([id,kind],i)=>[id,kind,...villageAt(...roadEnemies[i])]);
 
-export const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido"};
+export const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido",oficina:"Oficina de cenários"};
 const roadOrder=["crypt","village","city","hall","archives"];
 
 function passagePoint(exit) {

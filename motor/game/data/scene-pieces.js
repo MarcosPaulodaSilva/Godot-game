@@ -1,0 +1,94 @@
+// Paleta do editor de cenários (motor/editor). Cada peça é um sprite já usado pelo jogo,
+// com a largura em que aparece no mundo (unidades; o herói tem 36 de altura) e a base
+// que bloqueia o corpo. A base é medida a partir do pé do sprite:
+//   base: [fração da largura, profundidade em unidades]; 0 de profundidade = não bloqueia.
+// Construções bloqueiam a fachada inteira (o telhado passa por cima de quem está atrás);
+// árvores bloqueiam só o tronco; objetos pequenos bloqueiam o próprio contorno.
+
+const building=(id,nome,w,depth=.42)=>({id,nome,grupo:"construcoes",w,base:[.86,Math.round(w*depth)]});
+const nature=(id,nome,w,base)=>({id,nome,grupo:"natureza",w,base});
+const object=(id,nome,w,base=[.86,Math.max(4,Math.round(w*.35))])=>({id,nome,grupo:"objetos",w,base});
+const palace=(id,nome,w,base=[.86,Math.max(4,Math.round(w*.35))])=>({id,nome,grupo:"castelo",w,base});
+
+export const pieceGroups=[
+  {id:"construcoes",nome:"Construções"},
+  {id:"natureza",nome:"Natureza"},
+  {id:"objetos",nome:"Objetos"},
+  {id:"castelo",nome:"Castelo e interiores"},
+  {id:"criaturas",nome:"Criaturas"},
+  {id:"itens",nome:"Itens"}
+];
+
+// Sprites em motor/assets/new-world/prop/<id>.png.
+export const scenePieces=[
+  building("cottage","Casa de campo",92),
+  building("inn","Estalagem",118),
+  building("forge","Forja",104),
+  building("healer","Casa da curandeira",104),
+  building("farm","Casa da fazenda",104),
+  building("residence","Sobrado",112),
+  building("bakery","Padaria",104),
+  building("guild","Guilda",132),
+  building("marketHouse","Casa de comércio",112),
+  building("marketHall","Mercado coberto",124,.36),
+  building("warehouse","Armazém",116,.36),
+  building("ruin","Ruína",104,.3),
+  building("gateArch","Arco de pedra",92,.16),
+  building("gateTower","Torre de vigia",54,.32),
+  building("castle","Castelo",230,.4),
+  nature("oak","Carvalho",72,[.2,9]),
+  nature("pine","Pinheiros",62,[.3,9]),
+  nature("flowers","Canteiro florido",32,[.9,6]),
+  nature("stone","Pedra marcada",26,[.86,12]),
+  object("well","Poço",32),
+  object("barrels","Barris",28),
+  object("crate","Caixote",17),
+  object("chest","Baú",17),
+  object("chestOpen","Baú aberto",17),
+  object("wagon","Carroça",36),
+  object("stall","Banca de feira",46,[.86,14]),
+  object("tent","Barraca",48,[.86,16]),
+  object("bench","Banco",26,[.9,6]),
+  object("anvil","Bigorna",22),
+  object("fence","Cerca",40,[.95,4]),
+  object("lantern","Poste de lanterna",16,[.3,4]),
+  object("brazier","Braseiro",18),
+  object("pier","Píer de madeira",52,[0,0]),
+  object("stoneHearth","Lareira de pedra",34),
+  palace("archiveCase","Estante",34),
+  palace("archiveLectern","Atril com livro",20),
+  palace("councilTable","Mesa de conselho",42),
+  palace("royalThrone","Trono",26),
+  palace("floorCandles","Castiçal",10,[.6,3]),
+  palace("leafBanner","Estandarte de folha",14,[.5,3]),
+  palace("wineBanner","Estandarte vinho",14,[.5,3])
+];
+
+// Inimigos que um cenário próprio pode colocar (tipos de combat.js; sprite em actor/).
+export const sceneCreatures=[
+  {id:"wolf",nome:"Lobo",sprite:"wolf"},
+  {id:"hound",nome:"Cão sombrio",sprite:"hound"},
+  {id:"bandit",nome:"Bandido",sprite:"outlaw"},
+  {id:"veteran",nome:"Veterano",sprite:"outlaw"},
+  {id:"archer",nome:"Arqueira",sprite:"archer"},
+  {id:"husk",nome:"Casca",sprite:"shade"},
+  {id:"shadow",nome:"Sombra",sprite:"shade"},
+  {id:"rune_shard",nome:"Fragmento rúnico",sprite:"shard"},
+  {id:"rune_wisp",nome:"Fagulha rúnica",sprite:"wisp"}
+];
+
+// Texturas em motor/assets/cenario/chao/<id>.png, geradas por art-tools/scene-tiles.mjs.
+// Cada célula da grade tem `cell` unidades; a textura repete a cada `units` unidades.
+export const groundTexture={pixels:128,units:32,cell:16};
+export const groundTypes=[
+  {id:"grama",nome:"Grama",style:"grass",color:"#5f8a3e"},
+  {id:"campina",nome:"Campina florida",style:"meadow",color:"#6a9444"},
+  {id:"mata",nome:"Chão de mata",style:"forest",color:"#3f6232"},
+  {id:"terra",nome:"Terra batida",style:"dirt",color:"#8c6c48"},
+  {id:"areia",nome:"Areia",style:"sand",color:"#c8b07c"},
+  {id:"calcada",nome:"Calçamento",style:"cobble",color:"#8f877a"},
+  {id:"lajes",nome:"Lajes",style:"flagstone",color:"#9a8f7f"},
+  {id:"assoalho",nome:"Assoalho",style:"planks",color:"#8a6240"},
+  {id:"agua",nome:"Água",style:"water",color:"#3f7290",blocks:true},
+  {id:"cripta",nome:"Piso da cripta",style:"crypt",color:"#4d4752"}
+];

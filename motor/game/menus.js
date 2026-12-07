@@ -232,6 +232,8 @@ export class Menus {
       return true;
     }
     if (this.page==="title" && name==="settings") {this.returnSettings="title";this.page="settings";return true;}
+    // The scene editor is its own page (motor/editor); the host decides how to open it.
+    if (this.page==="title" && name==="editor") return !!this.openEditor?.();
     if (this.page==="pause" && (pauseOptions.includes(name) || name==="laboratory" && s.slot==="laboratorio")) {
       this.page=name==="resume"?null:name;
       if (name==="settings") this.returnSettings="pause";
@@ -686,7 +688,8 @@ export class Menus {
   model() {
     const s=this.session;
     const page=this.page;
-    if (!page || page==="title") return {page};
+    if (!page) return {page};
+    if (page==="title") return {page,editor:!!this.openEditor};
     if (page==="intro") return {page,paragraphs:[...introduction]};
     if (page==="dialogue") return {page,speaker:this.speaker,speakerName:s.interactionName(this.speaker),...this.dialogue};
     if (page==="letter") return {page,...campaignLetters(s.campaign).find(letter=>letter.id===this.letter)};

@@ -35,7 +35,7 @@ export class Laboratory {
     this.requireLab();
     if (!Object.hasOwn(regions,zone)) throw new RangeError("Região inválida");
     if (site !== undefined && !Object.hasOwn(regions[zone].sites,site)) throw new RangeError("Ponto inválido");
-    this.session.place(zone, site === undefined ? regions[zone].spawn : regions[zone].sites[site]);
+    this.session.place(zone, site === undefined ? undefined : regions[zone].sites[site]);
   }
 
   setHour(hour) {

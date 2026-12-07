@@ -1,0 +1,60 @@
+{
+ "formato": 1,
+ "id": "village",
+ "nome": "Grünwald",
+ "base": "village",
+ "chao": {
+  "tipos": [],
+  "linhas": []
+ },
+ "objetos": [
+  {
+   "peca": "lantern",
+   "x": -205,
+   "y": -38
+  },
+  {
+   "peca": "lantern",
+   "x": -110,
+   "y": 98
+  },
+  {
+   "peca": "lantern",
+   "x": 60,
+   "y": 95
+  },
+  {
+   "peca": "lantern",
+   "x": -300,
+   "y": 58
+  },
+  {
+   "peca": "lantern",
+   "x": 262,
+   "y": 44
+  },
+  {
+   "peca": "bench",
+   "x": -172,
+   "y": 46
+  },
+  {
+   "peca": "flowers",
+   "x": -204,
+   "y": 64
+  },
+  {
+   "peca": "wagon",
+   "x": 420,
+   "y": 12,
+   "espelhar": true
+  },
+  {
+   "peca": "barrels",
+   "x": 440,
+   "y": -2
+  }
+ ],
+ "criaturas": [],
+ "itens": []
+}

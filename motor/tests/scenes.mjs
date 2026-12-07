@@ -1,0 +1,147 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { Session } from "../game/session.js";
+import { Menus } from "../game/menus.js";
+import { MenuCanvas } from "../game/menu-canvas.js";
+import { createGameControls } from "../game/controls.js";
+import { MemoryStorage } from "../engine/save.js";
+import { buildCollision } from "../game/regions.js";
+import { groundTypes, scenePieces } from "../game/data/scene-pieces.js";
+import { builtInScenes, encodeGround, groundGrid, normalizeScene, objectFootprint, protectedPoints,
+  sceneIndexKey, sceneKey, sceneSolids, SceneBook } from "../game/scenes.js";
+
+const root=new URL("../",import.meta.url);
+const blank=(extra={})=>({formato:1,id:"teste",nome:"Teste",base:"vazio",tamanho:[480,320],chegada:[0,100],
+  chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],itens:[],...extra});
+const storageWith=(...scenes)=>{
+  const storage=new MemoryStorage();
+  for (const scene of scenes) storage.setItem(sceneKey(scene.id),JSON.stringify(scene));
+  return storage;
+};
+
+test("a paleta e as texturas do editor apontam para arquivos que existem",()=>{
+  for (const piece of scenePieces) assert.ok(existsSync(new URL(`assets/new-world/prop/${piece.id}.png`,root)),piece.id);
+  for (const type of groundTypes) assert.ok(existsSync(new URL(`assets/cenario/chao/${type.id}.png`,root)),type.id);
+  assert.ok(existsSync(new URL("editor/index.html",root)) && existsSync(new URL("editor/editor.js",root)));
+});
+
+test("os cenários que vêm com o jogo são válidos e nenhum objeto deles perde a colisão",()=>{
+  for (const [id,raw] of Object.entries(builtInScenes)) {
+    const scene=normalizeScene(raw);
+    assert.equal(scene.id,id);
+    const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(scene.base);
+    assert.deepEqual(sceneSolids(scene,keep).skipped,[],id);
+  }
+});
+
+test("o formato do cenário recusa dados estragados com mensagem clara",()=>{
+  assert.throws(()=>normalizeScene({...blank(),formato:2}),/Formato/);
+  assert.throws(()=>normalizeScene({...blank(),id:"Com Espaço"}),/Nome/);
+  assert.throws(()=>normalizeScene({...blank(),base:"village",id:"outro"}),/id da região/);
+  assert.throws(()=>normalizeScene(blank({objetos:[{peca:"dragao",x:0,y:0}]})),/Objeto inválido/);
+  assert.throws(()=>normalizeScene(blank({objetos:[{peca:"oak",x:9000,y:0}]})),/Objeto inválido/);
+  assert.throws(()=>normalizeScene(blank({criaturas:[{tipo:"guardian",x:0,y:0}]})),/Criatura/);
+  assert.throws(()=>normalizeScene(blank({itens:[{item:"red_tonic",qtd:0,x:0,y:0}]})),/Item/);
+  assert.throws(()=>normalizeScene(blank({chao:{tipos:["lava"],linhas:["0"]}})),/Chão/);
+  assert.throws(()=>normalizeScene(blank({chao:{tipos:["grama"],linhas:["01"]}})),/Chão/);
+});
+
+test("o chão grava em linhas compactas e volta igual",()=>{
+  const scene=normalizeScene(blank());
+  const grid=groundGrid(scene),cells=new Array(grid.cols*grid.rows).fill(null);
+  cells[0]="grama";cells[3]="agua";cells[grid.cols+1]="calcada";
+  const chao=encodeGround(cells,grid.cols,grid.rows);
+  assert.deepEqual(chao,{tipos:["grama","agua","calcada"],linhas:["0..1",".2"]});
+  const back=groundGrid(normalizeScene(blank({chao})));
+  assert.equal(back.at(0,0),"grama");assert.equal(back.at(3,0),"agua");assert.equal(back.at(1,1),"calcada");
+  assert.equal(back.at(2,0),null);assert.equal(back.at(5,9),null);
+});
+
+test("objetos sólidos e água bloqueiam o corpo; pontos importantes nunca ficam presos",()=>{
+  const water={tipos:["agua"],linhas:[...Array(3)].map(()=>"").concat(["0000"])};
+  const scene=normalizeScene(blank({chao:water,objetos:[{peca:"well",x:100,y:0},{peca:"oak",x:0,y:100},{peca:"flowers",x:-100,y:0,solido:false}]}));
+  const {rects,skipped}=sceneSolids(scene,[scene.chegada]);
+  assert.deepEqual(skipped,[1],"o carvalho em cima da chegada não bloqueia");
+  assert.equal(rects.length,2,"o poço e a faixa de água");
+  const s=new Session({storage:storageWith(scene)});
+  s.scenery.use(scene);
+  s.place("oficina");
+  assert.deepEqual([s.player.x,s.player.y],[0,100]);
+  assert.ok(s.collision.blocked(100,-3,7),"o poço bloqueia");
+  assert.ok(!s.collision.blocked(-100,-3,7),"canteiro marcado como não sólido");
+  assert.ok(s.collision.blocked(-210,-100,7),"água bloqueia");
+  // Footprint covers only the base of the sprite, not its top.
+  const [,y,,h]=objectFootprint(scene.objetos[0]);
+  assert.ok(y+h===0 && h<20);
+});
+
+test("Grünwald usa o cenário salvo pelo jogador e protege chegadas e postos",()=>{
+  const village=normalizeScene({...builtInScenes.village,objetos:[{peca:"crate",x:-140,y:20},{peca:"inn",x:0,y:90}]});
+  const s=new Session({storage:storageWith(village)});
+  assert.equal(s.zone,"village");
+  assert.equal(s.worldView().scenery.objetos.length,2);
+  const [x,y,w,h]=objectFootprint(village.objetos[0]);
+  assert.ok(s.collision.blocked(x+w/2,y+h/2,3),"o caixote bloqueia");
+  assert.ok(!buildCollision("village").blocked(x+w/2,y+h/2,3),"sem o cenário o lugar é livre");
+  assert.ok(!s.collision.blocked(0,90,7),"a estalagem por cima da chegada não prende ninguém");
+  // A broken stored scene falls back to the one that ships with the game.
+  const broken=new MemoryStorage();broken.setItem(sceneKey("village"),"{quebrado");
+  assert.deepEqual(new SceneBook(broken).forZone("village"),normalizeScene(builtInScenes.village));
+});
+
+test("a Oficina joga o cenário marcado, com criaturas e itens que voltam a cada visita",()=>{
+  const scene=normalizeScene(blank({id:"arena",criaturas:[{tipo:"wolf",x:150,y:-80}],itens:[{item:"red_tonic",qtd:2,x:12,y:100}]}));
+  const storage=storageWith(scene);
+  storage.setItem(sceneIndexKey,JSON.stringify({cenarios:[{id:"arena",nome:"Arena"}],oficina:"arena"}));
+  const s=new Session({storage,slot:"laboratorio"});
+  s.lab.visit("oficina");
+  assert.equal(s.enemies.length,1);
+  assert.equal(s.enemies[0].kind,"wolf");
+  const pile=s.worldView().ground.find(p=>p.id==="red_tonic");
+  assert.ok(pile);
+  const before=s.campaign.bag.red_tonic??0;
+  assert.ok(s.interact(pile.key));
+  assert.equal(s.campaign.bag.red_tonic,before+2);
+  assert.ok(!s.worldView().ground.some(p=>p.key===pile.key),"recolhido some do chão");
+  // Save and load inside the workshop keeps the finds.
+  s.save();
+  const again=new Session({storage,slot:"laboratorio"});
+  assert.ok(again.load());
+  assert.equal(again.zone,"oficina");
+  assert.ok(!again.worldView().ground.some(p=>p.key===pile.key));
+  again.place("oficina");
+  assert.ok(again.worldView().ground.some(p=>p.key===pile.key),"na Oficina os itens voltam a cada visita");
+});
+
+test("um objeto novo em cima de onde o herói foi salvo não o prende ao carregar",()=>{
+  const storage=new MemoryStorage();
+  const s=new Session({storage});
+  s.place("village",[-250,75]);
+  s.save();
+  storage.setItem(sceneKey("village"),JSON.stringify({...builtInScenes.village,objetos:[{peca:"cottage",x:-250,y:95}]}));
+  const again=new Session({storage});
+  assert.ok(again.load());
+  assert.ok(!again.collision.blocked(again.player.x,again.player.y,again.player.r));
+});
+
+test("o título oferece o Editor de cenários quando o host sabe abri-lo",()=>{
+  let opened=0;
+  const controls=createGameControls({title:true,openEditor:()=>{opened++;return true;}});
+  assert.equal(controls.panel.menus.model().editor,true);
+  assert.ok(controls.panel.menus.action("editor"));
+  assert.equal(opened,1);
+  const plain=new Menus(new Session());
+  plain.page="title";
+  assert.equal(plain.model().editor,false);
+  assert.equal(plain.action("editor"),false);
+  const texts=[],ctx={fillText(t){texts.push(t);},measureText(t){return {width:t.length*8};},save(){},restore(){},fillRect(){},strokeRect(){},beginPath(){},rect(){},clip(){}};
+  new MenuCanvas(controls.panel.menus).draw(ctx,960,540);
+  assert.ok(texts.includes("Editor de cenários"),texts.join(" / "));
+});
+
+test("o editor só usa chaves de armazenamento aceitas pelo Jogar Projeto R",()=>{
+  const go=readFileSync(new URL("../../tools/jogar/main.go",import.meta.url),"utf8");
+  const pattern=new RegExp(go.match(/saveKey = regexp\.MustCompile\(`([^`]+)`\)/)[1]);
+  for (const key of [sceneKey("village"),sceneKey("city"),sceneKey("minha-vila-2"),sceneIndexKey]) assert.match(key,pattern);
+});

@@ -44,12 +44,21 @@ function soundEvents(cues) {
   return out;
 }
 
+// In the browser the title screen opens the scene editor (motor/editor) in the same window.
+function openEditorPage() {
+  const place=globalThis.location;
+  if (typeof place?.assign!=="function") return false;
+  place.assign(new URL("../editor/",import.meta.url).href);
+  return true;
+}
+
 // Menus consume input before the simulation, including in tests without a canvas.
 export function createGameControls(options={}) {
   const menus=new Menus(new Session(options));
   const panel=new MenuCanvas(menus,options.itemIcons);
   const clock=new FrameClock();
   if (options.title) menus.page="title";
+  menus.openEditor=options.openEditor===undefined?(typeof globalThis.location?.assign==="function"?openEditorPage:null):options.openEditor;
   const held=new Set(),pressed=new Set();
   let aim;
   // A blow from the keyboard (keybindings.js "attack") goes where the hero faces until the mouse moves again.
