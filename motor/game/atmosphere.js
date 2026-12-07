@@ -106,5 +106,23 @@ function drawRain(ctx,left,top,w,h,seconds) {
       }
     }
   }
-  ctx.lineWidth=1;ctx.strokeStyle="rgba(190,225,245,.57)";ctx.stroke();ctx.restore();
+  ctx.lineWidth=1;ctx.strokeStyle="rgba(190,225,245,.57)";ctx.stroke();
+  // Respingos: anéis que abrem e somem no chão, cada um num ponto e num ritmo seu.
+  if (ctx.ellipse) {
+    ctx.beginPath();
+    for (let tileY=Math.floor(top/step)*step;tileY<top+h;tileY+=step) {
+      for (let tileX=Math.floor(left/step)*step;tileX<left+w;tileX+=step) {
+        for (let i=0;i<16;i++) {
+          const k=wrap(seconds*(1.6+i*.13)+i*.37+tileX*.011+tileY*.007,1);
+          const cycle=Math.floor(seconds*(1.6+i*.13)+i*.37+tileX*.011+tileY*.007);
+          const x=tileX+wrap(i*47.3+cycle*31.7+tileY*.13,step),y=tileY+wrap(i*29.1+cycle*57.9+tileX*.17,step);
+          if (k>.45) continue;
+          const r=1+k*9;
+          ctx.moveTo(x+r,y);ctx.ellipse(x,y,r,r*.4,0,0,Math.PI*2);
+        }
+      }
+    }
+    ctx.lineWidth=.9;ctx.strokeStyle="rgba(215,236,248,.5)";ctx.stroke();
+  }
+  ctx.restore();
 }
