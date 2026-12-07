@@ -8,6 +8,8 @@ import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-ar
 import { bowDrawTime } from "./progression.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
+import { drawSkillIcon } from "./skill-icons.js";
+import { EffectTrail, drawDodgeGhosts, drawDust, drawShotTrail, drawSlash } from "./effects-art.js";
 import { wrapText } from "../engine/text-layout.js";
 import { paintedLights } from "./data/lights.js";
 import { MotionTracker, actorPose, deathTime, gaitOf } from "./actor-motion.js";
@@ -31,8 +33,8 @@ const faces={
   kian:"clerk",henry:"noble",julian:"guard",falkenberg:"maren",
   eichenwald:"tobias",silberhain:"adela",leif:"leif",elara:"elara"
 };
-const foes={wolf:"wolf",hound:"hound",husk:"shade",shadow:"shade",rune_wisp:"wisp",rune_shard:"shard",
-  archer:"archer",sentry:"sentinel",captain:"colossus",guardian:"guardian",veteran:"outlaw",bandit:"outlaw"};
+const foes={wolf:"wolf",hound:"hound",husk:"husk",shadow:"shade",rune_wisp:"wisp",rune_shard:"shard",
+  archer:"archer",sentry:"sentinel",captain:"colossus",guardian:"guardian",veteran:"veteran",bandit:"outlaw"};
 export const portraitIds=()=>[...directionalResidents,...Object.keys(faces)];
 // Sprite used for a resident's face in conversations: the front view of their own art.
 export function residentSprite(id) {
@@ -190,16 +192,21 @@ function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0) {
   ctx.restore();
 }
 
-function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
+// The painted frame the hero shows now and its drawn height.
+function heroFrame(images,p,height) {
   const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
+  const row=p.animation==="walk"?(walkRows[p.frame-1]??0):0;
+  const movement=p.animation==="dodge"?"dash":p.animation==="run"?(p.frame<=2?"run-a":"run-b"):null;
+  const sprite=movement?`hero-${movement}-${direction}`:`hero-${row*4+facings[direction]}`;
+  // Frames keep the sheet's scale: a crouched dodge is shorter, the head stays the same size.
+  const frame=images.get("actor/"+sprite);
+  return {sprite,direction,height:height*(frame?frame.height/168:1)*(movement?heroMotionScale:1)};
+}
+
+function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
   const dashing=p.animation==="dodge";
   const running=p.animation==="run";
-  const row=p.animation==="walk"?(walkRows[p.frame-1]??0):0;
-  const movement=dashing?"dash":running?(p.frame<=2?"run-a":"run-b"):null;
-  const spriteKey=movement?`hero-${movement}-${direction}`:`hero-${row*4+facings[direction]}`;
-  // Frames keep the sheet's scale: a crouched dodge is shorter, the head stays the same size.
-  const frame=images.get("actor/"+spriteKey);
-  const bodyHeight=height*(frame?frame.height/168:1)*(movement?heroMotionScale:1);
+  const {sprite:spriteKey,direction,height:bodyHeight}=heroFrame(images,p,height);
   const aim=p.attack?.aim;
   const angle=aim?Math.atan2(aim.y,aim.x):facingAngles[direction];
   const forwardX=Math.cos(angle),forwardY=Math.sin(angle);
@@ -242,35 +249,6 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
   if (direction==="up") drawGear();
   actor(ctx,images,p,spriteKey,bodyHeight,false,glow);
   if (direction!=="up") drawGear();
-}
-
-function drawHeroImpact(ctx,p) {
-  const hit=p.attack;
-  if (!hit || hit.mode==="bow" || hit.time>0 || hit.time<=-.13) return;
-  const fade=1+hit.time/.13;
-  const angle=Math.atan2(hit.aim.y,hit.aim.x);
-  const span=Math.acos(hit.cone);
-  const magic=hit.mode==="pulse" || hit.mode==="rupture";
-  const heavy=hit.action==="heavy" || hit.action==="greatHeavy" || hit.action==="finisher" || hit.mode==="greatsword";
-  // The second blow of a combo cuts from the other side, the finisher sweeps wider.
-  const side=hit.combo===1?-1:1,wide=hit.action==="finisher"?1.15:1;
-  const arc=(radius,start,end,width,color)=>{
-    ctx.beginPath();ctx.arc(p.x,p.y,radius,start,end);
-    ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
-  };
-  ctx.save();ctx.globalAlpha=fade;
-  if (magic) {
-    arc(hit.reach,angle-span,angle+span,4,"#8a73d8");
-    arc(hit.reach,angle-span,angle+span,1,"#e5cbff");
-  } else {
-    arc(hit.reach,angle-span,angle+span,1,"rgba(255,223,159,.49)");
-    const edge=hit.reach*(heavy?.76:.67);
-    const cut=(a,b,width,color)=>side>0?arc(edge,angle-span*a*wide,angle+span*b*wide,width,color)
-      :arc(edge,angle-span*b*wide,angle+span*a*wide,width,color);
-    cut(.78,.72,heavy?5:3,"rgba(228,159,88,.65)");
-    cut(.52,.57,1.5,"#fff2c3");
-  }
-  ctx.restore();
 }
 
 export async function loadMapArt(loadImage) {
@@ -558,12 +536,17 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   for (const pile of view.ground??[]) if (insideCamera(camera,pile.x,pile.y,20))
     depth.push({y:pile.y-.5,draw:()=>drawPile(ctx,pile,itemIcons,actorScale,pulse)});
   const p=view.player;
+  const trail=motion.effects??=new EffectTrail();
+  trail.frame(view.zone,time,p,heroFrame(images,p,heroHeight*actorScale));
+  drawDust(ctx,trail,actorScale);
+  if (trail.ghosts.length) depth.push({y:p.y-.1,draw:()=>drawDodgeGhosts(ctx,trail,images,paint)});
   const heroGlow=flash("player"),heroState=motion.track("hero",{x:p.x,y:p.y,hit:heroGlow,kind:"hero"});
   depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,heroGlow,
     animate?time:0,animate?heroState.recoil:0)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {
+    drawShotTrail(ctx,shot,time);
     if (shot.type!=="orb") {
       gearSprite(ctx,images,"arrow",shot.x-5*actorScale,shot.y-5*actorScale,15*actorScale,Math.atan2(shot.vy,shot.vx));
     } else {
@@ -571,7 +554,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       ctx.fillStyle="#dec3ff";ctx.beginPath();ctx.arc(shot.x,shot.y,2,0,Math.PI*2);ctx.fill();
     }
   }
-  drawHeroImpact(ctx,p);
+  drawSlash(ctx,p,time);
   drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
   if (!view.panel) {drawGuide(ctx,view,camera,atmosphere);drawInteractionKey(ctx,view,camera);}
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
@@ -768,12 +751,10 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const x0=17+3*(size+6)+8;
     ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
     ctx.strokeStyle=p.skill.ready>=1?"#c4a0e6":"#5c5370";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
-    ctx.font="600 13px system-ui, sans-serif";ctx.fillStyle=p.skill.ready>=1?"#e6d6f6":"#8f86a0";
-    const initial=p.skill.name.split(/\s+/).map(word=>word[0]).join("").slice(0,2).toUpperCase();
-    ctx.fillText(initial,x0+(size-ctx.measureText(initial).width)/2+2,y0+size/2+9);
+    drawSkillIcon(ctx,p.skill.id,x0+4,y0+5,size-8,p.skill.ready<1);
     if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
     ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.pulse??"R",x0+3,y0+11,size-6);
-    // The initials alone ("PA") said nothing; the full name sits beside the box.
+    // The icon alone does not say the name; the full name sits beside the box.
     ctx.font="15px sans-serif";
     const prompt=view.interaction?(w-ctx.measureText((view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction)).width-26)/2:w;
     ctx.font="12px system-ui, sans-serif";

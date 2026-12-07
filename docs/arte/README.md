@@ -6,3 +6,4 @@
 - originais/ guarda a mídia-fonte em tamanho integral, incluindo o [atlas de natureza](originais/atlas-natureza.png).
 
 Para os arquivos usados ou reservados para integração, consulte [mídia do motor](../../motor/assets/README.md).
+- [efeitos-e-inimigos-0.10.76.jpg](efeitos-e-inimigos-0.10.76.jpg): corte em meia-lua, fantasmas da esquiva e o veterano ao lado do bandido (0.10.76).
