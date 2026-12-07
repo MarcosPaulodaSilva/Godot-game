@@ -10,6 +10,8 @@ fonte, canteiros e postes da pintura:
   - sombra de cada construção no chão, meio-fio escuro junto às paredes e musgo só nas juntas.
 Escreve assets/new-world/terrain/city.png. Rode a partir de motor/:
     python3 art-tools/city-terrain.py
+A base é docs/arte/novos-mapas/city-hd.png (SpriteCook, 0.10.91; ver art-tools/city-hd.py);
+as máscaras de chão e grama continuam saindo da pintura original city.png.
 """
 import json
 import math
@@ -23,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stone_kit as sk  # noqa: E402
 
 motor = Path(__file__).resolve().parent.parent
-source = motor.parent / "docs" / "arte" / "novos-mapas" / "city.png"
+painted = motor.parent / "docs" / "arte" / "novos-mapas" / "city.png"
+source = motor.parent / "docs" / "arte" / "novos-mapas" / "city-hd.png"
 mask_file = motor / "game" / "data" / "colisao-city.json"
 target = motor / "assets" / "new-world" / "terrain" / "city.png"
 
@@ -105,6 +108,8 @@ def main():
     painting = Image.open(source).convert("RGB")
     W, H = painting.size
     base = np.asarray(painting, np.float32)
+    # Máscaras (chão velho, grama) saem da pintura original; os pixels, da versão HD.
+    orig = np.asarray(Image.open(painted).convert("RGB"), np.float32)
     plan = json.loads(mask_file.read_text())
     walk = np.ones((H, W), bool)
     for x, y, w, h in plan["retangulos"]:
@@ -120,9 +125,9 @@ def main():
     ground |= square & ~basin & ~walk
     # Chão velho que sobrou dentro dos retângulos bloqueados (cantos em volta de telhados,
     # canteiros e alpendres): bege liso, sem as juntas das paredes, encostado no chão andável.
-    mean = blurred_img(base.mean(2), 3)
-    var = blurred_img((base.mean(2) - mean) ** 2, 3)
-    r, g, b = base[..., 0], base[..., 1], base[..., 2]
+    mean = blurred_img(orig.mean(2), 3)
+    var = blurred_img((orig.mean(2) - mean) ** 2, 3)
+    r, g, b = orig[..., 0], orig[..., 1], orig[..., 2]
     beige = (r > 150) & (r - b > 40) & (r - b < 85) & (g > b + 20) & (var < 90)
     near = blurred(walk.astype(np.float32), 30) > .02
     leftover = beige & ~walk & rows & near
@@ -130,9 +135,9 @@ def main():
     ground |= leftover & ~basin
 
     # Grama: verde forte em manchas grandes, e as faixas ao lado da avenida.
-    mx, mn = base.max(2), base.min(2)
+    mx, mn = orig.max(2), orig.min(2)
     sat = (mx - mn) / np.maximum(mx, 1)
-    green = (sat > .5) & (base[..., 1] >= base[..., 2] + 20)
+    green = (sat > .5) & (orig[..., 1] >= orig[..., 2] + 20)
     soft = blurred(green.astype(np.float32), 10)
     strips = np.zeros((H, W), bool)
     for x0, y0, x1, y1 in GRASS:
