@@ -35,4 +35,4 @@ A referência é o recorte da praça, das casas e da mata de Grünwald, de (600,
 | Grünwald | Referência. |
 | Vadronia | Repintada na 0.10.95 sobre a mesma rede de ruas, com casas do tamanho das da vila. [Antes e depois](vadronia-unificada-0.10.95.jpg) |
 | Salão e Arquivo | Repintados na 0.10.97 (`art-tools/castle-rooms.py`): lajes com sol das janelas em arco no salão e tábuas no Arquivo. A parede do fundo ganhou fachada e passou a ter 54 unidades de fundo. [Antes e depois](castelo-unificado-0.10.97.jpg) |
-| Cripta | Fica para depois da divisão da cripta em câmaras, feita em outra conversa. |
+| Cripta | Repintada na 0.10.98 (`art-tools/crypt-terrain.py`). As câmaras usam a mesma pedra quente do salão, com juntas marrons, e a muralha norte tem arcos e tochas. Cada estilo leva um tom por cima: terra e musgo, umidade fria ou runas violeta. A cripta fica mais escura que a vila. [Antes e depois](cripta-unificada-0.10.98.jpg) |

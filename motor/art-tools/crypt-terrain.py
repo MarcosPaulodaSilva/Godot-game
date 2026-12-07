@@ -21,6 +21,41 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stone_kit as sk  # noqa: E402
 
+# Estilo de Grünwald (0.10.98; docs/arte/GUIA-DE-ESTILO.md): o chão das câmaras e a face
+# da muralha norte vêm de uma geração do SpriteCook com a vila e o salão como referência
+# de estilo. O chão é ladrilhado em espelho e recebe por cima o tom, o musgo, as poças e
+# as runas de cada estilo; a face norte, com arcos e tochas, é repetida na largura.
+MATERIAL = Path(__file__).resolve().parents[2] / "docs" / "arte" / "originais" / "cripta-spritecook-0.10.98.png"
+MAT_SCALE = .86          # 2,33 px por unidade na geração -> 2 px no jogo
+TINT = {"earth": (1.04, 1.0, .93), "water": (.9, .97, 1.02), "rune": (.96, .9, 1.06)}
+GROUT = (40, 31, 25)     # juntas marrom-escuras, nunca pretas
+_material = {}
+
+
+def material(name):
+    if name not in _material:
+        src = Image.open(MATERIAL).convert("RGB")
+        box = {"floor": (150, 440, 1900, 975), "north": (70, 0, 1980, 230)}[name]
+        c = src.crop(box)
+        if name == "floor":
+            c = c.resize((round(c.width * MAT_SCALE), round(c.height * MAT_SCALE)), Image.LANCZOS)
+        _material[name] = c
+    return _material[name]
+
+
+def mirrored(img, w, h, ox=0, oy=0):
+    tw, th = img.size
+    out = Image.new("RGB", (w, h))
+    for y in range(-oy, h, th):
+        for x in range(-ox, w, tw):
+            t = img
+            if ((x + ox) // tw) % 2:
+                t = t.transpose(Image.FLIP_LEFT_RIGHT)
+            if ((y + oy) // th) % 2:
+                t = t.transpose(Image.FLIP_TOP_BOTTOM)
+            out.paste(t, (x, y))
+    return np.asarray(out).astype(np.float32)
+
 S = 2
 W = 700 * S  # largura do atlas das muralhas
 out = Path(__file__).resolve().parent.parent / "assets" / "new-world" / "terrain"
@@ -39,13 +74,13 @@ ROOMS = [
 chambers = [
     dict(kind="earth", top=482, h=198, seed=11,
          stone=[(96, 88, 80), (92, 84, 78), (100, 91, 82), (88, 81, 76), (95, 87, 79)],
-         grout=(34, 29, 27), wall=[(98, 88, 80), (88, 80, 74), (108, 96, 86)]),
+         grout=(34, 29, 27), wall=[(112, 100, 84), (102, 91, 76), (122, 108, 90)]),
     dict(kind="water", top=248, h=234, seed=23,
          stone=[(76, 86, 92), (72, 82, 88), (80, 90, 95), (70, 79, 86), (78, 87, 90)],
-         grout=(24, 29, 33), wall=[(78, 88, 96), (70, 80, 88), (88, 98, 104)]),
+         grout=(24, 29, 33), wall=[(100, 96, 88), (92, 88, 80), (110, 104, 94)]),
     dict(kind="rune", top=0, h=248, seed=37,
          stone=[(82, 76, 92), (78, 72, 88), (86, 79, 96), (76, 70, 86), (84, 78, 92)],
-         grout=(26, 22, 32), wall=[(86, 78, 98), (78, 70, 90), (96, 86, 106)]),
+         grout=(26, 22, 32), wall=[(102, 92, 98), (94, 84, 90), (112, 100, 106)]),
 ]
 
 NORTH_WALL, NORTH_CAP, SIDE_WALL, SOUTH_WALL = 43, 14, 20, 28
@@ -55,28 +90,25 @@ STAIR = 48  # meia largura da escada ao sul (unidades)
 def floor(ch, W, h):
     rng = np.random.default_rng(ch["seed"])
     big = ch["kind"] == "rune"
-    rects = sk.lay_flagstones(W, h, 34 if big else 30, rng)
-    lab, dist, height = sk.stone_field(W, h, rects, rng, warp=3.2, corner=5, bevel=4.5)
-    height *= 1.5
-    albedo = sk.palette_albedo(lab, ch["stone"], rng, jitter=.05)
+    mat = material("floor")
+    img = mirrored(mat, W, h, int(rng.integers(0, mat.width)), int(rng.integers(0, mat.height)))
+    img *= np.array(TINT[ch["kind"]], np.float32)
+    # Juntas para o musgo: onde a pedra pintada fica mais escura que a vizinhança.
+    lum = img.mean(axis=2)
+    local = np.asarray(Image.fromarray(np.clip(lum, 0, 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(6)), np.float32)
+    dist = np.clip((lum - local * .82) / 3, 0, 12)
     # Manchas grandes de umidade e sujeira deixam o chão menos uniforme.
     stain = sk.value_noise(h, W, 90, rng, 4)
-    albedo *= (.84 + .3 * stain)[..., None]
+    img *= (.88 + .24 * stain)[..., None]
     yy, xx = np.mgrid[0:h, 0:W].astype(np.float32)
     cx = W / 2
     if big:
-        # Corredor de lajes grandes da porta da nave até a saída do Guardião.
+        # Corredor da porta da nave até a saída do Guardião: lajes mais lisas e claras,
+        # com um fio de pedra clara na borda.
         lane = np.abs(xx - cx) < 58 * S
-        lab2, dist2, height2 = sk.stone_field(W, h, sk.lay_courses(W, h, rng, row=(58, 64), slab=(58, 59), stagger=False),
-                                              rng, warp=1.2, corner=4, bevel=4)
-        tone = sk.palette_albedo(lab2, [(84, 78, 96), (80, 74, 92), (88, 80, 98)], rng, .04)
-        albedo = np.where(lane[..., None], tone, albedo)
-        dist = np.where(lane, dist2, dist)
-        height = np.where(lane, height2, height)
-        # Fio de pedra clara na borda do corredor.
-        rim = (np.abs(np.abs(xx - cx) - 58 * S) < 3)
-        dist = np.where(rim, 0, dist)
-    img = sk.compose(albedo, dist, height, ch["grout"], rng, grain=.07, ao_width=4)
+        img = np.where(lane[..., None], img * 1.1 + 6, img)
+        rim = (np.abs(np.abs(xx - cx) - 58 * S) < 2)
+        img = np.where(rim[..., None], img * .55 + 50, img)
     # Trilha gasta no meio: mais clara e lisa onde todos pisam.
     path = np.exp(-((xx - cx) / (95 * S)) ** 2)
     img *= (1 + .08 * path)[..., None]
@@ -94,7 +126,7 @@ def floor(ch, W, h):
         puddles(img, rng, h)
     else:
         mossy(img, dist, rng, h, amount=.12, color=(70, 66, 84))
-    img = sk.blend(img, sk.cracks(size, 26, rng, (0, 0, W, h), (18, 14, 20, 150), (1, 2), (30, 110)))
+    img = sk.blend(img, sk.cracks(size, 18, rng, (0, 0, W, h), (44, 32, 24, 120), (1, 2), (30, 110)))
     if ch["kind"] == "rune":
         glow = sk.cracks(size, 9, rng, (60 * S, 40 * S, W - 60 * S, h - 30 * S), (176, 120, 255, 255), (2, 3), (50, 120), .3)
         halo = glow.copy()
@@ -173,8 +205,8 @@ def wall_face(w, h, palette, rng, courses=(15, 18)):
     rects = sk.lay_courses(w, h, rng, row=courses, slab=(34, 66))
     lab, dist, height = sk.stone_field(w, h, rects, rng, warp=1.4, corner=3, bevel=3.5, warp_cell=24)
     albedo = sk.palette_albedo(lab, palette, rng, .09)
-    img = sk.compose(albedo, dist, height * 1.2, (20, 17, 22), rng, grain=.08, ao_width=2.5)
-    img = sk.blend(img, sk.cracks((w, h), int(w / 70), rng, (0, 0, w, h), (16, 12, 18, 120), (1, 1), (10, 30)))
+    img = sk.compose(albedo, dist, height * 1.2, GROUT, rng, grain=.08, ao_width=2.5)
+    img = sk.blend(img, sk.cracks((w, h), int(w / 70), rng, (0, 0, w, h), (40, 30, 22, 110), (1, 1), (10, 30)))
     return img
 
 
@@ -183,7 +215,7 @@ def wall_cap(w, h, palette, rng):
     rects = sk.lay_courses(w, h, rng, row=(14, 22), slab=(22, 46))
     lab, dist, height = sk.stone_field(w, h, rects, rng, warp=1.6, corner=3, bevel=3, warp_cell=20)
     albedo = sk.palette_albedo(lab, [tuple(c * 1.12 for c in p) for p in palette], rng, .08)
-    img = sk.compose(albedo, dist, height, (24, 20, 26), rng, grain=.07, ao_width=2)
+    img = sk.compose(albedo, dist, height, GROUT, rng, grain=.07, ao_width=2)
     return img
 
 
@@ -198,29 +230,13 @@ def perimeter(img, pal, seed, entry):
     H, W = img.shape[:2]
     rng = np.random.default_rng(seed)
     cap_h, face_h = NORTH_CAP * S, (NORTH_WALL - NORTH_CAP) * S
-    cap = wall_cap(W, cap_h, pal, rng)
-    face = wall_face(W, face_h, pal, rng)
-    grad = np.linspace(1.0, .55, face_h, dtype=np.float32)[:, None, None]
-    face *= grad
-    paste(img, cap, 0, 0)
-    paste(img, face, 0, cap_h)
-    img[cap_h - 2:cap_h, :] *= .45
-    img[:3, :] = img[:3, :] * .6 + 70
-    # Pilastras salientes ao longo da face norte, e as duas que emolduram a porta.
+    # Face norte pintada (arcos, pilastras e tochas), repetida na largura da câmara.
+    band = material("north")
+    k = (cap_h + face_h) / band.height
+    band = band.resize((round(band.width * k), cap_h + face_h), Image.LANCZOS)
+    face = mirrored(band, W, cap_h + face_h, int(rng.integers(0, band.width)))
+    paste(img, face, 0, 0)
     units = W // S
-    for x in range(96, units - 60, 104):
-        wide = 16
-        px0 = (x - wide // 2) * S
-        tall = face_h + cap_h + 4 * S
-        pil = wall_face(wide * S, tall, pal, rng, courses=(13, 15))
-        pil *= np.linspace(1.15, .62, tall, dtype=np.float32)[:, None, None]
-        pil[:, :4] *= 1.22
-        pil[:, -5:] *= .5
-        pil[:4] = pil[:4] * .5 + 70
-        paste(img, pil, px0, 0)
-        # Sombra da pilastra no chão, para o sudeste.
-        y0 = NORTH_WALL * S + 4 * S
-        img[y0:y0 + 7 * S, px0 + 6:px0 + wide * S + 7 * S] *= .7
     # Faixa de sombra que a muralha joga no chão logo abaixo da face.
     y = NORTH_WALL * S
     img[y:y + 3, :] *= .45
@@ -273,7 +289,8 @@ def main():
         perimeter(img, ch["wall"], 99 + n, room.get("entry", False))
         # Penumbra: o centro da câmara é onde a luz das tochas chega.
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        v = 1 - .22 * (((xx - w / 2) / (w / 2)) ** 2) - .12 * (((yy - h / 2) / (h / 2)) ** 2)
+        # Mais escuro que Grünwald: a mesma pedra quente, só que debaixo da terra.
+        v = .82 - .26 * (((xx - w / 2) / (w / 2)) ** 2) - .14 * (((yy - h / 2) / (h / 2)) ** 2)
         img *= v[..., None]
         sk.save(img, out / f"crypt-{n}.png")
     old = out / "crypt.png"
