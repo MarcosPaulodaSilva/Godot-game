@@ -103,3 +103,9 @@ Marcos pediu a base refeita, não enfeites por cima. Agora o próprio chão é o
 - Geradores (rodar a partir de `motor/`, precisam de Python com numpy e Pillow): `art-tools/crypt-terrain.py` (chão e `crypt-wall.png`), `art-tools/city-terrain.py` (lê a pintura em `docs/arte/novos-mapas/city.png`) e `art-tools/stone-tiles.py`; as peças comuns estão em `art-tools/stone_kit.py`. O `art:prepare` não grava mais o chão da cripta nem o de Vadronia.
 
 [Antes e depois](cenarios-antes-depois-0.10.81.jpg)
+
+## Sétima revisão (0.10.82): peças da cripta com volume
+
+Sarcófago (com a figura deitada em relevo na tampa), coluna quebrada (fuste com caneluras e quebra clara), entulho, urna de barro, ossos e velas foram refeitos por `python3 art-tools/crypt-props.py`, pintados 9 vezes maiores com luz do noroeste e reduzidos com filtro, no mesmo tamanho das antigas (a largura no mundo e a colisão não mudaram). O `art:props` agora só grava a pilha de livros.
+
+[Antes e depois das peças](pecas-cripta-0.10.82.jpg)
