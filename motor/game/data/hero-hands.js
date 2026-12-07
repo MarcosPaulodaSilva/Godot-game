@@ -25,7 +25,17 @@ export const heroHands={
   "hero-dash-down":{main:[41,80],off:[98,73]},
   "hero-dash-left":{main:[18,78],off:[44,78]},
   "hero-dash-right":{main:[109,78],off:[28,80]},
-  "hero-dash-up":{main:[85,72],off:[5,81]}
+  "hero-dash-up":{main:[85,72],off:[5,81]},
+  // Golpe (art-tools/hero-attack.py): a, preparo; b, golpe. angle é para onde o braço e a
+  // arma apontam nesse quadro.
+  "hero-attack-a-down":{main:[24,78],off:[93,144],angle:-2.15},
+  "hero-attack-b-down":{main:[60,140],off:[93,144],angle:1.11},
+  "hero-attack-a-up":{main:[130,114],off:[42,144],angle:0.16},
+  "hero-attack-b-up":{main:[85,73],off:[42,144],angle:-1.82},
+  "hero-attack-a-right":{main:[39,87],off:[56,143],angle:-2.25},
+  "hero-attack-b-right":{main:[95,120],off:[56,143],angle:0.18},
+  "hero-attack-a-left":{main:[87,87],off:[68,143],angle:-0.89},
+  "hero-attack-b-left":{main:[30,120],off:[68,143],angle:2.96}
 };
 
 // Para onde a ponta da arma aponta em repouso, por direção (radianos na tela; 0 é a direita,

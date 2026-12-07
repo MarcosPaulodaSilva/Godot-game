@@ -197,11 +197,14 @@ function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0) {
 function heroFrame(images,p,height) {
   const direction=Object.hasOwn(facings,p.facing)?p.facing:"down";
   const row=p.animation==="walk"?(walkRows[p.frame-1]??0):0;
-  const movement=p.animation==="dodge"?"dash":p.animation==="run"?(p.frame<=2?"run-a":"run-b"):null;
+  // A blow has its own two frames: the arm drawn back (a) and swung through (b).
+  const blow=p.attack && p.attack.mode!=="bow"?(p.attack.time>0?"attack-a":"attack-b"):null;
+  const movement=blow??(p.animation==="dodge"?"dash":p.animation==="run"?(p.frame<=2?"run-a":"run-b"):null);
   const sprite=movement?`hero-${movement}-${direction}`:`hero-${row*4+facings[direction]}`;
   // Frames keep the sheet's scale: a crouched dodge is shorter, the head stays the same size.
   const frame=images.get("actor/"+sprite);
-  return {sprite,direction,height:height*(frame?frame.height/168:1)*(movement?heroMotionScale:1)};
+  const motionScale=movement && !blow?heroMotionScale:1;
+  return {sprite,direction,height:height*(frame?frame.height/168:1)*motionScale};
 }
 
 function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
@@ -256,8 +259,10 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
     const carry=heroCarry[direction]?.[off?"off":"main"]??angle;
     // At rest the bow hangs low and forward of the body; drawn, it turns to the aim.
     const bowAngle={down:-.45,up:-2.7,right:1.05,left:Math.PI-1.05}[direction];
+    // In a blow the blade follows the painted arm; the second blow of a combo turns it over.
+    const swung=attacking && fists?.angle!=null && !off?fists.angle+(sweep<0?.35:0):null;
     const rotation=name==="bow"?(charging||released?angle:bowAngle)
-      :attacking?angle+(active ? .36 : -.82)*side*sweep:carry;
+      :swung??(attacking?angle+(active ? .36 : -.82)*side*sweep:carry);
     if (icon && iconPose[held]) heldIcon(ctx,icon,held,at.x,at.y,scale,rotation);
     else gearSprite(ctx,images,name,at.x,at.y,w*scale,rotation);
     if (name==="bow" && charging) {
@@ -286,6 +291,7 @@ export async function loadMapArt(loadImage) {
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
   for (const name of heroMotionSprites) names.add("actor/"+name);
+  for (const pose of ["a","b"]) for (const direction of Object.keys(facings)) names.add(`actor/hero-attack-${pose}-${direction}`);
   for (const sprite of combatSprites) names.add("combat/"+sprite);
   const [loaded,sceneArt]=await Promise.all([
     Promise.all([...names].map(async name=>[name,await loadImage(new URL(name+".png",name.startsWith("combat/")?assetsRoot:roots))])),
