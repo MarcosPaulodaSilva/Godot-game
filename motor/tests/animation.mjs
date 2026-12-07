@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MotionTracker, actorPose, deathTime, gaitOf } from "../game/actor-motion.js";
+import { facingToward } from "../game/night-watch.js";
+import { existsSync } from "node:fs";
 import { createNodeGame } from "../art-tools/node-host.mjs";
 
 const biped=gaitOf("bandit");
@@ -94,4 +96,16 @@ test("entrar num lugar novo abre de um fade curto",async()=>{
     for (let i=0;i<30;i++) game.advance(1/60);
     assert.equal(game.arrival,0);
   } finally {host.game.dispose();}
+});
+
+test("lobo e cão de lado: sprite de perfil e virada sem tremer na diagonal",()=>{
+  for (const name of ["wolf-side","hound-side"])
+    assert.ok(existsSync(new URL(`../assets/new-world/actor/${name}.png`,import.meta.url)),name);
+  assert.equal(facingToward(undefined,5,1),"right");
+  assert.equal(facingToward(undefined,1,-5),"up");
+  // Na diagonal, quem anda de lado continua de lado até o outro eixo passar de 1,3x.
+  assert.equal(facingToward("right",1,1.2),"right");
+  assert.equal(facingToward("right",1,1.4),"down");
+  assert.equal(facingToward("down",1.2,1),"down");
+  assert.equal(facingToward("down",-1.4,1),"left");
 });

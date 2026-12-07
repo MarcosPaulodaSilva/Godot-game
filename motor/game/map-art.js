@@ -51,6 +51,10 @@ export function residentSprite(id) {
 // near 34 units: still readable at the 1.5 zoom, no longer twice the size of a doorway.
 const heroHeight=36,residentHeight=34,enemyHeight=36;
 const largeEnemies={guardian:60,captain:46,sentry:42,hound:27,wolf:26,rune_shard:24,rune_wisp:26};
+// Four-legged foes turned left or right show their side view (SpriteCook, 0.10.94) at a lower
+// height, so the long body reads as an animal running across the screen instead of a front
+// view sliding sideways.
+const sideFoes={wolf:["wolf-side",17],hound:["hound-side",18]};
 // Small differences in build, so the cast is not all one height.
 const residentBuild={konrad:1.05,julian:1.03,falkenberg:.98,silberhain:.97,leif:1.04,elara:.97,otto:1.02,henning:1.02,rikard:1.02,
   gerda:.96,mathilde:.96,signe:.97,eliza:.97,elsbeth:.95,nicasia:.98,brunna:.99};
@@ -341,7 +345,7 @@ export async function loadMapArt(loadImage) {
     "prop/chest","prop/chestOpen","prop/stone","prop/brazier","prop/bench","prop/lantern",
     "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
-  for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
+  for (const n of [...Object.values(faces),...Object.values(foes),...Object.values(sideFoes).map(s=>s[0])]) names.add("actor/"+n);
   for (const f of sceneFolk) names.add("actor/"+f.id);
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
@@ -611,8 +615,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   // wolf on painted grass or a glyph creature on the crypt floor reads as hostile at once.
   const near=e=>Math.hypot(e.x-hero.x,e.y-hero.y)<foeSight;
   for (const e of view.enemies) {
-    const height=(largeEnemies[e.kind]??enemyHeight)*actorScale;
-    const name=foes[e.kind]??"outlaw",mirror=e.facing==="left",hit=flash(e.id);
+    const side=(e.facing==="left" || e.facing==="right") && images.get("actor/"+sideFoes[e.kind]?.[0])?sideFoes[e.kind]:null;
+    const height=(side?.[1]??largeEnemies[e.kind]??enemyHeight)*actorScale;
+    const name=side?.[0]??foes[e.kind]??"outlaw",mirror=e.facing==="left",hit=flash(e.id);
     const state=motion.track("e:"+e.id,{x:e.x,y:e.y,windup:e.windup,facing:e.facing,hit,kind:e.kind,
       toward:hero,look:{sprite:name,height,mirror}});
     if (!insideCamera(camera,e.x,e.y,82)) continue;
