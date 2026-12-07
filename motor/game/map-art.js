@@ -432,7 +432,7 @@ function sceneLights(zone) {
 }
 
 // Lamps and fires placed in the editor light up at night like the painted ones.
-const sceneryLightKinds={lantern:["lamp",18],brazier:["fire",20],stoneHearth:["fire",12],floorCandles:["lamp",14]};
+const sceneryLightKinds={lantern:["lamp",18],brazier:["fire",20],stoneHearth:["fire",12],floorCandles:["lamp",14],candles:["lamp",8]};
 function sceneryLights(scene) {
   if (!scene) return [];
   return scene.objetos.filter(o=>sceneryLightKinds[o.peca]).map(o=>{

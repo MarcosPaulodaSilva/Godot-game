@@ -155,6 +155,25 @@ const painters={
     }
     speckle(ctx,random,40,color,.5,.7,1,1);
   },
+  carpet(ctx,random,{color,trim}) {
+    // Tecido com trama e um losango repetido; a cada 32 unidades o desenho recomeça.
+    ctx.fillStyle=color;ctx.fillRect(0,0,size,size);
+    for (let y=0;y<size;y+=2) {ctx.fillStyle=shade(color,y%4?-.06:.05,.7);ctx.fillRect(0,y,size,1);}
+    speckle(ctx,random,220,color,-.2,.14,1,1);
+    ctx.strokeStyle=shade(trim,-.1,.85);ctx.lineWidth=3;
+    const c=size/2;
+    ctx.beginPath();ctx.moveTo(c,c-30);ctx.lineTo(c+30,c);ctx.lineTo(c,c+30);ctx.lineTo(c-30,c);ctx.closePath();ctx.stroke();
+    ctx.fillStyle=shade(trim,-.05,.9);
+    ctx.beginPath();ctx.moveTo(c,c-8);ctx.lineTo(c+8,c);ctx.lineTo(c,c+8);ctx.lineTo(c-8,c);ctx.closePath();ctx.fill();
+    for (const [x,y] of [[0,0],[size,0],[0,size],[size,size]]) {
+      ctx.beginPath();ctx.moveTo(x,y-10);ctx.lineTo(x+10,y);ctx.lineTo(x,y+10);ctx.lineTo(x-10,y);ctx.closePath();ctx.fill();
+    }
+  },
+  mossy(ctx,random,{color}) {
+    painters.crypt(ctx,random,{color});
+    blotches(ctx,random,22,"#5f7040",-.15,.1,4,12,.45);
+    speckle(ctx,random,140,"#6f8048",-.2,.2,1,2);
+  },
   crypt(ctx,random,{color}) {
     stones(ctx,random,{rows:4,base:color,mortar:"#17151b",round:false,jitter:.14});
     speckle(ctx,random,160,color,-.3,.1,1,1);

@@ -14,17 +14,22 @@
 import { groundTexture, groundTypes, sceneCreatures, scenePieces } from "./data/scene-pieces.js";
 import { catalog, droppable } from "./equipment.js";
 import { paintingSizes, districtScale, outdoorPassages } from "./data/districts.js";
-import { ambushSpawns, buildCollision, crossingSite, guestResidents, regions } from "./regions.js";
+import { ambushSpawns, buildCollision, crossingSite, cryptEnemies, cryptLayout, guestResidents, regions } from "./regions.js";
 import { nightSpawns } from "./night-watch.js";
 import villageScene from "./data/cenarios/village.json" with {type:"json"};
 import citySceneData from "./data/cenarios/city.json" with {type:"json"};
 import sampleScene from "./data/cenarios/clareira.json" with {type:"json"};
+import hallScene from "./data/cenarios/hall.json" with {type:"json"};
+import archivesScene from "./data/cenarios/archives.json" with {type:"json"};
+import cryptScene from "./data/cenarios/crypt.json" with {type:"json"};
 
 export const sceneFormat=1;
 export const workshopZone="oficina";
-export const sceneBases=["village","city","hall","archives","vazio"];
-// Regiões do jogo que aceitam uma camada do editor (a cripta é sorteada a cada expedição).
-export const layeredZones=["village","city","hall","archives"];
+export const sceneBases=["village","city","hall","archives","crypt","vazio"];
+// Regiões do jogo que aceitam uma camada do editor. Na cripta, a camada vale para as três
+// plantas sorteadas: os pontos protegidos e a conferência de caminhos cobrem todas.
+export const layeredZones=["village","city","hall","archives","crypt"];
+const cryptVariants=[0,1,2];
 export const pieceById=new Map(scenePieces.map(p=>[p.id,p]));
 export const groundById=new Map(groundTypes.map(t=>[t.id,t]));
 export const creatureById=new Map(sceneCreatures.map(c=>[c.id,c]));
@@ -36,7 +41,7 @@ const limits={objetos:600,criaturas:24,itens:24,lado:4000};
 export const sceneKey=id=>"cenario-"+id;
 export const sceneIndexKey="cenarios-indice";
 // Cenários que vêm com o jogo; os do jogador, gravados no armazenamento, têm precedência.
-export const builtInScenes={village:villageScene,city:citySceneData,clareira:sampleScene};
+export const builtInScenes={village:villageScene,city:citySceneData,hall:hallScene,archives:archivesScene,crypt:cryptScene,clareira:sampleScene};
 
 export function baseSize(base,size) {
   if (base==="vazio") return size;
@@ -252,7 +257,10 @@ export function protectedPoints(zone) {
   const region=regions[zone];
   if (!region) return [];
   // The hall also keeps the arrival back from the Archive and the Archive door itself.
-  const extra=zone==="village"?[nightSpawns,ambushSpawns]:zone==="hall"?[[238,133],[262,135],[262,150]]:[];
+  const extra=zone==="village"?[nightSpawns,ambushSpawns]:zone==="hall"?[[238,133],[262,135],[262,150]]:
+    zone==="crypt"?[[0,300],[0,-290],...cryptVariants.flatMap(seed=>[
+      ...cryptEnemies({seed,layoutVersion:2,encounterVersion:2}),
+      ...cryptLayout(seed,2).gates.flatMap(([,[x,y,w,h]])=>[[x+w/2,y-12],[x+w/2,y+h/2],[x+w/2,y+h+12]])])]:[];
   const own={village:["west","portal"],city:["city","hall"]}[zone]??[];
   const passages=own.flatMap(id=>[outdoorPassages[id].arrival,outdoorPassages[id].position]);
   const points=pairs([region.spawn,region.sites,region.residents,region.enemies,guestResidents[zone]??{},passages,...extra]);
@@ -302,10 +310,18 @@ export function cutOffPoints(scene) {
   const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(zone);
   const start=scene.base==="vazio"?scene.chegada:regions[zone].spawn;
   const points=scene.base==="vazio"?[...sceneDoors(scene).map(d=>[d.x,d.y]),...scene.itens.map(i=>[i.x,i.y])]:keep;
-  const base=buildCollision(zone);
-  if (scene.base==="vazio") base.bounds={x:-size[0]/2+6,y:-size[1]/2+6,w:size[0]-12,h:size[1]-12};
-  const before=scene.base==="vazio"?points.map(()=>true):reachable(base,points,start,size);
-  for (const rect of sceneSolids(scene,keep).rects) base.addRect(...rect);
-  const after=reachable(base,points,start,size);
-  return points.filter((p,i)=>before[i] && !after[i]);
+  const solids=sceneSolids(scene,keep).rects;
+  // The crypt is checked in each of its layouts with every gate open.
+  const worlds=zone==="crypt"?cryptVariants.map(seed=>()=>buildCollision("crypt",
+    Object.fromEntries(regions.crypt.gates.map(([id])=>[id,true])),seed,2)):[()=>buildCollision(zone)];
+  const cut=new Set();
+  for (const world of worlds) {
+    const base=world();
+    if (scene.base==="vazio") base.bounds={x:-size[0]/2+6,y:-size[1]/2+6,w:size[0]-12,h:size[1]-12};
+    const before=scene.base==="vazio"?points.map(()=>true):reachable(base,points,start,size);
+    for (const rect of solids) base.addRect(...rect);
+    const after=reachable(base,points,start,size);
+    points.forEach((p,i)=>{if (before[i] && !after[i]) cut.add(i);});
+  }
+  return points.filter((p,i)=>cut.has(i));
 }

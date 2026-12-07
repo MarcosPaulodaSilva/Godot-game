@@ -7,7 +7,7 @@ import { groundTexture, groundTypes, pieceGroups, sceneCreatures, scenePieces } 
 import { baseSize, builtInScenes, cutOffPoints, layeredZones, encodeGround, groundGrid, normalizeScene, objectFootprint, pieceById,
   protectedPoints, readScene, sceneIndexKey, sceneItems, sceneKey, sceneSize, sceneSolids, SceneBook } from "../game/scenes.js";
 import { drawSceneGround, drawSceneObject, groundUrl, loadSceneArt, pieceUrl } from "../game/scene-art.js";
-import { maskRects } from "../game/regions.js";
+import { cryptBraziers, cryptLayout, cryptMasonry, cryptScenery, maskRects } from "../game/regions.js";
 import { castleFurniture, castleWalls } from "../game/data/castle-interiors.js";
 import { inventoryAtlas, itemIcon, pieceIcons } from "../game/item-art.js";
 import { itemFor } from "../game/equipment.js";
@@ -58,7 +58,7 @@ let index=readIndex();
 // ---------- Arte ----------
 status("Carregando a arte…");
 const art=await loadSceneArt(loadImage);
-const terrain=Object.fromEntries(await Promise.all(["village","city","hall","archives"].map(async zone=>
+const terrain=Object.fromEntries(await Promise.all(["village","city","hall","archives","crypt"].map(async zone=>
   [zone,await loadImage(new URL(`../assets/new-world/terrain/${zone}.png`,import.meta.url))])));
 const creatureArt=new Map(await Promise.all(sceneCreatures.map(async c=>[c.id,await loadImage(new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url))])));
 const iconUrl=id=>{
@@ -90,6 +90,7 @@ let pointer=null,hover=null,spaceHeld=false;
 const sceneChoices=()=>{
   const out=[{id:"village",nome:"Grünwald (por cima da pintura)"},{id:"city",nome:"Vadronia (por cima da pintura)"},
     {id:"hall",nome:"Salão Morigan (castelo)"},{id:"archives",nome:"Arquivo (castelo)"},
+    {id:"crypt",nome:"Cripta do Marco Partido"},
     {id:"clareira",nome:"Clareira de exemplo"}];
   for (const entry of index.cenarios) if (!out.some(o=>o.id===entry.id)) out.push({id:entry.id,nome:entry.nome});
   return out;
@@ -102,7 +103,7 @@ function loadScene(id) {
   const book=new SceneBook(storage);
   // Uma região do jogo sem camada salva começa vazia.
   const found=book.scene(id) ?? readScene(storage.getItem(sceneKey(id))) ??
-    (castleFurniture[id]?normalizeScene({formato:1,id,nome:id==="hall"?"Salão Morigan":"Arquivo",base:id,chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],itens:[]}):null);
+    (layeredZones.includes(id)?normalizeScene({formato:1,id,nome:sceneChoices().find(c=>c.id===id).nome,base:id,chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],itens:[]}):null);
   if (!found) {status("Cenário não encontrado: "+id,"erro");return;}
   setScene(found);
   fitView();
@@ -187,6 +188,7 @@ function draw() {
   const left=view.x-W/2/k,top=view.y-H/2/k;
   drawSceneGround(ctx,live,art,{view:{x:left,y:top,w:W/k,h:H/k}});
   // A mobília que já faz parte do castelo aparece como fundo (não dá para selecionar).
+  if (scene.base==="crypt") drawCryptBackground();
   for (const f of castleFurniture[scene.base]??[]) {
     const image=art.get("prop/"+f.sprite);
     if (image) drawSceneObject(ctx,image,{x:f.x,y:f.y,w:f.w,depth:f.depth?undefined:0});
@@ -265,12 +267,26 @@ function draw() {
   }
   ctx.strokeStyle="rgba(232,191,120,.6)";ctx.lineWidth=1.5/k;ctx.strokeRect(-w/2,-h/2,w,h);
 }
+// A cripta muda de planta a cada expedição: o fundo mostra a primeira planta, com os
+// portões, os braseiros e os pontos fixos. A conferência de caminhos testa as três.
+const cryptPlan=cryptLayout(0,2);
+function drawCryptBackground() {
+  for (const [x,y,w,h] of cryptMasonry(cryptPlan)) {
+    ctx.fillStyle="#3a3540";ctx.fillRect(x,y,w,h);
+    ctx.fillStyle="#6c6676";ctx.fillRect(x,y,w,2);
+  }
+  for (const [,[x,y,w,h]] of cryptPlan.gates) {ctx.fillStyle="rgba(160,120,220,.55)";ctx.fillRect(x,y,w,h);}
+  const sprites={crypt_inscription:"stone",crypt_chest:"chest",crypt_branch:"chest",crypt_altar:"stone",crypt_reliquary:"chest"};
+  for (const f of cryptScenery) drawSceneObject(ctx,art.get("prop/"+sprites[f.id]),{x:f.x,y:f.y,w:f.w});
+  for (const b of cryptBraziers) drawSceneObject(ctx,art.get("prop/brazier"),{x:b.x,y:b.y,w:b.w});
+}
 function drawCollision(live,k) {
   if (scene.base!=="vazio") {
     ctx.fillStyle="rgba(220,70,70,.28)";
     for (const [x,y,w,h] of maskRects(scene.base)) ctx.fillRect(x,y,w,h);
     for (const [x,y,w,h] of castleWalls[scene.base]??[]) ctx.fillRect(x,y,w,h);
     for (const {x,y,w,depth} of castleFurniture[scene.base]??[]) if (depth) ctx.fillRect(x-w/2,y-depth,w,depth);
+    if (scene.base==="crypt") for (const {x,y,w,depth} of [...cryptScenery,...cryptBraziers]) ctx.fillRect(x-w/2,y-depth,w,depth);
   }
   const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(scene.base);
   const {rects,skipped}=sceneSolids(live,keep);
@@ -606,7 +622,7 @@ $("arquivo").onchange=async e=>{
   } catch (error) {status("Arquivo de cenário inválido: "+error.message,"erro");}
 };
 $("restaurar").onclick=async()=>{
-  if (!builtInScenes[scene.id] && !castleFurniture[scene.id]) {status("Este cenário não vem com o jogo; não há outra versão.","erro");return;}
+  if (!builtInScenes[scene.id] && !layeredZones.includes(scene.id)) {status("Este cenário não vem com o jogo; não há outra versão.","erro");return;}
   if (!confirm(`Apagar a sua versão de "${scene.nome}" e voltar à que vem com o jogo?`)) return;
   await storage.removeItem(sceneKey(scene.id));
   loadScene(scene.id);
