@@ -6,6 +6,7 @@
 - originais/ guarda a mídia-fonte em tamanho integral, incluindo o [atlas de natureza](originais/atlas-natureza.png).
 
 Para os arquivos usados ou reservados para integração, consulte [mídia do motor](../../motor/assets/README.md).
+- [vida-ambiente-0.10.83.jpg](vida-ambiente-0.10.83.jpg): fumaça, faíscas, lago, córrego e borboletas de dia; vaga-lumes e fogueira à noite em Grünwald (0.10.83).
 - [efeitos-e-inimigos-0.10.76.jpg](efeitos-e-inimigos-0.10.76.jpg): corte em meia-lua, fantasmas da esquiva e o veterano ao lado do bandido (0.10.76).
 - [heroi-armas-0.10.78.jpg](heroi-armas-0.10.78.jpg): o herói com espada e escudo, espadão e adagas nas quatro direções, andando, correndo, esquivando e atacando (0.10.78). As mãos de cada quadro estão marcadas em motor/game/data/hero-hands.js.
 - [heroi-golpe-0.10.79.jpg](heroi-golpe-0.10.79.jpg): preparo e golpe do herói com espada e escudo, espadão e adagas, nas quatro direções (0.10.79). Os quadros hero-attack-* são feitos dos quadros parados por `python3 art-tools/hero-attack.py`.

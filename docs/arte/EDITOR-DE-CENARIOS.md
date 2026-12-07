@@ -109,3 +109,15 @@ Marcos pediu a base refeita, não enfeites por cima. Agora o próprio chão é o
 Sarcófago (com a figura deitada em relevo na tampa), coluna quebrada (fuste com caneluras e quebra clara), entulho, urna de barro, ossos e velas foram refeitos por `python3 art-tools/crypt-props.py`, pintados 9 vezes maiores com luz do noroeste e reduzidos com filtro, no mesmo tamanho das antigas (a largura no mundo e a colisão não mudaram). O `art:props` agora só grava a pilha de livros.
 
 [Antes e depois das peças](pecas-cripta-0.10.82.jpg)
+
+## Oitava revisão (0.10.83): vida ambiente nas peças
+
+Algumas peças soltam vida sozinhas quando o cenário é jogado (Testar ou Oficina), sem nada a configurar:
+
+- Casa de campo, estalagem, forja, casa da fazenda, sobrado e padaria: fumaça saindo da chaminé (espelhar a peça troca a chaminé de lado).
+- Forja, braseiro e lareira de pedra: faíscas subindo; o braseiro também solta fumaça.
+- Canteiro florido: borboletas de dia, quando não chove.
+- Poste de lanterna: mariposas em volta da luz à noite.
+
+As chaminés estão marcadas em `motor/game/data/ambient.js` (`pieceAmbient`); uma peça nova com chaminé ganha fumaça com uma linha ali. A opção de efeitos do jogo desliga tudo.
+
