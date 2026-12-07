@@ -8,6 +8,7 @@ import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-ar
 import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
+import { drawGauge, drawHudPlate } from "./panel-art.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { drawAmbientBack, drawAmbientFront } from "./ambient-life.js";
@@ -755,8 +756,9 @@ export function drawMapHud(ctx,view,w,h,icons) {
   // Level, life with its numbers, breath and the experience toward the next level. The old
   // 6-point bar had no number, so a hit of 12 out of 110 was hard to read in a fight.
   const bar=150,bx=64;
-  ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,17,bx-17+bar+46,34);
-  ctx.fillStyle="rgba(232,191,120,.16)";ctx.fillRect(20,20,38,28);
+  drawHudPlate(ctx,17,17,bx-17+bar+46,34);
+  ctx.fillStyle="rgba(232,191,120,.14)";ctx.fillRect(21,21,36,26);
+  ctx.strokeStyle="rgba(217,184,108,.6)";ctx.strokeRect(21.5,21.5,35,25);
   ctx.font="600 12px system-ui, sans-serif";ctx.fillStyle="#f4dfad";
   const level=`Nv ${p.level??1}`;ctx.fillText(level,39-ctx.measureText(level).width/2,38);
   // Points waiting in the character sheet: a gold badge on the level, until they are spent.
@@ -768,12 +770,11 @@ export function drawMapHud(ctx,view,w,h,icons) {
     ctx.fillStyle="#e6b04f";ctx.fillRect(58-bw+4,14,bw,13);
     ctx.fillStyle="#20262c";ctx.fillText(label,58-bw+7,24);
   }
-  ctx.fillStyle="#3a2426";ctx.fillRect(bx,21,bar,10);
-  ctx.fillStyle=p.hp<=p.maxHp*.3?"#d0574c":"#a64f4a";ctx.fillRect(bx,21,bar*Math.max(0,p.hp)/p.maxHp,10);
-  ctx.fillStyle="#2f2d24";ctx.fillRect(bx,35,bar,5);
+  const low=p.hp<=p.maxHp*.3;
+  drawGauge(ctx,bx,21,bar,10,p.hp/p.maxHp,{fill:low?"#d0574c":"#a64f4a",light:low?"#e8796a":"#bb6458",trough:"#3a2426",ticks:10});
   // Breath turns amber when it can no longer pay for a dodge or a run, the moment to back off.
   const winded=p.stamina<p.maxStamina*.25;
-  ctx.fillStyle=winded?"#d9894a":"#b7a774";ctx.fillRect(bx,35,bar*Math.min(1,p.stamina/p.maxStamina),5);
+  drawGauge(ctx,bx,35,bar,5,p.stamina/p.maxStamina,{fill:winded?"#d9894a":"#b7a774",light:winded?"#f2b27a":"#ddd0a0",trough:"#2f2d24"});
   // A dodge refused for lack of breath outlines the bar in red for half a second.
   if (p.winded) {ctx.strokeStyle="#e2543f";ctx.lineWidth=1.5;ctx.strokeRect(bx-1,34,bar+2,7);ctx.lineWidth=1;}
   ctx.fillStyle="#26302e";ctx.fillRect(bx,44,bar,2);
@@ -795,7 +796,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const lines=[instruction,progress?.map(q=>`${q.label} ${q.have}/${q.need}`).join(" · ")]
       .filter(Boolean).flatMap(paragraph=>wrapText(ctx,paragraph,width-20));
     const height=30+17*lines.length;
-    ctx.fillStyle="rgba(22,29,29,.88)";ctx.fillRect(17,noticeY,width,height);
+    drawHudPlate(ctx,17,noticeY,width,height);
     ctx.fillStyle="#dcb77c";ctx.fillRect(17,noticeY,2,height);
     ctx.font="600 14px system-ui, sans-serif";ctx.fillText(title,28,noticeY+19,width-20);
     ctx.font="13px system-ui, sans-serif";ctx.fillStyle="#f1ead7";
@@ -819,8 +820,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
   for (const slot of view.belt??[]) {
     if (!(slot.count>0)) continue;
     const x0=17+(slot.key-1)*(size+6);
-    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
-    ctx.strokeStyle="#8a7a55";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
+    drawHudPlate(ctx,x0,y0,size,size);
     const icon=icons?.get(slot.id);
     if (icon) {
       const scale=(size-8)/Math.max(icon.width,icon.height);
@@ -835,8 +835,8 @@ export function drawMapHud(ctx,view,w,h,icons) {
   // The skill on R sits after the belt, darkened while its interval runs, like the tonics.
   if (p.skill) {
     const x0=17+3*(size+6)+8;
-    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(x0,y0,size,size);
-    ctx.strokeStyle=p.skill.ready>=1?"#c4a0e6":"#5c5370";ctx.strokeRect(x0+.5,y0+.5,size-1,size-1);
+    drawHudPlate(ctx,x0,y0,size,size);
+    ctx.strokeStyle=p.skill.ready>=1?"#c4a0e6":"#5c5370";ctx.strokeRect(x0+2.5,y0+2.5,size-5,size-5);
     drawSkillIcon(ctx,p.skill.id,x0+4,y0+5,size-8,p.skill.ready<1);
     if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
     ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.pulse??"R",x0+3,y0+11,size-6);
