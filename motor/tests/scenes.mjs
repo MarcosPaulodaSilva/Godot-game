@@ -214,3 +214,18 @@ test("a camada da cripta vale nas três plantas e nunca fecha portões nem a sa�
   const gate=normalizeScene({...builtInScenes.crypt,objetos:[{peca:"sarcophagus",x:0,y:120}]});
   assert.deepEqual(sceneSolids(gate,protectedPoints("crypt")).skipped,[0]);
 });
+
+test("a Oficina tem dia, noite, tempo e música, sem trazer os ataques noturnos da vila",()=>{
+  const scene=normalizeScene(blank({id:"praca",objetos:[{peca:"lantern",x:40,y:40}]}));
+  const storage=storageWith(scene);
+  storage.setItem(sceneIndexKey,JSON.stringify({cenarios:[{id:"praca",nome:"Praça"}],oficina:"praca"}));
+  const s=new Session({storage,slot:"laboratorio"});
+  s.lab.visit("oficina");
+  s.lab.setHour(22);
+  assert.equal(s.outdoors,true);
+  assert.equal(s.environment.night,true);
+  assert.ok(s.environment.weather,"o céu da Oficina segue o tempo do jogo");
+  for (let i=0;i<120;i++) s.step(1/30);
+  assert.equal(s.zone,"oficina");
+  assert.equal(s.enemies.length,0,"a noite da Oficina não chama sombras nem bandidos");
+});

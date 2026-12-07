@@ -13,11 +13,11 @@ O editor monta cenários com o chão pintado em células, as construções, árv
 1. Escolha o cenário na lista do alto: **Grünwald**, **Vadronia**, **Salão Morigan**, **Arquivo** e **Cripta** editam uma camada por cima do lugar (a mobília do castelo aparece como fundo); **Clareira de exemplo** é um lugar inteiro montado no editor; **Novo** cria um lugar vazio com o tamanho e o chão escolhidos.
 2. Na paleta da esquerda, escolha uma aba (**Chão**, **Construções**, **Natureza**, **Objetos**, **Castelo e interiores**, **Criaturas**, **Itens**) e clique numa peça.
 3. Clique no mapa para colocar. Com uma textura de **Chão**, clique e arraste para pintar; **Apagar chão** remove a pintura e o que está embaixo volta a aparecer.
-4. Em **Mover**, clique num objeto para selecionar e arraste para mudar de lugar. O painel da direita muda o tamanho, espelha, liga ou desliga a colisão, duplica e apaga. **Leva para** transforma o objeto numa passagem (veja abaixo).
-5. **▶ Testar** abre o jogo dentro do editor, com o herói no ponto que está no centro da vista. É uma partida de Laboratório só na memória e não mexe nas jornadas. **F2** volta ao editor.
+4. Em **Mover**, clique num objeto para selecionar e arraste para mudar de lugar. Para mexer em vários de uma vez, segure **Shift** e clique em cada um, ou arraste uma caixa a partir de um lugar vazio; arrastar qualquer escolhido leva o grupo junto. O painel da direita muda o tamanho, espelha, liga ou desliga a colisão, duplica e apaga. **Leva para** transforma o objeto numa passagem (veja abaixo).
+5. **▶ Testar** abre o jogo dentro do editor, com o herói no ponto que está no centro da vista. No alto do teste, **Hora** troca entre manhã, tarde, pôr do sol e noite para ver as luzes. É uma partida de Laboratório só na memória e não mexe nas jornadas. **F2** volta ao editor.
 6. **Salvar** grava para o jogo usar e confere os caminhos: se algum objeto fechar o caminho a pé de um morador, de uma passagem ou de um item, o ponto isolado aparece com um X vermelho e o aviso diz o que fazer. **Conferir caminhos**, no painel, faz a mesma conferência sem salvar. Se o jogo estiver aberto em outra janela, aperte **F5** nele para carregar a versão nova.
 
-Atalhos: roda do mouse aproxima e afasta; botão direito, ou espaço e arrastar, move a vista; **Delete** apaga; **Ctrl+D** duplica; **F** espelha; **[** e **]** diminuem e aumentam; setas ajustam a posição (com Shift, de 8 em 8); **Ctrl+Z** e **Ctrl+Y** desfazem e refazem; **G** mostra a grade; **Esc** solta a peça da mão.
+Atalhos: roda do mouse aproxima e afasta; botão direito, ou espaço e arrastar, move a vista; **Delete** apaga; **Ctrl+D** duplica; **Ctrl+C**, **Ctrl+X** e **Ctrl+V** copiam, recortam e colam (a cópia cai onde está o mouse, também em outro cenário); **Ctrl+A** escolhe tudo; **Shift+clique** soma ou tira um objeto do grupo; **F** espelha; **[** e **]** diminuem e aumentam; setas ajustam a posição (com Shift, de 8 em 8); **Ctrl+Z** e **Ctrl+Y** desfazem e refazem; **G** mostra a grade; **Esc** solta a peça da mão.
 
 **Colisão** mostra em vermelho o que já bloqueia na pintura, em laranja o que o cenário acrescenta e, em azul, os pontos que nada pode prender: chegadas, passagens, postos e paradas dos moradores e pontos de interação. Um objeto sólido em cima de um desses pontos aparece com contorno tracejado e não bloqueia no jogo, para ninguém ficar preso; o painel avisa quando isso acontece.
 
@@ -34,7 +34,7 @@ Qualquer objeto pode virar uma passagem: selecione-o e escolha em **Leva para** 
 | Água pintada | Bloqueia | Bloqueia |
 | Criaturas | Ficam guardadas, mas não entram no jogo | Aparecem a cada visita |
 | Itens | O herói recolhe uma vez por jornada | Voltam a cada visita |
-| Lanterna, braseiro, lareira e castiçal | Acendem à noite | Sem ciclo de noite na Oficina |
+| Lanterna, braseiro, lareira e castiçal | Acendem à noite | Acendem à noite (a Oficina tem dia, noite, chuva e névoa) |
 
 Pelo Laboratório (**ESC · Laboratório · Visitar Oficina**), a Oficina joga o último cenário novo salvo. Na jornada normal, chega-se a um cenário novo pelas passagens. A cripta muda de planta a cada expedição: o editor mostra a primeira planta, e a colisão e a conferência de caminhos valem para as três.
 
@@ -76,3 +76,10 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - Paleta: aba **Cripta** e sete peças novas; chãos **Tapete vinho**, **Tapete verde** e **Pedra com musgo**. As velas no chão acendem à noite como os castiçais.
 
 [Cripta, Arquivo e Salão no jogo](cenarios/cripta-e-castelo-0.10.73.jpg)
+
+## Quarta revisão (0.10.74)
+
+- Vários de uma vez: Shift+clique, caixa de seleção, Ctrl+A. Mover, setas, F, [ e ], Duplicar e Apagar valem para o grupo todo.
+- Copiar e colar (Ctrl+C, Ctrl+X, Ctrl+V): a cópia mantém a arrumação e cai no mouse. Dá para montar uma barraca com barris e caixotes uma vez e repetir em outro canto ou em outro cenário.
+- A Oficina passou a ter dia, noite e tempo, como Grünwald e Vadronia, e toca a música de Grünwald. Lanternas, braseiros e velas dos cenários novos acendem à noite. A noite da Oficina não traz os ataques noturnos da vila.
+- No teste do editor, o seletor **Hora** troca a hora na hora.

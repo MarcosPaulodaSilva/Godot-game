@@ -78,7 +78,9 @@ const itemImage=id=>{
 let scene;            // cenário normalizado em edição
 let cells;            // chão: array cols*rows com o id do tipo ou null
 let grid;             // {cols, rows, cell, left, top}
-let selection=null;   // {list:"objetos"|"criaturas"|"itens", i}
+let selection=null;   // {list:"objetos"|"criaturas"|"itens", i}: o principal, que o painel mostra
+let group=[];         // outros escolhidos com Shift ou com a caixa de seleção
+let clipboard=null;   // cópias de Ctrl+C: [{list, o}]
 let tool="selecionar";
 let brush={kind:"chao",id:"grama"};  // o que está "na mão": {kind:"peca"|"criatura"|"item"|"chao", id}
 let dirty=false;
@@ -117,7 +119,7 @@ function setScene(next) {
   grid=g;
   cells=new Array(g.cols*g.rows);
   for (let r=0;r<g.rows;r++) for (let c=0;c<g.cols;c++) cells[r*g.cols+c]=g.at(c,r);
-  selection=null;
+  choose([]);
   fillSceneList(scene.id);
   refreshPanel();
   draw();
@@ -235,13 +237,17 @@ function draw() {
     ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke();
   }
-  if (selection) {
-    const o=scene[selection.list][selection.i];
-    if (o) {
-      const b=spriteBox(selection.list,o);
-      ctx.strokeStyle="#e8bf78";ctx.lineWidth=2/k;ctx.setLineDash([6/k,4/k]);
-      ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([]);
-    }
+  for (const g of chosen()) {
+    const b=spriteBox(g.list,scene[g.list][g.i]);
+    ctx.strokeStyle=same(g,selection)?"#e8bf78":"#9fd0ff";ctx.lineWidth=2/k;ctx.setLineDash([6/k,4/k]);
+    ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([]);
+  }
+  if (pointer?.box && hover) {
+    const a=pointer.from;
+    ctx.strokeStyle="#9fd0ff";ctx.lineWidth=1.5/k;ctx.setLineDash([4/k,3/k]);
+    ctx.fillStyle="rgba(159,208,255,.08)";
+    ctx.fillRect(a.x,a.y,hover.x-a.x,hover.y-a.y);
+    ctx.strokeRect(a.x,a.y,hover.x-a.x,hover.y-a.y);ctx.setLineDash([]);
   }
   // Fantasma da peça na mão, onde ela cairá.
   if (hover && tool==="colocar" && brush.kind!=="chao" && inside(hover.x,hover.y)) {
@@ -346,7 +352,16 @@ function setTool(next) {
 function refreshPanel() {
   const box=$("selecao");
   const o=selection && scene[selection.list][selection.i];
-  if (!o) {box.innerHTML='<p class="vazio">Clique num objeto do cenário para editar.</p>';}
+  const many=chosen().length;
+  if (!o) {box.innerHTML='<p class="vazio">Clique num objeto do cenário para editar. Shift+clique ou arraste uma caixa para escolher vários.</p>';}
+  else if (many>1) {
+    box.innerHTML=`<p><b>${many} escolhidos</b></p><p class="nota">Arraste qualquer um para mover o grupo. Setas movem, F espelha, [ e ] mudam o tamanho, Ctrl+C/Ctrl+V copiam, Delete apaga.</p>`;
+    const row=document.createElement("div");row.className="botoes";
+    for (const [label,fn] of [["Duplicar",duplicate],["Apagar",removeSelected]]) {
+      const button=document.createElement("button");button.textContent=label;button.onclick=fn;row.append(button);
+    }
+    box.append(row);
+  }
   else {
     box.replaceChildren();
     const title=document.createElement("p");
@@ -453,6 +468,61 @@ function pick(at) {
   }
   return null;
 }
+const same=(a,b)=>a.list===b.list && a.i===b.i;
+// Tudo o que está escolhido agora: o principal e o grupo.
+function chosen() {
+  const all=selection?[selection,...group.filter(g=>!same(g,selection))]:[...group];
+  return all.filter(g=>scene[g.list][g.i]);
+}
+function choose(entries) {
+  selection=entries[0]??null;
+  group=entries.slice(1);
+}
+function toggleChosen(hit) {
+  const all=chosen();
+  if (all.some(g=>same(g,hit))) choose(all.filter(g=>!same(g,hit)));
+  else choose([hit,...all]);
+}
+// Tira várias entradas sem bagunçar os índices: do fim para o começo de cada lista.
+function removeEntries(entries) {
+  for (const g of [...entries].sort((a,b)=>b.i-a.i)) scene[g.list].splice(g.i,1);
+}
+function boxSelect(a,b,add) {
+  const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);
+  const found=[];
+  for (const list of ["objetos","criaturas","itens"]) for (const [i,o] of scene[list].entries())
+    if (o.x>=x0 && o.x<=x1 && o.y>=y0 && o.y<=y1) found.push({list,i});
+  const keep=add?chosen().filter(g=>!found.some(f=>same(f,g))):[];
+  choose([...found,...keep]);
+}
+function copyChosen() {
+  const all=chosen();
+  if (!all.length) return false;
+  clipboard=all.map(g=>({list:g.list,o:JSON.parse(JSON.stringify(scene[g.list][g.i]))}));
+  status(`${all.length} copiado(s). Ctrl+V cola onde o mouse estiver.`,"ok");
+  return true;
+}
+const limits={objetos:600,criaturas:24,itens:24};
+// Cola as cópias com o centro do grupo no ponto pedido (ou ao lado do original).
+function pasteCopies(copies,at) {
+  if (!copies?.length) return;
+  const cx=copies.reduce((n,c)=>n+c.o.x,0)/copies.length,cy=copies.reduce((n,c)=>n+c.o.y,0)/copies.length;
+  const dx=at?snap(at.x)-Math.round(cx):12,dy=at?snap(at.y)-Math.round(cy):6;
+  const [w,h]=sceneSize(scene);
+  for (const list of Object.keys(limits)) {
+    const n=copies.filter(c=>c.list===list).length;
+    if (n && scene[list].length+n>limits[list]) {status(`Não cabe: o cenário aceita no máximo ${limits[list]} ${list}.`,"erro");return;}
+  }
+  remember();
+  const added=[];
+  for (const c of copies) {
+    const o={...JSON.parse(JSON.stringify(c.o)),x:Math.max(-w/2,Math.min(w/2,c.o.x+dx)),y:Math.max(-h/2,Math.min(h/2,c.o.y+dy))};
+    scene[c.list].push(o);
+    added.push({list:c.list,i:scene[c.list].length-1});
+  }
+  choose(added);
+  refreshPanel();draw();
+}
 function place(at) {
   if (!inside(at.x,at.y)) return;
   const x=snap(at.x),y=snap(at.y);
@@ -462,22 +532,20 @@ function place(at) {
   if (brush.kind==="peca") scene.objetos.push({peca:brush.id,x,y});
   if (brush.kind==="criatura") scene.criaturas.push({tipo:brush.id,x,y});
   if (brush.kind==="item") scene.itens.push({item:brush.id,qtd:1,x,y});
-  selection={list:limit[0],i:scene[limit[0]].length-1};
+  choose([{list:limit[0],i:scene[limit[0]].length-1}]);
   refreshPanel();draw();
 }
 function removeSelected() {
-  if (!selection) return;
+  const all=chosen();
+  if (!all.length) return;
   remember();
-  scene[selection.list].splice(selection.i,1);
-  selection=null;refreshPanel();draw();
+  removeEntries(all);
+  choose([]);refreshPanel();draw();
 }
 function duplicate() {
-  if (!selection) return;
-  const list=selection.list,o=scene[list][selection.i];
-  remember();
-  scene[list].push({...o,x:Math.min(o.x+12,sceneSize(scene)[0]/2),y:o.y+6});
-  selection={list,i:scene[list].length-1};
-  refreshPanel();draw();
+  const all=chosen();
+  if (!all.length) return;
+  pasteCopies(all.map(g=>({list:g.list,o:scene[g.list][g.i]})));
 }
 const cellAt=({x,y})=>({c:Math.floor((x-grid.left)/grid.cell),r:Math.floor((y-grid.top)/grid.cell)});
 function paint(at) {
@@ -507,29 +575,45 @@ canvas.addEventListener("pointerdown",e=>{
     if (e.altKey || !hit) {place(at);return;}
   }
   const hit=pick(at);
-  selection=hit;refreshPanel();draw();
-  if (hit) {
-    const o=scene[hit.list][hit.i];
-    pointer={move:true,dx:o.x-at.x,dy:o.y-at.y,moved:false};
+  if (e.shiftKey) {
+    if (hit) toggleChosen(hit);
+    else pointer={box:true,from:at,add:true};
+    refreshPanel();draw();return;
   }
+  if (!hit) {choose([]);refreshPanel();pointer={box:true,from:at,add:false};draw();return;}
+  // Clicar em quem já está no grupo arrasta o grupo inteiro.
+  const all=chosen();
+  if (all.some(g=>same(g,hit))) choose([hit,...all.filter(g=>!same(g,hit))]);
+  else choose([hit]);
+  refreshPanel();draw();
+  pointer={move:true,from:at,start:chosen().map(g=>({g,x:scene[g.list][g.i].x,y:scene[g.list][g.i].y})),moved:false};
 });
 canvas.addEventListener("pointermove",e=>{
   hover=toWorld(e.clientX,e.clientY);
   if (pointer?.pan) {
     view.x=pointer.vx-(e.clientX-pointer.sx)/view.zoom;view.y=pointer.vy-(e.clientY-pointer.sy)/view.zoom;
   } else if (pointer?.paint) paint(hover);
-  else if (pointer?.move && selection) {
+  else if (pointer?.move) {
     if (!pointer.moved) {remember();pointer.moved=true;}
-    const o=scene[selection.list][selection.i];
     const [w,h]=sceneSize(scene);
-    o.x=Math.max(-w/2,Math.min(w/2,snap(hover.x+pointer.dx)));
-    o.y=Math.max(-h/2,Math.min(h/2,snap(hover.y+pointer.dy)));
+    // O principal encaixa na grade; o resto do grupo anda o mesmo tanto.
+    const lead=pointer.start[0];
+    const dx=snap(lead.x+hover.x-pointer.from.x)-lead.x,dy=snap(lead.y+hover.y-pointer.from.y)-lead.y;
+    for (const {g,x,y} of pointer.start) {
+      const o=scene[g.list][g.i];
+      o.x=Math.max(-w/2,Math.min(w/2,x+dx));
+      o.y=Math.max(-h/2,Math.min(h/2,y+dy));
+    }
   }
   const [x,y]=[Math.round(hover.x),Math.round(hover.y)];
   status(`x ${x} · y ${y}${dirty?" · alterações não salvas":""}`);
   draw();
 });
-canvas.addEventListener("pointerup",()=>{if (pointer?.paint || pointer?.move) refreshPanel();pointer=null;});
+canvas.addEventListener("pointerup",e=>{
+  if (pointer?.box) boxSelect(pointer.from,toWorld(e.clientX,e.clientY),pointer.add);
+  if (pointer?.paint || pointer?.move || pointer?.box) refreshPanel();
+  pointer=null;draw();
+});
 canvas.addEventListener("pointerleave",()=>{hover=null;draw();});
 canvas.addEventListener("wheel",e=>{
   e.preventDefault();
@@ -548,25 +632,30 @@ window.addEventListener("keydown",e=>{
   if (ctrl && e.code==="KeyY") {e.preventDefault();doRedo();return;}
   if (ctrl && e.code==="KeyS") {e.preventDefault();save();return;}
   if (ctrl && e.code==="KeyD") {e.preventDefault();duplicate();return;}
+  if (ctrl && e.code==="KeyC") {if (copyChosen()) e.preventDefault();return;}
+  if (ctrl && e.code==="KeyX") {if (copyChosen()) {e.preventDefault();removeSelected();}return;}
+  if (ctrl && e.code==="KeyV") {e.preventDefault();pasteCopies(clipboard,hover && inside(hover.x,hover.y)?hover:null);return;}
+  if (ctrl && e.code==="KeyA") {e.preventDefault();choose(["objetos","criaturas","itens"].flatMap(list=>scene[list].map((_,i)=>({list,i}))));refreshPanel();draw();return;}
   if (ctrl) return;
   if (e.code==="Delete" || e.code==="Backspace") {e.preventDefault();removeSelected();return;}
-  if (e.code==="Escape") {setTool("selecionar");selection=null;placingArrival=false;refreshPanel();draw();return;}
+  if (e.code==="Escape") {setTool("selecionar");choose([]);placingArrival=false;refreshPanel();draw();return;}
   if (e.code==="KeyV") setTool("selecionar");
   if (e.code==="KeyC") setTool("colocar");
   if (e.code==="KeyB") setTool("pincel");
   if (e.code==="KeyE") setTool("borracha");
   if (e.code==="KeyT") openTest();
   if (e.code==="KeyG") {$("grade").checked=!$("grade").checked;draw();}
-  const o=selection && scene[selection.list][selection.i];
-  if (!o) return;
-  if (e.code==="KeyF" && selection.list==="objetos") {remember();o.espelhar=!o.espelhar;refreshPanel();draw();}
-  if ((e.code==="BracketLeft" || e.code==="BracketRight") && selection.list==="objetos") {
+  const all=chosen();
+  if (!all.length) return;
+  const props=all.filter(g=>g.list==="objetos").map(g=>scene.objetos[g.i]);
+  if (e.code==="KeyF" && props.length) {remember();for (const o of props) o.espelhar=!o.espelhar;refreshPanel();draw();}
+  if ((e.code==="BracketLeft" || e.code==="BracketRight") && props.length) {
     remember();
-    o.escala=Math.max(.25,Math.min(3,Math.round(((o.escala??1)+(e.code==="BracketRight"?.1:-.1))*100)/100));
+    for (const o of props) o.escala=Math.max(.25,Math.min(3,Math.round(((o.escala??1)+(e.code==="BracketRight"?.1:-.1))*100)/100));
     refreshPanel();draw();
   }
   const step=e.shiftKey?8:1,arrows={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.code];
-  if (arrows) {e.preventDefault();remember();o.x+=arrows[0];o.y+=arrows[1];draw();}
+  if (arrows) {e.preventDefault();remember();for (const g of all) {const o=scene[g.list][g.i];o.x+=arrows[0];o.y+=arrows[1];}draw();}
 });
 window.addEventListener("keyup",e=>{if (e.code==="Space") spaceHeld=false;});
 function doUndo() {
@@ -688,7 +777,7 @@ async function openTest() {
   // O herói começa no centro da vista do editor, se ali estiver livre; senão na chegada.
   const center=[Math.round(view.x),Math.round(view.y)];
   try {session.place(zone,center);} catch {session.place(zone);}
-  session.lab.setHour(10);
+  session.lab.setHour(Number($("hora").value));
   testGame.start();
   screen.focus();
   status("Testando. Ande com WASD; F2 ou o botão volta ao editor.","ok");
@@ -702,6 +791,7 @@ function closeTest() {
 }
 $("testar").onclick=openTest;
 $("fechar-teste").onclick=closeTest;
+$("hora").onchange=()=>{testGame?.controls.session.lab.setHour(Number($("hora").value));$("tela").focus();};
 
 // ---------- Início ----------
 new ResizeObserver(resize).observe(canvas);

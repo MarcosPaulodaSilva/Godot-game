@@ -41,6 +41,7 @@ export const effectSounds={
 export const musicTracks={
   title:{file:"title.ogg",gain:.33},
   village:{file:"village.ogg",gain:.31},
+  oficina:{file:"village.ogg",gain:.31},
   city:{file:"city.ogg",gain:.95},
   hall:{file:"castle.ogg",gain:1},
   archives:{file:"castle.ogg",gain:1},
