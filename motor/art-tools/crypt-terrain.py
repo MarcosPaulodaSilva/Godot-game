@@ -1,13 +1,15 @@
-"""Chão e muralhas da Cripta do Marco Partido (0.10.80), gerados com relevo e luz.
+"""Chão e muralhas da Cripta do Marco Partido (0.10.80; câmaras separadas desde a 0.10.95).
 
-Substitui o piso liso de tijolos que o art:prepare desenhava. Escreve:
-  assets/new-world/terrain/crypt.png       chão das três câmaras + muralhas do contorno
+Escreve:
+  assets/new-world/terrain/crypt-<n>.png   chão de cada câmara + muralhas do contorno, com
+                                           a escada aberta no meio da muralha sul
   assets/new-world/terrain/crypt-wall.png  texturas de topo e face das muralhas que o jogo
-                                           monta em tempo real (divisórias e blocos que
-                                           mudam com o traçado da expedição)
+                                           monta em tempo real (blocos que mudam com a
+                                           planta da expedição)
 Rode a partir de motor/:  python3 art-tools/crypt-terrain.py
-Escala: 2 pixels por unidade do mundo (a cripta tem 700 x 680 unidades). As muralhas do
-contorno batem com cryptPerimeter em game/regions.js.
+Escala: 2 pixels por unidade do mundo. Tamanhos e estilos batem com cryptChambers em
+game/data/crypt-chambers.js e as muralhas com cryptPerimeter em game/regions.js. As portas
+do norte mudam de lugar com a planta: o jogo desenha a grade por cima da muralha pintada.
 """
 import math
 import sys
@@ -20,11 +22,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stone_kit as sk  # noqa: E402
 
 S = 2
-W, H = 700 * S, 680 * S
+W = 700 * S  # largura do atlas das muralhas
 out = Path(__file__).resolve().parent.parent / "assets" / "new-world" / "terrain"
 
-# Câmaras de sul a norte (topo, altura em unidades): entrada com terra e musgo, galeria
-# úmida e a nave do Guardião com luz violeta nas frestas.
+# As cinco câmaras (tamanho em unidades e estilo), na ordem de cryptChambers.
+ROOMS = [
+    dict(size=(760, 460), style=0, seed=11, entry=True),
+    dict(size=(880, 540), style=0, seed=13),
+    dict(size=(680, 420), style=1, seed=29),
+    dict(size=(900, 540), style=1, seed=23),
+    dict(size=(840, 600), style=2, seed=37),
+]
+
+# Estilos: entrada com terra e musgo, galeria úmida e a nave do Guardião com luz violeta
+# nas frestas.
 chambers = [
     dict(kind="earth", top=482, h=198, seed=11,
          stone=[(96, 88, 80), (92, 84, 78), (100, 91, 82), (88, 81, 76), (95, 87, 79)],
@@ -38,13 +49,11 @@ chambers = [
 ]
 
 NORTH_WALL, NORTH_CAP, SIDE_WALL, SOUTH_WALL = 43, 14, 20, 28
-EXIT_GATE = (301, 399)   # vão da porta norte (unidades, a partir da esquerda)
-ENTRY_GATE = (302, 398)  # vão da escada ao sul
+STAIR = 48  # meia largura da escada ao sul (unidades)
 
 
-def floor(ch):
+def floor(ch, W, h):
     rng = np.random.default_rng(ch["seed"])
-    top, h = ch["top"] * S, ch["h"] * S
     big = ch["kind"] == "rune"
     rects = sk.lay_flagstones(W, h, 34 if big else 30, rng)
     lab, dist, height = sk.stone_field(W, h, rects, rng, warp=3.2, corner=5, bevel=4.5)
@@ -183,11 +192,11 @@ def paste(dst, src, x, y):
     dst[y:y + h, x:x + w] = src
 
 
-def perimeter(img):
+def perimeter(img, pal, seed, entry):
     """Muralhas do contorno: a do norte mostra o topo e a face; as laterais e a do sul
     aparecem só pelo topo, com sombra no chão do lado de dentro."""
-    rng = np.random.default_rng(99)
-    pal = chambers[2]["wall"]
+    H, W = img.shape[:2]
+    rng = np.random.default_rng(seed)
     cap_h, face_h = NORTH_CAP * S, (NORTH_WALL - NORTH_CAP) * S
     cap = wall_cap(W, cap_h, pal, rng)
     face = wall_face(W, face_h, pal, rng)
@@ -198,7 +207,8 @@ def perimeter(img):
     img[cap_h - 2:cap_h, :] *= .45
     img[:3, :] = img[:3, :] * .6 + 70
     # Pilastras salientes ao longo da face norte, e as duas que emolduram a porta.
-    for x in [96, 196, 284, 416, 504, 604]:
+    units = W // S
+    for x in range(96, units - 60, 104):
         wide = 16
         px0 = (x - wide // 2) * S
         tall = face_h + cap_h + 4 * S
@@ -217,7 +227,7 @@ def perimeter(img):
     # Laterais: topo, borda interna escura e sombra no chão.
     for side in (0, 1):
         sw = SIDE_WALL * S
-        c = wall_cap(sw, H, pal if side else chambers[1]["wall"], rng)
+        c = wall_cap(sw, H, pal, rng)
         c *= np.linspace(1.05, .9, H, dtype=np.float32)[:, None, None]
         x0 = 0 if side == 0 else W - sw
         paste(img, c, x0, 0)
@@ -228,17 +238,20 @@ def perimeter(img):
             img[NORTH_WALL * S:, xs] *= .62 + .038 * k
     # Sul: topo baixo com a escada ao meio (a porta é desenhada pelo jogo por cima).
     sh = SOUTH_WALL * S
-    c = wall_cap(W, sh, chambers[0]["wall"], rng)
+    c = wall_cap(W, sh, pal, rng)
     c *= np.linspace(.95, .75, sh, dtype=np.float32)[:, None, None]
-    keep = img[H - sh:, ENTRY_GATE[0] * S:ENTRY_GATE[1] * S].copy()
+    gate = (units // 2 - STAIR, units // 2 + STAIR)
+    keep = img[H - sh:, gate[0] * S:gate[1] * S].copy()
     paste(img, c, 0, H - sh)
     img[H - sh:H - sh + 3, :] = img[H - sh:H - sh + 3, :] * .5 + 60
-    # Degraus que descem da vila: lajes largas cada vez mais escuras.
+    # Degraus: na entrada sobem para a vila (cada vez mais claros); nas outras câmaras
+    # descem da câmara anterior (cada vez mais escuros).
     steps = keep
     for i, y in enumerate(range(0, sh, 9)):
-        steps[y:y + 9] = steps[y:y + 9] * (1 - i * .09)
+        fade = (1 - i * .09) if not entry else (1 + i * .05)
+        steps[y:y + 9] = steps[y:y + 9] * fade
         steps[y:y + 2] = steps[y:y + 2] * .5 + 40
-    paste(img, steps, ENTRY_GATE[0] * S, H - sh)
+    paste(img, steps, gate[0] * S, H - sh)
 
 
 def atlas():
@@ -253,16 +266,19 @@ def atlas():
 
 
 def main():
-    img = np.zeros((H, W, 3), np.float32)
-    for ch in chambers:
-        part = floor(ch)
-        paste(img, part, 0, ch["top"] * S)
-    perimeter(img)
-    # Penumbra geral: o centro de cada câmara é onde a luz das tochas chega.
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    v = 1 - .22 * (((xx - W / 2) / (W / 2)) ** 2)
-    img *= v[..., None]
-    sk.save(img, out / "crypt.png")
+    for n, room in enumerate(ROOMS):
+        w, h = room["size"][0] * S, room["size"][1] * S
+        ch = dict(chambers[room["style"]], seed=room["seed"])
+        img = floor(ch, w, h)
+        perimeter(img, ch["wall"], 99 + n, room.get("entry", False))
+        # Penumbra: o centro da câmara é onde a luz das tochas chega.
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        v = 1 - .22 * (((xx - w / 2) / (w / 2)) ** 2) - .12 * (((yy - h / 2) / (h / 2)) ** 2)
+        img *= v[..., None]
+        sk.save(img, out / f"crypt-{n}.png")
+    old = out / "crypt.png"
+    if old.exists():
+        old.unlink()
     atlas()
 
 

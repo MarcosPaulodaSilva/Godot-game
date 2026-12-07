@@ -1,6 +1,7 @@
 import { CollisionWorld } from "../engine/collision.js";
 import { cityAt, crossingSite, districtScale, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, castleWalls } from "./data/castle-interiors.js";
+import { cryptChambers, cryptPlans, cryptWall } from "./data/crypt-chambers.js";
 import villageMask from "./data/colisao-village.json" with {type:"json"};
 import cityMask from "./data/colisao-city.json" with {type:"json"};
 
@@ -84,13 +85,8 @@ export const regions = {
   // Lugar dos cenários próprios feitos no editor (scenes.js): tamanho, chegada, criaturas e
   // itens vêm do cenário em uso. Só o Laboratório e o botão Testar do editor levam até aqui.
   oficina:{size:[640,400],spawn:[0,120],sites:{},residents:{},enemies:[]},
-  crypt:{
-    size:[700,680],spawn:[0,280],
-    sites:{crypt_inscription:[65,262],crypt_chest:[-56,183],crypt_altar:[-126,5],crypt_reliquary:[57,-242],crypt_branch:[-262,258]},
-    blocks:[[-163,143,18,68],[-163,278,18,56]],
-    gates:[["crypt-sentry",[-60,112,120,30]],["crypt-captain",[-65,-92,130,30]]],
-    residents:{}, enemies:[["crypt-sentry","sentry",-18,181],["crypt-captain","captain",46,5],["crypt-guardian","guardian",0,-224]]
-  }
+  // Câmaras separadas (data/crypt-chambers.js): os pontos e inimigos abaixo são globais.
+  crypt:{size:[2600,4000],spawn:[0,280],sites:{},residents:{},enemies:[]}
 };
 
 
@@ -128,11 +124,11 @@ const exits = {
   ],
   hall:[
     {id:"palace_exit",axis:"y",at:179,direction:1,span:[-50,50],to:"city",arrival:outdoorPassages.hall.arrival},
-    {id:"archive_door",axis:"x",...archiveDoor,direction:1,to:"archives",arrival:[0,155]}
+    // Salão e Arquivo são salas vizinhas do mesmo palácio: a porta leva direto, sem
+    // perguntar se a viagem continua (direct). A pergunta fica para as viagens de verdade.
+    {id:"archive_door",axis:"x",...archiveDoor,direction:1,to:"archives",arrival:[0,155],direct:true}
   ],
-  archives:[{id:"archive_exit",axis:"y",at:179,direction:1,span:[-46,46],to:"hall",arrival:[238,133]}],
-  crypt:[{id:"crypt_retreat",axis:"y",at:310,direction:1,span:[-52,52],to:"village",arrival:outdoorPassages.portal.arrival},
-    {id:"crypt_exit",axis:"y",at:-297,direction:-1,span:[-54,54],to:"village",arrival:outdoorPassages.portal.arrival}]
+  archives:[{id:"archive_exit",axis:"y",at:179,direction:1,span:[-46,46],to:"hall",arrival:[238,133],direct:true}]
 };
 
 // Keep the original occupations and schedules, with points aligned to the painting.
@@ -188,54 +184,131 @@ const roadOrder=["crypt","village","city","hall","archives"];
 function passagePoint(exit) {
   const across=(exit.span[0]+exit.span[1])/2;
   const approach=exit.at-exit.direction*16;
-  return {x:exit.axis==="x"?approach:across,y:exit.axis==="y"?approach:across,name:regionNames[exit.to]};
+  const name=exit.chamber!=null?cryptChambers[exit.chamber].name:regionNames[exit.to];
+  return {x:exit.axis==="x"?approach:across,y:exit.axis==="y"?approach:across,name};
 }
 
-function nextExit(from,to) {
-  const here=roadOrder.indexOf(from),there=roadOrder.indexOf(to);
-  const step=roadOrder[here+Math.sign(there-here)];
+// The exits of the place where the hero stands. In the crypt, `here` names the chamber and
+// the plan of the expedition ({chamber, variant}).
+export function exitsHere(zone,here) {
+  if (zone==="crypt") return cryptDoors(here?.chamber??0,here?.variant??0);
+  return exits[zone]??[];
+}
+
+// The first door on the way from one chamber to another chamber or out ("village").
+export function cryptWay(from,goal,variant=0) {
+  const seen=new Set([from]),queue=[[from,null]];
+  while (queue.length) {
+    const [index,first]=queue.shift();
+    for (const door of cryptDoors(index,variant)) {
+      const next=door.chamber??door.to;
+      if (next===goal) return first??door;
+      if (door.chamber==null || seen.has(next)) continue;
+      seen.add(next);
+      queue.push([next,first??door]);
+    }
+  }
+  return null;
+}
+
+function nextExit(from,to,here) {
+  if (from==="crypt") return cryptWay(here?.chamber??0,"village",here?.variant??0);
+  const here2=roadOrder.indexOf(from),there=roadOrder.indexOf(to);
+  const step=roadOrder[here2+Math.sign(there-here2)];
   return (exits[from]??[]).find(path=>path.to===step);
 }
 
-export function nextPassage(from,to) {
-  const exit=nextExit(from,to);
+export function nextPassage(from,to,here) {
+  const exit=nextExit(from,to,here);
   return exit?passagePoint(exit):null;
 }
 
-export function nextPassageAccess(from,to,campaign,cleared) {
-  const exit=nextExit(from,to);
+export function nextPassageAccess(from,to,campaign,cleared,here) {
+  const exit=nextExit(from,to,here);
   if (!exit) return null;
   const {allowed,message}=travelOffer(exit,campaign,cleared);
   return {point:passagePoint(exit),restriction:allowed?null:message};
 }
 
-export function mapPassages(zone,campaign,cleared) {
-  return (exits[zone]??[]).map(exit=>({
+export function mapPassages(zone,campaign,cleared,here) {
+  return exitsHere(zone,here).map(exit=>({
     ...passagePoint(exit),id:exit.id,allowed:travelOffer(exit,campaign,cleared).allowed
   }));
 }
 
-export function cryptLayout(seed,version=2) {
-  const positions=[
-    [[-208,202,34,26],[123,233,38,28],[150,-52,32,27],[-143,-162,34,28]],
-    [[-232,167,34,24],[196,195,34,32],[-205,30,28,31],[177,-187,34,32]],
-    [[-184,243,35,23],[167,175,29,34],[197,12,36,25],[-158,-151,32,30]]
-  ];
-  const variant=Math.abs(seed|0)%positions.length;
-  const offsets=[[0,0],[104,-104],[-84,96]];
-  const name=version===1?"Galeria antiga":["Nave do Marco","Passagens da Vigília","Claustro Partido"][variant];
-  const gates=regions.crypt.gates.map(([id,[x,y,w,h]],i)=>[id,[x+(version===1?0:offsets[variant][i]),y,w,h]]);
+// ---- Cripta em câmaras (0.10.95) ----
+// Cada câmara de data/crypt-chambers.js vira um retângulo do plano da cripta. A câmera e a
+// colisão ficam presas na câmara onde o herói está; as portas levam à próxima com o
+// escurecer de sempre, sem perguntar.
+const chamberAt=(index,[x,y])=>{const [cx,cy]=cryptChambers[index].center;return [cx+x,cy+y];};
+export function cryptChamberRect(index) {
+  const {center:[cx,cy],size:[w,h]}=cryptChambers[index];
+  return {x:cx-w/2,y:cy-h/2,w,h};
+}
+export function cryptChamberOf(x,y) {
+  return cryptChambers.findIndex((c,i)=>{
+    const r=cryptChamberRect(i);
+    return x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h;
+  });
+}
+export const cryptVariant=seed=>seed==null?0:Math.abs(seed|0)%cryptPlans.length;
+
+// Pontos de chegada: pela escada do sul, ou diante de uma das portas do norte.
+function arrivalAt(index,via,variant) {
+  const r=cryptChamberRect(index),[cx]=cryptChambers[index].center;
+  if (via==="south") return [cx,r.y+r.h-60];
+  const door=cryptChambers[index].north[+via.split(":")[1]];
+  return [cx+door.x[variant],r.y+cryptWall.north+26];
+}
+
+// As portas de uma câmara, no formato das saídas das outras regiões (detectExit).
+export function cryptDoors(index,variant=0) {
+  const chamber=cryptChambers[index],r=cryptChamberRect(index),[cx]=chamber.center;
+  const destination=door=>door.to==="village"?{to:"village",arrival:outdoorPassages.portal.arrival}:
+    {to:"crypt",chamber:door.to,arrival:arrivalAt(door.to,door.via,variant)};
+  const doors=chamber.north.map((door,i)=>{
+    const x=cx+door.x[variant];
+    return {id:door.id,axis:"y",at:r.y+cryptWall.north,direction:-1,span:[x-49,x+49],direct:true,
+      requires:door.requires??null,side:"north",slot:i,art:[x-49,r.y+cryptWall.cap,98,cryptWall.north-cryptWall.cap],
+      ...destination(door)};
+  });
+  const south=chamber.south;
+  doors.push({id:south.id,axis:"y",at:r.y+r.h-30,direction:1,span:[cx-48,cx+48],direct:true,
+    requires:null,side:"south",art:[cx-48,r.y+r.h-cryptWall.south-1,96,16],...destination(south)});
+  return doors;
+}
+
+export function cryptLayout(seed) {
+  const variant=cryptVariant(seed);
+  const obstacles=cryptChambers.map((chamber,i)=>seed===null?[]:chamber.obstacles[variant].map(([x,y,w,h])=>{
+    const [gx,gy]=chamberAt(i,[x,y]);return [gx,gy,w,h];
+  }));
+  const [bx,by]=chamberAt(2,[0,-30]);
   return {
-    variant,name,gates,obstacles:seed===null?[]:positions[variant],
-    branch:variant===1?[["crypt-branch","rune_shard",-254,225]]:[["crypt-branch","rune_wisp",-254,225]]
+    variant,name:cryptPlans[variant],obstacles,
+    branch:[["crypt-branch",variant===1?"rune_shard":"rune_wisp",bx,by]]
   };
 }
 
-const cryptSupport=[
-  ["crypt-vestige","rune_shard",75,224],["crypt-wisp","rune_wisp",105,168],
-  ["crypt-keystone","rune_shard",103,34],["crypt-lantern","rune_wisp",-108,-22],
-  ["crypt-shard","rune_shard",-96,-190],["crypt-echo","rune_wisp",115,-217]
-];
+// Muralhas do contorno de cada câmara, pintadas no chão (art-tools/crypt-terrain.py): a do
+// norte com topo e face, as laterais e a do sul só com o topo. Os vãos das portas ficam
+// livres; uma grade fechada barra o herói pela regra da porta (travelOffer), com aviso.
+export function cryptPerimeter(index,variant=0) {
+  const r=cryptChamberRect(index),{north,side,south}=cryptWall;
+  const walls=[[r.x,r.y,side,r.h],[r.x+r.w-side,r.y,side,r.h]];
+  const strip=(y,h,gaps)=>{
+    let left=r.x;
+    for (const [a,b] of gaps.sort((p,q)=>p[0]-q[0])) {walls.push([left,y,a-left,h]);left=b;}
+    walls.push([left,y,r.x+r.w-left,h]);
+  };
+  const doors=cryptDoors(index,variant);
+  strip(r.y,north,doors.filter(d=>d.side==="north").map(d=>d.span));
+  strip(r.y+r.h-south,south,doors.filter(d=>d.side==="south").map(d=>d.span));
+  return walls.filter(([, ,w])=>w>0);
+}
+
+regions.crypt.sites=Object.fromEntries(cryptChambers.flatMap((chamber,i)=>
+  Object.entries(chamber.sites).map(([id,point])=>[id,chamberAt(i,point)])));
 
 export const cryptScenery=[
   {id:"crypt_inscription",w:22,offset:16,depth:8},
@@ -247,34 +320,29 @@ export const cryptScenery=[
   const [x,y]=regions.crypt.sites[id];
   return {id,x:x+shiftX,y:y-offset,w,depth};
 });
-export const cryptBraziers=[
-  {x:-304,y:194,w:21,depth:8},{x:304,y:194,w:21,depth:8},
-  {x:-302,y:-11,w:21,depth:8},{x:302,y:-11,w:21,depth:8},
-  {x:-76,y:-278,w:23,depth:8},{x:89,y:-278,w:23,depth:8}
-];
+export const cryptBraziers=cryptChambers.flatMap((chamber,i)=>chamber.braziers.map(point=>{
+  const [x,y]=chamberAt(i,point);
+  return {x,y,w:i===4?23:21,depth:8};
+}));
 
-// Muralhas do contorno pintadas no chão da cripta (art-tools/crypt-terrain.py): a do norte
-// tem topo e face até a porta do Guardião, as laterais e a do sul só o topo. Os vãos das
-// duas portas ficam livres.
-export const cryptPerimeter=[
-  [-350,-340,20,680],[330,-340,20,680],
-  [-350,-340,301,43],[49,-340,301,43],
-  [-350,312,302,28],[48,312,302,28]
-];
-
-export function cryptMasonry(layout) {
-  const edge=regions.crypt.size[0]/2;
-  return [...regions.crypt.blocks,...layout.obstacles,...layout.gates.flatMap(([, [x,y,w,h]])=>[
-    [-edge,y,x+edge,h],[x+w,y,edge-x-w,h]
-  ])];
+export function cryptMasonry(layout,chamber=null) {
+  return chamber==null?layout.obstacles.flat():layout.obstacles[chamber]??[];
 }
+const supportIds=new Set(["crypt-vestige","crypt-wisp","crypt-keystone","crypt-lantern","crypt-shard","crypt-echo"]);
 export function cryptEnemies(expedition) {
-  const branch=expedition ? cryptLayout(expedition.seed,expedition.layoutVersion??1).branch : [];
-  const support=expedition?.encounterVersion===2 ? cryptSupport : [];
-  return [...regions.crypt.enemies,...branch,...support];
+  const layout=cryptLayout(expedition?.seed??null);
+  const all=cryptChambers.flatMap((chamber,i)=>chamber.enemies.map(([id,kind,x,y])=>{
+    const gate=chamber.north.find(door=>door.requires===id || door.requires && x==="gate");
+    const lx=x==="gate"?gate.x[layout.variant]:x;
+    return [id,kind,...chamberAt(i,[lx,y])];
+  }));
+  const bosses=all.filter(([id])=>!supportIds.has(id));
+  const support=expedition?.encounterVersion===2?all.filter(([id])=>supportIds.has(id)):[];
+  return [...bosses,...(expedition?layout.branch:[]),...support];
 }
+regions.crypt.enemies=cryptEnemies(null);
 
-export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2) {
+export function buildCollision(zone, cleared = {}, seed = null, chamber = 0) {
   const region = regions[zone];
   if (!region) throw new RangeError("Região inválida");
   const c = new CollisionWorld();
@@ -283,11 +351,14 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   for (const wall of castleWalls[zone]??[]) c.addRect(...wall);
   for (const {x,y,w,depth} of castleFurniture[zone]??[]) if (depth) c.addRect(x-w/2,y-depth,w,depth);
   if (zone==="crypt") {
-    const layout=cryptLayout(seed,layoutVersion);
-    for (const block of cryptMasonry(layout)) c.addRect(...block);
-    for (const wall of cryptPerimeter) c.addRect(...wall);
-    for (const {x,y,w,depth} of [...cryptScenery,...cryptBraziers]) c.addRect(x-w/2,y-depth,w,depth);
-    for (const [id,span] of layout.gates) if (!cleared[id]) c.addRect(...span);
+    // Só a câmara do herói existe para o corpo e para a câmera.
+    const index=cryptChambers[chamber]?chamber:0,r=cryptChamberRect(index);
+    c.bounds={x:r.x+6,y:r.y+6,w:r.w-12,h:r.h-12};
+    const layout=cryptLayout(seed);
+    for (const block of cryptMasonry(layout,index)) c.addRect(...block);
+    for (const wall of cryptPerimeter(index,layout.variant)) c.addRect(...wall);
+    for (const {x,y,w,depth} of [...cryptScenery,...cryptBraziers])
+      if (cryptChamberOf(x,y)===index) c.addRect(x-w/2,y-depth,w,depth);
   }
   const district=districts[zone];
   if (district) {
@@ -299,8 +370,8 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
 }
 
 
-export function detectExit(zone, before, after) {
-  for (const exit of exits[zone] ?? []) {
+export function detectExit(zone, before, after, list = exits[zone] ?? []) {
+  for (const exit of list) {
     const {axis, at, direction, span} = exit;
     const crossed = (before[axis]-at)*direction < 0 && (after[axis]-at)*direction >= 0;
     if (!crossed) continue;
@@ -311,16 +382,25 @@ export function detectExit(zone, before, after) {
   }
   return null;
 }
+const doorLocks={
+  "crypt-sentry":"A grade não se ergue enquanto a Sentinela dos Glifos estiver de pé.",
+  "crypt-captain":"A grade não se ergue enquanto o Colosso de Basalto estiver de pé."
+};
 export function travelOffer(exit, campaign, cleared = {}) {
   const done = id => campaign.quests[id] === "done";
   const conditions = {
     west_road:[done("invitation"),"A Estrada Real recebe viajantes com convite dos Morigan."],
     castle_gate:[done("flour") && done("caravan"),"Traga os dois relatos registrados na Guilda."],
     archive_door:[done("audience"),"A Sala dos Relatórios abre após a audiência."],
-    crypt_exit:[!!(campaign.expedition ? cleared["crypt-guardian"] : done("guardian")),"O Guardião ainda protege a saída."]
+    crypt_exit:[!!(campaign.expedition ? cleared["crypt-guardian"] : done("guardian")),"O Guardião ainda protege a saída."],
+    // Quem desce numa expedição só sai pela vitória (ou carregado depois de uma queda).
+    crypt_retreat:[!campaign.expedition || campaign.expedition.finished || !!cleared["crypt-guardian"],
+      "A grade da escada desceu atrás de você. Só se sai da cripta depois de derrotar o Guardião."]
   };
-  const [allowed, reason] = conditions[exit.id] ?? [true, ""];
-  const name=regionNames[exit.to];
-  const prompt=exit.id==="crypt_portal"?"Atravessar o portal da "+name+"?":"Continuar para "+name+"?";
+  const lock=exit.requires && exit.id!=="crypt_exit" && !cleared[exit.requires]?doorLocks[exit.requires]:null;
+  const [allowed, reason] = lock ? [false, lock] : conditions[exit.id] ?? [true, ""];
+  const name=exit.chamber!=null?cryptChambers[exit.chamber].name:regionNames[exit.to];
+  const prompt=exit.id==="crypt_portal"?`Atravessar o portal da ${name}? Lá dentro não há volta: a saída só se abre depois do Guardião.`:
+    "Continuar para "+name+"?";
   return {...exit,allowed,message:allowed?prompt:reason};
 }

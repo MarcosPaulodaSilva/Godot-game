@@ -15,7 +15,8 @@
 import { groundTexture, groundTypes, sceneCreatures, sceneFolk, scenePieces } from "./data/scene-pieces.js";
 import { catalog, droppable } from "./equipment.js";
 import { paintingSizes, districtScale, outdoorPassages } from "./data/districts.js";
-import { ambushSpawns, buildCollision, crossingSite, cryptEnemies, cryptLayout, guestResidents, regions } from "./regions.js";
+import { ambushSpawns, buildCollision, crossingSite, cryptChamberOf, cryptChamberRect, cryptDoors, cryptEnemies, guestResidents, regions } from "./regions.js";
+import { cryptChambers } from "./data/crypt-chambers.js";
 import { nightSpawns } from "./night-watch.js";
 import villageScene from "./data/cenarios/village.json" with {type:"json"};
 import citySceneData from "./data/cenarios/city.json" with {type:"json"};
@@ -268,9 +269,13 @@ export function protectedPoints(zone) {
   if (!region) return [];
   // The hall also keeps the arrival back from the Archive and the Archive door itself.
   const extra=zone==="village"?[nightSpawns,ambushSpawns]:zone==="hall"?[[238,133],[262,135],[262,150]]:
-    zone==="crypt"?[[0,300],[0,-290],...cryptVariants.flatMap(seed=>[
-      ...cryptEnemies({seed,layoutVersion:2,encounterVersion:2}),
-      ...cryptLayout(seed,2).gates.flatMap(([,[x,y,w,h]])=>[[x+w/2,y-12],[x+w/2,y+h/2],[x+w/2,y+h+12]])])]:[];
+    zone==="crypt"?cryptVariants.flatMap(seed=>[
+      ...cryptEnemies({seed,layoutVersion:3,encounterVersion:2}),
+      // Every door of every chamber: the approach, the doorway and the arrival beyond it.
+      ...cryptChambers.flatMap((c,i)=>cryptDoors(i,seed).flatMap(d=>{
+        const x=(d.span[0]+d.span[1])/2;
+        return [[x,d.at-d.direction*16],[x,d.at+d.direction*6],d.arrival];
+      }).filter(([x,y])=>cryptChamberOf(x,y)>=0))]):[];
   const own={village:["west","portal"],city:["city","hall"]}[zone]??[];
   const passages=own.flatMap(id=>[outdoorPassages[id].arrival,outdoorPassages[id].position]);
   const points=pairs([region.spawn,region.sites,region.residents,region.enemies,guestResidents[zone]??{},passages,...extra]);
@@ -292,8 +297,8 @@ export const sceneDoors=scene=>!scene?[]:scene.objetos.flatMap((o,i)=>o.destino?
 // Caminhos: pontos importantes que o cenário deixou sem caminho a pé a partir da chegada.
 // Faz duas varreduras em grade de 4 unidades (sem e com o cenário) e devolve só os pontos
 // que o cenário isolou, para o editor avisar antes que um morador fique preso.
-function reachable(collision,points,start,[w,h],r=6,step=4) {
-  const cols=Math.ceil(w/step),rows=Math.ceil(h/step),left=-w/2,top=-h/2;
+function reachable(collision,points,start,[w,h],r=6,step=4,[left,top]=[-w/2,-h/2]) {
+  const cols=Math.ceil(w/step),rows=Math.ceil(h/step);
   const seen=new Uint8Array(cols*rows),queue=[];
   const cell=(x,y)=>[Math.round((x-left)/step),Math.round((y-top)/step)];
   const free=(c,r2)=>c>=0 && r2>=0 && c<cols && r2<rows && !collision.blocked(left+c*step,top+r2*step,r);
@@ -321,16 +326,19 @@ export function cutOffPoints(scene) {
   const start=scene.base==="vazio"?scene.chegada:regions[zone].spawn;
   const points=scene.base==="vazio"?[...sceneDoors(scene).map(d=>[d.x,d.y]),...scene.itens.map(i=>[i.x,i.y])]:keep;
   const solids=sceneSolids(scene,keep).rects;
-  // The crypt is checked in each of its layouts with every gate open.
-  const worlds=zone==="crypt"?cryptVariants.map(seed=>()=>buildCollision("crypt",
-    Object.fromEntries(regions.crypt.gates.map(([id])=>[id,true])),seed,2)):[()=>buildCollision(zone)];
+  // The crypt is checked chamber by chamber, in each of its plans, from the chamber's stairs.
+  const worlds=zone==="crypt"?cryptVariants.flatMap(seed=>cryptChambers.map((c,i)=>{
+    const r=cryptChamberRect(i),door=cryptDoors(i,seed).find(d=>d.side==="south");
+    return {make:()=>buildCollision("crypt",{},seed,i),start:[(door.span[0]+door.span[1])/2,door.at-30],
+      area:[r.w,r.h],origin:[r.x,r.y]};
+  })):[{make:()=>buildCollision(zone),start,area:size}];
   const cut=new Set();
   for (const world of worlds) {
-    const base=world();
+    const base=world.make();
     if (scene.base==="vazio") base.bounds={x:-size[0]/2+6,y:-size[1]/2+6,w:size[0]-12,h:size[1]-12};
-    const before=scene.base==="vazio"?points.map(()=>true):reachable(base,points,start,size);
+    const before=scene.base==="vazio"?points.map(()=>true):reachable(base,points,world.start,world.area,6,4,world.origin);
     for (const rect of solids) base.addRect(...rect);
-    const after=reachable(base,points,start,size);
+    const after=reachable(base,points,world.start,world.area,6,4,world.origin);
     points.forEach((p,i)=>{if (before[i] && !after[i]) cut.add(i);});
   }
   return points.filter((p,i)=>cut.has(i));

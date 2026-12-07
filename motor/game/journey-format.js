@@ -4,7 +4,7 @@
 // Each published edition has a real save in tests/fixtures/saves, opened by tests/save-compat.mjs.
 import { districts } from "./data/districts.js";
 import { beltSize, beltable, droppable, isDagger, itemFor, offHandFits, refineMax } from "./equipment.js";
-import { buildCollision, regions } from "./regions.js";
+import { buildCollision, cryptChamberOf, cryptDoors, cryptVariant, regions } from "./regions.js";
 import { isEnemyKind } from "./combat.js";
 import { nightSpawns } from "./night-watch.js";
 import { skills } from "./progression.js";
@@ -150,7 +150,23 @@ export function readJourney(state) {
   }
   player.bowCharge=null;
   player.guard=0;
-  const collision=buildCollision(zone,copy.cleared,campaign.expedition?.seed??null,campaign.expedition?.layoutVersion??1);
+  // 0.10.95: the crypt became separate chambers. An expedition from before keeps its plan,
+  // seed and victories; its creatures wake again at their new posts, and a hero saved inside
+  // goes on from the chamber of the next encounter.
+  let cryptArrival=null;
+  const expedition=campaign.expedition;
+  if (expedition && (expedition.layoutVersion??1)<3) {
+    expedition.layoutVersion=3;
+    delete copy.encounters.crypt;
+    if (zone==="crypt") cryptArrival=cryptResume(copy.cleared,expedition);
+  }
+  if (zone==="crypt" && !cryptArrival && cryptChamberOf(player.x,player.y)<0) cryptArrival=cryptResume(copy.cleared,expedition);
+  if (cryptArrival) {
+    Object.assign(player,point(cryptArrival),{swing:null,dodge:0,guard:0});
+    copy.enemies=[];copy.projectiles=[];
+  }
+  const chamber=zone==="crypt"?Math.max(0,cryptChamberOf(player.x,player.y)):0;
+  const collision=buildCollision(zone,copy.cleared,campaign.expedition?.seed??null,chamber);
   // Saves from before the escort update may be missing Konrad in destination maps.
   const flags=copy.campaign.flags;
   const following=flags.konradDuty==="follow" && flags.konradHp!==0;
@@ -181,5 +197,13 @@ export function readJourney(state) {
   if (following && !copy.residents.konrad) {
     copy.residents.konrad={x:copy.player.x,y:copy.player.y,r:6,inside:false,frame:0,activity:"acompanhando"};
   }
-  return {journey:copy,collision,relocated,following};
+  return {journey:copy,collision,relocated,following,cryptArrival};
+}
+
+// Where a hero saved in the old single-room crypt goes on: the chamber of the next encounter.
+function cryptResume(cleared,expedition) {
+  const variant=cryptVariant(expedition?.seed??null);
+  const chamber=cleared["crypt-captain"]?4:cleared["crypt-sentry"]?3:0;
+  const door=cryptDoors(chamber,variant).find(d=>d.side==="south");
+  return [(door.span[0]+door.span[1])/2,door.at-30];
 }

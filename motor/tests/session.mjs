@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
-import { buildCollision, cryptLayout, regions } from "../game/regions.js";
+import { buildCollision, cryptChamberOf, cryptDoors, exitsHere, regions } from "../game/regions.js";
 import { outdoorPassages, toPainting } from "../game/data/districts.js";
 import { residentsAway, secondsAt } from "../game/clock.js";
 import { residentMarker } from "../game/objectives.js";
@@ -67,9 +67,24 @@ function talk(g,id,choice) {
 function walkAcross(g, axis, at, other, direction, accepted=true) {
   const approach={ [axis]:at-direction*15, [axis==="x"?"y":"x"]:other };
   walk(g,approach);
-  for(let i=0;i<32 && !g.pendingTravel;i++) g.step(STEP,{[axis]:direction});
+  const start=g.collision;
+  for(let i=0;i<32 && !g.pendingTravel && g.collision===start;i++) g.step(STEP,{[axis]:direction});
+  // Rooms of the same palace open straight away, without the travel panel.
+  if (g.collision!==start) return true;
   assert.ok(g.pendingTravel, g.zone+" faixa "+at);
   return g.respondToTravel(accepted);
+}
+
+// Crypt doors and the palace rooms open at once (no travel panel): true when the hero passed.
+function walkDoor(g,id) {
+  const door=exitsHere(g.zone,g.zone==="crypt"?g.cryptHere():null).find(d=>d.id===id);
+  assert.ok(door,id);
+  const x=(door.span[0]+door.span[1])/2;
+  walk(g,{x,y:door.at-door.direction*15});
+  const start=g.collision;
+  for (let i=0;i<40 && g.collision===start;i++) g.step(STEP,{y:door.direction});
+  assert.equal(g.pendingTravel,null,"passagem direta não abre o painel de viagem");
+  return g.collision!==start;
 }
 
 function walkOutdoor(g,key,accepted=true) {
@@ -107,12 +122,20 @@ function defeat(g,id) {
 }
 test("geometria dos pontos de diálogo, entradas e spawns",()=>{
   for(const [zone,region] of Object.entries(regions)) {
-    const col=buildCollision(zone,Object.fromEntries((region.gates??[]).map(([id])=>[id,true])));
-    for(const [id,p] of Object.entries({...region.sites,spawn:region.spawn,...Object.fromEntries(region.enemies.map(([id,,x,y])=>[id,[x,y]]))}))
-      assert.equal(col.blocked(...p,7),false,zone+" "+id);
-    const spawn={x:region.spawn[0],y:region.spawn[1]};
+    // In the crypt each point is checked in its own chamber, from that chamber's stairs.
+    const chamber=([x,y])=>zone==="crypt"?cryptChamberOf(x,y):0;
+    const col=p=>buildCollision(zone,{},null,chamber(p));
+    const entry=p=>{
+      if (zone!=="crypt") return {x:region.spawn[0],y:region.spawn[1]};
+      const door=cryptDoors(chamber(p)).find(d=>d.side==="south");
+      return {x:(door.span[0]+door.span[1])/2,y:door.at-30};
+    };
+    for(const [id,p] of Object.entries({...region.sites,spawn:region.spawn,...Object.fromEntries(region.enemies.map(([id,,x,y])=>[id,[x,y]]))})) {
+      assert.ok(chamber(p)>=0,zone+" "+id+" fora das câmaras");
+      assert.equal(col(p).blocked(...p,7),false,zone+" "+id);
+    }
     for (const [id,[x,y]] of Object.entries(region.sites))
-      assert.ok(route(col,spawn,{x,y},7).length,zone+" "+id+" deve ser alcançável a pé");
+      assert.ok(route(col([x,y]),entry([x,y]),{x,y},7).length,zone+" "+id+" deve ser alcançável a pé");
   }
 });
 
@@ -163,33 +186,33 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(g.equip("iron_sword"));
   assert.ok(g.equip("leather_torso"));
   assert.equal(walkOutdoor(g,"portal"),true);
-  const expedition=g.campaign.expedition;
-  const gateCenters=cryptLayout(expedition.seed,expedition.layoutVersion).gates
-    .map(([, [x,y,w,h]])=>[x+w/2,y+h/2]);
-  assert.equal(g.collision.blocked(...gateCenters[0],7),true);
-  assert.equal(route(g.collision,g.player,{x:0,y:14},7).length,0,"O primeiro portão impede o contorno");
-  assert.equal(walkAcross(g,"y",310,0,1),true);
-  assert.equal(g.zone,"village");
-  assert.equal(walkOutdoor(g,"portal"),true);
+  // The crypt is a run of small chambers: from the stairs no boss is in sight, the way back
+  // stays shut until the Guardian falls and each grate waits for its encounter.
+  assert.deepEqual(g.enemies.map(e=>e.kind).filter(kind=>!kind.startsWith("rune_")),[]);
+  assert.equal(walkDoor(g,"crypt_retreat"),false);
+  assert.equal(g.zone,"crypt");
+  assert.ok(walkDoor(g,"crypt_door_1"));
+  assert.equal(walkDoor(g,"crypt_gate_1"),false,"A grade da Sentinela segura a passagem");
   defeat(g,"crypt-sentry");
   assert.equal(talk(g,"crypt_chest").choices[0]?.id,"claim");
   talk(g,"crypt_chest","claim");
   assert.equal(talk(g,"crypt_chest","claim").choices.length,0);
+  assert.ok(walkDoor(g,"crypt_side"));
   defeat(g,"crypt-branch");
   assert.equal(talk(g,"crypt_branch").choices[0]?.id,"claim");
   talk(g,"crypt_branch","claim");
-  assert.equal(g.collision.blocked(...gateCenters[0],7),false);
-  assert.equal(g.collision.blocked(...gateCenters[1],7),true);
+  assert.ok(walkDoor(g,"crypt_down_side"));
+  assert.ok(walkDoor(g,"crypt_gate_1"));
+  assert.equal(walkDoor(g,"crypt_gate_2"),false,"A grade do Colosso segura a passagem");
   defeat(g,"crypt-captain");
-  assert.equal(g.collision.blocked(...gateCenters[1],7),false);
   talk(g,"crypt_altar","claim");
   g.save();
   assert.ok(g.load());
-  assert.equal(g.collision.blocked(...gateCenters[0],7),false);
-  assert.equal(g.collision.blocked(...gateCenters[1],7),false);
+  assert.ok(walkDoor(g,"crypt_gate_2"));
   defeat(g,"crypt-guardian");
   talk(g,"crypt_reliquary","claim");
-  assert.equal(walkAcross(g,"y",-297,0,-1),true);
+  assert.ok(walkDoor(g,"crypt_exit"));
+  assert.equal(g.zone,"village");
   talk(g,"brunna","invite");
   assert.equal(g.journal().currentChapter,2);
   assert.equal(walkOutdoor(g,"west",false),false);
@@ -305,11 +328,16 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   // The Guardian no longer flinches at every light blow (poise): like a person, this scripted
   // hero carries tonics into the awakened crypt instead of trading blows with nothing in the bag.
   g.campaign.bag.red_tonic=(g.campaign.bag.red_tonic??0)+4;
-  for (const id of ["crypt-sentry","crypt-captain","crypt-guardian"]) defeat(g,id);
+  assert.ok(walkDoor(g,"crypt_door_1"));
+  defeat(g,"crypt-sentry");
+  assert.ok(walkDoor(g,"crypt_gate_1"));
+  defeat(g,"crypt-captain");
+  assert.ok(walkDoor(g,"crypt_gate_2"));
+  defeat(g,"crypt-guardian");
   assert.ok(talk(g,"crypt_reliquary").choices.some(c=>c.id==="shard"));
   assert.match(talk(g,"crypt_reliquary","shard").text,/Nada se abre/);
   assert.equal(g.campaign.quests.shard_door,"done");
-  assert.equal(walkAcross(g,"y",-297,0,-1),true);
+  assert.ok(walkDoor(g,"crypt_exit"));
   // From level 4 the road keeps up with the hero (roadMight); this walk ignores the bandits, so it carries tonics.
   g.campaign.bag.red_tonic+=3;
   assert.ok(walkOutdoor(g,"west"));
@@ -387,14 +415,17 @@ test("Konrad segue pela passagem, espera no local e volta ao posto",()=>{
   walk(g,{x:45,y:250});
   assert.equal(g.residents.konrad.x,post.x);
   g.lab.mark();
-  assert.ok(walkAcross(g,"y",310,0,1));
+  // The stairs open once the Guardian is down.
+  g.cleared["crypt-guardian"]=true;
+  assert.ok(walkDoor(g,"crypt_retreat"));
   assert.equal(g.residents.konrad,undefined);
   assert.match(residentMarker(g).note,/posto combinado.*Cripta/);
   assert.ok(walkOutdoor(g,"portal"));
   assert.equal(g.residents.konrad.x,post.x);
   talk(g,"konrad","post");
   assert.equal(g.residents.konrad,undefined);
-  assert.match(residentMarker(g).note,/Próxima passagem · Grünwald/);
+  // A new expedition: the stairs are shut again until the Guardian falls.
+  assert.match(residentMarker(g).note,/Guardião/);
   assert.doesNotMatch(residentMarker(g).note,/posto combinado/);
   g.lab.repeat();
   assert.equal(g.residents.konrad.x,post.x);

@@ -5,7 +5,8 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, shardCalling, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
-import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regionNames, regions, travelOffer } from "./regions.js";
+import { ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, regionNames, regions, travelOffer } from "./regions.js";
+import { cryptChambers } from "./data/crypt-chambers.js";
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -39,7 +40,9 @@ const beltInterval=.9, beltQueue=.45, noticeTime=3.5, purseHint=150;
 // Piles closer than this merge into one when an item is dropped.
 const pileMerge=18;
 const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
-const collisionFor=(zone,cleared,expedition)=>buildCollision(zone,cleared,expedition?.seed??null,expedition?.layoutVersion??1);
+// In the crypt the collision is the chamber around `at` (the hero's position or arrival).
+const chamberAround=at=>Math.max(0,cryptChamberOf(at?.x??0,at?.y??0));
+const collisionFor=(zone,cleared,expedition,at)=>buildCollision(zone,cleared,expedition?.seed??null,zone==="crypt"?chamberAround(at):0);
 const cryptSites={
   crypt_inscription:"Inscrições da cripta",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
   crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
@@ -176,10 +179,13 @@ export class Session {
     }
     if (this.zone==="crypt") {
       const expedition=this.campaign.expedition;
-      const layout=cryptLayout(expedition?.seed??null,expedition?.layoutVersion??1);
+      const {chamber,variant}=this.cryptHere();
+      const layout=cryptLayout(expedition?.seed??null);
       return {
-        masonry:cryptMasonry(layout),
-        gates:layout.gates.map(([id,span])=>({span,open:!!this.cleared[id]})),
+        chamber,style:cryptChambers[chamber].style,
+        masonry:cryptMasonry(layout,chamber),
+        gates:cryptDoors(chamber,variant).map(door=>({span:door.art,side:door.side,
+          open:door.side==="south"?travelOffer(door,this.campaign,this.cleared).allowed || door.to==="crypt":!door.requires || !!this.cleared[door.requires]})),
         guardianDefeated:!!this.cleared["crypt-guardian"],opened:{...expedition?.opened}
       };
     }
@@ -362,10 +368,17 @@ export class Session {
     return nearest;
   }
 
+  // Where the hero is in the crypt: the chamber and the plan of this expedition.
+  cryptHere() {
+    return {chamber:chamberAround(this.player),variant:cryptVariant(this.campaign.expedition?.seed??null)};
+  }
+
   rememberEncounters() {
     if (this.activeEncounter==null) return;
     const scope=this.activeEncounter;
-    const living={};
+    // The other crypt chambers keep the creatures as the hero left them.
+    const kept=this.zone==="crypt" && this.encounters.crypt?.scope===scope?this.encounters.crypt.living:{};
+    const living={...kept};
     for (const e of this.enemies) {
       if (e.hp<=0 || this.cleared[e.id]) continue;
       living[e.id]={x:e.x,y:e.y,hp:e.hp,techniqueWait:e.techniqueWait,nextRune:e.nextRune};
@@ -374,8 +387,8 @@ export class Session {
   }
 
   // Collision of a zone with the scenery built in the editor on top (scenes.js).
-  collisionIn(zone) {
-    const collision=collisionFor(zone,this.cleared,this.campaign.expedition);
+  collisionIn(zone,at=this.player) {
+    const collision=collisionFor(zone,this.cleared,this.campaign.expedition,at);
     const scene=this.scenery?.forZone(zone);
     if (!scene) return collision;
     if (zone===workshopZone) {
@@ -425,8 +438,8 @@ export class Session {
       for (const id of Object.keys(this.cleared)) if (id.startsWith("cena-")) delete this.cleared[id];
       if (this.campaign.flags.sceneFinds) delete this.campaign.flags.sceneFinds[scene.id];
     }
-    const collision=this.collisionIn(zone);
     const p=point(arrival);
+    const collision=this.collisionIn(zone,p);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.rememberEncounters();
     this.zone=zone;
@@ -441,7 +454,15 @@ export class Session {
     const nightHere=zone==="village" && isNight(this.hour);
     const extra=nightHere?nightSpawns.filter(([id])=>!nearSunrise(this.seconds) || living[id]):[];
     const sceneRoster=zone===workshopZone && scene?sceneEnemies(scene):[];
-    const roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone),...sceneRoster];
+    let roster=zone==="crypt"?cryptEnemies(this.campaign.expedition):[...regions[zone].enemies,...extra,...this.ambushHere(zone),...sceneRoster];
+    if (zone==="crypt") {
+      // Only the creatures of this chamber wake; the others wait in the encounter memory.
+      const chamber=chamberAround(p);
+      const elsewhere=roster.filter(([, ,x,y])=>cryptChamberOf(x,y)!==chamber).map(([id])=>id);
+      roster=roster.filter(([id])=>!elsewhere.includes(id));
+      const waiting=Object.fromEntries(Object.entries(living).filter(([id])=>elsewhere.includes(id)));
+      this.encounters.crypt={scope:this.activeEncounter,living:waiting};
+    }
     // Carrying the Fragment to the reliquary (chapter 4) wakes the whole crypt, so the Guardian
     // of that expedition is the chapter's climax and not a lighter copy of the first fight.
     this.enemies=roster.filter(([id])=>!this.cleared[id]).map(def=>{
@@ -561,14 +582,22 @@ export class Session {
         speaker.activity="conversando na praça";
       }
     }
-    const exit=detectExit(this.zone,before,this.player);
+    const exit=detectExit(this.zone,before,this.player,exitsHere(this.zone,this.zone==="crypt"?this.cryptHere():null));
     if (exit) {
       // A dodge that slides over a passage only stops at its edge. Asking to travel
       // would pause a fight, such as the Sentinel's next to the crypt entrance.
       const offer=this.player.dodge>0?null:travelOffer(exit,this.campaign,this.cleared);
-      this.pendingTravel=offer;
       // A declined or locked crossing leaves the player on the approach.
       this.player[exit.axis]=exit.at-14*exit.direction;
+      if (offer?.direct) {
+        // Neighbouring rooms (the palace, the crypt chambers) open straight away; a locked
+        // one says why on the HUD instead of a travel panel.
+        if (offer.allowed) {this.pendingTravel=offer;this.respondToTravel(true);}
+        else if (this.lockedNotice!==offer.id || this.seconds-(this.lockedAt??-99)>4) {
+          this.notify(offer.message,"warn");
+          this.lockedNotice=offer.id;this.lockedAt=this.seconds;
+        }
+      } else this.pendingTravel=offer;
     }
   }
 
@@ -625,10 +654,15 @@ export class Session {
     if (!accept || !offer?.allowed) return false;
     if (offer.hours) this.skipTo(hoursLater(this.seconds,offer.hours));
     if (offer.id==="crypt_portal") this.beginExpedition();
+    const leavingCrypt=this.zone==="crypt" && offer.to==="village";
     this.place(offer.to,offer.arrival);
-    if (this.campaign.expedition && ["crypt_exit","crypt_retreat"].includes(offer.id)) {
+    if (offer.chamber!=null) {
+      const chamber=cryptChambers[offer.chamber];
+      this.notify(chamber.name,"info");
+    } else if (offer.id==="crypt_portal") this.notify(cryptChambers[0].name+" · a saída só se abre depois do Guardião","info");
+    if (this.campaign.expedition && leavingCrypt) {
       this.secureCryptLoot(this.campaign.expedition);
-      if (offer.id==="crypt_exit") {
+      if (this.cleared["crypt-guardian"]) {
         this.campaign.expedition.finished=true;
         delete this.encounters.crypt;
       }
@@ -879,8 +913,8 @@ export class Session {
     if (!previous || previous.finished) {
       const number=(previous?.number??0)+1;
       let seed=1000+37*number+this.level;
-      if (previous?.layoutVersion===2 && cryptLayout(seed).variant===cryptLayout(previous.seed).variant) seed++;
-      this.campaign.expedition={number,seed,layoutVersion:2,encounterVersion:2,opened:{},riskLoot:{},finished:false};
+      if (previous?.layoutVersion>=2 && cryptVariant(seed)===cryptVariant(previous.seed)) seed++;
+      this.campaign.expedition={number,seed,layoutVersion:3,encounterVersion:2,opened:{},riskLoot:{},finished:false};
       // A new expedition draws a new crypt; whatever was left on the old floor stays behind.
       delete this.ground.crypt;
       if (previous?.finished) {
@@ -888,13 +922,13 @@ export class Session {
       }
     }
     const state=this.campaign.expedition;
-    state.variant=cryptLayout(state.seed,state.layoutVersion??1).variant;
+    state.variant=cryptVariant(state.seed);
     this.campaign.expedition.entry={...this.campaign.bag};
   }
 
   cryptView() {
     const state=this.campaign.expedition;
-    const layout=cryptLayout(state?.seed??null,state?.layoutVersion??1);
+    const layout=cryptLayout(state?.seed??null);
     const stages=cryptStages.map(([id,name,objective])=>({id,name,objective,cleared:!!this.cleared[id]}));
     return {...state,variant:layout.variant,name:layout.name,stages,
       objective:stages.find(stage=>!stage.cleared)?.objective??"O relicário e a saída ao norte estão livres.",
@@ -1281,7 +1315,7 @@ export class Session {
     });
   }
   restore(state) {
-    const {journey:copy,collision,relocated,following}=readJourney(state);
+    const {journey:copy,collision,relocated,following,cryptArrival}=readJourney(state);
     const {zone,seconds,player,campaign,residents}=copy, flags=campaign.flags;
     // Apply migrations and derived stats to the candidate before replacing the live journey.
     const restored=Object.assign(Object.create(Session.prototype),copy,{
@@ -1323,6 +1357,8 @@ export class Session {
       if (restored.collision.blocked(player.x,player.y,player.r))
         Object.assign(player,point(restored.sceneHere(zone).chegada??regions[zone].spawn));
     }
+    // A save from the old crypt wakes the creatures of the chamber where the hero goes on.
+    if (cryptArrival) restored.place("crypt",cryptArrival);
     Object.assign(this,restored);
   }
   save() { this.saves.save(this.slot,this.snapshot()); }

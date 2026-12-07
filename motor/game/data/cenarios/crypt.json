@@ -10,105 +10,289 @@
  "objetos": [
   {
    "peca": "sarcophagus",
-   "x": -268,
-   "y": 300
+   "x": -290,
+   "y": 280
   },
   {
    "peca": "sarcophagus",
-   "x": 262,
-   "y": 300,
+   "x": 290,
+   "y": 280,
    "espelhar": true
   },
   {
    "peca": "bones",
-   "x": -196,
-   "y": 300
-  },
-  {
-   "peca": "rubble",
-   "x": 226,
-   "y": 176
+   "x": -200,
+   "y": 288
   },
   {
    "peca": "candles",
-   "x": -150,
-   "y": 318
+   "x": -120,
+   "y": 296
   },
   {
-   "peca": "brokenPillar",
-   "x": -262,
-   "y": 64
-  },
-  {
-   "peca": "brokenPillar",
-   "x": 262,
-   "y": 64
-  },
-  {
-   "peca": "brokenPillar",
-   "x": -262,
-   "y": -44
-  },
-  {
-   "peca": "brokenPillar",
-   "x": 262,
-   "y": -44
-  },
-  {
-   "peca": "bones",
-   "x": 196,
-   "y": 84
+   "peca": "candles",
+   "x": 120,
+   "y": 296
   },
   {
    "peca": "urn",
-   "x": -300,
-   "y": 96
+   "x": -330,
+   "y": -40
   },
   {
    "peca": "urn",
+   "x": 330,
+   "y": -40
+  },
+  {
+   "peca": "brokenPillar",
+   "x": -92,
+   "y": -50
+  },
+  {
+   "peca": "brokenPillar",
+   "x": 92,
+   "y": -50
+  },
+  {
+   "peca": "rubble",
    "x": 300,
-   "y": 96
+   "y": 50
+  },
+  {
+   "peca": "bones",
+   "x": 40,
+   "y": 130
   },
   {
    "peca": "sarcophagus",
-   "x": -262,
-   "y": -196
+   "x": -300,
+   "y": -214
   },
   {
    "peca": "sarcophagus",
-   "x": 262,
-   "y": -196,
+   "x": 300,
+   "y": -214,
    "espelhar": true
   },
   {
    "peca": "brokenPillar",
-   "x": -190,
-   "y": -282
+   "x": -380,
+   "y": -540
   },
   {
    "peca": "brokenPillar",
-   "x": 190,
-   "y": -282
+   "x": 380,
+   "y": -540
   },
   {
-   "peca": "candles",
-   "x": 130,
-   "y": -282
+   "peca": "urn",
+   "x": -400,
+   "y": -640
   },
   {
-   "peca": "candles",
-   "x": -130,
-   "y": -282
-  },
-  {
-   "peca": "rubble",
-   "x": -282,
-   "y": -140
+   "peca": "urn",
+   "x": 400,
+   "y": -640
   },
   {
    "peca": "bones",
-   "x": 286,
-   "y": -258
+   "x": 130,
+   "y": -240
+  },
+  {
+   "peca": "bones",
+   "x": -150,
+   "y": -450
+  },
+  {
+   "peca": "rubble",
+   "x": 330,
+   "y": -500
+  },
+  {
+   "peca": "candles",
+   "x": -70,
+   "y": -218
+  },
+  {
+   "peca": "candles",
+   "x": 70,
+   "y": -218
+  },
+  {
+   "peca": "sarcophagus",
+   "x": -1120,
+   "y": -320
+  },
+  {
+   "peca": "sarcophagus",
+   "x": -720,
+   "y": -320,
+   "espelhar": true
+  },
+  {
+   "peca": "sarcophagus",
+   "x": -720,
+   "y": -560,
+   "espelhar": true
+  },
+  {
+   "peca": "bones",
+   "x": -820,
+   "y": -570
+  },
+  {
+   "peca": "bones",
+   "x": -1010,
+   "y": -380
+  },
+  {
+   "peca": "bones",
+   "x": -670,
+   "y": -400
+  },
+  {
+   "peca": "urn",
+   "x": -1210,
+   "y": -580
+  },
+  {
+   "peca": "urn",
+   "x": -630,
+   "y": -580
+  },
+  {
+   "peca": "candles",
+   "x": -1050,
+   "y": -590
+  },
+  {
+   "peca": "rubble",
+   "x": -1180,
+   "y": -410
+  },
+  {
+   "peca": "brokenPillar",
+   "x": -320,
+   "y": -830
+  },
+  {
+   "peca": "brokenPillar",
+   "x": 320,
+   "y": -830
+  },
+  {
+   "peca": "brokenPillar",
+   "x": -410,
+   "y": -1110
+  },
+  {
+   "peca": "brokenPillar",
+   "x": 410,
+   "y": -1110
+  },
+  {
+   "peca": "sarcophagus",
+   "x": 320,
+   "y": -1210,
+   "espelhar": true
+  },
+  {
+   "peca": "bones",
+   "x": -150,
+   "y": -830
+  },
+  {
+   "peca": "bones",
+   "x": 120,
+   "y": -1180
+  },
+  {
+   "peca": "bones",
+   "x": 380,
+   "y": -910
+  },
+  {
+   "peca": "rubble",
+   "x": -380,
+   "y": -990
+  },
+  {
+   "peca": "urn",
+   "x": -410,
+   "y": -1235
+  },
+  {
+   "peca": "urn",
+   "x": 410,
+   "y": -1235
+  },
+  {
+   "peca": "candles",
+   "x": -275,
+   "y": -1180
+  },
+  {
+   "peca": "sarcophagus",
+   "x": -300,
+   "y": -1860
+  },
+  {
+   "peca": "sarcophagus",
+   "x": 300,
+   "y": -1860,
+   "espelhar": true
+  },
+  {
+   "peca": "brokenPillar",
+   "x": -170,
+   "y": -1875
+  },
+  {
+   "peca": "brokenPillar",
+   "x": 170,
+   "y": -1875
+  },
+  {
+   "peca": "candles",
+   "x": -50,
+   "y": -1888
+  },
+  {
+   "peca": "candles",
+   "x": 50,
+   "y": -1888
+  },
+  {
+   "peca": "bones",
+   "x": -300,
+   "y": -1510
+  },
+  {
+   "peca": "bones",
+   "x": 260,
+   "y": -1430
+  },
+  {
+   "peca": "bones",
+   "x": -60,
+   "y": -1480
+  },
+  {
+   "peca": "rubble",
+   "x": 330,
+   "y": -1560
+  },
+  {
+   "peca": "urn",
+   "x": -385,
+   "y": -1780
+  },
+  {
+   "peca": "urn",
+   "x": 385,
+   "y": -1780
   }
  ],
  "criaturas": [],

@@ -15,17 +15,19 @@ function cached(ctx,{surfaces,scale=1}={},key,x,y,w,h,paint) {
   surfaces.draw(ctx,key,x,y,w,h,g=>{g.translate(-x,-y);paint(g);},scale);
 }
 
-export function drawCryptFloorMarks(ctx,cache) {
-  cached(ctx,cache,"crypt:floor-marks",-72,-260,144,500,paintFloorMarks);
+// The carved circle in the middle of each chamber: the larger the chamber's rank, the
+// larger the circle (the Guardian's nave has the widest).
+const markColors=["#655650","#536169","#594e66"];
+export function drawCryptFloorMarks(ctx,cache,[cx,cy],style=0,chamber=0) {
+  const r=46+chamber*5;
+  cached(ctx,cache,`crypt:floor-marks:${chamber}`,cx-r-2,cy-r*.5-2,r*2+4,r+4,g=>paintFloorMarks(g,cx,cy,r,markColors[style]));
 }
 
-function paintFloorMarks(ctx) {
+function paintFloorMarks(ctx,cx,cy,r,color) {
   ctx.save();ctx.lineWidth=2;
-  for (const [y,r,color] of [[211,46,"#655650"],[12,51,"#536169"],[-224,66,"#594e66"]]) {
-    ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(0,y,r,r*.47,0,0,Math.PI*2);ctx.stroke();
-    rune(ctx,0,y,r*.58,r*.255);
-    for (const x of [-r+10,r-10]) rune(ctx,x,y,4,3);
-  }
+  ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(cx,cy,r,r*.47,0,0,Math.PI*2);ctx.stroke();
+  rune(ctx,cx,cy,r*.58,r*.255);
+  for (const x of [-r+10,r-10]) rune(ctx,cx+x,cy,4,3);
   ctx.restore();
 }
 
@@ -39,19 +41,20 @@ const castShadow=7;
 // strip 80 units tall and a face strip 40 units tall, both as wide as the crypt, two pixels
 // per unit. A block takes the slice under its own position, so neighbouring blocks join
 // without seams. Without the texture (tests, a missing file) the stones are drawn here.
-export function drawCryptMasonry(ctx,{x,y,w,h},cache,texture=null) {
+// `style` picks the chamber's stone (0 earth, 1 damp, 2 rune) and `origin` is the x of the
+// chamber's centre, so the texture slice follows the block inside its own chamber.
+export function drawCryptMasonry(ctx,{x,y,w,h},cache,texture=null,style=0,origin=0) {
   const left=x-w/2,top=y-h;
-  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}:${texture?1:0}`,left-1,top-1,w+2,h+castShadow+1,
-    g=>texture?paintTexturedMasonry(g,texture,left,top,w,h):paintMasonry(g,left,top,w,h));
+  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}:${style}:${texture?1:0}`,left-1,top-1,w+2,h+castShadow+1,
+    g=>texture?paintTexturedMasonry(g,texture,left,top,w,h,style,origin):paintMasonry(g,left,top,w,h,style));
 }
 
 const wallScale=2,capStrip=80,faceStrip=40,crypt=[700,680];
-function paintTexturedMasonry(ctx,texture,left,top,w,h) {
-  const chamber=top>141?0:top>-90?1:2;
+function paintTexturedMasonry(ctx,texture,left,top,w,h,chamber,origin) {
   const tall=h>w*1.4;
   const face=tall?Math.min(12,h*.3):Math.max(8,Math.min(faceStrip,Math.round(h*.6)));
   const cap=h-face;
-  const sx=Math.max(0,Math.min((crypt[0]-w),left+crypt[0]/2))*wallScale;
+  const sx=Math.max(0,Math.min((crypt[0]-w),left-origin+crypt[0]/2))*wallScale;
   const row=chamber*(capStrip+faceStrip)*wallScale;
   ctx.save();
   const fall=ctx.createLinearGradient(0,top+h,0,top+h+castShadow);
@@ -60,7 +63,7 @@ function paintTexturedMasonry(ctx,texture,left,top,w,h) {
   // Cap seen from above, slice by slice down the block if it is taller than the strip.
   for (let y=0;y<cap;y+=capStrip) {
     const part=Math.min(capStrip,cap-y);
-    const sy=row+((top+crypt[1]/2+y)%(capStrip-part+1))*wallScale;
+    const sy=row+((((top+crypt[1]/2+y)%(capStrip-part+1))+(capStrip-part+1))%(capStrip-part+1))*wallScale;
     ctx.drawImage(texture,sx,sy,w*wallScale,part*wallScale,left,top+y,w,part);
   }
   ctx.drawImage(texture,sx,row+capStrip*wallScale,w*wallScale,face*wallScale,left,top+cap,w,face);
@@ -74,8 +77,8 @@ function paintTexturedMasonry(ctx,texture,left,top,w,h) {
   ctx.restore();
 }
 
-function paintMasonry(ctx,left,top,w,h) {
-  const palette=stoneColors[top>141?0:top>-90?1:2];
+function paintMasonry(ctx,left,top,w,h,style=0) {
+  const palette=stoneColors[style]??stoneColors[0];
   const hash=n=>Math.abs(Math.round(Math.sin(n*12.9898+left*78.233+top*37.719)*43758.5453))%997;
   const cap=Math.max(6,Math.min(14,Math.round(h*.42))),face=h-cap;
   ctx.save();
