@@ -1,3 +1,4 @@
+import { drawBevel, drawPanelFrame } from "./panel-art.js";
 import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
@@ -237,16 +238,15 @@ export class MenuCanvas {
       }
     }
     this.panelRect={x,y,w,h};
-    ctx.fillStyle="#132225";ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle=gold;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    drawPanelFrame(ctx,x,y,w,h,{title:dialogue?0:47});
     // The speaker's face beside the conversation, painted at up to three real pixels per point.
     const portrait=dialogue && this.icons?.get("portrait:"+m.speaker);
     if (portrait && x>=134) {
       const pw=120,ph=140,px=x-pw-10,py=y+h-ph;
-      ctx.fillStyle="#132225";ctx.fillRect(px,py,pw,ph);
+      drawPanelFrame(ctx,px,py,pw,ph);
       ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-      ctx.drawImage(portrait,px+2,py+2,pw-4,ph-4);
-      ctx.strokeStyle=gold;ctx.strokeRect(px+.5,py+.5,pw-1,ph-1);
+      ctx.drawImage(portrait,px+4,py+4,pw-8,ph-8);
+      ctx.strokeStyle="rgba(217,184,108,.5)";ctx.strokeRect(px+3.5,py+3.5,pw-7,ph-7);
     }
     const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
     const text=(str,at,yPos,color=light,size=16)=>{
@@ -268,6 +268,7 @@ export class MenuCanvas {
       if (yPos<(opt.top??top) || yPos+bh>(opt.limit??limit)) return;
       const selected=action==="select" && m.selected?.id===value;
       ctx.fillStyle=this.hit.length===this.focus || selected?"#405052":"#27383c";ctx.fillRect(at,yPos,space,bh);
+      drawBevel(ctx,at,yPos,space,bh);
       if (selected) {ctx.fillStyle=rarityColor[item?.rarity]??gold;ctx.fillRect(at,yPos,2,bh);}
       ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,bh);ctx.clip();
       const inset=itemTile(item,at+6,yPos+(bh-25)/2,25);
@@ -797,6 +798,7 @@ export class MenuCanvas {
         ctx.moveTo(...project(...points[0]));
         for (const point of points.slice(1)) ctx.lineTo(...project(...point));
       };
+      drawPanelFrame(ctx,ox-5,oy-5,mw+10,mh+10);
       ctx.fillStyle="#253d35"; ctx.fillRect(ox,oy,mw,mh);
       // Outdoors the map is the scene's own painting in miniature; buildings, roads and water
       // read from the art. The traced collision strips used before left light seams between rows.
