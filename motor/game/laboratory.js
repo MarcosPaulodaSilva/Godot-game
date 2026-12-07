@@ -35,6 +35,8 @@ export class Laboratory {
     this.requireLab();
     if (!Object.hasOwn(regions,zone)) throw new RangeError("Região inválida");
     if (site !== undefined && !Object.hasOwn(regions[zone].sites,site)) throw new RangeError("Ponto inválido");
+    // The Laboratory's workshop plays the scene marked in the editor, not one reached by a passage.
+    if (zone==="oficina") delete this.session.campaign.flags.workshop;
     this.session.place(zone, site === undefined ? undefined : regions[zone].sites[site]);
   }
 

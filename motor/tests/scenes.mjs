@@ -8,7 +8,7 @@ import { createGameControls } from "../game/controls.js";
 import { MemoryStorage } from "../engine/save.js";
 import { buildCollision } from "../game/regions.js";
 import { groundTypes, scenePieces } from "../game/data/scene-pieces.js";
-import { builtInScenes, encodeGround, groundGrid, normalizeScene, objectFootprint, protectedPoints,
+import { builtInScenes, cutOffPoints, encodeGround, groundGrid, normalizeScene, objectFootprint, protectedPoints,
   sceneIndexKey, sceneKey, sceneSolids, SceneBook } from "../game/scenes.js";
 
 const root=new URL("../",import.meta.url);
@@ -144,4 +144,58 @@ test("o editor só usa chaves de armazenamento aceitas pelo Jogar Projeto R",()=
   const go=readFileSync(new URL("../../tools/jogar/main.go",import.meta.url),"utf8");
   const pattern=new RegExp(go.match(/saveKey = regexp\.MustCompile\(`([^`]+)`\)/)[1]);
   for (const key of [sceneKey("village"),sceneKey("city"),sceneKey("minha-vila-2"),sceneIndexKey]) assert.match(key,pattern);
+});
+
+test("uma passagem do editor leva de Grünwald a um cenário novo e traz de volta ao mesmo ponto",()=>{
+  const arena=normalizeScene(blank({id:"arena",objetos:[{peca:"gateArch",x:0,y:60,solido:false,destino:"voltar"}]}));
+  const village=normalizeScene({...builtInScenes.village,objetos:[{peca:"gateArch",x:-140,y:20,destino:"arena"}]});
+  const storage=storageWith(arena,village);
+  const s=new Session({storage});
+  const menus=new Menus(s);
+  s.place("village",[-140,40]);
+  const door=s.worldView().interaction;
+  assert.equal(door,"Entrar em Teste");
+  assert.ok(menus.talk(s.nearestInteraction()));
+  assert.equal(s.zone,"oficina");
+  assert.deepEqual([s.player.x,s.player.y],[0,100],"chega na chegada do cenário");
+  assert.ok(menus.page===null || menus.page===undefined,"atravessar não abre conversa");
+  s.place("oficina",[0,80]);
+  assert.equal(s.worldView().interaction,"Voltar para Grünwald");
+  // Saving inside the new scene and loading again keeps the scene and the way back.
+  s.save();
+  const again=new Session({storage});
+  assert.ok(again.load());
+  assert.equal(again.sceneHere().id,"arena");
+  again.place("oficina",[0,80]);
+  assert.ok(again.interact(again.nearestInteraction()).moved);
+  assert.equal(again.zone,"village");
+  assert.deepEqual([again.player.x,again.player.y],[-140,40]);
+  assert.equal(again.campaign.flags.workshop,undefined);
+});
+
+test("passagem para um lugar que não existe avisa e não leva",()=>{
+  const village=normalizeScene({...builtInScenes.village,objetos:[{peca:"gateArch",x:-140,y:20,destino:"sumiu"}]});
+  const s=new Session({storage:storageWith(village)});
+  s.place("village",[-140,40]);
+  const answer=s.interact(s.nearestInteraction());
+  assert.match(answer.text,/não leva/);
+  assert.equal(s.zone,"village");
+  assert.throws(()=>normalizeScene(blank({objetos:[{peca:"oak",x:0,y:0,destino:"Lugar Errado"}]})),/Destino/);
+});
+
+test("o Salão e o Arquivo aceitam uma camada do editor sem fechar a porta do Arquivo",()=>{
+  const hall=normalizeScene({formato:1,id:"hall",nome:"Salão",base:"hall",chao:{tipos:["lajes"],linhas:["0000"]},
+    objetos:[{peca:"archiveCase",x:-200,y:120},{peca:"barrels",x:262,y:150}],criaturas:[],itens:[]});
+  const s=new Session({storage:storageWith(hall)});
+  s.place("hall");
+  assert.equal(s.worldView().scenery.id,"hall");
+  assert.ok(s.collision.blocked(-200,115,5),"a estante bloqueia");
+  assert.ok(!s.collision.blocked(262,145,5),"barris diante da porta do Arquivo não fecham a passagem");
+  assert.equal(new SceneBook(new MemoryStorage()).forZone("crypt"),null);
+});
+
+test("o editor avisa quando objetos fecham o caminho de moradores e passagens",()=>{
+  for (const raw of Object.values(builtInScenes)) assert.deepEqual(cutOffPoints(normalizeScene(raw)),[]);
+  const fenced=normalizeScene({...builtInScenes.city,objetos:[{peca:"bench",x:-58,y:-8},{peca:"bench",x:62,y:-8}]});
+  assert.ok(cutOffPoints(fenced).length>5,"bancos dos dois lados da fonte fecham a avenida");
 });

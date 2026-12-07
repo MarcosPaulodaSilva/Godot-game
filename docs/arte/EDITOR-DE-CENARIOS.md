@@ -1,6 +1,6 @@
 # Editor de cenários
 
-O editor monta cenários com o chão pintado em células, as construções, árvores e objetos já pintados para o jogo, criaturas e itens. O que se monta nele vale no jogo: em Grünwald e Vadronia, por cima da pintura e na jornada normal; num cenário novo, num lugar próprio chamado **Oficina**.
+O editor monta cenários com o chão pintado em células, as construções, árvores e objetos já pintados para o jogo, criaturas e itens. O que se monta nele vale no jogo: em Grünwald, Vadronia, no Salão Morigan e no Arquivo, por cima do lugar e na jornada normal; num cenário novo, num lugar próprio chamado **Oficina**, aonde se chega pelo Laboratório ou por uma passagem colocada no mapa.
 
 ## Como abrir
 
@@ -10,20 +10,24 @@ O editor monta cenários com o chão pintado em células, as construções, árv
 
 ## Como usar
 
-1. Escolha o cenário na lista do alto: **Grünwald** e **Vadronia** editam uma camada por cima da pintura; **Clareira de exemplo** é um lugar inteiro montado no editor; **Novo** cria um lugar vazio com o tamanho e o chão escolhidos.
+1. Escolha o cenário na lista do alto: **Grünwald**, **Vadronia**, **Salão Morigan** e **Arquivo** editam uma camada por cima do lugar (a mobília do castelo aparece como fundo); **Clareira de exemplo** é um lugar inteiro montado no editor; **Novo** cria um lugar vazio com o tamanho e o chão escolhidos.
 2. Na paleta da esquerda, escolha uma aba (**Chão**, **Construções**, **Natureza**, **Objetos**, **Castelo e interiores**, **Criaturas**, **Itens**) e clique numa peça.
 3. Clique no mapa para colocar. Com uma textura de **Chão**, clique e arraste para pintar; **Apagar chão** remove a pintura e o que está embaixo volta a aparecer.
-4. Em **Mover**, clique num objeto para selecionar e arraste para mudar de lugar. O painel da direita muda o tamanho, espelha, liga ou desliga a colisão, duplica e apaga.
+4. Em **Mover**, clique num objeto para selecionar e arraste para mudar de lugar. O painel da direita muda o tamanho, espelha, liga ou desliga a colisão, duplica e apaga. **Leva para** transforma o objeto numa passagem (veja abaixo).
 5. **▶ Testar** abre o jogo dentro do editor, com o herói no ponto que está no centro da vista. É uma partida de Laboratório só na memória e não mexe nas jornadas. **F2** volta ao editor.
-6. **Salvar** grava para o jogo usar. Se o jogo estiver aberto em outra janela, aperte **F5** nele para carregar a versão nova.
+6. **Salvar** grava para o jogo usar e confere os caminhos: se algum objeto fechar o caminho a pé de um morador, de uma passagem ou de um item, o ponto isolado aparece com um X vermelho e o aviso diz o que fazer. **Conferir caminhos**, no painel, faz a mesma conferência sem salvar. Se o jogo estiver aberto em outra janela, aperte **F5** nele para carregar a versão nova.
 
 Atalhos: roda do mouse aproxima e afasta; botão direito, ou espaço e arrastar, move a vista; **Delete** apaga; **Ctrl+D** duplica; **F** espelha; **[** e **]** diminuem e aumentam; setas ajustam a posição (com Shift, de 8 em 8); **Ctrl+Z** e **Ctrl+Y** desfazem e refazem; **G** mostra a grade; **Esc** solta a peça da mão.
 
 **Colisão** mostra em vermelho o que já bloqueia na pintura, em laranja o que o cenário acrescenta e, em azul, os pontos que nada pode prender: chegadas, passagens, postos e paradas dos moradores e pontos de interação. Um objeto sólido em cima de um desses pontos aparece com contorno tracejado e não bloqueia no jogo, para ninguém ficar preso; o painel avisa quando isso acontece.
 
+## Passagens
+
+Qualquer objeto pode virar uma passagem: selecione-o e escolha em **Leva para** um cenário novo. No jogo, ao chegar perto da base do objeto, aparece "E · Entrar em <nome>"; apertar E leva o herói à chegada desse cenário. Dentro do cenário novo, um objeto com **Leva para · de volta para onde o herói veio** devolve o herói ao ponto exato de onde saiu. Assim uma porta, um arco ou a ruína de Grünwald podem levar a um lugar montado no editor, e o lugar a outro. O save guarda em que cenário o herói está e o caminho de volta (`campaign.flags.workshop`). Uma passagem para um cenário que não existe mais só avisa "Esta passagem ainda não leva a lugar nenhum".
+
 ## Onde o jogo usa cada coisa
 
-| O que | Grünwald e Vadronia | Cenário novo (Oficina) |
+| O que | Grünwald, Vadronia, Salão e Arquivo | Cenário novo (Oficina) |
 |---|---|---|
 | Chão pintado | Por cima da pintura | Chão do lugar |
 | Objetos | Sim, com colisão na base | Sim, com colisão na base |
@@ -32,7 +36,7 @@ Atalhos: roda do mouse aproxima e afasta; botão direito, ou espaço e arrastar,
 | Itens | O herói recolhe uma vez por jornada | Voltam a cada visita |
 | Lanterna, braseiro, lareira e castiçal | Acendem à noite | Sem ciclo de noite na Oficina |
 
-A Oficina joga o último cenário novo salvo. No jogo, abra o Laboratório e use **ESC · Laboratório · Visitar Oficina**. As jornadas normais não levam até ela por enquanto; ligar um cenário novo ao mapa com uma passagem é o próximo passo natural.
+Pelo Laboratório (**ESC · Laboratório · Visitar Oficina**), a Oficina joga o último cenário novo salvo. Na jornada normal, chega-se a um cenário novo pelas passagens. A cripta não aceita camada, porque é sorteada a cada expedição.
 
 ## Onde os cenários ficam
 
@@ -46,7 +50,7 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - Desenho, compartilhado entre o jogo e o editor: [scene-art.js](../../motor/game/scene-art.js). O chão é pintado em blocos de 128 unidades guardados no cache de superfícies. Os chãos naturais ganham borda irregular; calçamento, lajes, assoalho e piso da cripta ficam retos.
 - Paleta (peça, largura no mundo e base que bloqueia): [scene-pieces.js](../../motor/game/data/scene-pieces.js). Uma peça nova precisa do PNG em `motor/assets/new-world/prop/` e de uma linha nessa lista.
 - Texturas de chão: `npm --prefix motor run art:tiles` grava `motor/assets/cenario/chao/` (128 × 128, repetem sem emenda, semente fixa).
-- A sessão aplica o cenário em `Session.collisionIn`, `scenePiles` e `place`. A camada de Grünwald que vem com o jogo está em [village.json](../../motor/game/data/cenarios/village.json). Testes em [scenes.mjs](../../motor/tests/scenes.mjs).
+- A sessão aplica o cenário em `Session.collisionIn`, `scenePiles`, `useDoor` e `place`; `cutOffPoints` (scenes.js) faz a conferência de caminhos do editor. As camadas que vêm com o jogo estão em [cenarios/](../../motor/game/data/cenarios/). Testes em [scenes.mjs](../../motor/tests/scenes.mjs).
 
 ## Primeira revisão (0.10.71)
 
@@ -54,3 +58,12 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - A Clareira de exemplo mostra o que dá para montar só com o editor: lagoa com areia e píer, estradas de terra, praça calçada com poço e bancas, estalagem, forja, casa da curandeira, mata nas bordas, dois lobos, um bandido e dois itens.
 
 [Clareira no jogo](cenarios/clareira-no-jogo.jpg) · [Clareira no editor, com a colisão à mostra](cenarios/editor-clareira.jpg) · [Editor com Grünwald](cenarios/editor-grunwald.jpg) · [Grünwald à noite com as lanternas](cenarios/grunwald-lanternas-noite.jpg)
+
+## Segunda revisão (0.10.72)
+
+- Passagens entre os lugares do jogo e os cenários novos, com volta ao ponto de saída e save no meio do caminho.
+- Salão Morigan e Arquivo editáveis.
+- Conferência de caminhos ao salvar. Foi ela que mostrou que dois bancos dos lados da fonte de Vadronia fechavam a avenida para Signe e o portão do castelo; ficaram de fora.
+- Vadronia ganhou uma banca de feira com barris e caixote na rua oeste, onde Mathilde já atende ao meio-dia.
+
+[Vadronia com a banca](cenarios/vadronia-banca.jpg) · [Salão no editor, com uma passagem nos barris](cenarios/editor-salao.jpg)

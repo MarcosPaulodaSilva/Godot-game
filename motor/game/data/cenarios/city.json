@@ -1,1 +1,34 @@
-{"formato":1,"id":"city","nome":"Vadronia","base":"city","chao":{"tipos":[],"linhas":[]},"objetos":[],"criaturas":[],"itens":[]}
+{
+ "formato": 1,
+ "id": "city",
+ "nome": "Vadronia",
+ "base": "city",
+ "chao": {
+  "tipos": [],
+  "linhas": []
+ },
+ "objetos": [
+  {
+   "peca": "stall",
+   "x": -430,
+   "y": -22
+  },
+  {
+   "peca": "barrels",
+   "x": -396,
+   "y": -24
+  },
+  {
+   "peca": "crate",
+   "x": -408,
+   "y": -8
+  },
+  {
+   "peca": "flowers",
+   "x": -272,
+   "y": -80
+  }
+ ],
+ "criaturas": [],
+ "itens": []
+}

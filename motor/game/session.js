@@ -5,7 +5,7 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, shardCalling, trackableStatuses } from "./campaign.js";
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
-import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regions, travelOffer } from "./regions.js";
+import { ambushSpawns, buildCollision, cryptEnemies, cryptLayout, cryptMasonry, detectExit, guestResidents, regionNames, regions, travelOffer } from "./regions.js";
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -18,7 +18,7 @@ import { houseFollowup, houses } from "./houses.js";
 import { journeyObjective, questMarkers } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
-import { SceneBook, isScenePile, protectedPoints, sceneEnemies, scenePileKey, sceneSize, sceneSolids, workshopZone } from "./scenes.js";
+import { SceneBook, isDoor, isScenePile, protectedPoints, sceneDoors, sceneEnemies, scenePileKey, sceneSize, sceneSolids, workshopZone } from "./scenes.js";
 
 const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;};
 
@@ -159,6 +159,7 @@ export class Session {
       const pile=this.pile(id);
       return pile?itemFor(pile.id).name+(pile.count>1?` ×${pile.count}`:""):null;
     }
+    if (isDoor(id)) return this.doorName(id);
     return id==="old_stone"?"Examinar pedra marcada":id&&(personName(id)??houses[id]?.envoy??siteNames[id]);
   }
 
@@ -337,6 +338,8 @@ export class Session {
     if (actor) return {x:actor.x,y:actor.y,person:true};
     const site=regions[this.zone].sites[id];
     if (site) return {x:site[0],y:site[1]};
+    const door=isDoor(id) && this.doorsHere().find(d=>d.id===id);
+    if (door) return {x:door.x,y:door.y-6};
     const pile=this.piles().find(pile=>pile.key===id);
     return pile?{x:pile.x,y:pile.y}:null;
   }
@@ -355,6 +358,7 @@ export class Session {
       if (this.siteVisible(id)) check(id,point(position));
     for (const [id,actor] of Object.entries(this.residents)) check(id,actor);
     for (const pile of this.piles()) check(pile.key,pile);
+    for (const door of this.doorsHere()) check(door.id,door);
     return nearest;
   }
 
@@ -382,7 +386,36 @@ export class Session {
     for (const rect of sceneSolids(scene,keep).rects) collision.addRect(...rect);
     return collision;
   }
-  sceneHere(zone=this.zone) {return this.scenery?.forZone(zone)??null;}
+  sceneHere(zone=this.zone) {return this.scenery?.forZone(zone,this.campaign.flags.workshop?.scene)??null;}
+  doorsHere() {return sceneDoors(this.sceneHere());}
+  doorName(id) {
+    const door=this.doorsHere().find(d=>d.id===id);
+    if (!door) return null;
+    if (door.destino==="voltar") {
+      const from=this.campaign.flags.workshop?.from;
+      return "Voltar para "+(regionNames[from?.zone]??"Grünwald");
+    }
+    return "Entrar em "+(this.scenery.scene(door.destino)?.nome??"lugar desconhecido");
+  }
+  // A passage placed in the editor: into a new scene (the workshop zone) or back to where the hero came from.
+  useDoor(id) {
+    const door=this.doorsHere().find(d=>d.id===id);
+    if (!door || !this.canReach(door)) return null;
+    const flags=this.campaign.flags,p=this.player;
+    if (door.destino==="voltar") {
+      const from=flags.workshop?.from;
+      delete flags.workshop;
+      try {this.place(from?.zone??"village",from?[from.x,from.y]:undefined);}
+      catch {this.place(from?.zone??"village");}
+      return {text:"",choices:[],moved:true};
+    }
+    const target=this.scenery.scene(door.destino);
+    if (target?.base!=="vazio") return {text:"Esta passagem ainda não leva a lugar nenhum.",choices:[]};
+    const from=this.zone===workshopZone?flags.workshop?.from:{zone:this.zone,x:Math.round(p.x),y:Math.round(p.y)};
+    flags.workshop={scene:target.id,...(from?{from}:{})};
+    this.place(workshopZone);
+    return {text:"",choices:[],moved:true};
+  }
 
   place(zone, arrival) {
     const scene=zone===workshopZone?this.sceneHere(zone):null;
@@ -607,6 +640,7 @@ export class Session {
 
   interact(id,choice) {
     if (isPile(id)) return this.pickUp(id);
+    if (isDoor(id)) return this.useDoor(id);
     if (!Object.hasOwn(regions[this.zone].sites,id) && !Object.hasOwn(this.residents,id)) return null;
     const actor=this.residents[id];
     const where=actor ?? point(regions[this.zone].sites[id]);
