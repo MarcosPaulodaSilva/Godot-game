@@ -163,8 +163,8 @@ await drawDetails("rampart",ctx=>{
 },152,35);
 
 // The scene uses the enlarged painting (tools/arte/ampliar.py) when it exists. Collision
-// tools and painting coordinates keep using the original size. Vadronia's ground is
-// repaved over its painting by art-tools/city-terrain.py since 0.10.81, so it is not copied.
+// tools and painting coordinates keep using the original size. Vadronia's painting comes
+// from art-tools/unify-paint.py since 0.10.95 (docs/arte/GUIA-DE-ESTILO.md), so it is not copied.
 for (const zone of ["village"]) {
   const hd=new URL("../"+zone+"-hd.jpg",sources);
   if (await access(hd).then(()=>true,()=>false)) {

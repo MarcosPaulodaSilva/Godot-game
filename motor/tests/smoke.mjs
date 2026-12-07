@@ -164,7 +164,7 @@ test("a entrada norte da lavoura e as ruas estreitas ligam as áreas ao mapa pri
     assert.ok(route(s.collision,s.player,{x,y},7).length,"entrada e fileiras da lavoura "+pixel);
   }
   s.lab.visit("city");
-  for(const pixel of [[184,700],[905,775],[1360,882],[1700,420],[437,410],[1790,450]]) {
+  for(const pixel of [[160,660],[905,775],[1360,882],[1700,420],[437,410],[1790,450]]) {
     const [x,y]=cityAt(...pixel);
     assert.ok(route(s.collision,s.player,{x,y},7).length,"rua ou terraço de Vadronia "+pixel);
   }

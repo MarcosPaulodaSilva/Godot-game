@@ -196,7 +196,7 @@ test("o Salão e o Arquivo aceitam uma camada do editor sem fechar a porta do Ar
 
 test("o editor avisa quando objetos fecham o caminho de moradores e passagens",()=>{
   for (const raw of Object.values(builtInScenes)) assert.deepEqual(cutOffPoints(normalizeScene(raw)),[]);
-  const fenced=normalizeScene({...builtInScenes.city,objetos:[{peca:"bench",x:-58,y:-8},{peca:"bench",x:62,y:-8}]});
+  const fenced=normalizeScene({...builtInScenes.city,objetos:[{peca:"bench",x:-49,y:-10},{peca:"bench",x:50,y:-10}]});
   assert.ok(cutOffPoints(fenced).length>5,"bancos dos dois lados da fonte fecham a avenida");
 });
 

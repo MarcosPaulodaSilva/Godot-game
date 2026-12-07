@@ -2,8 +2,9 @@
 // the same uniform transform to the artwork and to every mark. Collision comes
 // from the mask in docs/arte/novos-mapas/colisao (see regions.js). The outlines
 // below are the contours of the map menu; they do not block movement.
-// Grünwald is the approved 1672 × 941 painting. Vadronia was redrawn in 0.10.22 as
-// a compact 1920 × 1080 town in which a house is about three characters tall.
+// Grünwald is the approved 1672 × 941 painting. Vadronia (1920 × 1080) was repainted in
+// 0.10.95 in Grünwald's style and scale (docs/arte/GUIA-DE-ESTILO.md): the same streets,
+// with houses the size of the village's.
 const sources={village:[1672,941],city:[1920,1080]};
 const villageScale=.75;
 const cityScale=.6;
@@ -148,9 +149,10 @@ const village={
 const city={
   // Characters keep the Grünwald size: the town was painted at their scale.
   scale:cityScale,actorScale:1,source:sources.city,water:[],solids:[],trees:[],roofs:[],
-  paths:[{width:230,stone:true,points:[[962,1000],[962,540],[962,180]]},
-    {width:100,stone:true,points:[[110,492],[962,492],[1830,492]]},
-    {width:80,stone:true,points:[[172,492],[172,760]]}]
+  paths:[{width:200,stone:true,points:[[962,1000],[962,540],[962,180]]},
+    {width:130,stone:true,points:[[110,462],[962,462],[1820,462]]},
+    {width:110,stone:true,points:[[160,462],[160,700]]},
+    {width:110,stone:true,points:[[1060,735],[1270,800]]}]
 };
 
 function compile(plan) {
