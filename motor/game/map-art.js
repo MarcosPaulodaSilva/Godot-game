@@ -6,6 +6,7 @@ import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt }
 import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
 import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
+import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { drawSkillIcon } from "./skill-icons.js";
@@ -204,8 +205,6 @@ function heroFrame(images,p,height) {
 }
 
 function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
-  const dashing=p.animation==="dodge";
-  const running=p.animation==="run";
   const {sprite:spriteKey,direction,height:bodyHeight}=heroFrame(images,p,height);
   const aim=p.attack?.aim;
   const angle=aim?Math.atan2(aim.y,aim.x):facingAngles[direction];
@@ -215,40 +214,67 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
   const released=p.attack?.mode==="bow" && p.attack.time<=0 && p.attack.time>-.11;
   const armedAttack=p.attack?.mode===p.main;
   const active=p.attack && p.attack.time<=0 && p.attack.time>-.13;
+  // Each weapon sits in the fist painted on this frame (data/hero-hands.js). The hand in
+  // front of the body is drawn again over the grip, so the fingers close around it.
+  const frame=images.get("actor/"+spriteKey);
+  const fists=heroHands[spriteKey];
+  const k=frame?bodyHeight/frame.height:1,fw=frame?frame.width*k:0;
+  const left=Math.round(p.x-fw/2),top=Math.round(p.y-bodyHeight);
+  const fist=off=>{
+    const at=fists?.[off?"off":"main"];
+    return at?{x:left+at[0]*k,y:top+at[1]*k}:{x:p.x+(off?-5:5)*scale,y:originY+4*scale};
+  };
+  const front=off=>direction==="down" || (!off && direction!=="up");
+  const regrip=at=>{
+    if (!frame) return;
+    ctx.save();ctx.beginPath();ctx.arc(at.x,at.y,2.1*scale,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(frame,left,top,Math.round(fw),Math.round(bodyHeight));
+    ctx.restore();
+  };
   const hand=(held,off)=>{
     if (!held) return;
-    const side=off?-1:1;
     const shield=held==="shield";
     const attacking=armedAttack && ((p.attack.hand==="secondary")===off);
-    const push=(shield && p.animation==="block"?12:charging || attacking?9:dashing || running?6:3)*scale;
-    const x=p.x-forwardY*side*6*scale+forwardX*push;
-    const y=originY+forwardX*side*4*scale+forwardY*push*.53;
+    const blocking=shield && p.animation==="block";
+    const at=fist(off);
     const icon=icons?.get(off?p.offIcon:p.mainIcon);
     if (shield) {
-      const size=(p.animation==="block"?16:13)*scale;
+      // Seen from the side the shield rides on the far arm and peeks out behind the back;
+      // raised to block it comes in front, toward the blow.
+      const size=(blocking?16:13)*scale;
+      let x=at.x,y=at.y-2*scale;
+      if (blocking) {x=p.x+forwardX*7*scale;y=originY+forwardY*4*scale;}
+      else if (direction==="left" || direction==="right") x-=Math.sign(forwardX)*4*scale;
       if (icon) ctx.drawImage(icon,Math.round(x-size/2),Math.round(y-size/2),size,size);
-      else gearSprite(ctx,images,"shield",x,y,(p.animation==="block"?14:11)*scale);
+      else gearSprite(ctx,images,"shield",x,y,(blocking?14:11)*scale);
       return;
     }
     const [name,w]=weaponSprites[held];
+    const side=off?-1:1;
     // The second blow of a combo swings back the other way.
     const sweep=attacking && p.attack.combo===1?-1:1;
-    const rotation=name==="bow"?angle:attacking?angle+(active ? .36 : -.82)*side*sweep:angle+.83*side;
-    if (icon && iconPose[held]) heldIcon(ctx,icon,held,x,y,scale,rotation);
-    else gearSprite(ctx,images,name,x,y,w*scale,rotation);
+    const carry=heroCarry[direction]?.[off?"off":"main"]??angle;
+    // At rest the bow hangs low and forward of the body; drawn, it turns to the aim.
+    const bowAngle={down:-.45,up:-2.7,right:1.05,left:Math.PI-1.05}[direction];
+    const rotation=name==="bow"?(charging||released?angle:bowAngle)
+      :attacking?angle+(active ? .36 : -.82)*side*sweep:carry;
+    if (icon && iconPose[held]) heldIcon(ctx,icon,held,at.x,at.y,scale,rotation);
+    else gearSprite(ctx,images,name,at.x,at.y,w*scale,rotation);
     if (name==="bow" && charging) {
       const drawn=Math.min(1,p.bowCharge/bowDrawTime);
-      gearSprite(ctx,images,"arrow",x-forwardX*drawn*8*scale,y-forwardY*drawn*8*scale,17*scale,angle);
+      gearSprite(ctx,images,"arrow",at.x-forwardX*drawn*8*scale,at.y-forwardY*drawn*8*scale,17*scale,angle);
     }
     if (name==="bow" && released) {
       const distance=(14-p.attack.time*86)*scale;
-      gearSprite(ctx,images,"arrow",x+forwardX*distance,y+forwardY*distance,16*scale,angle);
+      gearSprite(ctx,images,"arrow",at.x+forwardX*distance,at.y+forwardY*distance,16*scale,angle);
     }
+    if (front(off)) regrip(at);
   };
-  const drawGear=()=>{hand(p.main,false);hand(p.off,true);};
-  if (direction==="up") drawGear();
+  const blocking=p.animation==="block";
+  const layers=[[p.main,false],[p.off,true]].filter(([held])=>held);
+  for (const [held,off] of layers) if (!front(off) && !(blocking && held==="shield")) hand(held,off);
   actor(ctx,images,p,spriteKey,bodyHeight,false,glow);
-  if (direction!=="up") drawGear();
+  for (const [held,off] of layers) if (front(off) || (blocking && held==="shield")) hand(held,off);
 }
 
 export async function loadMapArt(loadImage) {
