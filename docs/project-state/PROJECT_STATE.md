@@ -4,6 +4,8 @@
 
 Atualizado em 07/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.92, o céu de Grünwald ganhou movimento: folhas soltas descem com o vento (menos à noite, nenhuma na chuva) e, de dia e sem chuva, um bando de pássaros claros cruza a tela de oeste para leste a cada 45 segundos, com a sombra passando no chão (`drawAmbientSky` em `motor/game/ambient-life.js`). Validação: 338 testes no Node e captura, sem partida manual. [Imagem](../arte/passaros-folhas-0.10.92.jpg).
+
 Na 0.10.91, a chuva passou a respingar: anéis que abrem e somem no chão em pontos e ritmos diferentes (`drawRain` em `motor/game/atmosphere.js`). Os itens largados no chão flutuam de leve, ganham um brilho em cruz de tempos em tempos e, de incomum para cima, uma aura na cor da raridade, a mesma do inventário (`drawPile` em `map-art.js`). Validação: 337 testes no Node e capturas, sem partida manual. [Imagem](../arte/chuva-e-itens-0.10.91.jpg).
 
 Na 0.10.90, o editor de cenários ganhou cinco peças de campo pintadas por `motor/art-tools/outdoor-props.py` (Python com numpy e Pillow, determinístico): fogueira (com faíscas, fumaça e luz à noite), lenha empilhada, monte de feno, placa de caminho e arbusto florido. Validação: 337 testes no Node e captura no jogo de dia e de noite, sem partida manual. [Imagem](../arte/pecas-campo-0.10.90.jpg).

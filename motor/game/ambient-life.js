@@ -146,6 +146,47 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
   ctx.restore();
 }
 
+/** Folhas soltas no vento e, de dia, um bando de pássaros que cruza a tela de vez em quando. */
+export function drawAmbientSky(ctx,{zone,environment},camera,effects=true) {
+  if (!effects || !environment || !camera || zone!=="village") return;
+  const t=environment.seconds??0,hour=environment.hour??12,rain=environment.weather==="chuva";
+  const night=nightLevel(hour);
+  const left=camera.x-camera.viewW/2,top=camera.y-camera.viewH/2,w=camera.viewW,h=camera.viewH;
+  ctx.save();
+  // Folhas: poucas por quadro de 180 unidades, descendo em diagonal e balançando.
+  if (!rain) {
+    const step=180,leaf=["#8fae4a","#c9a43e","#b5772f","#6f9a3c"];
+    ctx.globalAlpha=1-night*.6;
+    for (let ty=Math.floor(top/step)*step;ty<top+h;ty+=step) for (let tx=Math.floor(left/step)*step;tx<left+w;tx+=step) {
+      for (let i=0;i<2;i++) {
+        const s=seedOf(tx+i*7,ty);
+        const k=frac(t/(9+s*5)+s);
+        const x=tx+frac(s*3.7+k*.35)*step+Math.sin(t*1.3+s*tau)*6;
+        const y=ty+k*step;
+        const flip=Math.abs(Math.sin(t*3+s*tau));
+        ctx.fillStyle=leaf[Math.floor(s*4)];
+        ctx.fillRect(Math.round(x),Math.round(y),4*flip+1,2.4);
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  // Pássaros: um bando a cada 45 s, só de dia e sem chuva, de oeste para leste.
+  if (night<.3 && !rain) {
+    const period=45,k=frac(t/period),flock=Math.floor(t/period);
+    if (k<.35) {
+      const u=k/.35,s=seedOf(flock,11);
+      const cx=left-40+(w+80)*u,cy=top+h*(.15+.5*s)-u*h*.12;
+      ctx.strokeStyle="rgba(244,240,230,.95)";ctx.lineWidth=1.6;
+      for (let i=0;i<5;i++) {
+        const bx=cx-Math.abs(i-2)*12,by=cy+(i-2)*9,f=Math.sin(t*12+i)*3;
+        ctx.fillStyle="rgba(20,24,18,.2)";ctx.fillRect(bx-4,by+40,8,2);
+        ctx.beginPath();ctx.moveTo(bx-6,by-f);ctx.lineTo(bx,by+1);ctx.lineTo(bx+6,by-f);ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 /** Desenha o que brilha por cima do véu: faíscas, vaga-lumes e mariposas nas lanternas. */
 export function drawAmbientFront(ctx,{zone,scenery,environment},camera,effects=true) {
   if (!effects || !environment) return;

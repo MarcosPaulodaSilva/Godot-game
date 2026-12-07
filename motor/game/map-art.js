@@ -12,7 +12,7 @@ import { bowLooks } from "./data/bow-looks.js";
 import { drawGauge, drawHudPlate } from "./panel-art.js";
 import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
-import { drawAmbientBack, drawAmbientFront } from "./ambient-life.js";
+import { drawAmbientBack, drawAmbientFront, drawAmbientSky } from "./ambient-life.js";
 import { drawSkillIcon } from "./skill-icons.js";
 import { EffectTrail, drawDodgeGhosts, drawDust, drawShotTrail, drawSlash } from "./effects-art.js";
 import { wrapText } from "../engine/text-layout.js";
@@ -669,6 +669,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   }
   drawSlash(ctx,p,time);
   drawAmbientBack(ctx,view,camera,atmosphere);
+  drawAmbientSky(ctx,view,camera,atmosphere);
   drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
   drawAmbientFront(ctx,view,camera,atmosphere);
   if (!view.panel) {drawGuide(ctx,view,camera,atmosphere);drawInteractionKey(ctx,view,camera);}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ambientSources, drawAmbientBack, drawAmbientFront } from "../game/ambient-life.js";
+import { ambientSources, drawAmbientBack, drawAmbientFront, drawAmbientSky } from "../game/ambient-life.js";
 import { paintedAmbient, pieceAmbient } from "../game/data/ambient.js";
 import { pieceById } from "../game/scenes.js";
 
@@ -66,4 +66,14 @@ test("fora da câmera nada é desenhado",()=>{
   const far={x:5000,y:5000,viewW:640,viewH:360};
   const r=recorder();drawAmbientBack(r.ctx,view(11),far);drawAmbientFront(r.ctx,view(23),far);
   assert.equal(r.calls.rect+r.calls.stroke,0);
+});
+
+test("folhas e pássaros só em Grünwald; pássaros de dia e sem chuva",()=>{
+  const cam={x:0,y:0,viewW:640,viewH:360};
+  const at=(hour,weather,zone="village")=>{const r=recorder();drawAmbientSky(r.ctx,{zone,environment:{seconds:45*20+7,hour,weather}},cam);return r;};
+  assert.ok(at(10,"limpo").calls.rect>0,"folhas de dia");
+  assert.ok(at(10,"limpo").calls.stroke>0,"bando de pássaros cruzando");
+  assert.equal(at(23,"limpo").calls.stroke,0,"sem pássaros à noite");
+  assert.equal(at(10,"chuva").calls.rect+at(10,"chuva").calls.stroke,0,"chuva leva folhas e pássaros");
+  assert.equal(at(10,"limpo","hall").calls.rect,0,"nada dentro do salão");
 });

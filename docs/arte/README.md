@@ -6,6 +6,7 @@
 - originais/ guarda a mídia-fonte em tamanho integral, incluindo o [atlas de natureza](originais/atlas-natureza.png).
 
 Para os arquivos usados ou reservados para integração, consulte [mídia do motor](../../motor/assets/README.md).
+- [passaros-folhas-0.10.92.jpg](passaros-folhas-0.10.92.jpg): bando de pássaros cruzando Grünwald (0.10.92).
 - [chuva-e-itens-0.10.91.jpg](chuva-e-itens-0.10.91.jpg): respingos da chuva na praça e itens no chão com a aura da raridade (0.10.91).
 - [pecas-campo-0.10.90.jpg](pecas-campo-0.10.90.jpg): lenha, feno, fogueira, placa e arbusto (`art-tools/outdoor-props.py`) e as peças na praça de dia e de noite (0.10.90).
 - [moradores-0.10.89.jpg](moradores-0.10.89.jpg): morador posto no editor dizendo a fala quando o herói chega perto (0.10.89).
