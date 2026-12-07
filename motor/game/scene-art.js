@@ -15,9 +15,9 @@ export async function loadSceneArt(loadImage) {
 }
 
 // Ordem de pintura: o que vem depois cobre a borda do que veio antes.
-const layerOrder=new Map(["agua","areia","terra","mata","grama","campina","calcada","lajes","assoalho","cripta"].map((id,i)=>[id,i]));
+const layerOrder=new Map(["agua","areia","terra","mata","grama","campina","calcada","lajes","assoalho","cripta","musgo","tapete","tapete-verde"].map((id,i)=>[id,i]));
 const chunk=128;
-const builtFloors=new Set(["calcada","lajes","assoalho","cripta"]);
+const builtFloors=new Set(["calcada","lajes","assoalho","cripta","tapete","tapete-verde","musgo"]);
 // Pseudo-random 0..1 per cell, the same in every frame and on every machine.
 const hash=(a,b)=>{
   let n=Math.imul(a*374761393+b*668265263,1274126177)>>>0;

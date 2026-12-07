@@ -1,6 +1,6 @@
 # Editor de cenários
 
-O editor monta cenários com o chão pintado em células, as construções, árvores e objetos já pintados para o jogo, criaturas e itens. O que se monta nele vale no jogo: em Grünwald, Vadronia, no Salão Morigan e no Arquivo, por cima do lugar e na jornada normal; num cenário novo, num lugar próprio chamado **Oficina**, aonde se chega pelo Laboratório ou por uma passagem colocada no mapa.
+O editor monta cenários com o chão pintado em células, as construções, árvores e objetos já pintados para o jogo, criaturas e itens. O que se monta nele vale no jogo: em Grünwald, Vadronia, no Salão Morigan, no Arquivo e na Cripta do Marco Partido, por cima do lugar e na jornada normal; num cenário novo, num lugar próprio chamado **Oficina**, aonde se chega pelo Laboratório ou por uma passagem colocada no mapa.
 
 ## Como abrir
 
@@ -10,7 +10,7 @@ O editor monta cenários com o chão pintado em células, as construções, árv
 
 ## Como usar
 
-1. Escolha o cenário na lista do alto: **Grünwald**, **Vadronia**, **Salão Morigan** e **Arquivo** editam uma camada por cima do lugar (a mobília do castelo aparece como fundo); **Clareira de exemplo** é um lugar inteiro montado no editor; **Novo** cria um lugar vazio com o tamanho e o chão escolhidos.
+1. Escolha o cenário na lista do alto: **Grünwald**, **Vadronia**, **Salão Morigan**, **Arquivo** e **Cripta** editam uma camada por cima do lugar (a mobília do castelo aparece como fundo); **Clareira de exemplo** é um lugar inteiro montado no editor; **Novo** cria um lugar vazio com o tamanho e o chão escolhidos.
 2. Na paleta da esquerda, escolha uma aba (**Chão**, **Construções**, **Natureza**, **Objetos**, **Castelo e interiores**, **Criaturas**, **Itens**) e clique numa peça.
 3. Clique no mapa para colocar. Com uma textura de **Chão**, clique e arraste para pintar; **Apagar chão** remove a pintura e o que está embaixo volta a aparecer.
 4. Em **Mover**, clique num objeto para selecionar e arraste para mudar de lugar. O painel da direita muda o tamanho, espelha, liga ou desliga a colisão, duplica e apaga. **Leva para** transforma o objeto numa passagem (veja abaixo).
@@ -27,7 +27,7 @@ Qualquer objeto pode virar uma passagem: selecione-o e escolha em **Leva para** 
 
 ## Onde o jogo usa cada coisa
 
-| O que | Grünwald, Vadronia, Salão e Arquivo | Cenário novo (Oficina) |
+| O que | Grünwald, Vadronia, Salão, Arquivo e Cripta | Cenário novo (Oficina) |
 |---|---|---|
 | Chão pintado | Por cima da pintura | Chão do lugar |
 | Objetos | Sim, com colisão na base | Sim, com colisão na base |
@@ -36,7 +36,7 @@ Qualquer objeto pode virar uma passagem: selecione-o e escolha em **Leva para** 
 | Itens | O herói recolhe uma vez por jornada | Voltam a cada visita |
 | Lanterna, braseiro, lareira e castiçal | Acendem à noite | Sem ciclo de noite na Oficina |
 
-Pelo Laboratório (**ESC · Laboratório · Visitar Oficina**), a Oficina joga o último cenário novo salvo. Na jornada normal, chega-se a um cenário novo pelas passagens. A cripta não aceita camada, porque é sorteada a cada expedição.
+Pelo Laboratório (**ESC · Laboratório · Visitar Oficina**), a Oficina joga o último cenário novo salvo. Na jornada normal, chega-se a um cenário novo pelas passagens. A cripta muda de planta a cada expedição: o editor mostra a primeira planta, e a colisão e a conferência de caminhos valem para as três.
 
 ## Onde os cenários ficam
 
@@ -49,6 +49,7 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - Formato, validação, colisão e pontos protegidos: [scenes.js](../../motor/game/scenes.js). O cenário é JSON (formato 1) com `chao.tipos` e `chao.linhas` compactos (um caractere por célula de 16 unidades), `objetos`, `criaturas` e `itens`, em unidades do mundo com (0,0) no centro do mapa. A separação de chão, objetos e colisão segue o [formato de mapas do Tiled](https://doc.mapeditor.org/en/stable/reference/json-map-format/).
 - Desenho, compartilhado entre o jogo e o editor: [scene-art.js](../../motor/game/scene-art.js). O chão é pintado em blocos de 128 unidades guardados no cache de superfícies. Os chãos naturais ganham borda irregular; calçamento, lajes, assoalho e piso da cripta ficam retos.
 - Paleta (peça, largura no mundo e base que bloqueia): [scene-pieces.js](../../motor/game/data/scene-pieces.js). Uma peça nova precisa do PNG em `motor/assets/new-world/prop/` e de uma linha nessa lista.
+- Peças desenhadas para o editor (sarcófago, coluna quebrada, entulho, ossos, velas, urna, pilha de livros): `npm --prefix motor run art:props` (art-tools/scene-props.mjs, pixel art ampliada 3×, semente fixa).
 - Texturas de chão: `npm --prefix motor run art:tiles` grava `motor/assets/cenario/chao/` (128 × 128, repetem sem emenda, semente fixa).
 - A sessão aplica o cenário em `Session.collisionIn`, `scenePiles`, `useDoor` e `place`; `cutOffPoints` (scenes.js) faz a conferência de caminhos do editor. As camadas que vêm com o jogo estão em [cenarios/](../../motor/game/data/cenarios/). Testes em [scenes.mjs](../../motor/tests/scenes.mjs).
 
@@ -67,3 +68,11 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - Vadronia ganhou uma banca de feira com barris e caixote na rua oeste, onde Mathilde já atende ao meio-dia.
 
 [Vadronia com a banca](cenarios/vadronia-banca.jpg) · [Salão no editor, com uma passagem nos barris](cenarios/editor-salao.jpg)
+
+## Terceira revisão (0.10.73)
+
+- A cripta aceita camada. A camada que vem com o jogo põe sarcófagos, colunas quebradas, entulho, ossos, urnas, velas e pedra com musgo nas três câmaras, longe dos portões, dos chefes e da saída; vale nas três plantas.
+- Salão Morigan: tapete verde sob a mesa do conselho, urnas ao lado do trono, estandarte, braseiros e pilha de livros. Arquivo: duas estantes novas, tapete vinho sob a mesa de leitura, urnas, velas e livros.
+- Paleta: aba **Cripta** e sete peças novas; chãos **Tapete vinho**, **Tapete verde** e **Pedra com musgo**. As velas no chão acendem à noite como os castiçais.
+
+[Cripta, Arquivo e Salão no jogo](cenarios/cripta-e-castelo-0.10.73.jpg)

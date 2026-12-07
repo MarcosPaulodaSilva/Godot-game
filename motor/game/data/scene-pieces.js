@@ -9,12 +9,14 @@ const building=(id,nome,w,depth=.42)=>({id,nome,grupo:"construcoes",w,base:[.86,
 const nature=(id,nome,w,base)=>({id,nome,grupo:"natureza",w,base});
 const object=(id,nome,w,base=[.86,Math.max(4,Math.round(w*.35))])=>({id,nome,grupo:"objetos",w,base});
 const palace=(id,nome,w,base=[.86,Math.max(4,Math.round(w*.35))])=>({id,nome,grupo:"castelo",w,base});
+const crypt=(id,nome,w,base)=>({id,nome,grupo:"cripta",w,base});
 
 export const pieceGroups=[
   {id:"construcoes",nome:"Construções"},
   {id:"natureza",nome:"Natureza"},
   {id:"objetos",nome:"Objetos"},
   {id:"castelo",nome:"Castelo e interiores"},
+  {id:"cripta",nome:"Cripta"},
   {id:"criaturas",nome:"Criaturas"},
   {id:"itens",nome:"Itens"}
 ];
@@ -61,7 +63,15 @@ export const scenePieces=[
   palace("royalThrone","Trono",26),
   palace("floorCandles","Castiçal",10,[.6,3]),
   palace("leafBanner","Estandarte de folha",14,[.5,3]),
-  palace("wineBanner","Estandarte vinho",14,[.5,3])
+  palace("wineBanner","Estandarte vinho",14,[.5,3]),
+  palace("bookPile","Pilha de livros",16,[.8,5]),
+  palace("urn","Urna",12,[.8,5]),
+  // Desenhadas por art-tools/scene-props.mjs.
+  crypt("sarcophagus","Sarcófago",42,[.92,15]),
+  crypt("brokenPillar","Coluna quebrada",18,[.8,8]),
+  crypt("rubble","Entulho",26,[.8,6]),
+  crypt("bones","Ossos",22,[0,0]),
+  crypt("candles","Velas no chão",14,[0,0])
 ];
 
 // Inimigos que um cenário próprio pode colocar (tipos de combat.js; sprite em actor/).
@@ -90,5 +100,8 @@ export const groundTypes=[
   {id:"lajes",nome:"Lajes",style:"flagstone",color:"#9a8f7f"},
   {id:"assoalho",nome:"Assoalho",style:"planks",color:"#8a6240"},
   {id:"agua",nome:"Água",style:"water",color:"#3f7290",blocks:true},
-  {id:"cripta",nome:"Piso da cripta",style:"crypt",color:"#4d4752"}
+  {id:"cripta",nome:"Piso da cripta",style:"crypt",color:"#4d4752"},
+  {id:"tapete",nome:"Tapete vinho",style:"carpet",color:"#7a2f34",trim:"#c9a45a"},
+  {id:"tapete-verde",nome:"Tapete verde",style:"carpet",color:"#2f5a3e",trim:"#c9a45a"},
+  {id:"musgo",nome:"Pedra com musgo",style:"mossy",color:"#575360"}
 ];

@@ -191,11 +191,26 @@ test("o Salão e o Arquivo aceitam uma camada do editor sem fechar a porta do Ar
   assert.equal(s.worldView().scenery.id,"hall");
   assert.ok(s.collision.blocked(-200,115,5),"a estante bloqueia");
   assert.ok(!s.collision.blocked(262,145,5),"barris diante da porta do Arquivo não fecham a passagem");
-  assert.equal(new SceneBook(new MemoryStorage()).forZone("crypt"),null);
+  assert.equal(new SceneBook(new MemoryStorage()).forZone("crypt").base,"crypt");
 });
 
 test("o editor avisa quando objetos fecham o caminho de moradores e passagens",()=>{
   for (const raw of Object.values(builtInScenes)) assert.deepEqual(cutOffPoints(normalizeScene(raw)),[]);
   const fenced=normalizeScene({...builtInScenes.city,objetos:[{peca:"bench",x:-58,y:-8},{peca:"bench",x:62,y:-8}]});
   assert.ok(cutOffPoints(fenced).length>5,"bancos dos dois lados da fonte fecham a avenida");
+});
+
+test("a camada da cripta vale nas três plantas e nunca fecha portões nem a saída",()=>{
+  const scene=normalizeScene(builtInScenes.crypt);
+  assert.deepEqual(sceneSolids(scene,protectedPoints("crypt")).skipped,[]);
+  for (const seed of [0,1,2]) {
+    const s=new Session();
+    s.campaign.expedition={seed,layoutVersion:2,encounterVersion:2};
+    s.place("crypt");
+    assert.ok(s.worldView().scenery.objetos.length>10);
+    assert.ok(!s.collision.blocked(0,280,7),"chegada livre");
+  }
+  // An object in the middle of a gate is kept from blocking it.
+  const gate=normalizeScene({...builtInScenes.crypt,objetos:[{peca:"sarcophagus",x:0,y:120}]});
+  assert.deepEqual(sceneSolids(gate,protectedPoints("crypt")).skipped,[0]);
 });
