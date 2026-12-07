@@ -26,6 +26,8 @@ Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreir
 
 O salão tem um corredor de audiência entre o trono, as mesas de conselho e a lareira. A Sala dos Relatórios concentra as estantes e os pontos de leitura nas bordas, com espaço para chegar à mesa de Nicasia. O atlas de mobiliário e as bases marcadas no mapa controlam o desenho e a colisão. Testes automatizados cobriram o acesso às estações dos moradores, o bloqueio da porta lateral antes da audiência, a ida e a volta do Arquivo e a recuperação de uma posição salva que passou a ocupar um móvel. [Salão e Arquivo na câmera de jogo](castle-interiors-in-game.jpg) · [Atlas](fontes/palace-furnishings.png) · [Planta interna](../../../motor/game/data/castle-interiors.js).
 
+Na 0.10.97, os pisos foram repintados no estilo de Grünwald por `motor/art-tools/castle-rooms.py`, e a parede do fundo passou a ter 54 unidades. [Antes e depois](../castelo-unificado-0.10.97.jpg).
+
 ## Arte e colisão
 
 O protagonista tem frente, costas, perfil esquerdo e perfil direito. A caminhada alterna os dois passos com uma pose intermediária. A corrida tem dois passos próprios, e a esquiva baixa a postura sem mudar o ponto de apoio dos pés. A animação acompanha o movimento efetivo, inclusive nas paredes. Seis moradores usam as quatro vistas próprias descritas acima. A cripta distingue as câmaras pelo piso, pelos braseiros e pelos selos. [Corrida e esquiva](hero-motion-in-game.jpg) · [Arte e validação da cripta](../../project-state/CRIPTA.md).

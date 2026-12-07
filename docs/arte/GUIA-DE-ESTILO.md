@@ -25,6 +25,7 @@ A referência é o recorte da praça, das casas e da mata de Grünwald, de (600,
 2. **Geração.** No SpriteCook, use `edit_asset_id` = guia e `style_asset_ids` = `estilo-grunwald`, com `gpt-image-2`, qualidade `low`, 16:9, `pixel:false` e `bg_mode:"include"` (2 créditos). O prompt pede para manter a planta e repintar no estilo da referência, e lista os materiais da tabela acima. Guarde o original em `docs/arte/originais/`.
 3. **Acabamento.** Rode `python3 motor/art-tools/unify-paint.py <zona>`. Ele cobre os respingos azuis que o gerador deixa entre as casas e puxa a cor 60% para a de Grünwald (média e contraste de cada canal Lab).
 4. **Colisão.** Trace os retângulos em `tools/colisao/ajustes.json` e depois rode `node tools/colisao/pontos.mjs`, `python tools/colisao/gerar_mascara.py <zona>`, `npm --prefix motor test` e `npm --prefix motor run art:walk`.
+   Em salas com planta fixa, a geração tende a mudar a proporção. Nesse caso, recorte o chão e as paredes da geração e monte a sala na planta exata, como faz `castle-rooms.py`.
 5. **Conferência.** Capture o mapa novo e Grünwald na câmera do jogo e ponha os dois lados a lado. Se não parecerem o mesmo jogo, o mapa não está pronto.
 
 ## Situação por mapa
@@ -33,5 +34,5 @@ A referência é o recorte da praça, das casas e da mata de Grünwald, de (600,
 |---|---|
 | Grünwald | Referência. |
 | Vadronia | Repintada na 0.10.95 sobre a mesma rede de ruas, com casas do tamanho das da vila. [Antes e depois](vadronia-unificada-0.10.95.jpg) |
-| Salão e Arquivo | Em andamento. |
+| Salão e Arquivo | Repintados na 0.10.97 (`art-tools/castle-rooms.py`): lajes com sol das janelas em arco no salão e tábuas no Arquivo. A parede do fundo ganhou fachada e passou a ter 54 unidades de fundo. [Antes e depois](castelo-unificado-0.10.97.jpg) |
 | Cripta | Fica para depois da divisão da cripta em câmaras, feita em outra conversa. |
