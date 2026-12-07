@@ -6,6 +6,7 @@
 - originais/ guarda a mídia-fonte em tamanho integral, incluindo o [atlas de natureza](originais/atlas-natureza.png).
 
 Para os arquivos usados ou reservados para integração, consulte [mídia do motor](../../motor/assets/README.md).
+- [moradores-0.10.89.jpg](moradores-0.10.89.jpg): morador posto no editor dizendo a fala quando o herói chega perto (0.10.89).
 - [hud-0.10.88.jpg](hud-0.10.88.jpg): HUD com placas de filete dourado e barras novas de vida e fôlego (0.10.88).
 - [paineis-0.10.87.jpg](paineis-0.10.87.jpg): inventário, pausa, mapa e diário com a moldura nova (0.10.87).
 - [heroi-arco-0.10.86.jpg](heroi-arco-0.10.86.jpg): o herói puxando o arco de teixo (em cima) e o arco da aurora (embaixo) nas quatro direções (0.10.86).

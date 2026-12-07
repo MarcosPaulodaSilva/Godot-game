@@ -18,6 +18,7 @@ export const pieceGroups=[
   {id:"castelo",nome:"Castelo e interiores"},
   {id:"cripta",nome:"Cripta"},
   {id:"criaturas",nome:"Criaturas"},
+  {id:"moradores",nome:"Moradores"},
   {id:"itens",nome:"Itens"}
 ];
 
@@ -85,6 +86,22 @@ export const sceneCreatures=[
   {id:"shadow",nome:"Sombra",sprite:"shade"},
   {id:"rune_shard",nome:"Fragmento rúnico",sprite:"shard"},
   {id:"rune_wisp",nome:"Fagulha rúnica",sprite:"wisp"}
+];
+
+// Moradores que um cenário pode pôr de pé (sprite em actor/). Ficam parados, viram para o
+// herói quando ele chega perto e, se tiverem fala, dizem a frase num balão. Não bloqueiam
+// o corpo, então nunca fecham um caminho. São figurantes: os personagens da história não
+// entram aqui, para não aparecerem duas vezes.
+export const sceneFolk=[
+  {id:"worker",nome:"Trabalhador"},
+  {id:"carrier",nome:"Carregadora"},
+  {id:"clerk",nome:"Escrivão"},
+  {id:"courier",nome:"Mensageiro"},
+  {id:"guard",nome:"Guarda"},
+  {id:"noble",nome:"Nobre"},
+  {id:"maren",nome:"Viajante de capa"},
+  {id:"tobias",nome:"Viajante de azul"},
+  {id:"adela",nome:"Viajante de verde"}
 ];
 
 // Texturas em motor/assets/cenario/chao/<id>.png, geradas por art-tools/scene-tiles.mjs;
