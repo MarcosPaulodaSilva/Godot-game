@@ -163,8 +163,9 @@ await drawDetails("rampart",ctx=>{
 },152,35);
 
 // The scene uses the enlarged painting (tools/arte/ampliar.py) when it exists. Collision
-// tools and painting coordinates keep using the original size.
-for (const zone of ["village","city"]) {
+// tools and painting coordinates keep using the original size. Vadronia's ground is
+// repaved over its painting by art-tools/city-terrain.py since 0.10.81, so it is not copied.
+for (const zone of ["village"]) {
   const hd=new URL("../"+zone+"-hd.jpg",sources);
   if (await access(hd).then(()=>true,()=>false)) {
     const image=await loadImage(fileURLToPath(hd));
@@ -238,89 +239,8 @@ function stoneWall(ctx,x,y,w,h,palette,next) {
   ctx.restore();
 }
 
-// Each crypt chamber gets its own wear, all of it flat and below ankle height so it never
-// reads as an obstacle: earth and moss come in through the entrance hall, seepage pools in
-// the middle gallery, and the guardian's nave has violet light in its cracks. Every
-// chamber darkens toward its walls and under the wall that closes it to the north.
-function crack(ctx,x,y,length,angle,next,width=.8) {
-  ctx.beginPath();ctx.moveTo(x,y);
-  for (let i=0;i<length;i+=4) {
-    angle+=(next()-.5)*.9;x+=Math.cos(angle)*4;y+=Math.sin(angle)*4;ctx.lineTo(x,y);
-    if (next()<.12) crack(ctx,x,y,length*.4,angle+(next()<.5?-1:1)*.9,next,width*.7);
-  }
-  ctx.lineWidth=width;ctx.stroke();
-}
-function blob(ctx,x,y,r,color,next,squash=.6) {
-  for (let k=0;k<6;k++) {
-    ctx.fillStyle=color;ctx.beginPath();
-    ctx.ellipse(x+(next()-.5)*r*1.2,y+(next()-.5)*r*.7,r*(.35+next()*.45),r*squash*(.35+next()*.45),0,0,Math.PI*2);
-    ctx.fill();
-  }
-}
-function cryptWear(ctx,next) {
-  const chambers=[{top:482,h:194,kind:"earth"},{top:248,h:234,kind:"water"},{top:4,h:244,kind:"rune"}];
-  for (const {top,h,kind} of chambers) {
-    ctx.save();ctx.beginPath();ctx.rect(4,top,692,h);ctx.clip();
-    const at=()=>[12+next()*676,top+34+next()*(h-46)];
-    ctx.strokeStyle="rgba(14,11,16,.42)";
-    for (let i=0;i<9;i++) {const [x,y]=at();crack(ctx,x,y,18+next()*40,next()*Math.PI*2,next);}
-    if (kind==="earth") {
-      for (let i=0;i<12;i++) {const [x,y]=at();blob(ctx,x,y,7+next()*12,"rgba(98,84,58,.10)",next);}
-      for (let i=0;i<10;i++) {const [x,y]=at();blob(ctx,x,y,4+next()*7,"rgba(92,112,64,.16)",next,.5);}
-      // Earth blown in from the stair at the south edge.
-      const drift=ctx.createLinearGradient(0,top+h,0,top+h-40);
-      drift.addColorStop(0,"rgba(104,88,62,.34)");drift.addColorStop(1,"rgba(104,88,62,0)");
-      ctx.fillStyle=drift;ctx.fillRect(4,top+h-40,692,40);
-    } else if (kind==="water") {
-      for (let i=0;i<7;i++) {
-        const [x,y]=at(),rx=8+next()*16,ry=rx*(.35+next()*.15);
-        ctx.fillStyle="rgba(46,70,84,.30)";ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle="rgba(120,160,178,.10)";ctx.beginPath();ctx.ellipse(x-rx*.15,y-ry*.2,rx*.6,ry*.5,0,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="rgba(170,206,214,.26)";ctx.lineWidth=.8;
-        ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,Math.PI*1.1,Math.PI*1.75);ctx.stroke();
-        ctx.fillStyle="rgba(190,222,230,.18)";ctx.fillRect(x-rx*.35,y-ry*.35,rx*.4,1);
-      }
-      for (let i=0;i<10;i++) {const [x,y]=at();blob(ctx,x,y,5+next()*9,"rgba(64,90,88,.12)",next);}
-    } else {
-      ctx.strokeStyle="rgba(170,128,226,.20)";
-      for (let i=0;i<6;i++) {const [x,y]=at();crack(ctx,x,y,24+next()*34,next()*Math.PI*2,next,1.4);}
-      ctx.strokeStyle="rgba(28,20,40,.55)";
-      for (let i=0;i<6;i++) {const [x,y]=at();crack(ctx,x,y,20+next()*30,next()*Math.PI*2,next);}
-      for (let i=0;i<10;i++) {const [x,y]=at();blob(ctx,x,y,6+next()*10,"rgba(30,24,38,.12)",next);}
-    }
-    for (let i=0;i<70;i++) {
-      const [x,y]=at();ctx.fillStyle=next()<.5?"rgba(18,15,20,.35)":"rgba(170,160,170,.14)";
-      ctx.fillRect(x,y,1+next()*1.5,1);
-    }
-    // Shade under the northern wall and toward the side walls.
-    const north=ctx.createLinearGradient(0,top,0,top+44);
-    north.addColorStop(0,"rgba(10,8,14,.55)");north.addColorStop(1,"rgba(10,8,14,0)");
-    ctx.fillStyle=north;ctx.fillRect(4,top,692,44);
-    for (const [x0,x1] of [[4,60],[696,640]]) {
-      const side=ctx.createLinearGradient(x0,0,x1,0);
-      side.addColorStop(0,"rgba(10,8,14,.45)");side.addColorStop(1,"rgba(10,8,14,0)");
-      ctx.fillStyle=side;ctx.fillRect(Math.min(x0,x1),top,56,h);
-    }
-    ctx.restore();
-  }
-}
-
-{
-  const canvas=createCanvas(700*floorScale,680*floorScale),ctx=canvas.getContext("2d");
-  ctx.scale(floorScale,floorScale);
-  ctx.fillStyle="#1f1d25";ctx.fillRect(0,0,700,680);
-  const next=makeRandom(930);
-  const floor=[["#514850","#4b434a","#564951","#4e434c"],
-    ["#414950","#3d454c","#4a4f58","#454a52"],
-    ["#4f495a","#4a4456","#544c60","#4e4759"]];
-  flagstones(ctx,4,482,692,194,floor[0],next);
-  flagstones(ctx,4,248,692,234,floor[1],next);
-  flagstones(ctx,4,4,692,244,floor[2],next);
-  cryptWear(ctx,next);
-  ctx.fillStyle="rgba(15,13,18,.45)";ctx.fillRect(4,246,692,3);ctx.fillRect(4,480,692,3);
-  ctx.strokeStyle="#2b2833";ctx.lineWidth=8;ctx.strokeRect(2,2,696,676);
-  await writeFile(new URL("terrain/crypt.png",output),canvas.encodeSync("png"));
-}
+// The crypt floor and its walls are made by art-tools/crypt-terrain.py since 0.10.80
+// (flagstones with relief, wall faces, puddles and moss); this script leaves them alone.
 
 for (const [zone,walls] of Object.entries(castleWalls)) {
   const canvas=createCanvas(600*floorScale,420*floorScale),ctx=canvas.getContext("2d");

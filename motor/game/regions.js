@@ -253,6 +253,15 @@ export const cryptBraziers=[
   {x:-76,y:-278,w:23,depth:8},{x:89,y:-278,w:23,depth:8}
 ];
 
+// Muralhas do contorno pintadas no chão da cripta (art-tools/crypt-terrain.py): a do norte
+// tem topo e face até a porta do Guardião, as laterais e a do sul só o topo. Os vãos das
+// duas portas ficam livres.
+export const cryptPerimeter=[
+  [-350,-340,20,680],[330,-340,20,680],
+  [-350,-340,301,43],[49,-340,301,43],
+  [-350,312,302,28],[48,312,302,28]
+];
+
 export function cryptMasonry(layout) {
   const edge=regions.crypt.size[0]/2;
   return [...regions.crypt.blocks,...layout.obstacles,...layout.gates.flatMap(([, [x,y,w,h]])=>[
@@ -276,6 +285,7 @@ export function buildCollision(zone, cleared = {}, seed = null, layoutVersion=2)
   if (zone==="crypt") {
     const layout=cryptLayout(seed,layoutVersion);
     for (const block of cryptMasonry(layout)) c.addRect(...block);
+    for (const wall of cryptPerimeter) c.addRect(...wall);
     for (const {x,y,w,depth} of [...cryptScenery,...cryptBraziers]) c.addRect(x-w/2,y-depth,w,depth);
     for (const [id,span] of layout.gates) if (!cleared[id]) c.addRect(...span);
   }

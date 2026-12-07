@@ -188,8 +188,9 @@ const painters={
 };
 
 for (const [index,type] of groundTypes.entries()) {
+  if (type.kit) continue; // art-tools/stone-tiles.py
   const canvas=createCanvas(size,size),ctx=canvas.getContext("2d");
   painters[type.style](ctx,makeRandom(1301+index*97),type);
   await writeFile(new URL(type.id+".png",output),canvas.encodeSync("png"));
 }
-console.log(`${groundTypes.length} texturas em motor/assets/cenario/chao/`);
+console.log(`${groundTypes.filter(t=>!t.kit).length} texturas em motor/assets/cenario/chao/`);

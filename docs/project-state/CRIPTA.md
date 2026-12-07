@@ -14,6 +14,8 @@ A semente escolhe a planta, os obstáculos e a criatura do desvio opcional. O de
 
 O piso, as marcas esculpidas e os braseiros distinguem a antecâmara, a galeria e a sala do Guardião. Cada porta usa a posição calculada para a planta atual. Um selo fechado mostra barras, enquanto o aberto revela a soleira de pedra. Desde a 0.10.46, paredes e blocos mostram tampo, face e sombra para não serem confundidos com piso, e o desgaste de cada câmara fica rente ao chão, sem parecer obstáculo. [Antes e depois](../arte/novos-mapas/revisao-arte-0.10.46.jpg). Baús, inscrições, altar e braseiros têm base sólida e espaço para interagir ao lado. A montagem visual usa a mesma geometria da colisão, seguindo a relação entre terreno e passagem das referências de mapa do Flare. [Três plantas antes e depois de abrir a primeira porta](../arte/novos-mapas/crypt-interiors-in-game.jpg) · [Camadas e colisão no Flare](https://github.com/flareteam/flare-engine/wiki/Creating-a-Map-in-Tiled).
 
+Desde a 0.10.81 o chão e as muralhas são gerados com relevo por `motor/art-tools/crypt-terrain.py`. O contorno tem muralha que bloqueia o corpo (`cryptPerimeter` em `regions.js`): 20 unidades nas laterais, 43 ao norte (com a porta do Guardião livre) e 28 ao sul (com a escada livre). As divisórias e os blocos de cada planta usam as texturas de `terrain/crypt-wall.png` cortadas na posição do bloco (`drawCryptMasonry`).
+
 | Encontro | Comportamento |
 |---|---|
 | Sentinela dos Glifos | Anéis de pedra flutuando ao redor de um núcleo que dispara um leque de orbes. A vitória abre o primeiro portão. |

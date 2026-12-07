@@ -50,7 +50,7 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - Desenho, compartilhado entre o jogo e o editor: [scene-art.js](../../motor/game/scene-art.js). O chão é pintado em blocos de 128 unidades guardados no cache de superfícies. Os chãos naturais ganham borda irregular; calçamento, lajes, assoalho e piso da cripta ficam retos.
 - Paleta (peça, largura no mundo e base que bloqueia): [scene-pieces.js](../../motor/game/data/scene-pieces.js). Uma peça nova precisa do PNG em `motor/assets/new-world/prop/` e de uma linha nessa lista.
 - Peças desenhadas para o editor (sarcófago, coluna quebrada, entulho, ossos, velas, urna, pilha de livros): `npm --prefix motor run art:props` (art-tools/scene-props.mjs, pixel art ampliada 3×, semente fixa).
-- Texturas de chão: `npm --prefix motor run art:tiles` grava `motor/assets/cenario/chao/` (128 × 128, repetem sem emenda, semente fixa).
+- Texturas de chão: `npm --prefix motor run art:tiles` grava `motor/assets/cenario/chao/` (128 × 128, repetem sem emenda, semente fixa). Os chãos de pedra marcados com `kit:true` em `scene-pieces.js` (paralelepípedos, lajes da capital, os três pisos da cripta e pedra com musgo) vêm de `python3 art-tools/stone-tiles.py`, com o mesmo relevo do chão novo da cripta e de Vadronia; o `art:tiles` os pula.
 - A sessão aplica o cenário em `Session.collisionIn`, `scenePiles`, `useDoor` e `place`; `cutOffPoints` (scenes.js) faz a conferência de caminhos do editor. As camadas que vêm com o jogo estão em [cenarios/](../../motor/game/data/cenarios/). Testes em [scenes.mjs](../../motor/tests/scenes.mjs).
 
 ## Primeira revisão (0.10.71)
@@ -92,3 +92,14 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 ![Grünwald à noite: saída sul, caminho da ruína e lavoura](cenarios/grunwald-noite-segunda-passada.jpg)
 
 - Tudo conferido com a conferência de caminhos e o teste de rotas (art:walk). Uma carroça na rua oeste foi descartada porque cobria um ponto protegido, e um banco que caía na porta da Guilda mudou para junto do poço.
+
+## Sexta revisão (0.10.81): chão novo da cripta e de Vadronia
+
+Marcos pediu a base refeita, não enfeites por cima. Agora o próprio chão é outro:
+
+- **Cripta**: lajes irregulares com relevo e luz do noroeste, rejunte fundo, lascas, rachaduras, terra e musgo na antecâmara, poças na galeria e frestas de luz violeta na nave do Guardião, que ganhou um corredor de lajes grandes até a saída. Muralhas de verdade no contorno (topo, face com pilastras ao norte, sombra no chão) e as divisórias montadas com a mesma pedra. As muralhas bloqueiam o corpo (`cryptPerimeter` em `regions.js`); as manchas quadradas de "pedra com musgo" da camada saíram, e as peças junto às paredes foram puxadas para dentro.
+- **Vadronia**: todo o chão por onde se anda foi refeito seguindo a malha de colisão. A avenida do castelo virou paralelepípedos em fiadas, a praça ganhou uma roda de pedras em volta da fonte, as ruas laterais e os pátios viraram lajes irregulares, com musgo só nas juntas, meio-fio escuro junto às paredes e sombra de casas, postes e canteiros no chão. Casas, muralha, fonte, canteiros e faixas de grama continuam da pintura.
+- **Editor**: as mesmas pedras viraram chão de pintar. **Paralelepípedos**, **Lajes da capital**, **Piso da cripta** e **Pedra com musgo** foram trocados pela pedra nova (os cenários salvos continuam valendo), e há dois chãos novos: **Cripta úmida** e **Cripta com terra**.
+- Geradores (rodar a partir de `motor/`, precisam de Python com numpy e Pillow): `art-tools/crypt-terrain.py` (chão e `crypt-wall.png`), `art-tools/city-terrain.py` (lê a pintura em `docs/arte/novos-mapas/city.png`) e `art-tools/stone-tiles.py`; as peças comuns estão em `art-tools/stone_kit.py`. O `art:prepare` não grava mais o chão da cripta nem o de Vadronia.
+
+[Antes e depois](cenarios-antes-depois-0.10.81.jpg)
