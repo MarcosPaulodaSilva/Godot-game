@@ -1,6 +1,6 @@
 // Cenários montados no editor (motor/editor): chão pintado em células, objetos da paleta,
-// criaturas e itens. Um cenário com base "village" ou "city" é uma camada por cima da
-// pintura de Grünwald ou de Vadronia e vale na jornada normal. Um cenário com base
+// criaturas e itens. Um cenário com base "village", "city", "hall" ou "archives" é uma
+// camada por cima de Grünwald, Vadronia, do Salão ou do Arquivo e vale na jornada normal. Um cenário com base
 // "vazio" é um lugar novo, jogado na Oficina (Laboratório ou botão Testar do editor).
 //
 // Formato (versão 1), em JSON:
@@ -14,7 +14,7 @@
 import { groundTexture, groundTypes, sceneCreatures, scenePieces } from "./data/scene-pieces.js";
 import { catalog, droppable } from "./equipment.js";
 import { paintingSizes, districtScale, outdoorPassages } from "./data/districts.js";
-import { ambushSpawns, crossingSite, guestResidents, regions } from "./regions.js";
+import { ambushSpawns, buildCollision, crossingSite, guestResidents, regions } from "./regions.js";
 import { nightSpawns } from "./night-watch.js";
 import villageScene from "./data/cenarios/village.json" with {type:"json"};
 import citySceneData from "./data/cenarios/city.json" with {type:"json"};
@@ -22,7 +22,9 @@ import sampleScene from "./data/cenarios/clareira.json" with {type:"json"};
 
 export const sceneFormat=1;
 export const workshopZone="oficina";
-export const sceneBases=["village","city","vazio"];
+export const sceneBases=["village","city","hall","archives","vazio"];
+// Regiões do jogo que aceitam uma camada do editor (a cripta é sorteada a cada expedição).
+export const layeredZones=["village","city","hall","archives"];
 export const pieceById=new Map(scenePieces.map(p=>[p.id,p]));
 export const groundById=new Map(groundTypes.map(t=>[t.id,t]));
 export const creatureById=new Map(sceneCreatures.map(c=>[c.id,c]));
@@ -38,6 +40,7 @@ export const builtInScenes={village:villageScene,city:citySceneData,clareira:sam
 
 export function baseSize(base,size) {
   if (base==="vazio") return size;
+  if (!paintingSizes[base]) return [...regions[base].size];
   const [w,h]=paintingSizes[base],k=districtScale[base];
   return [Math.round(w*k),Math.round(h*k)];
 }
@@ -52,7 +55,7 @@ export function normalizeScene(raw) {
   const id=String(raw.id??"");
   if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error("Nome de arquivo do cenário inválido");
   if (!sceneBases.includes(raw.base)) throw new Error("Base do cenário inválida");
-  if (raw.base!=="vazio" && id!==raw.base) throw new Error("Cenário de Grünwald ou Vadronia precisa ter o id da região");
+  if (raw.base!=="vazio" && id!==raw.base) throw new Error("A camada de uma região do jogo precisa ter o id da região");
   let size;
   if (raw.base==="vazio") {
     const [w,h]=raw.tamanho??[];
@@ -91,6 +94,11 @@ export function normalizeScene(raw) {
     }
     if (o.espelhar) out.espelhar=true;
     if (o.solido===false) out.solido=false;
+    // Passage: walking up to the object and pressing E leads to another scene ("voltar" = back).
+    if (o.destino!==undefined) {
+      if (o.destino!=="voltar" && !/^[a-z0-9-]{1,40}$/.test(String(o.destino))) throw new Error("Destino de passagem inválido");
+      out.destino=o.destino;
+    }
     return out;
   });
   scene.criaturas=list("criaturas",limits.criaturas).map(c=>{
@@ -213,11 +221,11 @@ export class SceneBook {
     } catch {/* índice estragado: usa o exemplo */}
     return "clareira";
   }
-  /** Cenário em uso numa região do jogo (null se não houver). */
-  forZone(zone) {
-    if (zone==="village" || zone==="city") return this.scene(zone);
+  /** Cenário em uso numa região do jogo (null se não houver). `current`: o cenário novo em que o herói entrou por uma passagem. */
+  forZone(zone,current=null) {
+    if (layeredZones.includes(zone)) return this.scene(zone);
     if (zone!==workshopZone) return null;
-    const scene=this.scene(this.workshopId());
+    const scene=(current && this.scene(current)) || this.scene(this.workshopId());
     return scene?.base==="vazio"?scene:normalizeScene(builtInScenes.clareira);
   }
   /** Usa este cenário no lugar do gravado (o botão Testar do editor). */
@@ -243,8 +251,10 @@ function pairs(value,out=[]) {
 export function protectedPoints(zone) {
   const region=regions[zone];
   if (!region) return [];
-  const extra=zone==="village"?[nightSpawns,ambushSpawns,crossingSite]:[];
-  const passages=Object.values(outdoorPassages).flatMap(p=>[p.arrival,p.position]);
+  // The hall also keeps the arrival back from the Archive and the Archive door itself.
+  const extra=zone==="village"?[nightSpawns,ambushSpawns]:zone==="hall"?[[238,133],[262,135],[262,150]]:[];
+  const own={village:["west","portal"],city:["city","hall"]}[zone]??[];
+  const passages=own.flatMap(id=>[outdoorPassages[id].arrival,outdoorPassages[id].position]);
   const points=pairs([region.spawn,region.sites,region.residents,region.enemies,guestResidents[zone]??{},passages,...extra]);
   if (zone==="village") points.push([crossingSite.x,crossingSite.y]);
   return points;
@@ -255,3 +265,47 @@ export const sceneEnemyId=(scene,i)=>`cena-${scene.id}-${i}`;
 export const scenePileKey=(scene,i)=>`pile:cena:${scene.id}:${i}`;
 export const isScenePile=key=>typeof key==="string" && key.startsWith("pile:cena:");
 export const sceneEnemies=scene=>scene.criaturas.map((c,i)=>[sceneEnemyId(scene,i),c.tipo,c.x,c.y]);
+
+// Passagens: objetos com destino viram pontos de interação logo à frente da base.
+export const doorPrefix="porta:";
+export const isDoor=id=>typeof id==="string" && id.startsWith(doorPrefix);
+export const sceneDoors=scene=>!scene?[]:scene.objetos.flatMap((o,i)=>o.destino?[{id:doorPrefix+i,x:o.x,y:o.y+6,destino:o.destino}]:[]);
+
+// Caminhos: pontos importantes que o cenário deixou sem caminho a pé a partir da chegada.
+// Faz duas varreduras em grade de 4 unidades (sem e com o cenário) e devolve só os pontos
+// que o cenário isolou, para o editor avisar antes que um morador fique preso.
+function reachable(collision,points,start,[w,h],r=6,step=4) {
+  const cols=Math.ceil(w/step),rows=Math.ceil(h/step),left=-w/2,top=-h/2;
+  const seen=new Uint8Array(cols*rows),queue=[];
+  const cell=(x,y)=>[Math.round((x-left)/step),Math.round((y-top)/step)];
+  const free=(c,r2)=>c>=0 && r2>=0 && c<cols && r2<rows && !collision.blocked(left+c*step,top+r2*step,r);
+  const [sc,sr]=cell(...start);
+  if (free(sc,sr)) {seen[sr*cols+sc]=1;queue.push(sc,sr);}
+  for (let i=0;i<queue.length;i+=2) {
+    const c=queue[i],r2=queue[i+1];
+    for (const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nc=c+dc,nr=r2+dr;
+      if (nc<0 || nr<0 || nc>=cols || nr>=rows || seen[nr*cols+nc]) continue;
+      seen[nr*cols+nc]=2;
+      if (free(nc,nr)) {seen[nr*cols+nc]=1;queue.push(nc,nr);}
+    }
+  }
+  return points.map(([x,y])=>{
+    const [c,r2]=cell(x,y);
+    for (let dr=-2;dr<=2;dr++) for (let dc=-2;dc<=2;dc++) if (seen[(r2+dr)*cols+c+dc]===1 && c+dc>=0 && c+dc<cols) return true;
+    return false;
+  });
+}
+export function cutOffPoints(scene) {
+  const zone=scene.base==="vazio"?workshopZone:scene.base;
+  const size=sceneSize(scene);
+  const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(zone);
+  const start=scene.base==="vazio"?scene.chegada:regions[zone].spawn;
+  const points=scene.base==="vazio"?[...sceneDoors(scene).map(d=>[d.x,d.y]),...scene.itens.map(i=>[i.x,i.y])]:keep;
+  const base=buildCollision(zone);
+  if (scene.base==="vazio") base.bounds={x:-size[0]/2+6,y:-size[1]/2+6,w:size[0]-12,h:size[1]-12};
+  const before=scene.base==="vazio"?points.map(()=>true):reachable(base,points,start,size);
+  for (const rect of sceneSolids(scene,keep).rects) base.addRect(...rect);
+  const after=reachable(base,points,start,size);
+  return points.filter((p,i)=>before[i] && !after[i]);
+}

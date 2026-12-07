@@ -4,10 +4,11 @@
 // cenario-<id>.json ao lado dos saves; num servidor comum, o localStorage do navegador.
 // O formato e as regras ficam em ../game/scenes.js; o desenho em ../game/scene-art.js.
 import { groundTexture, groundTypes, pieceGroups, sceneCreatures, scenePieces } from "../game/data/scene-pieces.js";
-import { baseSize, builtInScenes, encodeGround, groundGrid, normalizeScene, objectFootprint, pieceById,
+import { baseSize, builtInScenes, cutOffPoints, layeredZones, encodeGround, groundGrid, normalizeScene, objectFootprint, pieceById,
   protectedPoints, readScene, sceneIndexKey, sceneItems, sceneKey, sceneSize, sceneSolids, SceneBook } from "../game/scenes.js";
 import { drawSceneGround, drawSceneObject, groundUrl, loadSceneArt, pieceUrl } from "../game/scene-art.js";
 import { maskRects } from "../game/regions.js";
+import { castleFurniture, castleWalls } from "../game/data/castle-interiors.js";
 import { inventoryAtlas, itemIcon, pieceIcons } from "../game/item-art.js";
 import { itemFor } from "../game/equipment.js";
 
@@ -57,8 +58,8 @@ let index=readIndex();
 // ---------- Arte ----------
 status("Carregando a arte…");
 const art=await loadSceneArt(loadImage);
-const terrain={village:await loadImage(new URL("../assets/new-world/terrain/village.png",import.meta.url)),
-  city:await loadImage(new URL("../assets/new-world/terrain/city.png",import.meta.url))};
+const terrain=Object.fromEntries(await Promise.all(["village","city","hall","archives"].map(async zone=>
+  [zone,await loadImage(new URL(`../assets/new-world/terrain/${zone}.png`,import.meta.url))])));
 const creatureArt=new Map(await Promise.all(sceneCreatures.map(async c=>[c.id,await loadImage(new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url))])));
 const iconUrl=id=>{
   const icon=itemIcon(itemFor(id));
@@ -81,12 +82,14 @@ let selection=null;   // {list:"objetos"|"criaturas"|"itens", i}
 let tool="selecionar";
 let brush={kind:"chao",id:"grama"};  // o que está "na mão": {kind:"peca"|"criatura"|"item"|"chao", id}
 let dirty=false;
+let cutOff=[];         // pontos que o cenário deixou sem caminho (conferidos ao salvar)
 const undo=[],redo=[];
 const view={x:0,y:0,zoom:1};
 let pointer=null,hover=null,spaceHeld=false;
 
 const sceneChoices=()=>{
   const out=[{id:"village",nome:"Grünwald (por cima da pintura)"},{id:"city",nome:"Vadronia (por cima da pintura)"},
+    {id:"hall",nome:"Salão Morigan (castelo)"},{id:"archives",nome:"Arquivo (castelo)"},
     {id:"clareira",nome:"Clareira de exemplo"}];
   for (const entry of index.cenarios) if (!out.some(o=>o.id===entry.id)) out.push({id:entry.id,nome:entry.nome});
   return out;
@@ -97,7 +100,9 @@ function fillSceneList(current) {
 
 function loadScene(id) {
   const book=new SceneBook(storage);
-  const found=book.scene(id) ?? readScene(storage.getItem(sceneKey(id)));
+  // Uma região do jogo sem camada salva começa vazia.
+  const found=book.scene(id) ?? readScene(storage.getItem(sceneKey(id))) ??
+    (castleFurniture[id]?normalizeScene({formato:1,id,nome:id==="hall"?"Salão Morigan":"Arquivo",base:id,chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],itens:[]}):null);
   if (!found) {status("Cenário não encontrado: "+id,"erro");return;}
   setScene(found);
   fitView();
@@ -106,6 +111,7 @@ function loadScene(id) {
 }
 function setScene(next) {
   scene=next;
+  cutOff=[];
   const g=groundGrid(scene);
   grid=g;
   cells=new Array(g.cols*g.rows);
@@ -180,6 +186,11 @@ function draw() {
   const live=currentScene();
   const left=view.x-W/2/k,top=view.y-H/2/k;
   drawSceneGround(ctx,live,art,{view:{x:left,y:top,w:W/k,h:H/k}});
+  // A mobília que já faz parte do castelo aparece como fundo (não dá para selecionar).
+  for (const f of castleFurniture[scene.base]??[]) {
+    const image=art.get("prop/"+f.sprite);
+    if (image) drawSceneObject(ctx,image,{x:f.x,y:f.y,w:f.w,depth:f.depth?undefined:0});
+  }
   if ($("grade").checked) {
     ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1/k;
     ctx.beginPath();
@@ -193,6 +204,10 @@ function draw() {
     const piece=pieceById.get(o.peca);
     drawSceneObject(ctx,art.get("prop/"+o.peca),{x:o.x,y:o.y,w:piece.w*(o.escala??1),mirror:!!o.espelhar,depth:piece.base[1]?undefined:0});
   },list:"objetos",i});
+  for (const o of scene.objetos) if (o.destino) nodes.push({y:o.y+.1,draw:()=>{
+    ctx.fillStyle="rgba(232,191,120,.9)";ctx.strokeStyle="#20262c";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(o.x,o.y+2);ctx.lineTo(o.x+5,o.y+8);ctx.lineTo(o.x,o.y+14);ctx.lineTo(o.x-5,o.y+8);ctx.closePath();ctx.fill();ctx.stroke();
+  }});
   for (const [i,c] of scene.criaturas.entries()) nodes.push({y:c.y,draw:()=>{
     const b=spriteBox("criaturas",c),image=creatureArt.get(c.tipo);
     ctx.fillStyle="rgba(190,40,40,.45)";ctx.beginPath();ctx.ellipse(c.x,c.y,10,4,0,0,Math.PI*2);ctx.fill();
@@ -213,6 +228,11 @@ function draw() {
     ctx.fillStyle="#e8bf78";ctx.font=`${11/view.zoom}px system-ui`;ctx.fillText("chegada",x+9,y+3);
   }
   if ($("colisao").checked) drawCollision(live,k);
+  for (const [x,y] of cutOff) {
+    ctx.strokeStyle="#ff5a4a";ctx.lineWidth=2.5/k;
+    ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke();
+  }
   if (selection) {
     const o=scene[selection.list][selection.i];
     if (o) {
@@ -249,6 +269,8 @@ function drawCollision(live,k) {
   if (scene.base!=="vazio") {
     ctx.fillStyle="rgba(220,70,70,.28)";
     for (const [x,y,w,h] of maskRects(scene.base)) ctx.fillRect(x,y,w,h);
+    for (const [x,y,w,h] of castleWalls[scene.base]??[]) ctx.fillRect(x,y,w,h);
+    for (const {x,y,w,depth} of castleFurniture[scene.base]??[]) if (depth) ctx.fillRect(x-w/2,y-depth,w,depth);
   }
   const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(scene.base);
   const {rects,skipped}=sceneSolids(live,keep);
@@ -324,6 +346,21 @@ function refreshPanel() {
       add(scale);
       add(checkbox("Espelhar",!!o.espelhar,v=>{o.espelhar=v;}));
       if (piece.base[1]) add(checkbox("Bloqueia a passagem",o.solido!==false,v=>{o.solido=v;}));
+      // Passage: E diante do objeto leva a um cenário novo (ou de volta).
+      const door=document.createElement("label");
+      door.innerHTML='Leva para <select style="max-width:140px"></select>';
+      const pickDoor=door.querySelector("select");
+      const targets=[["","nenhum lugar"],...sceneChoices().filter(c=>c.id!==scene.id && !layeredZones.includes(c.id)).map(c=>[c.id,c.nome])];
+      if (scene.base==="vazio") targets.push(["voltar","de volta para onde o herói veio"]);
+      if (o.destino && !targets.some(([id])=>id===o.destino)) targets.push([o.destino,o.destino+" (não encontrado)"]);
+      pickDoor.replaceChildren(...targets.map(([id,nome])=>new Option(nome,id,false,(o.destino??"")===id)));
+      pickDoor.onchange=()=>{remember();if (pickDoor.value) o.destino=pickDoor.value;else delete o.destino;refreshPanel();draw();};
+      add(door);
+      if (o.destino) {
+        const how=document.createElement("p");how.className="nota";
+        how.textContent="No jogo, chegue perto da base deste objeto e aperte E para atravessar.";
+        add(how);
+      }
       const keep=scene.base==="vazio"?[scene.chegada]:protectedPoints(scene.base);
       if (o.solido!==false && sceneSolids({...currentScene(),objetos:[o],chao:{tipos:[],linhas:[]}},keep).skipped.length) {
         const warn=document.createElement("p");warn.className="aviso";
@@ -355,7 +392,7 @@ function refreshPanel() {
   const [w,h]=sceneSize(scene);
   const painted=cells.filter(Boolean).length;
   $("info").innerHTML=`<p><b>${scene.nome}</b></p>
-    <p class="nota">${scene.base==="vazio"?"Lugar novo, jogado na Oficina.":"Camada por cima da pintura; vale na jornada normal."}</p>
+    <p class="nota">${scene.base==="vazio"?"Lugar novo, jogado na Oficina ou por uma passagem.":"Camada por cima do lugar do jogo; vale na jornada normal."}</p>
     <p class="nota">${w} × ${h} unidades · ${scene.objetos.length} objetos · ${painted} células de chão · ${scene.criaturas.length} criaturas · ${scene.itens.length} itens</p>
     <p class="nota">Grava em: ${storage.where}.</p>`;
   if (scene.base==="vazio") {
@@ -369,6 +406,15 @@ function refreshPanel() {
     arrival.onclick=()=>{setTool("selecionar");placingArrival=true;$("dica").textContent="Clique no mapa onde o herói deve chegar.";};
     $("info").append(name,arrival);
   }
+  const check=document.createElement("button");
+  check.textContent="Conferir caminhos";
+  check.title="Confere se moradores, passagens e itens continuam alcançáveis a pé";
+  check.onclick=()=>{
+    try {cutOff=cutOffPoints(normalizeScene(currentScene()));} catch (error) {status(error.message,"erro");return;}
+    draw();
+    status(cutOff.length?`${cutOff.length} ponto(s) sem caminho a pé (X vermelho).`:"Tudo alcançável a pé.",cutOff.length?"erro":"ok");
+  };
+  $("info").append(check);
 }
 let placingArrival=false;
 function checkbox(label,value,set) {
@@ -531,6 +577,11 @@ async function save() {
     }
     dirty=false;
     fillSceneList(clean.id);
+    cutOff=cutOffPoints(clean);draw();
+    if (cutOff.length) {
+      status(`Salvo, mas ${cutOff.length} ponto(s) ficaram sem caminho a pé (marcados com X vermelho): moradores ou o herói não conseguem chegar lá. Afaste ou desligue a colisão do que fecha a passagem.`,"erro");
+      return;
+    }
     status(`Salvo em ${storage.where}. ${clean.base==="vazio"?"É o cenário da Oficina agora.":"Vale na jornada normal."} Se o jogo estiver aberto, aperte F5 nele para carregar a versão nova.`,"ok");
   } catch (error) {status("Não foi possível salvar: "+error.message,"erro");}
 }
@@ -555,7 +606,7 @@ $("arquivo").onchange=async e=>{
   } catch (error) {status("Arquivo de cenário inválido: "+error.message,"erro");}
 };
 $("restaurar").onclick=async()=>{
-  if (!builtInScenes[scene.id]) {status("Este cenário não vem com o jogo; não há outra versão.","erro");return;}
+  if (!builtInScenes[scene.id] && !castleFurniture[scene.id]) {status("Este cenário não vem com o jogo; não há outra versão.","erro");return;}
   if (!confirm(`Apagar a sua versão de "${scene.nome}" e voltar à que vem com o jogo?`)) return;
   await storage.removeItem(sceneKey(scene.id));
   loadScene(scene.id);
@@ -603,6 +654,11 @@ async function openTest() {
   $("teste").hidden=false;
   status("Abrindo o teste…");
   const memory=new Map();
+  // Os cenários novos salvos vão junto, para as passagens do teste levarem até eles.
+  for (const entry of index.cenarios) {
+    const text=storage.getItem(sceneKey(entry.id));
+    if (text) memory.set(sceneKey(entry.id),text);
+  }
   const testStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)};
   const scenes=new SceneBook(testStorage);
   scenes.use(clean);

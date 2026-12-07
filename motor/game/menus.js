@@ -170,6 +170,7 @@ export class Menus {
       if (mission) this.session.notify((status==="done"?"Missão concluída · ":"Missão aceita · ")+mission.title,"quest");
       this.autosave();
     }
+    if (dialogue.moved) {this.autosave();return true;}
     if (id.startsWith("herb_") || dialogue.pickedUp) return true;
     this.dialogue=dialogue;
     this.speaker=id;
