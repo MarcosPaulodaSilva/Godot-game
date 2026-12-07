@@ -12,7 +12,8 @@ for (const zone of ["village","city","hall","archives","crypt"]) {
   const s=game.controls.session;
   if (zone==="crypt") s.beginExpedition();
   s.lab.visit(zone);
-  game.advance(0);
+  // Past the fade from black that opens a new place (runtime arrival).
+  for (let i=0;i<30;i++) game.advance(1/60);
   await writeFile(new URL(zone+".png",target),surface.encodeSync("png"));
   {
     const ctx=surface.getContext("2d");

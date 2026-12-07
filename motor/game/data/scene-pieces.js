@@ -87,7 +87,9 @@ export const sceneCreatures=[
   {id:"rune_wisp",nome:"Fagulha rúnica",sprite:"wisp"}
 ];
 
-// Texturas em motor/assets/cenario/chao/<id>.png, geradas por art-tools/scene-tiles.mjs.
+// Texturas em motor/assets/cenario/chao/<id>.png, geradas por art-tools/scene-tiles.mjs;
+// as de pedra com relevo (kit:true) vêm de art-tools/stone-tiles.py, as mesmas pedras do
+// chão novo da cripta e de Vadronia.
 // Cada célula da grade tem `cell` unidades; a textura repete a cada `units` unidades.
 export const groundTexture={pixels:128,units:32,cell:16};
 export const groundTypes=[
@@ -96,12 +98,14 @@ export const groundTypes=[
   {id:"mata",nome:"Chão de mata",style:"forest",color:"#3f6232"},
   {id:"terra",nome:"Terra batida",style:"dirt",color:"#8c6c48"},
   {id:"areia",nome:"Areia",style:"sand",color:"#c8b07c"},
-  {id:"calcada",nome:"Calçamento",style:"cobble",color:"#8f877a"},
-  {id:"lajes",nome:"Lajes",style:"flagstone",color:"#9a8f7f"},
+  {id:"calcada",nome:"Paralelepípedos",style:"cobble",color:"#978f7e",kit:true},
+  {id:"lajes",nome:"Lajes da capital",style:"flagstone",color:"#9a8c70",kit:true},
   {id:"assoalho",nome:"Assoalho",style:"planks",color:"#8a6240"},
   {id:"agua",nome:"Água",style:"water",color:"#3f7290",blocks:true},
-  {id:"cripta",nome:"Piso da cripta",style:"crypt",color:"#4d4752"},
+  {id:"cripta",nome:"Piso da cripta",style:"crypt",color:"#4f4a5a",kit:true},
   {id:"tapete",nome:"Tapete vinho",style:"carpet",color:"#7a2f34",trim:"#c9a45a"},
   {id:"tapete-verde",nome:"Tapete verde",style:"carpet",color:"#2f5a3e",trim:"#c9a45a"},
-  {id:"musgo",nome:"Pedra com musgo",style:"mossy",color:"#575360"}
+  {id:"musgo",nome:"Pedra com musgo",style:"mossy",color:"#56584f",kit:true},
+  {id:"cripta-umida",nome:"Cripta úmida",style:"crypt",color:"#4a545a",kit:true},
+  {id:"cripta-terra",nome:"Cripta com terra",style:"crypt",color:"#5a534c",kit:true}
 ];

@@ -35,10 +35,43 @@ function paintFloorMarks(ctx) {
 // raised face makes every blocking piece read as wall. The pattern depends only on the
 // block's position and size, so each block is painted once and then reused.
 const castShadow=7;
-export function drawCryptMasonry(ctx,{x,y,w,h},cache) {
+// `texture` is terrain/crypt-wall.png (art-tools/crypt-terrain.py): for each chamber a cap
+// strip 80 units tall and a face strip 40 units tall, both as wide as the crypt, two pixels
+// per unit. A block takes the slice under its own position, so neighbouring blocks join
+// without seams. Without the texture (tests, a missing file) the stones are drawn here.
+export function drawCryptMasonry(ctx,{x,y,w,h},cache,texture=null) {
   const left=x-w/2,top=y-h;
-  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}`,left-1,top-1,w+2,h+castShadow+1,
-    g=>paintMasonry(g,left,top,w,h));
+  cached(ctx,cache,`masonry:${left}:${top}:${w}:${h}:${texture?1:0}`,left-1,top-1,w+2,h+castShadow+1,
+    g=>texture?paintTexturedMasonry(g,texture,left,top,w,h):paintMasonry(g,left,top,w,h));
+}
+
+const wallScale=2,capStrip=80,faceStrip=40,crypt=[700,680];
+function paintTexturedMasonry(ctx,texture,left,top,w,h) {
+  const chamber=top>141?0:top>-90?1:2;
+  const tall=h>w*1.4;
+  const face=tall?Math.min(12,h*.3):Math.max(8,Math.min(faceStrip,Math.round(h*.6)));
+  const cap=h-face;
+  const sx=Math.max(0,Math.min((crypt[0]-w),left+crypt[0]/2))*wallScale;
+  const row=chamber*(capStrip+faceStrip)*wallScale;
+  ctx.save();
+  const fall=ctx.createLinearGradient(0,top+h,0,top+h+castShadow);
+  fall.addColorStop(0,"rgba(8,6,12,.62)");fall.addColorStop(1,"rgba(8,6,12,0)");
+  ctx.fillStyle=fall;ctx.fillRect(left+1,top+h,w-1,castShadow);
+  // Cap seen from above, slice by slice down the block if it is taller than the strip.
+  for (let y=0;y<cap;y+=capStrip) {
+    const part=Math.min(capStrip,cap-y);
+    const sy=row+((top+crypt[1]/2+y)%(capStrip-part+1))*wallScale;
+    ctx.drawImage(texture,sx,sy,w*wallScale,part*wallScale,left,top+y,w,part);
+  }
+  ctx.drawImage(texture,sx,row+capStrip*wallScale,w*wallScale,face*wallScale,left,top+cap,w,face);
+  const depth=ctx.createLinearGradient(0,top+cap,0,top+h);
+  depth.addColorStop(0,"rgba(14,11,20,.05)");depth.addColorStop(1,"rgba(14,11,20,.55)");
+  ctx.fillStyle=depth;ctx.fillRect(left,top+cap,w,face);
+  ctx.fillStyle="rgba(236,222,240,.28)";ctx.fillRect(left,top,w,1);
+  ctx.fillStyle="rgba(10,8,14,.7)";ctx.fillRect(left,top+cap-.5,w,1.5);
+  ctx.fillStyle="rgba(10,8,14,.6)";ctx.fillRect(left,top+h-1.5,w,1.5);
+  ctx.fillStyle="rgba(10,8,14,.45)";ctx.fillRect(left,top,1,h);ctx.fillRect(left+w-1,top,1,h);
+  ctx.restore();
 }
 
 function paintMasonry(ctx,left,top,w,h) {

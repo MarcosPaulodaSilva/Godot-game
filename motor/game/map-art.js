@@ -288,7 +288,7 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
 }
 
 export async function loadMapArt(loadImage) {
-  const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt",
+  const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt","terrain/crypt-wall",
     "prop/chest","prop/chestOpen","prop/stone","prop/brazier","prop/bench","prop/lantern",
     "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
@@ -500,7 +500,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
   for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level,paint)});
   }
