@@ -1,6 +1,6 @@
 import { clearSegment } from "./routes.js";
 import { activeSkill, bowDrawTime, combatStats, mitigate } from "./progression.js";
-import { approach, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
+import { approach, facingToward, marchShadow, shadowSpeedFactor, woundKonrad } from "./night-watch.js";
 export { roadMight } from "./night-watch.js";
 
 const defs = {
@@ -514,7 +514,7 @@ function stepBack(e,col,line,speed,dt) {
   col.move(e,-line.x*step,-line.y*step);
   const moved=Math.hypot(e.x-beforeX,e.y-beforeY);
   if (moved<step*.4 || Math.hypot(e.x-e.spawnX,e.y-e.spawnY)>150) {e.x=beforeX;e.y=beforeY;return false;}
-  e.facing=Math.abs(line.x)>Math.abs(line.y)?(line.x>0?"right":"left"):(line.y>0?"down":"up");
+  e.facing=facingToward(e.facing,line.x,line.y);
   e.frame=1+Math.floor((e.travelClock=(e.travelClock??0)+dt)*8)%4;
   return true;
 }

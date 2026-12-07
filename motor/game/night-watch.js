@@ -26,8 +26,17 @@ export function approach(actor, destination, collision, dt, speed) {
   const dx=point.x-actor.x,dy=point.y-actor.y;
   const d=Math.hypot(dx,dy);
   collision.move(actor,dx/d*Math.min(d,dt*speed),dy/d*Math.min(d,dt*speed));
-  actor.facing=Math.abs(dx)>Math.abs(dy) ? (dx>0?"right":"left") : (dy>0?"down":"up");
+  actor.facing=facingToward(actor.facing,dx,dy);
   actor.frame=1+Math.floor((actor.travelClock=(actor.travelClock??0)+dt)*9)%4;
+}
+
+// Facing for a step of (dx,dy). Switching between the side and the front/back views needs the
+// other axis to lead by a margin, so a foe walking on a diagonal doesn't flip sprites every frame.
+export function facingToward(current,dx,dy) {
+  const side=current==="left" || current==="right";
+  const lead=side ? Math.abs(dy)>Math.abs(dx)*1.3 : Math.abs(dx)>Math.abs(dy)*(current?1.3:1);
+  const horizontal=side ? !lead : lead;
+  return horizontal ? (dx>0?"right":"left") : (dy>0?"down":"up");
 }
 
 export function shadowSpeedFactor(shadow, campaign) {
