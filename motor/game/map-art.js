@@ -686,6 +686,8 @@ export function drawMapHud(ctx,view,w,h,icons) {
   // Breath turns amber when it can no longer pay for a dodge or a run, the moment to back off.
   const winded=p.stamina<p.maxStamina*.25;
   ctx.fillStyle=winded?"#d9894a":"#b7a774";ctx.fillRect(bx,35,bar*Math.min(1,p.stamina/p.maxStamina),5);
+  // A dodge refused for lack of breath outlines the bar in red for half a second.
+  if (p.winded) {ctx.strokeStyle="#e2543f";ctx.lineWidth=1.5;ctx.strokeRect(bx-1,34,bar+2,7);ctx.lineWidth=1;}
   ctx.fillStyle="#26302e";ctx.fillRect(bx,44,bar,2);
   ctx.fillStyle="#8fb7a0";ctx.fillRect(bx,44,bar*Math.min(1,p.xp??0),2);
   ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#f1ead7";

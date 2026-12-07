@@ -199,7 +199,7 @@ export class Session {
       objective:journeyObjective(this),guide:questMarkers(this)?.points??[],letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,
-        hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),weapon:p.weapon,
+        hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),winded:(p.windedCue??0)>0,weapon:p.weapon,
         level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),unspent:this.points+this.skillPoints,
         main,off,bowCharge:p.bowCharge,
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
