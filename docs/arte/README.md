@@ -6,6 +6,7 @@
 - originais/ guarda a mídia-fonte em tamanho integral, incluindo o [atlas de natureza](originais/atlas-natureza.png).
 
 Para os arquivos usados ou reservados para integração, consulte [mídia do motor](../../motor/assets/README.md).
+- [paineis-0.10.87.jpg](paineis-0.10.87.jpg): inventário, pausa, mapa e diário com a moldura nova (0.10.87).
 - [heroi-arco-0.10.86.jpg](heroi-arco-0.10.86.jpg): o herói puxando o arco de teixo (em cima) e o arco da aurora (embaixo) nas quatro direções (0.10.86).
 - [vida-ambiente-0.10.85.jpg](vida-ambiente-0.10.85.jpg): fumaça, faíscas, lago, córrego e borboletas de dia; vaga-lumes e fogueira à noite em Grünwald (0.10.85).
 - [efeitos-e-inimigos-0.10.76.jpg](efeitos-e-inimigos-0.10.76.jpg): corte em meia-lua, fantasmas da esquiva e o veterano ao lado do bandido (0.10.76).
