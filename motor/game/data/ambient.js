@@ -34,6 +34,7 @@ export const pieceAmbient={
   bakery:{ratio:169/240,smoke:[[.16,.01]]},
   brazier:{rise:20,sparks:true,smoke:true},
   stoneHearth:{rise:12,sparks:true},
+  campfire:{rise:8,sparks:true,smoke:true},
   flowers:{butterflies:true},
   lantern:{rise:18,moths:true}
 };
