@@ -36,9 +36,12 @@ export function drawGlow(ctx,x,y,radius,color,alpha,{stops=glowStops,surfaces=di
   ctx.globalAlpha=previous;
 }
 
+/** 0 de dia, 1 na noite fechada; sobe ao anoitecer e cai ao amanhecer. */
+export const nightLevel=hour=>hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
+
 export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true,lights=[],paint={}) {
   if (!outdoors) return;
-  const night=hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
+  const night=nightLevel(hour);
   const dawn=smooth((hour-5.1)/1.3)*(1-smooth((hour-6.4)/1.8));
   const dusk=smooth((hour-16.6)/1.9)*(1-smooth((hour-18.5)/2.1));
   const warmth=Math.max(dawn,dusk)*(!effects || weather==="limpo" ? .16 : .055);

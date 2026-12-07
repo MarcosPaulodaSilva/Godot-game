@@ -4,6 +4,8 @@
 
 Atualizado em 07/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.85, Grünwald ganhou vida ambiente desenhada por cima da pintura (`motor/game/ambient-life.js`, pontos em `game/data/ambient.js`): fumaça nas 13 chaminés e na fogueira do acampamento, faíscas na forja e na fogueira, brilhos de sol no lago, espuma descendo o córrego até a ponte, borboletas nos canteiros de dia (não na chuva), vaga-lumes na mata e mariposas nas lanternas à noite. Tudo sai do relógio, sem estado: a pausa congela e nada entra no save. As peças do editor de cenários trazem a mesma vida (chaminés de casa de campo, estalagem, forja, fazenda, sobrado e padaria; braseiro, lareira, canteiro e lanterna). A opção de efeitos desliga tudo. Cidade e cripta ficaram de fora (refeitas em outra frente). Validação: 335 testes e `art:walk` no Node, `bench:frame` sem diferença, capturas, sem partida manual. [Imagem](../arte/vida-ambiente-0.10.85.jpg).
+
 Na 0.10.84, o calçamento de Vadronia ficou nítido como a pintura e cobriu também o chão velho que sobrava em volta de telhados, alpendres e canteiros. [Vadronia](../arte/vadronia-0.10.84.jpg).
 
 Na 0.10.83, os portões da cripta viraram grades de ferro entre batentes de pedra, com a runa da câmara acesa quando fechados e só os dentes da grade à vista quando abertos. [Portões](../arte/portoes-cripta-0.10.83.jpg).

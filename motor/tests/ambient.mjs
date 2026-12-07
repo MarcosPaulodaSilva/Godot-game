@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { ambientSources, drawAmbientBack, drawAmbientFront } from "../game/ambient-life.js";
+import { paintedAmbient, pieceAmbient } from "../game/data/ambient.js";
+import { pieceById } from "../game/scenes.js";
+
+// Contexto de desenho mínimo, sem arc nem gradientes (como os outros mocks dos testes).
+function recorder() {
+  const calls={rect:0,stroke:0,styles:new Set()};
+  const ctx=new Proxy({},{
+    get:(o,k)=>k in o?o[k]:k==="arc" || k==="createRadialGradient"?undefined
+      :k==="fillRect"?()=>calls.rect++:k==="stroke"?()=>calls.stroke++:()=>{},
+    set:(o,k,v)=>{o[k]=v;if (k==="fillStyle") calls.styles.add(String(v));return true;}
+  });
+  return {ctx,calls};
+}
+const view=(hour,weather="limpo",scenery=null,zone="village")=>({zone,scenery,
+  environment:{seconds:4321.5,hour,weather,outdoors:true}});
+
+test("Grünwald tem fumaça, fogueiras, lago, córrego, canteiros e mata marcados",()=>{
+  const s=ambientSources("village",null);
+  for (const kind of ["smoke","sparks","lake","creek","flowers","fireflies"]) assert.ok(s[kind].length>0,kind);
+  assert.equal(s.smoke.length,paintedAmbient.village.smoke.length);
+  assert.deepEqual(ambientSources("crypt",null).smoke,[],"a cripta fica de fora");
+});
+
+test("peças do editor soltam fumaça na chaminé, faíscas no braseiro e atraem borboletas",()=>{
+  const scene=({objetos:[{peca:"cottage",x:100,y:200},{peca:"cottage",x:300,y:200,espelhar:true},
+      {peca:"brazier",x:0,y:0},{peca:"flowers",x:50,y:50},{peca:"lantern",x:-50,y:0}]});
+  const s=ambientSources("oficina",scene);
+  const w=pieceById.get("cottage").w,[fx]=pieceAmbient.cottage.smoke[0];
+  assert.deepEqual(s.smoke[0],[Math.round(100+(fx-.5)*w),Math.round(200-w*pieceAmbient.cottage.ratio*(1-pieceAmbient.cottage.smoke[0][1]))]);
+  assert.equal(s.smoke[1][0],Math.round(300-(fx-.5)*w),"espelhada, a chaminé troca de lado");
+  assert.ok(s.smoke[0][1]<200-w*.7,"a fumaça sai do alto do telhado");
+  assert.deepEqual(s.sparks,[[0,-20]]);
+  assert.equal(s.flowers.length,1);
+  assert.equal(s.moths.length,1);
+  assert.equal(ambientSources("oficina",scene),s,"fontes ficam guardadas por cenário");
+});
+
+test("as chaminés marcadas usam o sprite de verdade: a peça existe e a proporção bate com o PNG",()=>{
+  for (const [id,info] of Object.entries(pieceAmbient)) {
+    assert.ok(pieceById.get(id),id);
+    if (!info.ratio) continue;
+    const png=readFileSync(new URL(`../assets/new-world/prop/${id}.png`,import.meta.url));
+    const ratio=png.readUInt32BE(20)/png.readUInt32BE(16);
+    assert.ok(Math.abs(ratio-info.ratio)<.01,`${id}: ${ratio} x ${info.ratio}`);
+  }
+});
+
+test("borboletas só de dia e sem chuva; vaga-lumes e mariposas só à noite; desligar efeitos não desenha nada",()=>{
+  const day=recorder();drawAmbientBack(day.ctx,view(11),null);
+  assert.ok(day.calls.styles.has("#f2c84b") || day.calls.styles.has("#f4efe2"),"borboletas de dia");
+  const rain=recorder();drawAmbientBack(rain.ctx,view(11,"chuva"),null);
+  assert.ok(![...rain.calls.styles].some(c=>c.startsWith("#f")),"sem borboletas na chuva");
+  const noon=recorder();drawAmbientFront(noon.ctx,view(12),null);
+  assert.ok(![...noon.calls.styles].some(c=>c.startsWith("rgba(214,255,120")),"sem vaga-lumes de dia");
+  const night=recorder();drawAmbientFront(night.ctx,view(23),null);
+  assert.ok([...night.calls.styles].some(c=>c.startsWith("rgba(214,255,120")),"vaga-lumes à noite");
+  const off=recorder();drawAmbientBack(off.ctx,view(11),null,false);drawAmbientFront(off.ctx,view(23),null,false);
+  assert.equal(off.calls.rect+off.calls.stroke,0);
+});
+
+test("fora da câmera nada é desenhado",()=>{
+  const far={x:5000,y:5000,viewW:640,viewH:360};
+  const r=recorder();drawAmbientBack(r.ctx,view(11),far);drawAmbientFront(r.ctx,view(23),far);
+  assert.equal(r.calls.rect+r.calls.stroke,0);
+});

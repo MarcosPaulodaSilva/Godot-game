@@ -117,3 +117,15 @@ Os portões viraram grades de ferro entre dois batentes de pedra, como as muralh
 ## Nona revisão (0.10.84): Vadronia mais nítida
 
 O calçamento novo ganhou o mesmo acabamento da pintura (bordas nítidas e menos tons), e o chão velho que sobrava dentro dos retângulos bloqueados (cantos em volta dos telhados, alpendres e canteiros) também foi trocado por lajes: `city-terrain.py` procura o bege liso da pintura antiga encostado no chão andável. Casas, muralha e grama continuam da pintura. [Antes e depois](vadronia-0.10.84.jpg)
+
+## Décima revisão (0.10.85): vida ambiente nas peças
+
+Algumas peças soltam vida sozinhas quando o cenário é jogado (Testar ou Oficina), sem nada a configurar:
+
+- Casa de campo, estalagem, forja, casa da fazenda, sobrado e padaria: fumaça saindo da chaminé (espelhar a peça troca a chaminé de lado).
+- Forja, braseiro e lareira de pedra: faíscas subindo; o braseiro também solta fumaça.
+- Canteiro florido: borboletas de dia, quando não chove.
+- Poste de lanterna: mariposas em volta da luz à noite.
+
+As chaminés estão marcadas em `motor/game/data/ambient.js` (`pieceAmbient`); uma peça nova com chaminé ganha fumaça com uma linha ali. A opção de efeitos do jogo desliga tudo.
+
