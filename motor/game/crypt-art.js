@@ -120,26 +120,67 @@ export function drawCryptGate(ctx,span,open,level,cache) {
   cached(ctx,cache,`crypt:gate:${span}:${open?1:0}:${level}`,x-2,y-2,w+4,h+4,g=>paintGate(g,span,open,level));
 }
 
+// A gate in the crypt wall, in the same three-quarter view as the masonry: two stone
+// jambs, and between them either the iron portcullis (closed, with the chamber's rune
+// glowing on it) or the open passage, where the floor runs through and only the
+// portcullis teeth show at the top. Flat fills and paths only (no gradients), so it
+// draws on every canvas.
+const iron={dark:"#1d1b22",mid:"#3c3944",light:"#6b6676",rust:"#5a4436"};
+const jambStone=[["#6a5f58","#57504b","#7a6e64"],["#58646a","#4a545a","#6a767a"],["#615a6e","#524b5e","#736a80"]];
 function paintGate(ctx,[x,y,w,h],open,level) {
   ctx.save();
+  const jamb=Math.min(8,Math.max(4,w*.08)),cap=Math.min(12,Math.max(5,Math.round(h*.4)));
+  const inner=x+jamb,innerW=w-jamb*2;
+  const [stone,shadow,lit]=jambStone[level]??jambStone[0];
+  // Passage floor: worn threshold slabs, darker toward the wall's shadow.
+  ctx.fillStyle=thresholds[level];ctx.fillRect(inner,y,innerW,h);
+  ctx.fillStyle="rgba(12,10,16,.45)";ctx.fillRect(inner,y,innerW,Math.min(h,cap+2));
+  ctx.fillStyle="rgba(12,10,16,.25)";ctx.fillRect(inner,y+cap+2,innerW,2);
+  for (let sx=inner+innerW/3;sx<inner+innerW-2;sx+=innerW/3) {ctx.fillStyle="rgba(12,10,16,.4)";ctx.fillRect(sx,y+cap,1,h-cap);}
+  ctx.fillStyle="rgba(230,220,235,.10)";ctx.fillRect(inner,y+h-2,innerW,1);
   if (open) {
-    ctx.fillStyle=thresholds[level];ctx.fillRect(x,y,w,h);
-    ctx.fillStyle="rgba(30,26,35,.32)";
-    ctx.fillRect(x,y,4,h);ctx.fillRect(x+w-4,y,4,h);
-    ctx.fillRect(x+4,y+h*.52,w-8,1);
-    ctx.strokeStyle="rgba(201,189,168,.43)";ctx.lineWidth=1;
-    for (const inset of [9,w-9]) rune(ctx,x+inset,y+h*.53,3,5);
-    ctx.restore();return;
+    // Raised portcullis: only the row of teeth hangs below the lintel.
+    ctx.fillStyle=iron.dark;ctx.fillRect(inner,y,innerW,3);
+    for (let px=inner+2;px<inner+innerW-1;px+=6) {
+      ctx.beginPath();ctx.moveTo(px,y+3);ctx.lineTo(px+3,y+3);ctx.lineTo(px+1.5,y+6);ctx.closePath();
+      ctx.fillStyle=iron.mid;ctx.fill();
+    }
+    ctx.strokeStyle="rgba(201,189,168,.35)";ctx.lineWidth=1;
+    for (const inset of [10,innerW-10]) rune(ctx,inner+inset,y+h*.62,3,4);
+  } else {
+    // Dark recess behind the bars.
+    ctx.fillStyle="rgba(8,6,12,.72)";ctx.fillRect(inner,y,innerW,h-2);
+    const bars=Math.max(3,Math.round(innerW/7));
+    const step=innerW/bars;
+    for (const by of [y+3,y+h*.55]) {
+      ctx.fillStyle=iron.dark;ctx.fillRect(inner,by,innerW,3);
+      ctx.fillStyle=iron.light;ctx.fillRect(inner,by,innerW,1);
+    }
+    for (let i=0;i<=bars;i++) {
+      const px=inner+i*step-1.5;
+      ctx.fillStyle=iron.dark;ctx.fillRect(px,y,3,h-2);
+      ctx.fillStyle=iron.mid;ctx.fillRect(px+.5,y,2,h-3);
+      ctx.fillStyle=iron.light;ctx.fillRect(px+.5,y,1,h-3);
+      if (i%3===1) {ctx.fillStyle=iron.rust;ctx.fillRect(px+1,y+h*.7,1.5,3);}
+      ctx.beginPath();ctx.moveTo(px,y+h-2);ctx.lineTo(px+3,y+h-2);ctx.lineTo(px+1.5,y+h+1);ctx.closePath();
+      ctx.fillStyle=iron.mid;ctx.fill();
+    }
+    // The chamber's seal: a rune plate in the middle of the portcullis.
+    const cx=inner+innerW/2,cy=y+h*.5;
+    ctx.fillStyle=iron.dark;ctx.fillRect(cx-7,cy-6,14,12);
+    ctx.fillStyle=iron.mid;ctx.fillRect(cx-6,cy-5,12,10);
+    ctx.strokeStyle=runeColors[level];ctx.lineWidth=1.4;rune(ctx,cx,cy,4.5,4.5);
+    ctx.globalAlpha=.35;ctx.lineWidth=3;rune(ctx,cx,cy,5.5,5.5);ctx.globalAlpha=1;
   }
-  ctx.fillStyle="#282532";ctx.fillRect(x,y,w,h);
-  ctx.fillStyle="#62536e";ctx.fillRect(x,y+1,w,3);ctx.fillRect(x,y+h-4,w,3);
-  ctx.strokeStyle=runeColors[level];
-  ctx.lineWidth=1;
-  for (let px=x+8;px<x+w-5;px+=15) {
-    ctx.fillStyle="#82708d";ctx.fillRect(px,y+3,4,h-6);
-    ctx.fillStyle="#4e445f";ctx.fillRect(px+3,y+4,2,h-8);
-    rune(ctx,px+2,y+h*.5,5,5);
+  // Jambs: a cap of stone with a lit rim and a darker face below it, like the walls.
+  for (const jx of [x,x+w-jamb]) {
+    ctx.fillStyle=shadow;ctx.fillRect(jx,y,jamb,h);
+    ctx.fillStyle=lit;ctx.fillRect(jx,y,jamb,cap);
+    ctx.fillStyle=stone;ctx.fillRect(jx+.5,y+1,jamb-1,cap-1.5);
+    for (let row=y+cap+1;row<y+h-1;row+=5) {ctx.fillStyle="rgba(10,8,14,.45)";ctx.fillRect(jx,row,jamb,1);}
+    ctx.fillStyle="rgba(240,230,240,.3)";ctx.fillRect(jx,y,jamb,1);
+    ctx.fillStyle="rgba(10,8,14,.6)";ctx.fillRect(jx,y+cap-.5,jamb,1.2);
+    ctx.fillStyle="rgba(10,8,14,.55)";ctx.fillRect(jx===x?jx+jamb-1:jx,y,1,h);
   }
-  ctx.globalAlpha=.55;ctx.strokeRect(x+2,y+4,w-4,h-8);
   ctx.restore();
 }

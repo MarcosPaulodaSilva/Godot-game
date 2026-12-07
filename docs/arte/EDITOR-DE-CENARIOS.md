@@ -109,3 +109,7 @@ Marcos pediu a base refeita, não enfeites por cima. Agora o próprio chão é o
 Sarcófago (com a figura deitada em relevo na tampa), coluna quebrada (fuste com caneluras e quebra clara), entulho, urna de barro, ossos e velas foram refeitos por `python3 art-tools/crypt-props.py`, pintados 9 vezes maiores com luz do noroeste e reduzidos com filtro, no mesmo tamanho das antigas (a largura no mundo e a colisão não mudaram). O `art:props` agora só grava a pilha de livros.
 
 [Antes e depois das peças](pecas-cripta-0.10.82.jpg)
+
+## Oitava revisão (0.10.83): portões da cripta
+
+Os portões viraram grades de ferro entre dois batentes de pedra, como as muralhas: fechados mostram as barras sobre um vão escuro, com a placa da runa da câmara acesa no meio; abertos mostram a soleira e só os dentes da grade erguida no alto. Desenho em `paintGate` (`motor/game/crypt-art.js`), sem gradientes, para funcionar em qualquer canvas. [Antes e depois](portoes-cripta-0.10.83.jpg)
