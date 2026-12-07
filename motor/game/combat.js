@@ -268,6 +268,7 @@ export function stepCombat(session, dt, input) {
   p.counter=Math.max(0,(p.counter??0)-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.dodge=Math.max(0,p.dodge-dt);
+  p.windedCue=Math.max(0,(p.windedCue??0)-dt);
   if (input.swap && !p.swing) {
     p.bowCharge=null;
     p.weapon=p.weapon==="sword" && session.equipped.bow ? "bow" : "sword";
@@ -289,6 +290,10 @@ export function stepCombat(session, dt, input) {
     p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null; p.evaded=false;
     p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
     cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
+  } else if (input.dash && !p.dodge && (!p.swing || recovering) && !(p.windedCue>0)) {
+    // A dodge with too little breath used to fail in silence: the bar flashes and a dull note plays.
+    p.windedCue=.5;
+    cue(session,"winded",{x:p.x,y:p.y});
   }
   const active=input.pulse && !p.swing && !p.dodge && p.skillCooldown===0 ? activeSkill(session) : null;
   if (active && (p.bowCharge==null || active.id==="step" && p.stamina>=active.cost)) {

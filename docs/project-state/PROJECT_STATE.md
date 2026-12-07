@@ -4,6 +4,8 @@
 
 Atualizado em 06/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.70, a esquiva sem fôlego avisa. Quando falta fôlego para esquivar, a barra de fôlego ganha um contorno vermelho por meio segundo e toca o som de recusa; antes, a esquiva falhava em silêncio e parecia que o jogo não tinha lido a tecla. O save não mudou. Validação: 306 testes, sem partida manual. [Controles](MOTOR-E-VALIDACAO.md).
+
 Na 0.10.69, a troca de arma e a habilidade também não se perdem no meio do golpe. Q e R apertados durante um golpe ou uma esquiva esperam até 0,35 s e acontecem assim que o herói fica livre, como já acontecia com o ataque e a esquiva. Antes, eram ignorados. O save não mudou. Validação: 305 testes, sem partida manual. [Controles](MOTOR-E-VALIDACAO.md).
 
 Na 0.10.68, o tônico apertado no meio de um golpe ou de uma esquiva não se perde mais. O pedido espera até 0,45 s pelas mãos livres e o gole acontece logo depois; antes, a tecla era ignorada sem aviso, justo quando o jogador mais precisava. Um pedido que cai no intervalo de 0,9 s entre goles e passa do prazo expira, para não gastar um segundo tônico sem querer. O save não mudou. Validação: 304 testes, sem partida manual. [Cinto](PERSONAGEM.md).

@@ -194,3 +194,18 @@ test("o tônico apertado no meio do golpe espera as mãos livres e é bebido log
   for (let i=0;i<120;i++) g.step(1/60);
   assert.equal(g.campaign.bag.red_tonic,before-1,"durante o intervalo do cinto o pedido expira em vez de gastar outro");
 });
+
+test("esquiva sem fôlego avisa: a barra pisca e toca o som de recusa, uma vez por aperto",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");g.enemies=[];
+  g.drainFeedback?.();
+  g.player.stamina=2;
+  g.step(1/60,{dash:true,x:1});
+  assert.equal(g.player.dodge,0,"sem fôlego, não esquiva");
+  assert.ok(g.worldView().player.winded,"o HUD recebe o aviso");
+  g.step(1/60,{dash:true,x:1});
+  const cues=(g.drainFeedback?.()??[]).filter(c=>c.type==="winded");
+  assert.equal(cues.length,1,"o aperto segurado não repete o aviso");
+  for (let i=0;i<40;i++) g.step(1/60);
+  assert.ok(!g.worldView().player.winded);
+});
