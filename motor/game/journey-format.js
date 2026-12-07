@@ -150,7 +150,7 @@ export function readJourney(state) {
   }
   player.bowCharge=null;
   player.guard=0;
-  // 0.10.95: the crypt became separate chambers. An expedition from before keeps its plan,
+  // 0.10.96: the crypt became separate chambers. An expedition from before keeps its plan,
   // seed and victories; its creatures wake again at their new posts, and a hero saved inside
   // goes on from the chamber of the next encounter.
   let cryptArrival=null;

@@ -493,7 +493,7 @@ test("cinco moradores têm reações próprias à primeira vitória na cripta",(
   const ids=["konrad","brunna","elsbeth","otto","gerda"];
   for (const id of ids)
     assert.ok(!talk(s,id,"topics").choices.some(option=>option.id==="social:crypt"));
-  s.place("crypt");
+  s.lab.visit("crypt","crypt_reliquary");
   s.defeated(s.enemies.find(enemy=>enemy.kind==="guardian"));
   s.place("village");
   const responses=ids.map(id=>{

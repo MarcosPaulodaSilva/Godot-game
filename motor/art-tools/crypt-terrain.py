@@ -1,4 +1,4 @@
-"""Chão e muralhas da Cripta do Marco Partido (0.10.80; câmaras separadas desde a 0.10.95).
+"""Chão e muralhas da Cripta do Marco Partido (0.10.80; câmaras separadas desde a 0.10.96).
 
 Escreve:
   assets/new-world/terrain/crypt-<n>.png   chão de cada câmara + muralhas do contorno, com

@@ -2,6 +2,8 @@
 
 ## Ao viajar ou recuar
 
+A pergunta "Continuar para…" fica só nas viagens de verdade: Grünwald ↔ Vadronia, Vadronia ↔ Salão Morigan e a entrada da cripta. Salas vizinhas do mesmo lugar levam direto, sem painel (desde a 0.10.96): a porta entre o Salão e o Arquivo e as portas entre as câmaras da cripta. Essas saídas têm `direct:true` em `regions.js`; uma porta direta fechada avisa no HUD e não abre painel. Dentro de uma expedição, a cripta só deixa sair depois do Guardião ([Cripta](CRIPTA.md#câmaras-separadas-01096)).
+
 Voltar à vila ou à cripta durante a mesma incursão conserva a posição e a vida dos inimigos sobreviventes, além das vitórias e dos baús abertos. Os ataques em preparação param quando você sai do mapa. Um save feito dentro do encontro guarda também o tempo do aviso. Se os dados de um ataque especial estiverem incompletos, o jogo tenta carregar uma cópia de segurança válida. As sombras sobreviventes permanecem na mesma noite. Ao amanhecer, a estrada volta a receber inimigos ao revisitar a vila.
 
 As condições de abertura dos portões e o registro de prêmios seguem o uso de eventos ligados ao progresso da campanha. [Eventos de mapa do Flare](https://github.com/flareteam/flare-engine/wiki/Map-Files).

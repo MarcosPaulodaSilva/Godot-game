@@ -236,7 +236,7 @@ export function mapPassages(zone,campaign,cleared,here) {
   }));
 }
 
-// ---- Cripta em câmaras (0.10.95) ----
+// ---- Cripta em câmaras (0.10.96) ----
 // Cada câmara de data/crypt-chambers.js vira um retângulo do plano da cripta. A câmera e a
 // colisão ficam presas na câmara onde o herói está; as portas levam à próxima com o
 // escurecer de sempre, sem perguntar.

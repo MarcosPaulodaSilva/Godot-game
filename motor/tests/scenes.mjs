@@ -205,13 +205,14 @@ test("a camada da cripta vale nas três plantas e nunca fecha portões nem a sa�
   assert.deepEqual(sceneSolids(scene,protectedPoints("crypt")).skipped,[]);
   for (const seed of [0,1,2]) {
     const s=new Session();
-    s.campaign.expedition={seed,layoutVersion:2,encounterVersion:2};
+    s.campaign.expedition={seed,layoutVersion:3,encounterVersion:2};
     s.place("crypt");
     assert.ok(s.worldView().scenery.objetos.length>10);
     assert.ok(!s.collision.blocked(0,280,7),"chegada livre");
   }
-  // An object in the middle of a gate is kept from blocking it.
-  const gate=normalizeScene({...builtInScenes.crypt,objetos:[{peca:"sarcophagus",x:0,y:120}]});
+  assert.deepEqual(cutOffPoints(normalizeScene(builtInScenes.crypt)),[],"nenhuma porta ou ponto fica sem caminho");
+  // An object in the doorway of the Sentinel's grate is kept from blocking it.
+  const gate=normalizeScene({...builtInScenes.crypt,objetos:[{peca:"sarcophagus",x:0,y:-650}]});
   assert.deepEqual(sceneSolids(gate,protectedPoints("crypt")).skipped,[0]);
 });
 

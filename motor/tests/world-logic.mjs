@@ -241,7 +241,10 @@ test("rastreio aponta missão, alvos e próximas passagens pelo mapa",()=>{
   s.campaign.quests.flour="done";
   s.campaign.quests.caravan="done";
   assert.ok(s.trackQuest("audience"));
-  assert.deepEqual(menu.model().tracked.points,[nextPassage("crypt","hall")]);
+  // The crypt map is drawn around the hero's chamber (the entrance, centred at 0,110).
+  const way=nextPassage("crypt","hall",s.cryptHere());
+  assert.deepEqual(menu.model().tracked.points,[{...way,y:way.y-110}]);
+  assert.match(menu.model().tracked.points[0].name,/Grünwald/);
 });
 
 

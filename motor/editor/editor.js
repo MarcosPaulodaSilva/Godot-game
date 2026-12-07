@@ -7,7 +7,8 @@ import { groundTexture, groundTypes, pieceGroups, sceneCreatures, sceneFolk, sce
 import { baseSize, builtInScenes, cutOffPoints, layeredZones, encodeGround, groundGrid, normalizeScene, objectFootprint, pieceById,
   protectedPoints, readScene, sceneIndexKey, sceneItems, sceneKey, sceneSize, sceneSolids, SceneBook } from "../game/scenes.js";
 import { drawSceneGround, drawSceneObject, groundUrl, loadSceneArt, pieceUrl } from "../game/scene-art.js";
-import { cryptBraziers, cryptLayout, cryptMasonry, cryptScenery, maskRects } from "../game/regions.js";
+import { cryptBraziers, cryptChamberRect, cryptDoors, cryptLayout, cryptMasonry, cryptScenery, maskRects } from "../game/regions.js";
+import { cryptChambers } from "../game/data/crypt-chambers.js";
 import { castleFurniture, castleWalls } from "../game/data/castle-interiors.js";
 import { inventoryAtlas, itemIcon, pieceIcons } from "../game/item-art.js";
 import { itemFor } from "../game/equipment.js";
@@ -58,8 +59,10 @@ let index=readIndex();
 // ---------- Arte ----------
 status("Carregando a arte…");
 const art=await loadSceneArt(loadImage);
-const terrain=Object.fromEntries(await Promise.all(["village","city","hall","archives","crypt"].map(async zone=>
+const terrain=Object.fromEntries(await Promise.all(["village","city","hall","archives"].map(async zone=>
   [zone,await loadImage(new URL(`../assets/new-world/terrain/${zone}.png`,import.meta.url))])));
+// A cripta são câmaras separadas, cada uma com o próprio chão (data/crypt-chambers.js).
+const cryptFloors=await Promise.all(cryptChambers.map((c,i)=>loadImage(new URL(`../assets/new-world/terrain/crypt-${i}.png`,import.meta.url))));
 const folkArt=new Map(await Promise.all(sceneFolk.map(async f=>[f.id,await loadImage(new URL(`../assets/new-world/actor/${f.id}.png`,import.meta.url))])));
 const creatureArt=new Map(await Promise.all(sceneCreatures.map(async c=>[c.id,await loadImage(new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url))])));
 const iconUrl=id=>{
@@ -189,7 +192,13 @@ function draw() {
   ctx.setTransform(k,0,0,k,W/2-view.x*k,H/2-view.y*k);
   const [w,h]=sceneSize(scene);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-  if (terrain[scene.base]) ctx.drawImage(terrain[scene.base],-w/2,-h/2,w,h);
+  if (scene.base==="crypt") {
+    ctx.fillStyle="#16131a";ctx.fillRect(-w/2,-h/2,w,h);
+    for (const [i,floor] of cryptFloors.entries()) {
+      const r=cryptChamberRect(i);
+      ctx.drawImage(floor,r.x,r.y,r.w,r.h);
+    }
+  } else if (terrain[scene.base]) ctx.drawImage(terrain[scene.base],-w/2,-h/2,w,h);
   else {ctx.fillStyle="#2f3d2a";ctx.fillRect(-w/2,-h/2,w,h);}
   const live=currentScene();
   const left=view.x-W/2/k,top=view.y-H/2/k;
@@ -291,15 +300,23 @@ function draw() {
   }
   ctx.strokeStyle="rgba(232,191,120,.6)";ctx.lineWidth=1.5/k;ctx.strokeRect(-w/2,-h/2,w,h);
 }
-// A cripta muda de planta a cada expedição: o fundo mostra a primeira planta, com os
-// portões, os braseiros e os pontos fixos. A conferência de caminhos testa as três.
-const cryptPlan=cryptLayout(0,2);
+// A cripta muda de planta a cada expedição: o fundo mostra a primeira planta das cinco
+// câmaras, com as portas, os braseiros e os pontos fixos. A conferência de caminhos testa
+// as três plantas, câmara por câmara.
+const cryptPlan=cryptLayout(0);
 function drawCryptBackground() {
   for (const [x,y,w,h] of cryptMasonry(cryptPlan)) {
     ctx.fillStyle="#3a3540";ctx.fillRect(x,y,w,h);
     ctx.fillStyle="#6c6676";ctx.fillRect(x,y,w,2);
   }
-  for (const [,[x,y,w,h]] of cryptPlan.gates) {ctx.fillStyle="rgba(160,120,220,.55)";ctx.fillRect(x,y,w,h);}
+  for (const [i,chamber] of cryptChambers.entries()) {
+    for (const door of cryptDoors(i,0)) {
+      const [x,y,w,h]=door.art;
+      ctx.fillStyle=door.requires?"rgba(160,120,220,.55)":"rgba(220,200,150,.4)";ctx.fillRect(x,y,w,h);
+    }
+    const r=cryptChamberRect(i);
+    ctx.fillStyle="rgba(240,220,180,.85)";ctx.font="bold 16px serif";ctx.fillText(chamber.name,r.x+24,r.y-8);
+  }
   const sprites={crypt_inscription:"stone",crypt_chest:"chest",crypt_branch:"chest",crypt_altar:"stone",crypt_reliquary:"chest"};
   for (const f of cryptScenery) drawSceneObject(ctx,art.get("prop/"+sprites[f.id]),{x:f.x,y:f.y,w:f.w});
   for (const b of cryptBraziers) drawSceneObject(ctx,art.get("prop/brazier"),{x:b.x,y:b.y,w:b.w});

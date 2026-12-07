@@ -484,7 +484,8 @@ export class Session {
     if (guardFlags.konradDuty==="follow" && guardFlags.konradHp!==0) {
       const beside={x:p.x-18,y:p.y};
       guardPosition=collision.blocked(beside.x,beside.y,6) ? p : beside;
-    } else if (guardFlags.konradDuty==="wait" && post?.zone===zone) {
+    } else if (guardFlags.konradDuty==="wait" && post?.zone===zone &&
+        (zone!=="crypt" || cryptChamberOf(post.x,post.y)===chamberAround(p))) {
       guardPosition=post;
     }
     if (guardPosition) {
@@ -656,10 +657,11 @@ export class Session {
     if (offer.id==="crypt_portal") this.beginExpedition();
     const leavingCrypt=this.zone==="crypt" && offer.to==="village";
     this.place(offer.to,offer.arrival);
-    if (offer.chamber!=null) {
-      const chamber=cryptChambers[offer.chamber];
-      this.notify(chamber.name,"info");
-    } else if (offer.id==="crypt_portal") this.notify(cryptChambers[0].name+" · a saída só se abre depois do Guardião","info");
+    if (offer.chamber!=null) this.notify(cryptChambers[offer.chamber].name,"title");
+    else if (offer.id==="crypt_portal") {
+      this.notify(cryptChambers[0].name,"title");
+      this.notify("A grade da escada desce atrás de você: a saída só se abre depois do Guardião.","warn");
+    }
     if (this.campaign.expedition && leavingCrypt) {
       this.secureCryptLoot(this.campaign.expedition);
       if (this.cleared["crypt-guardian"]) {

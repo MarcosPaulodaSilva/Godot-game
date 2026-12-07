@@ -451,7 +451,7 @@ test("portões e marcas da cripta passam pelo cache e repintam quando o portão 
   const ctx={};
   drawCryptGate(ctx,[-49,-326,98,29],false,2,{surfaces,scale:3});
   drawCryptGate(ctx,[-49,-326,98,29],true,2,{surfaces,scale:3});
-  drawCryptFloorMarks(ctx,{surfaces,scale:3});
+  drawCryptFloorMarks(ctx,{surfaces,scale:3},[0,-440],0,1);
   assert.equal(new Set(keys).size,3,"aberto e fechado são pinturas diferentes");
   const calls=[];
   const direct=new Proxy({},{get:(_,name)=>(...args)=>calls.push(name),set:()=>true});

@@ -1,4 +1,4 @@
-// Câmaras da Cripta do Marco Partido (desde a 0.10.95). Cada câmara é um mapa pequeno com
+// Câmaras da Cripta do Marco Partido (desde a 0.10.96). Cada câmara é um mapa pequeno com
 // muralhas próprias: a câmera fica presa nela e a próxima só aparece depois de atravessar a
 // porta. As câmaras ficam afastadas no plano da cripta (rocha maciça entre elas), por isso
 // as coordenadas do jogo continuam globais. Aqui tudo está em coordenadas locais, com a

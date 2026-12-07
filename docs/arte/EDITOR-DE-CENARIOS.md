@@ -36,7 +36,7 @@ Qualquer objeto pode virar uma passagem: selecione-o e escolha em **Leva para** 
 | Itens | O herói recolhe uma vez por jornada | Voltam a cada visita |
 | Lanterna, braseiro, lareira e castiçal | Acendem à noite | Acendem à noite (a Oficina tem dia, noite, chuva e névoa) |
 
-Pelo Laboratório (**ESC · Laboratório · Visitar Oficina**), a Oficina joga o último cenário novo salvo. Na jornada normal, chega-se a um cenário novo pelas passagens. A cripta muda de planta a cada expedição: o editor mostra a primeira planta, e a colisão e a conferência de caminhos valem para as três.
+Pelo Laboratório (**ESC · Laboratório · Visitar Oficina**), a Oficina joga o último cenário novo salvo. Na jornada normal, chega-se a um cenário novo pelas passagens. A cripta muda de planta a cada expedição: o editor mostra as cinco câmaras (desde a 0.10.96, cada uma é um mapa pequeno separado, com o nome em cima) na primeira planta, e a colisão e a conferência de caminhos valem para as três plantas, câmara por câmara, a partir da escada de cada uma.
 
 ## Onde os cenários ficam
 
