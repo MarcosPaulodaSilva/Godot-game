@@ -12,4 +12,5 @@ Para os arquivos usados ou reservados para integração, consulte [mídia do mot
 - [cenarios-antes-depois-0.10.81.jpg](cenarios-antes-depois-0.10.81.jpg): chão novo de Vadronia e da cripta (0.10.81), feito por `art-tools/city-terrain.py`, `crypt-terrain.py` e `stone-tiles.py` (Python com numpy e Pillow).
 - [pecas-cripta-0.10.82.jpg](pecas-cripta-0.10.82.jpg): sarcófago, coluna quebrada, entulho, urna, ossos e velas refeitos com volume por `art-tools/crypt-props.py` (0.10.82).
 - [portoes-cripta-0.10.83.jpg](portoes-cripta-0.10.83.jpg): portões da cripta antes e depois, fechado e aberto (0.10.83).
+- [vadronia-0.10.84.jpg](vadronia-0.10.84.jpg): calçamento de Vadronia na 0.10.81 e na 0.10.84 (nítido, sem chão velho nas bordas).
 - [heroi-escudo-0.10.80.jpg](heroi-escudo-0.10.80.jpg): o escudo preso ao antebraço, de frente, de perfil (de lado, estreito) e de costas, andando, correndo e esquivando (0.10.80).

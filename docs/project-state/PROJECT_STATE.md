@@ -4,6 +4,8 @@
 
 Atualizado em 07/12/2026. Consulte a [versão do motor JavaScript](../../motor/package.json) no manifesto. Na pasta local, `Jogar Projeto R.exe` abre uma cópia da `main` do GitHub. [Como a versão jogável é sincronizada](../../tools/jogar/README.md).
 
+Na 0.10.84, o calçamento de Vadronia ficou nítido como a pintura e cobriu também o chão velho que sobrava em volta de telhados, alpendres e canteiros. [Vadronia](../arte/vadronia-0.10.84.jpg).
+
 Na 0.10.83, os portões da cripta viraram grades de ferro entre batentes de pedra, com a runa da câmara acesa quando fechados e só os dentes da grade à vista quando abertos. [Portões](../arte/portoes-cripta-0.10.83.jpg).
 
 Na 0.10.82, as peças da cripta (sarcófago, coluna quebrada, entulho, urna, ossos e velas) foram refeitas com volume e luz, no mesmo tamanho e com a mesma colisão. Validação: testes no Node, sem partida manual. [Peças](../arte/pecas-cripta-0.10.82.jpg).
