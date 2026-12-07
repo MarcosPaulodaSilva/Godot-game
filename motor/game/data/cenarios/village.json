@@ -53,6 +53,41 @@
    "peca": "barrels",
    "x": 440,
    "y": -2
+  },
+  {
+   "peca": "lantern",
+   "x": -122,
+   "y": 262
+  },
+  {
+   "peca": "lantern",
+   "x": 250,
+   "y": 96
+  },
+  {
+   "peca": "lantern",
+   "x": 274,
+   "y": -168
+  },
+  {
+   "peca": "rubble",
+   "x": 352,
+   "y": -188
+  },
+  {
+   "peca": "brokenPillar",
+   "x": 372,
+   "y": -178
+  },
+  {
+   "peca": "flowers",
+   "x": -16,
+   "y": 320
+  },
+  {
+   "peca": "stone",
+   "x": -160,
+   "y": 322
   }
  ],
  "criaturas": [],

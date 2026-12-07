@@ -83,3 +83,12 @@ Para um cenário vir junto com o jogo para todo mundo, use **Exportar** e entreg
 - Copiar e colar (Ctrl+C, Ctrl+X, Ctrl+V): a cópia mantém a arrumação e cai no mouse. Dá para montar uma barraca com barris e caixotes uma vez e repetir em outro canto ou em outro cenário.
 - A Oficina passou a ter dia, noite e tempo, como Grünwald e Vadronia, e toca a música de Grünwald. Lanternas, braseiros e velas dos cenários novos acendem à noite. A noite da Oficina não traz os ataques noturnos da vila.
 - No teste do editor, o seletor **Hora** troca a hora na hora.
+
+## Quinta revisão (0.10.75): segunda passada em Grünwald e Vadronia
+
+- Grünwald: lanternas na saída sul, no caminho da ruína e no canto da lavoura, para as estradas não ficarem no escuro à noite; coluna quebrada e entulho na clareira da ruína; canteiro e pedra na estrada sul.
+- Vadronia: barris e caixote ao lado da casa azul do leste, banco junto ao poço e canteiro no pátio oeste.
+
+![Grünwald à noite: saída sul, caminho da ruína e lavoura](cenarios/grunwald-noite-segunda-passada.jpg)
+
+- Tudo conferido com a conferência de caminhos e o teste de rotas (art:walk). Uma carroça na rua oeste foi descartada porque cobria um ponto protegido, e um banco que caía na porta da Guilda mudou para junto do poço.

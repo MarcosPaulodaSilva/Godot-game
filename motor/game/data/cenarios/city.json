@@ -27,6 +27,26 @@
    "peca": "flowers",
    "x": -272,
    "y": -80
+  },
+  {
+   "peca": "barrels",
+   "x": 475,
+   "y": -30
+  },
+  {
+   "peca": "crate",
+   "x": 460,
+   "y": -16
+  },
+  {
+   "peca": "bench",
+   "x": -528,
+   "y": -112
+  },
+  {
+   "peca": "flowers",
+   "x": -414,
+   "y": -116
   }
  ],
  "criaturas": [],
