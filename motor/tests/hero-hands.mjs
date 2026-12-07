@@ -26,3 +26,15 @@ test("o golpe tem quadro de preparo e de golpe nas quatro direções, com a mão
     for (const [x,y] of [hands.main,hands.off]) assert.ok(x>=0 && x<w && y>=0 && y<h,`${name}: ${x},${y}`);
   }
 });
+
+test("todo arco do catálogo tem cores para ser desenhado com a corda puxada",async ()=>{
+  const { bowLooks }=await import("../game/data/bow-looks.js");
+  const { catalog }=await import("../game/equipment.js");
+  const bows=Object.values(catalog.items).filter(item=>item.slot==="bow").map(item=>item.id);
+  assert.ok(bows.length>=5);
+  for (const id of bows) {
+    const look=bowLooks[id];
+    assert.ok(look,id);
+    for (const key of ["dark","light","grip","tips","string"]) assert.match(look[key],/^#[0-9a-f]{6}$/,`${id}.${key}`);
+  }
+});
