@@ -51,6 +51,8 @@
     <ul class="atalhos">
       <li><b>Clique</b> coloca ou seleciona</li>
       <li><b>Arrastar</b> move o objeto</li>
+      <li><b>Shift+clique</b> ou <b>arrastar no vazio</b> escolhe vários · <b>Ctrl+A</b> todos</li>
+      <li><b>Ctrl+C</b> copia · <b>Ctrl+V</b> cola no mouse · <b>Ctrl+X</b> recorta</li>
       <li><b>Botão direito</b> ou <b>espaço + arrastar</b> move a vista</li>
       <li><b>Roda do mouse</b> aproxima e afasta</li>
       <li><b>Delete</b> apaga · <b>Ctrl+D</b> duplica</li>
@@ -77,6 +79,7 @@
 <div id="teste" hidden>
   <canvas id="tela" width="960" height="540" tabindex="0"></canvas>
   <button id="fechar-teste">✕ Voltar ao editor (F2)</button>
+  <label id="teste-hora">Hora <select id="hora"><option value="8">Manhã</option><option value="10" selected>Meio da manhã</option><option value="15">Tarde</option><option value="18.6">Pôr do sol</option><option value="22">Noite</option></select></label>
   <div id="teste-dica">Este teste não mexe nas suas jornadas: é uma partida de Laboratório só na memória.</div>
 </div>
 <script type="module" src="editor.js"></script>

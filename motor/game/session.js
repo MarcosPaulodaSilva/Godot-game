@@ -95,7 +95,7 @@ export class Session {
     advanceCivic(this);
   }
   get hour() { return hourAt(this.seconds); }
-  get outdoors() {return this.zone==="village" || this.zone==="city";}
+  get outdoors() {return this.zone==="village" || this.zone==="city" || this.zone===workshopZone;}
   get weather() {return skyAt(this.seconds);}
   get localWeather() {return this.outdoors?this.weather:null;}
   get environment() {
@@ -498,7 +498,7 @@ export class Session {
     const hour=this.hour,night=isNight(hour),weather=this.localWeather;
     if (weather!==this.sky) {
       if (weather && this.sky) {
-        const place=this.zone==="village"?"Grünwald":"Vadronia";
+        const place=this.zone==="village"?"Grünwald":this.zone==="city"?"Vadronia":this.sceneHere(this.zone)?.nome||"a Oficina";
         this.notify({chuva:`A chuva começa a cair sobre ${place}.`,névoa:`Uma névoa baixa cobre ${place}.`,limpo:`O tempo abre sobre ${place}.`}[weather]);
       }
       this.sky=weather;
