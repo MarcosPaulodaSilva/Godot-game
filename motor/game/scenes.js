@@ -6,12 +6,13 @@
 // Formato (versão 1), em JSON:
 //   {formato:1, id, nome, base:"village"|"city"|"vazio", tamanho:[w,h] (só no vazio),
 //    chegada:[x,y] (só no vazio), chao:{tipos:["grama",…], linhas:["..00..", …]},
-//    objetos:[{peca,x,y,escala?,espelhar?,solido?}], criaturas:[{tipo,x,y}], itens:[{item,qtd,x,y}]}
+//    objetos:[{peca,x,y,escala?,espelhar?,solido?}], criaturas:[{tipo,x,y}], itens:[{item,qtd,x,y}],
+//    moradores:[{figura,x,y,fala?,espelhar?}] (opcional; desde a 0.10.89)}
 // Coordenadas em unidades do mundo, com (0,0) no centro do mapa; x,y de um objeto é o pé.
 // Em chao.linhas, cada caractere é o índice (0-9, a-z) do tipo em chao.tipos; "." é vazio.
 // A camada separada de chão, objetos e colisão segue o formato de mapas do Tiled
 // (https://doc.mapeditor.org/en/stable/reference/json-map-format/).
-import { groundTexture, groundTypes, sceneCreatures, scenePieces } from "./data/scene-pieces.js";
+import { groundTexture, groundTypes, sceneCreatures, sceneFolk, scenePieces } from "./data/scene-pieces.js";
 import { catalog, droppable } from "./equipment.js";
 import { paintingSizes, districtScale, outdoorPassages } from "./data/districts.js";
 import { ambushSpawns, buildCollision, crossingSite, cryptEnemies, cryptLayout, guestResidents, regions } from "./regions.js";
@@ -36,7 +37,8 @@ export const creatureById=new Map(sceneCreatures.map(c=>[c.id,c]));
 export const sceneItems=Object.values(catalog.items).filter(droppable).map(item=>({id:item.id,nome:item.name}));
 const itemIds=new Set(sceneItems.map(i=>i.id));
 const glyphs="0123456789abcdefghijklmnopqrstuvwxyz";
-const limits={objetos:600,criaturas:24,itens:24,lado:4000};
+const limits={objetos:600,criaturas:24,itens:24,moradores:24,lado:4000};
+const folkById=new Set(sceneFolk.map(f=>f.id));
 // Chaves de armazenamento: o jogo e o editor leem e gravam os mesmos nomes.
 export const sceneKey=id=>"cenario-"+id;
 export const sceneIndexKey="cenarios-indice";
@@ -114,6 +116,14 @@ export function normalizeScene(raw) {
     const qtd=i?.qtd??1;
     if (!itemIds.has(i?.item) || !inside(i.x,i.y) || !Number.isSafeInteger(qtd) || qtd<1 || qtd>99) throw new Error("Item inválido");
     return {item:i.item,qtd,x:round(i.x),y:round(i.y)};
+  });
+  scene.moradores=list("moradores",limits.moradores).map(m=>{
+    if (!folkById.has(m?.figura) || !inside(m.x,m.y)) throw new Error("Morador inválido");
+    const out={figura:m.figura,x:round(m.x),y:round(m.y)};
+    const fala=typeof m.fala==="string"?m.fala.replace(/\s+/g," ").trim().slice(0,140):"";
+    if (fala) out.fala=fala;
+    if (m.espelhar) out.espelhar=true;
+    return out;
   });
   return scene;
 }

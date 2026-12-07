@@ -129,3 +129,12 @@ Algumas peças soltam vida sozinhas quando o cenário é jogado (Testar ou Ofici
 
 As chaminés estão marcadas em `motor/game/data/ambient.js` (`pieceAmbient`); uma peça nova com chaminé ganha fumaça com uma linha ali. A opção de efeitos do jogo desliga tudo.
 
+## Décima primeira revisão (0.10.89): moradores
+
+A aba **Moradores** põe figurantes de pé: trabalhador, carregadora, escrivão, mensageiro, guarda, nobre e três viajantes. Escolha um na paleta e clique no mapa. No painel da direita:
+
+- **Fala**: o que ele diz num balão quando o herói chega perto (até 140 letras). Em branco, ele só fica ali.
+- **Espelhar**: para que lado ele olha quando o herói está longe. De perto ele vira para o herói.
+
+Moradores não bloqueiam a passagem e valem em todos os cenários, inclusive nas camadas de Grünwald, Vadronia, Salão, Arquivo e cripta. Os personagens da história não estão na lista, para não aparecerem duas vezes. O limite é 24 por cenário, e eles entram no copiar e colar, na caixa de seleção e no Ctrl+A como os outros.
+

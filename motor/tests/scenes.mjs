@@ -7,7 +7,7 @@ import { MenuCanvas } from "../game/menu-canvas.js";
 import { createGameControls } from "../game/controls.js";
 import { MemoryStorage } from "../engine/save.js";
 import { buildCollision } from "../game/regions.js";
-import { groundTypes, scenePieces } from "../game/data/scene-pieces.js";
+import { groundTypes, sceneFolk, scenePieces } from "../game/data/scene-pieces.js";
 import { builtInScenes, cutOffPoints, encodeGround, groundGrid, normalizeScene, objectFootprint, protectedPoints,
   sceneIndexKey, sceneKey, sceneSolids, SceneBook } from "../game/scenes.js";
 
@@ -228,4 +228,16 @@ test("a Oficina tem dia, noite, tempo e música, sem trazer os ataques noturnos 
   for (let i=0;i<120;i++) s.step(1/30);
   assert.equal(s.zone,"oficina");
   assert.equal(s.enemies.length,0,"a noite da Oficina não chama sombras nem bandidos");
+});
+
+test("moradores do editor: figura conhecida, fala aparada, espelho guardado e cenário antigo sem a lista",()=>{
+  const base={formato:1,id:"praca",nome:"Praça",base:"vazio",tamanho:[400,300],chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],itens:[]};
+  assert.deepEqual(normalizeScene(base).moradores,[],"cenário salvo antes da 0.10.89 continua valendo");
+  const scene=normalizeScene({...base,moradores:[{figura:"worker",x:10,y:-20,fala:"  Bom   dia,\n forasteiro! ",espelhar:true},{figura:"guard",x:0,y:0,fala:""}]});
+  assert.deepEqual(scene.moradores,[{figura:"worker",x:10,y:-20,fala:"Bom dia, forasteiro!",espelhar:true},{figura:"guard",x:0,y:0}]);
+  assert.equal(normalizeScene({...base,moradores:[{figura:"worker",x:0,y:0,fala:"x".repeat(400)}]}).moradores[0].fala.length,140);
+  assert.throws(()=>normalizeScene({...base,moradores:[{figura:"konrad",x:0,y:0}]}),/Morador inválido/);
+  assert.throws(()=>normalizeScene({...base,moradores:[{figura:"worker",x:900,y:0}]}),/Morador inválido/);
+  assert.throws(()=>normalizeScene({...base,moradores:Array.from({length:25},()=>({figura:"worker",x:0,y:0}))}),/moradores/);
+  for (const f of sceneFolk) assert.ok(existsSync(new URL(`../assets/new-world/actor/${f.id}.png`,import.meta.url)),f.id);
 });

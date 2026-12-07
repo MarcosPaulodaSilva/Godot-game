@@ -3,7 +3,7 @@
 // itens, e grava no mesmo armazenamento do jogo: com o Jogar Projeto R.exe, um arquivo
 // cenario-<id>.json ao lado dos saves; num servidor comum, o localStorage do navegador.
 // O formato e as regras ficam em ../game/scenes.js; o desenho em ../game/scene-art.js.
-import { groundTexture, groundTypes, pieceGroups, sceneCreatures, scenePieces } from "../game/data/scene-pieces.js";
+import { groundTexture, groundTypes, pieceGroups, sceneCreatures, sceneFolk, scenePieces } from "../game/data/scene-pieces.js";
 import { baseSize, builtInScenes, cutOffPoints, layeredZones, encodeGround, groundGrid, normalizeScene, objectFootprint, pieceById,
   protectedPoints, readScene, sceneIndexKey, sceneItems, sceneKey, sceneSize, sceneSolids, SceneBook } from "../game/scenes.js";
 import { drawSceneGround, drawSceneObject, groundUrl, loadSceneArt, pieceUrl } from "../game/scene-art.js";
@@ -60,6 +60,7 @@ status("Carregando a arte…");
 const art=await loadSceneArt(loadImage);
 const terrain=Object.fromEntries(await Promise.all(["village","city","hall","archives","crypt"].map(async zone=>
   [zone,await loadImage(new URL(`../assets/new-world/terrain/${zone}.png`,import.meta.url))])));
+const folkArt=new Map(await Promise.all(sceneFolk.map(async f=>[f.id,await loadImage(new URL(`../assets/new-world/actor/${f.id}.png`,import.meta.url))])));
 const creatureArt=new Map(await Promise.all(sceneCreatures.map(async c=>[c.id,await loadImage(new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url))])));
 const iconUrl=id=>{
   const icon=itemIcon(itemFor(id));
@@ -105,7 +106,7 @@ function loadScene(id) {
   const book=new SceneBook(storage);
   // Uma região do jogo sem camada salva começa vazia.
   const found=book.scene(id) ?? readScene(storage.getItem(sceneKey(id))) ??
-    (layeredZones.includes(id)?normalizeScene({formato:1,id,nome:sceneChoices().find(c=>c.id===id).nome,base:id,chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],itens:[]}):null);
+    (layeredZones.includes(id)?normalizeScene({formato:1,id,nome:sceneChoices().find(c=>c.id===id).nome,base:id,chao:{tipos:[],linhas:[]},objetos:[],criaturas:[],moradores:[],itens:[]}):null);
   if (!found) {status("Cenário não encontrado: "+id,"erro");return;}
   setScene(found);
   fitView();
@@ -174,6 +175,10 @@ function spriteBox(list,o) {
     const image=creatureArt.get(o.tipo),h=creatureHeight,w=image?h*image.width/image.height:h;
     return {x:o.x-w/2,y:o.y-h,w,h};
   }
+  if (list==="moradores") {
+    const image=folkArt.get(o.figura),h=creatureHeight,w=image?h*image.width/image.height:h;
+    return {x:o.x-w/2,y:o.y-h,w,h};
+  }
   return {x:o.x-8,y:o.y-14,w:16,h:16};
 }
 function draw() {
@@ -217,6 +222,16 @@ function draw() {
     ctx.fillStyle="rgba(190,40,40,.45)";ctx.beginPath();ctx.ellipse(c.x,c.y,10,4,0,0,Math.PI*2);ctx.fill();
     if (image) ctx.drawImage(image,b.x,b.y,b.w,b.h);
   },list:"criaturas",i});
+  for (const [i,m] of scene.moradores.entries()) nodes.push({y:m.y,draw:()=>{
+    const b=spriteBox("moradores",m),image=folkArt.get(m.figura);
+    ctx.fillStyle="rgba(120,190,255,.4)";ctx.beginPath();ctx.ellipse(m.x,m.y,9,3.5,0,0,Math.PI*2);ctx.fill();
+    if (image) {
+      ctx.save();
+      if (m.espelhar) {ctx.translate(m.x*2,0);ctx.scale(-1,1);}
+      ctx.drawImage(image,b.x,b.y,b.w,b.h);ctx.restore();
+    }
+    if (m.fala) {ctx.fillStyle="#fff6dc";ctx.strokeStyle="#20262c";ctx.lineWidth=.8;ctx.fillRect(m.x+5,b.y-2,9,6);ctx.strokeRect(m.x+5,b.y-2,9,6);}
+  },list:"moradores",i});
   for (const [i,it] of scene.itens.entries()) nodes.push({y:it.y,draw:()=>{
     const image=itemImage(it.item);
     ctx.fillStyle="rgba(255,240,190,.35)";ctx.beginPath();ctx.ellipse(it.x,it.y,9,4,0,0,Math.PI*2);ctx.fill();
@@ -258,6 +273,9 @@ function draw() {
       drawSceneObject(ctx,art.get("prop/"+brush.id),{x,y,w:piece.w},{shadow:false});
     } else if (brush.kind==="criatura") {
       const b=spriteBox("criaturas",{tipo:brush.id,x,y}),image=creatureArt.get(brush.id);
+      if (image) ctx.drawImage(image,b.x,b.y,b.w,b.h);
+    } else if (brush.kind==="morador") {
+      const b=spriteBox("moradores",{figura:brush.id,x,y}),image=folkArt.get(brush.id);
       if (image) ctx.drawImage(image,b.x,b.y,b.w,b.h);
     } else {
       const image=itemImage(brush.id);
@@ -311,6 +329,7 @@ let tab="chao";
 function paletteEntries() {
   if (tab==="chao") return groundTypes.map(t=>({kind:"chao",id:t.id,nome:t.nome,src:groundUrl(t.id)}));
   if (tab==="criaturas") return sceneCreatures.map(c=>({kind:"criatura",id:c.id,nome:c.nome,src:new URL(`../assets/new-world/actor/${c.sprite}.png`,import.meta.url)}));
+  if (tab==="moradores") return sceneFolk.map(f=>({kind:"morador",id:f.id,nome:f.nome,src:new URL(`../assets/new-world/actor/${f.id}.png`,import.meta.url)}));
   if (tab==="itens") return sceneItems.map(i=>({kind:"item",id:i.id,nome:i.nome,src:iconUrl(i.id)}));
   return scenePieces.filter(p=>p.grupo===tab).map(p=>({kind:"peca",id:p.id,nome:p.nome,src:pieceUrl(p.id)}));
 }
@@ -403,6 +422,20 @@ function refreshPanel() {
       const note=document.createElement("p");note.className="nota";
       note.textContent=scene.base==="vazio"?"Aparece quando você entra na Oficina.":"Criaturas só aparecem nos cenários novos (Oficina). Em Grünwald e Vadronia elas ficam guardadas, mas não entram no jogo.";
       add(note);
+    } else if (selection.list==="moradores") {
+      title.innerHTML=`<b>${sceneFolk.find(f=>f.id===o.figura).nome}</b>`;add(title);
+      const say=document.createElement("label");
+      say.innerHTML='Fala <textarea rows="3" maxlength="140" style="width:100%" placeholder="O que diz quando o herói chega perto"></textarea>';
+      const area=say.querySelector("textarea");area.value=o.fala??"";
+      area.onfocus=()=>remember();
+      area.oninput=()=>{const v=area.value.replace(/\s+/g," ").trim();if (v) o.fala=v;else delete o.fala;draw();};
+      // As teclas do editor (Delete, setas, F) não valem enquanto se escreve a fala.
+      area.onkeydown=e=>e.stopPropagation();
+      add(say);
+      add(checkbox("Espelhar",!!o.espelhar,v=>{o.espelhar=v;}));
+      const note=document.createElement("p");note.className="nota";
+      note.textContent="Fica parado, vira para o herói quando ele chega perto e mostra a fala num balão. Não bloqueia a passagem. Vale em todos os cenários, inclusive nas camadas de Grünwald e Vadronia.";
+      add(note);
     } else {
       title.innerHTML=`<b>${itemFor(o.item).name}</b>`;add(title);
       const count=document.createElement("label");
@@ -424,7 +457,7 @@ function refreshPanel() {
   const painted=cells.filter(Boolean).length;
   $("info").innerHTML=`<p><b>${scene.nome}</b></p>
     <p class="nota">${scene.base==="vazio"?"Lugar novo, jogado na Oficina ou por uma passagem.":"Camada por cima do lugar do jogo; vale na jornada normal."}</p>
-    <p class="nota">${w} × ${h} unidades · ${scene.objetos.length} objetos · ${painted} células de chão · ${scene.criaturas.length} criaturas · ${scene.itens.length} itens</p>
+    <p class="nota">${w} × ${h} unidades · ${scene.objetos.length} objetos · ${painted} células de chão · ${scene.criaturas.length} criaturas · ${scene.moradores.length} moradores · ${scene.itens.length} itens</p>
     <p class="nota">Grava em: ${storage.where}.</p>`;
   if (scene.base==="vazio") {
     const name=document.createElement("label");
@@ -458,7 +491,7 @@ function checkbox(label,value,set) {
 // ---------- Ações ----------
 function pick(at) {
   const order=[];
-  for (const list of ["objetos","criaturas","itens"]) for (const [i,o] of scene[list].entries()) order.push({list,i,y:o.y,o});
+  for (const list of ["objetos","criaturas","moradores","itens"]) for (const [i,o] of scene[list].entries()) order.push({list,i,y:o.y,o});
   order.sort((a,b)=>b.y-a.y);
   // Itens e criaturas são pequenos: ganham do objeto grande atrás deles.
   order.sort((a,b)=>(a.list==="objetos")-(b.list==="objetos"));
@@ -490,7 +523,7 @@ function removeEntries(entries) {
 function boxSelect(a,b,add) {
   const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);
   const found=[];
-  for (const list of ["objetos","criaturas","itens"]) for (const [i,o] of scene[list].entries())
+  for (const list of ["objetos","criaturas","moradores","itens"]) for (const [i,o] of scene[list].entries())
     if (o.x>=x0 && o.x<=x1 && o.y>=y0 && o.y<=y1) found.push({list,i});
   const keep=add?chosen().filter(g=>!found.some(f=>same(f,g))):[];
   choose([...found,...keep]);
@@ -502,7 +535,7 @@ function copyChosen() {
   status(`${all.length} copiado(s). Ctrl+V cola onde o mouse estiver.`,"ok");
   return true;
 }
-const limits={objetos:600,criaturas:24,itens:24};
+const limits={objetos:600,criaturas:24,moradores:24,itens:24};
 // Cola as cópias com o centro do grupo no ponto pedido (ou ao lado do original).
 function pasteCopies(copies,at) {
   if (!copies?.length) return;
@@ -526,12 +559,13 @@ function pasteCopies(copies,at) {
 function place(at) {
   if (!inside(at.x,at.y)) return;
   const x=snap(at.x),y=snap(at.y);
-  const limit={peca:["objetos",600],criatura:["criaturas",24],item:["itens",24]}[brush.kind];
+  const limit={peca:["objetos",600],criatura:["criaturas",24],morador:["moradores",24],item:["itens",24]}[brush.kind];
   if (scene[limit[0]].length>=limit[1]) {status(`O cenário já tem o máximo de ${limit[1]} ${limit[0]}.`,"erro");return;}
   remember();
   if (brush.kind==="peca") scene.objetos.push({peca:brush.id,x,y});
   if (brush.kind==="criatura") scene.criaturas.push({tipo:brush.id,x,y});
   if (brush.kind==="item") scene.itens.push({item:brush.id,qtd:1,x,y});
+  if (brush.kind==="morador") scene.moradores.push({figura:brush.id,x,y});
   choose([{list:limit[0],i:scene[limit[0]].length-1}]);
   refreshPanel();draw();
 }
@@ -635,7 +669,7 @@ window.addEventListener("keydown",e=>{
   if (ctrl && e.code==="KeyC") {if (copyChosen()) e.preventDefault();return;}
   if (ctrl && e.code==="KeyX") {if (copyChosen()) {e.preventDefault();removeSelected();}return;}
   if (ctrl && e.code==="KeyV") {e.preventDefault();pasteCopies(clipboard,hover && inside(hover.x,hover.y)?hover:null);return;}
-  if (ctrl && e.code==="KeyA") {e.preventDefault();choose(["objetos","criaturas","itens"].flatMap(list=>scene[list].map((_,i)=>({list,i}))));refreshPanel();draw();return;}
+  if (ctrl && e.code==="KeyA") {e.preventDefault();choose(["objetos","criaturas","moradores","itens"].flatMap(list=>scene[list].map((_,i)=>({list,i}))));refreshPanel();draw();return;}
   if (ctrl) return;
   if (e.code==="Delete" || e.code==="Backspace") {e.preventDefault();removeSelected();return;}
   if (e.code==="Escape") {setTool("selecionar");choose([]);placingArrival=false;refreshPanel();draw();return;}
@@ -738,7 +772,7 @@ $("dialogo-novo").addEventListener("close",()=>{
   try {
     const next=normalizeScene({formato:1,id,nome,base:"vazio",tamanho:[w,h],chegada:[0,Math.round(h/2-48)],
       chao:floor?{tipos:[floor],linhas:Array.from({length:rows},()=>"0".repeat(cols))}:{tipos:[],linhas:[]},
-      objetos:[],criaturas:[],itens:[]});
+      objetos:[],criaturas:[],moradores:[],itens:[]});
     setScene(next);fitView();draw();
     undo.length=0;redo.length=0;dirty=true;
     status(`${nome} criado. Monte e clique em Salvar.`,"ok");

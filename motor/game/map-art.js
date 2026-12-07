@@ -1,4 +1,5 @@
 import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
+import { sceneFolk } from "./data/scene-pieces.js";
 import { sceneSize } from "./scenes.js";
 import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
@@ -341,6 +342,7 @@ export async function loadMapArt(loadImage) {
     "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
   for (const n of [...Object.values(faces),...Object.values(foes)]) names.add("actor/"+n);
+  for (const f of sceneFolk) names.add("actor/"+f.id);
   for (const id of directionalResidents) for (const direction of Object.keys(facings)) names.add(`actor/${id}-${direction}`);
   for (let i=0;i<12;i++) names.add("actor/hero-"+i);
   for (const name of heroMotionSprites) names.add("actor/"+name);
@@ -580,6 +582,18 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       ctx.closePath();ctx.fill();ctx.stroke();
     }});
   }
+  // Moradores postos no editor: parados, viram para o herói quando ele chega perto e dizem
+  // a fala num balão. Não bloqueiam o corpo (scenes.js).
+  const bubbles=[];
+  for (const [i,m] of (scene?.moradores??[]).entries()) {
+    const close=Math.hypot(hero.x-m.x,hero.y-m.y);
+    const mirror=close<70?hero.x<m.x-4:!!m.espelhar;
+    const state=motion.track("m:"+i,{x:m.x,y:m.y,facing:mirror?"left":"right",kind:"resident"});
+    if (!insideCamera(camera,m.x,m.y,45)) continue;
+    const height=residentHeight*actorScale;
+    depth.push({y:m.y,draw:()=>actor(ctx,images,m,m.figura,height,mirror,0,animate?actorPose(state,time,gaitOf("resident")):null,paint)});
+    if (m.fala && close<46 && !view.panel) bubbles.push({x:m.x,y:m.y-height-4,text:m.fala});
+  }
   // Foes close enough to matter show their life and a red mark under the feet, so a
   // wolf on painted grass or a glyph creature on the crypt floor reads as hostile at once.
   const near=e=>Math.hypot(e.x-hero.x,e.y-hero.y)<foeSight;
@@ -630,6 +644,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     animate?time:0,animate?heroState.recoil:0)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
+  for (const b of bubbles) drawSpeech(ctx,b);
   for (const shot of view.projectiles) {
     drawShotTrail(ctx,shot,time);
     if (shot.type!=="orb") {
@@ -647,6 +662,21 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     drawGlow(ctx,crossingSite.x-10,crossingSite.y-16,44,"245,197,103",.31,paint);
   }
+}
+
+// Balão de fala de um morador do editor, acima da cabeça, em unidades do mundo.
+function drawSpeech(ctx,{x,y,text}) {
+  ctx.save();
+  ctx.font="7px system-ui, sans-serif";
+  const lines=wrapText(ctx,text,96).slice(0,4);
+  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+10,h=lines.length*9+6;
+  const left=Math.round(x-w/2),top=Math.round(y-h-5);
+  ctx.fillStyle="rgba(250,244,226,.95)";ctx.fillRect(left,top,w,h);
+  ctx.fillRect(Math.round(x)-2,top+h,4,2);ctx.fillRect(Math.round(x)-1,top+h+2,2,2);
+  ctx.strokeStyle="rgba(60,44,28,.9)";ctx.lineWidth=.8;ctx.strokeRect(left+.4,top+.4,w-.8,h-.8);
+  ctx.fillStyle="#2a2018";
+  lines.forEach((line,i)=>ctx.fillText(line,left+5,top+10+i*9));
+  ctx.restore();
 }
 
 // Distance at which a foe's life bar and mark appear (about two thirds of the screen at 1.5 zoom).
