@@ -39,6 +39,14 @@ def blurred(mask, radius):
     return np.asarray(img.filter(ImageFilter.GaussianBlur(radius)), np.float32) / 255
 
 
+def blurred_img(arr, radius):
+    """Média local de um mapa float (sem limite de 0..1)."""
+    lo, hi = float(arr.min()), float(arr.max())
+    scaled = ((arr - lo) / max(hi - lo, 1e-6) * 255).astype(np.uint8)
+    out = np.asarray(Image.fromarray(scaled).filter(ImageFilter.BoxBlur(radius)), np.float32)
+    return out / 255 * (hi - lo) + lo
+
+
 def components(mask, min_area):
     """Mantém só as manchas conectadas com pelo menos `min_area` pixels (busca em grade
     reduzida a 1/4, rápida o bastante sem scipy)."""
@@ -110,6 +118,16 @@ def main():
     basin = ((xx0 - fx) / 61) ** 2 + ((yy0 - (fy + 6)) / 58) ** 2 < 1
     square = (np.abs(xx0 - fx) < 64) & (np.abs(yy0 - (fy + 2)) < 64)
     ground |= square & ~basin & ~walk
+    # Chão velho que sobrou dentro dos retângulos bloqueados (cantos em volta de telhados,
+    # canteiros e alpendres): bege liso, sem as juntas das paredes, encostado no chão andável.
+    mean = blurred_img(base.mean(2), 3)
+    var = blurred_img((base.mean(2) - mean) ** 2, 3)
+    r, g, b = base[..., 0], base[..., 1], base[..., 2]
+    beige = (r > 150) & (r - b > 40) & (r - b < 85) & (g > b + 20) & (var < 90)
+    near = blurred(walk.astype(np.float32), 30) > .02
+    leftover = beige & ~walk & rows & near
+    leftover = blurred(leftover.astype(np.float32), 4) > .5
+    ground |= leftover & ~basin
 
     # Grama: verde forte em manchas grandes, e as faixas ao lado da avenida.
     mx, mn = base.max(2), base.min(2)
@@ -148,11 +166,11 @@ def main():
     albedo *= (.88 + .24 * stain)[..., None]
     stone = sk.compose(albedo, dist, height, (52, 46, 38), rng, grain=.07, light=1.6, ao_width=3.5, grout_width=1.7)
     # Musgo e terra só nas juntas, mais perto das casas e das faixas de grama.
-    near_wall = blurred((~walk).astype(np.float32), 18)
+    near_wall = blurred((~walk & ~ground).astype(np.float32), 18)
     near_grass = blurred(grass.astype(np.float32), 14)
     patch = sk.value_noise(H, W, 40, rng, 4)
     seam = np.clip(1 - dist / 3, 0, 1)
-    moss = np.clip((patch - .45) * 2.5 + near_wall * 1.6 + near_grass * 2.2, 0, 1) * seam * .85
+    moss = np.clip((patch - .45) * 2.5 + near_wall * 1.6 + near_grass * 2.2, 0, 1) * seam * .5
     fine = sk.value_noise(H, W, 3, rng, 2)
     moss_c = np.array([86, 104, 48], np.float32) * (.75 + .5 * fine[..., None])
     stone = stone * (1 - moss[..., None]) + moss_c * moss[..., None]
@@ -161,16 +179,23 @@ def main():
     worn = np.exp(-((xx - 962) / 60) ** 2) * avenue
     stone *= (1 + .05 * worn)[..., None]
 
+    # Mesmo acabamento da pintura (pixel art ampliada): bordas nítidas e menos tons.
+    crisp = Image.fromarray(np.clip(stone, 0, 255).astype(np.uint8))
+    crisp = crisp.filter(ImageFilter.UnsharpMask(radius=2, percent=80, threshold=2))
+    crisp = crisp.quantize(colors=48, method=Image.MEDIANCUT, dither=Image.NONE).convert("RGB")
+    stone = np.asarray(crisp, np.float32) * .9
+
     # Junta: pintura fora do chão, pedra nova onde se pisa, com borda suave.
     keep_grass = blurred(grass.astype(np.float32), 1.5)
     edge = blurred(paved.astype(np.float32), 1.2) * (1 - keep_grass)
     out = base * (1 - edge[..., None]) + stone * edge[..., None]
     # Meio-fio: escurece o calçamento junto a paredes, canteiros e grama.
-    blocked = (~walk | grass).astype(np.float32)
+    solid = ~walk & ~ground
+    blocked = (solid | grass).astype(np.float32)
     curb = np.clip(blurred(blocked, 5) * 1.6, 0, 1) * paved
     out *= (1 - .32 * curb)[..., None]
     # Sombra que cada construção, poste e canteiro joga no chão (luz do noroeste).
-    caster = (~walk & ~(square & ~basin)).astype(np.float32)
+    caster = solid.astype(np.float32)
     shadow = np.zeros_like(caster)
     shadow[10:, 12:] = caster[:-10, :-12]
     shadow = blurred(shadow, 6) * ground
