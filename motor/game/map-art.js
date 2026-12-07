@@ -227,7 +227,8 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
     const at=fists?.[off?"off":"main"];
     return at?{x:left+at[0]*k,y:top+at[1]*k}:{x:p.x+(off?-5:5)*scale,y:originY+4*scale};
   };
-  const front=off=>direction==="down" || (!off && direction!=="up");
+  // The shield arm is the left one: in front when the hero faces down or left.
+  const front=off=>direction==="down" || (!off && direction!=="up") || (off && p.off==="shield" && direction==="left");
   const regrip=at=>{
     if (!frame) return;
     ctx.save();ctx.beginPath();ctx.arc(at.x,at.y,2.1*scale,0,Math.PI*2);ctx.clip();
@@ -242,13 +243,17 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
     const at=fist(off);
     const icon=icons?.get(off?p.offIcon:p.mainIcon);
     if (shield) {
-      // Seen from the side the shield rides on the far arm and peeks out behind the back;
-      // raised to block it comes in front, toward the blow.
-      const size=(blocking?16:13)*scale;
-      let x=at.x,y=at.y-2*scale;
+      // The shield is strapped to the forearm, so it stays by the chest instead of swinging
+      // with the painted fist. In profile it is seen edge-on, narrow; from behind it sits on the
+      // left side of the back. Raised to block it comes in front, toward the blow, face on.
+      const size=(blocking?16:12.5)*scale;
+      let x,y=originY+2.5*scale,squash=1;
       if (blocking) {x=p.x+forwardX*7*scale;y=originY+forwardY*4*scale;}
-      else if (direction==="left" || direction==="right") x-=Math.sign(forwardX)*4*scale;
-      if (icon) ctx.drawImage(icon,Math.round(x-size/2),Math.round(y-size/2),size,size);
+      else if (direction==="down") x=p.x+5.5*scale;
+      else if (direction==="up") x=p.x-5*scale;
+      else {x=p.x+forwardX*(direction==="right"?-7.5:1.5)*scale;squash=.42;}
+      const sw=size*squash;
+      if (icon) ctx.drawImage(icon,Math.round(x-sw/2),Math.round(y-size/2),Math.round(sw),Math.round(size));
       else gearSprite(ctx,images,"shield",x,y,(blocking?14:11)*scale);
       return;
     }
