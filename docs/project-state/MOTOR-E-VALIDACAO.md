@@ -17,6 +17,8 @@
 
 `engine/index.js` exporta tudo isso num só lugar.
 
+`game/version.js` lê a versão de `motor/package.json` (módulo JSON) para o título e a Pausa; é a única importação fora de `engine/` e `game/` aceita pelo teste de arquitetura, além de `engine/file-storage.js`.
+
 Do lado do jogo, `game/session.js` é a jornada em andamento e `game/journey-format.js` é a jornada gravada: limites (pilhas no chão, baús), validação de um save e as migrações de edições antigas. `Session.restore` chama `readJourney` e depois só recoloca moradores.
 
 O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `engine/` não importa `game/`, `game/data/` não importa regras, só `engine/file-storage.js` usa módulos do Node, não há ciclos de import nem import sem uso.
