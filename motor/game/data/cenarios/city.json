@@ -9,11 +9,6 @@
  },
  "objetos": [
   {
-   "peca": "stall",
-   "x": -430,
-   "y": -22
-  },
-  {
    "peca": "barrels",
    "x": -396,
    "y": -24
@@ -37,16 +32,6 @@
    "peca": "crate",
    "x": 460,
    "y": -16
-  },
-  {
-   "peca": "bench",
-   "x": -528,
-   "y": -112
-  },
-  {
-   "peca": "flowers",
-   "x": -414,
-   "y": -116
   }
  ],
  "criaturas": [],

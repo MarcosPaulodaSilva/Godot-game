@@ -1,5 +1,8 @@
 # Referências de arte
 
+- [Guia de estilo dos mapas](GUIA-DE-ESTILO.md): todo mapa segue a pintura de Grünwald (câmera, escala, luz, paleta e passos para gerar um mapa novo).
+- [vadronia-unificada-0.10.95.jpg](vadronia-unificada-0.10.95.jpg): Vadronia antes e depois de ser repintada no estilo e na escala de Grünwald (0.10.95).
+
 - mapas/ reúne os conceitos de Grünwald e Vadronia.
 - castelo-morigan/, npcs-vila/ e player/ guardam estudos de cenário e personagens.
 - cenarios/ guarda as capturas do [editor de cenários](EDITOR-DE-CENARIOS.md), a ferramenta para montar cenários com os sprites do jogo.
