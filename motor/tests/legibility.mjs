@@ -33,7 +33,7 @@ test("o objetivo rastreado e o alvo da tecla E chegam à tela",()=>{
 
 test("os inimigos da cripta têm nome e o Guardião ganha barra própria no HUD",()=>{
   const {game,session:s}=host;
-  s.beginExpedition();s.lab.visit("crypt");
+  s.beginExpedition();s.lab.visit("crypt","crypt_reliquary");
   const view=game.controls.worldView();
   const guardian=view.enemies.find(e=>e.kind==="guardian");
   assert.equal(guardian.name,"Guardião Sem Nome");

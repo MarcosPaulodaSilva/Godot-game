@@ -10,7 +10,8 @@ import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
 import { drawGauge, drawHudPlate } from "./panel-art.js";
-import { crossingSite, cryptBraziers, cryptScenery, paintedFixtures, regions } from "./regions.js";
+import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions } from "./regions.js";
+import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { drawAmbientBack, drawAmbientFront, drawAmbientSky } from "./ambient-life.js";
 import { drawSkillIcon } from "./skill-icons.js";
@@ -341,7 +342,8 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
 }
 
 export async function loadMapArt(loadImage) {
-  const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt","terrain/crypt-wall",
+  const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt-wall",
+    ...cryptChambers.map((c,i)=>"terrain/crypt-"+i),
     "prop/chest","prop/chestOpen","prop/stone","prop/brazier","prop/bench","prop/lantern",
     "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
@@ -531,13 +533,16 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   motion.frame(view.zone,time);
   const map=districts[view.zone];
   const scene=view.scenery??null;
-  const ground=images.get("terrain/"+view.zone);
-  const [width,height]=map?.size??(scene?.base==="vazio"?sceneSize(scene):view.zone==="crypt"?[700,680]:[600,420]);
+  const crypt=view.zone==="crypt"?cryptChamberRect(view.progress?.chamber??0):null;
+  const ground=images.get(crypt?"terrain/crypt-"+(view.progress?.chamber??0):"terrain/"+view.zone);
+  const [width,height]=map?.size??(scene?.base==="vazio"?sceneSize(scene):[600,420]);
   const actorScale=map?.actorScale??1;
   ctx.imageSmoothingEnabled=!!map;
   ctx.imageSmoothingQuality="high";
-  if (ground) ctx.drawImage(ground,-width/2,-height/2,width,height);
-  else {ctx.fillStyle="#2f3d2a";ctx.fillRect(-width/2,-height/2,width,height);}
+  // The crypt draws only the chamber where the hero stands: each one is its own small map.
+  const [gx,gy,gw,gh]=crypt?[crypt.x,crypt.y,crypt.w,crypt.h]:[-width/2,-height/2,width,height];
+  if (ground) ctx.drawImage(ground,gx,gy,gw,gh);
+  else {ctx.fillStyle=crypt?"#2a2630":"#2f3d2a";ctx.fillRect(gx,gy,gw,gh);}
   // Sprites are cut larger than they appear, so they are reduced with filtering.
   ctx.imageSmoothingEnabled=true;
   if (scene) drawSceneGround(ctx,scene,images,{surfaces,scale,
@@ -545,8 +550,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
   const props=[...fixtures(view,atmosphere),...sceneProps(scene)];
   if (view.zone==="crypt") {
-    drawCryptFloorMarks(ctx,paint);
-    for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h});
+    const chamber=view.progress.chamber??0,style=view.progress.style??0;
+    drawCryptFloorMarks(ctx,paint,cryptChambers[chamber].center,style,chamber);
+    for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h,style,origin:crypt.x+crypt.w/2});
   }
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
@@ -567,18 +573,14 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
-  for (const [level,{span,open}] of (view.progress.gates??[]).entries()) {
-    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,level,paint)});
+    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint,images.get("terrain/crypt-wall"),p.style,p.origin):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
+  for (const {span,open} of view.progress.gates??[]) {
+    depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }
   if (view.zone==="hall") {
     const [top,bottom]=archiveDoor.span;
     depth.push({y:bottom,draw:()=>paintedThreshold(ctx,archiveDoor.at+5,top,17,bottom-top,
       view.progress.archiveOpen,"#a68c65")});
-  }
-  if (view.zone==="crypt") {
-    depth.push({y:324,draw:()=>drawCryptGate(ctx,[-48,311,96,16],true,0,paint)});
-    depth.push({y:-292,draw:()=>drawCryptGate(ctx,[-49,-326,98,29],view.progress.guardianDefeated,2,paint)});
   }
   const hero=view.player;
   for (const a of view.residents) {
@@ -903,7 +905,21 @@ export function drawMapHud(ctx,view,w,h,icons) {
   drawFoeBanner(ctx,view,w,h);
   // Keep one short notification in view, giving priority to quest changes.
   ctx.font="14px sans-serif";
-  const notice=view.notices?.findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.at(-1);
+  // A new crypt chamber (or another named place) announces itself in the middle of the screen.
+  const title=view.notices?.findLast(n=>n.tone==="title");
+  if (title && title.age<2.6) {
+    const fade=Math.max(0,Math.min(1,title.age/.35,(2.6-title.age)/.7));
+    ctx.save();ctx.globalAlpha=fade;ctx.textAlign="center";
+    ctx.font="600 26px Georgia, serif";
+    const tw=ctx.measureText(title.text).width;
+    const ty=Math.round(h*.36);
+    ctx.fillStyle="rgba(14,12,18,.55)";ctx.fillRect(w/2-tw/2-34,ty-30,tw+68,44);
+    ctx.fillStyle="#c9a96e";ctx.fillRect(w/2-tw/2-24,ty+8,tw+48,1);ctx.fillRect(w/2-tw/2-24,ty-25,tw+48,1);
+    ctx.fillStyle="#f1dfb6";ctx.fillText(title.text,w/2,ty);
+    ctx.restore();
+  }
+  ctx.font="14px sans-serif";
+  const notice=view.notices?.filter(n=>n.tone!=="title").findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.filter(n=>n.tone!=="title").at(-1);
   if (notice) {
     const fade=Math.max(0,Math.min(1,(notice.life-notice.age)/.6));
     const width=Math.min(w-34,ctx.measureText(notice.text).width+16);

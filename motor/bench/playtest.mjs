@@ -5,7 +5,7 @@
 // TRACE=1 mostra a luta quadro a quadro; DBG=1 mostra lutas abandonadas.
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
-import { regions } from "../game/regions.js";
+import { cryptChamberOf, cryptEnemies, cryptWay, regions } from "../game/regions.js";
 import { outdoorPassages } from "../game/data/districts.js";
 import { catalog, itemFor } from "../game/equipment.js";
 import { combatStats } from "../game/progression.js";
@@ -123,7 +123,10 @@ function talk(id, choice) { nearby(id); const r = g.interact(id, choice); if (!r
 
 function walkAcross(axis, at, other, dir, accepted=true) {
   walk({ [axis]:at-dir*15, [axis==="x"?"y":"x"]:other });
-  for (let i=0;i<32 && !g.pendingTravel;i++) tick({ [axis]:dir });
+  const start = g.collision;
+  for (let i=0;i<32 && !g.pendingTravel && g.collision===start;i++) tick({ [axis]:dir });
+  // Neighbouring rooms (palace, crypt chambers) open without the travel panel.
+  if (g.collision!==start) return true;
   if (!g.pendingTravel) throw new Error("sem travessia "+g.zone);
   return g.respondToTravel(accepted);
 }
@@ -131,6 +134,25 @@ function walkOutdoor(key, accepted=true) {
   const [x,y] = outdoorPassages[key].position;
   if (key==="west") return walkAcross("x",x,y,-1,accepted);
   return walkAcross("y",y,x,key==="city"?1:-1,accepted);
+}
+
+// Crypt chambers: walk door by door to the chamber of an enemy, a site or the way out.
+function cryptGoal(target) {
+  if (target==="village") return "village";
+  const site = regions.crypt.sites[target];
+  const def = cryptEnemies(g.campaign.expedition).find(([id]) => id===target);
+  const [x,y] = site ?? def.slice(2);
+  return cryptChamberOf(x,y);
+}
+function cryptGo(target) {
+  for (let hops=0; hops<8 && g.zone==="crypt"; hops++) {
+    const {chamber, variant} = g.cryptHere();
+    const goal = cryptGoal(target);
+    if (goal===chamber) return;
+    const door = cryptWay(chamber, goal, variant);
+    if (!door) throw new Error("sem porta na cripta para "+target);
+    walkAcross("y", door.at, (door.span[0]+door.span[1])/2, door.direction);
+  }
 }
 
 let currentFight = null;
@@ -291,6 +313,7 @@ const crypt = () => {
   for (const id of order) {
     attempt(() => {
       enter();
+      cryptGo(id);
       fight(id);
       // also clear anything still awake nearby
       for (const e of g.enemies.filter(e=>e.hp>0 && e.engaged)) fight(e.id, true);
@@ -301,7 +324,7 @@ const crypt = () => {
     mark("cripta: "+id);
   }
   talk("crypt_reliquary","claim");
-  walkAcross("y",-297,0,-1);
+  cryptGo("village");
   mark("saiu da cripta");
 };
 
@@ -324,12 +347,13 @@ const chapterFour = () => {
   const enter = () => { if (g.zone!=="crypt") { prepare(); walkOutdoor("portal"); } };
   for (const id of ["crypt-sentry","crypt-captain","crypt-guardian"]) attempt(() => {
     enter();
+    cryptGo(id);
     fight(id);
     for (const e of g.enemies.filter(e=>e.hp>0 && e.engaged)) fight(e.id, true);
   });
   mark("cripta: segunda expedição");
   talk("crypt_reliquary","shard");
-  walkAcross("y",-297,0,-1);
+  cryptGo("village");
   walkOutdoor("west"); walkOutdoor("hall"); talk("henry","comprovado");
   walkAcross("x",272,133,1); talk("nicasia","arquivo");
   walkAcross("y",179,0,1); talk("kian"); talk("beatrice","ambos");

@@ -1,10 +1,12 @@
 import { residentsAway } from "./clock.js";
 import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage, realmVoiceIds } from "./campaign.js";
-import { ambushSpawns, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
+import { ambushSpawns, cryptChamberOf, cryptEnemies, cryptWay, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 import succession from "./data/succession.js";
+import { cryptChambers } from "./data/crypt-chambers.js";
 
 const site=(zone,id)=>({zone,id});
+const cryptChambersName=index=>cryptChambers[index].name;
 const zoneOf={
   konrad:"village",elsbeth:"village",brunna:"village",gerda:"village",otto:"village",crossing:"village",
   signe:"city",mathilde:"city",rikard:"city",beatrice:"hall",kian:"hall",henry:"hall",leif:"city"
@@ -89,10 +91,25 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
 
   const points=[];
   let note=null;
+  const here=s.zone==="crypt"?s.cryptHere():null;
   for (const destination of questDestinations(s,quest)) {
     const {zone,id}=destination;
+    // In the crypt a target in another chamber is reached through the next door.
+    if (zone==="crypt" && s.zone==="crypt") {
+      const def=cryptEnemies(s.campaign.expedition).find(([enemy])=>enemy===id);
+      const [x,y]=regions.crypt.sites[id]??def?.slice(2)??[0,0];
+      const goal=cryptChamberOf(x,y);
+      const door=goal>=0 && goal!==here.chamber?cryptWay(here.chamber,goal,here.variant):null;
+      if (door) {
+        if (!points.length) {
+          points.push({x:(door.span[0]+door.span[1])/2,y:door.at-door.direction*16});
+          note="Próxima passagem · "+(door.chamber!=null?cryptChambersName(door.chamber):regionNames[door.to]);
+        }
+        continue;
+      }
+    }
     if (zone!==s.zone) {
-      const passage=nextPassage(s.zone,zone);
+      const passage=nextPassage(s.zone,zone,here);
       if (passage && !points.length) {
         points.push(passage);
         note="Próxima passagem para "+passage.name;
@@ -142,7 +159,7 @@ export function residentMarker(s) {
   const zone=resident?s.zone:post?.zone??Object.keys(regions).find(zone=>Object.hasOwn(s.residentDefinitions(zone),id));
   if (!Object.hasOwn(regions,zone)) return null;
   if (zone!==s.zone) {
-    const passage=nextPassageAccess(s.zone,zone,s.campaign,s.cleared);
+    const passage=nextPassageAccess(s.zone,zone,s.campaign,s.cleared,s.zone==="crypt"?s.cryptHere():null);
     if (!passage) return {name,point:null,note:`Destino · ${regionNames[zone]}`};
     const direction=passage.restriction??`Próxima passagem · ${passage.point.name}`;
     return {name,point:passage.point,note:post?`${postNote} ${direction}`:direction};

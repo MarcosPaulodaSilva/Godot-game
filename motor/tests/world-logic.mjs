@@ -15,24 +15,46 @@ const cross=(s,axis,direction)=>{
   assert.ok(s.pendingTravel?.allowed);
   assert.ok(s.respondToTravel(true));
 };
+// Neighbouring places (crypt chambers, the way out of the crypt) open without a panel.
+const walkThrough=(s,axis,direction)=>{
+  const start=s.collision;
+  for (let i=0;i<60 && s.collision===start;i++) s.step(1/60,{[axis]:direction});
+  assert.notEqual(s.collision,start,"a passagem abriu sem pedir confirmação");
+  assert.equal(s.pendingTravel,null);
+};
+// Leaving the crypt needs the Guardian down; these tests only care about the loot.
+const leaveCrypt=s=>{s.cleared["crypt-guardian"]=true;walkThrough(s,"y",1);assert.equal(s.zone,"village");};
 
-test("retirada e save fora da cripta preservam o encontro e os baús abertos",()=>{
+test("as câmaras guardam o encontro, a escada só abre depois do Guardião e a queda reinicia a câmara",()=>{
   const s=new Session({slot:"laboratorio"});
   s.beginExpedition();
-  s.lab.visit("crypt");
+  s.lab.visit("crypt","crypt_chest");
   const sentry=s.enemies.find(e=>e.id==="crypt-sentry");
-  Object.assign(sentry,{hp:13,x:-13,y:189,windup:.45});
+  Object.assign(sentry,{hp:13,x:sentry.x-13,y:sentry.y+9,windup:.45});
+  const mark=[sentry.x,sentry.y];
   s.campaign.expedition.opened.crypt_branch=true;
-  cross(s,"y",1);
-  assert.equal(s.zone,"village");
+  // Down the stairs to the entrance: the Sentinel stays where it was.
+  const stairs=s.collision.bounds;
+  Object.assign(s.player,{x:0,y:stairs.y+stairs.h-50});
+  walkThrough(s,"y",1);
+  assert.equal(s.zone,"crypt");
+  assert.ok(!s.enemies.some(e=>e.id==="crypt-sentry"),"a Sentinela fica na câmara dela");
   s.save();
   assert.ok(s.load());
-  cross(s,"y",-1);
+  // The stairs back to the village stay shut while the Guardian stands.
+  Object.assign(s.player,{x:0,y:250});
+  for (let i=0;i<40;i++) s.step(1/60,{y:1});
   assert.equal(s.zone,"crypt");
+  assert.equal(s.pendingTravel,null);
+  assert.match(s.notices.at(-1).text,/Guardião/);
+  Object.assign(s.player,{x:0,y:-40});
+  walkThrough(s,"y",-1);
   assert.equal(s.campaign.expedition.number,1);
   assert.equal(s.campaign.expedition.opened.crypt_branch,true);
   const resumed=s.enemies.find(e=>e.id==="crypt-sentry");
-  assert.deepEqual([resumed.hp,resumed.x,resumed.y,resumed.windup],[13,-13,189,0]);
+  // It may have closed a few wounds while the hero walked off (recoverRate), never all of them.
+  assert.ok(resumed.hp<20,"a Sentinela volta ferida");
+  assert.deepEqual([resumed.x,resumed.y,resumed.windup],[...mark,0]);
 
   s.player.hp=0;
   s.step();
@@ -40,6 +62,7 @@ test("retirada e save fora da cripta preservam o encontro e os baús abertos",()
   const [x,y]=outdoorPassages.portal.arrival;
   Object.assign(s.player,{x,y});
   cross(s,"y",-1);
+  s.lab.visit("crypt","crypt_chest");
   assert.equal(s.enemies.find(e=>e.id==="crypt-sentry").hp,sentry.maxHp);
   assert.equal(s.campaign.expedition.opened.crypt_branch,true);
 });
@@ -68,7 +91,7 @@ test("perder uma luta cobra apenas o espólio levado naquela incursão",()=>{
   s.beginExpedition();s.lab.visit("crypt");
   expedition.riskLoot.red_tonic=2;
   s.campaign.bag.red_tonic+=2;
-  cross(s,"y",1);
+  leaveCrypt(s);
   assert.deepEqual(expedition.riskLoot,{});
   cross(s,"y",-1);
   s.rescue();
@@ -116,7 +139,11 @@ test("recuar para a vila protege também o que ficou no chão da cripta",()=>{
   s.campaign.expedition.riskLoot.red_tonic=2;
   const pile=s.drop("red_tonic",2);
   assert.equal(pile.risk,2);
-  cross(s,"y",1);
+  // Leaving after the Guardian ends the expedition; the floor of the crypt keeps the pile
+  // until the next one, as safe loot.
+  leaveCrypt(s);
+  assert.equal(s.piles("crypt")[0].risk,undefined);
+  s.campaign.expedition.finished=false;
   cross(s,"y",-1);
   Object.assign(s.player,{x:pile.x,y:pile.y});
   assert.ok(s.pickUp(pile.key));
@@ -214,7 +241,10 @@ test("rastreio aponta missão, alvos e próximas passagens pelo mapa",()=>{
   s.campaign.quests.flour="done";
   s.campaign.quests.caravan="done";
   assert.ok(s.trackQuest("audience"));
-  assert.deepEqual(menu.model().tracked.points,[nextPassage("crypt","hall")]);
+  // The crypt map is drawn around the hero's chamber (the entrance, centred at 0,110).
+  const way=nextPassage("crypt","hall",s.cryptHere());
+  assert.deepEqual(menu.model().tracked.points,[{...way,y:way.y-110}]);
+  assert.match(menu.model().tracked.points[0].name,/Grünwald/);
 });
 
 

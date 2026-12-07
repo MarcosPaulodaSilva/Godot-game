@@ -79,16 +79,15 @@ test("aparar um projétil o devolve ao inimigo",()=>{
 test("expedições mudam a disposição sem reabrir prêmio único",()=>{
   const s=new Session({slot:"laboratorio"});
   s.beginExpedition();
-  s.lab.visit("crypt");
+  s.lab.visit("crypt","crypt_reliquary");
   const first=s.campaign.expedition.variant;
   s.enemies.find(e=>e.kind==="guardian").hp=0;
   s.defeated(s.enemies.find(e=>e.kind==="guardian"));
   const clasp=s.campaign.bag.guardian_clasp;
   s.campaign.expedition.finished=true;
   s.beginExpedition();
-  s.lab.visit("crypt");
+  s.lab.visit("crypt","crypt_reliquary");
   assert.notEqual(s.campaign.expedition.variant,first);
-  assert.equal(s.collision.blocked(0,127,7),true);
   assert.ok(s.enemies.every(e=>e.hp>0));
   assert.equal(travelOffer({id:"crypt_exit",to:"village"},s.campaign,s.cleared).allowed,false);
   s.defeated(s.enemies.find(e=>e.kind==="guardian"));

@@ -119,10 +119,8 @@ test("a emboscada só aparece durante a escolta e conta cada inimigo uma vez",()
 test("o relicário pede o Fragmento e mantém o baú da expedição",()=>{
   const s=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
   s.beginExpedition();
-  s.lab.visit("crypt");
   s.cleared["crypt-guardian"]=true;
-  const [x,y]=[57,-242];
-  Object.assign(s.player,{x,y:y+20});
+  s.lab.visit("crypt","crypt_reliquary");
   delete s.campaign.bag.ancient_shard;
   const missing=s.interact("crypt_reliquary");
   assert.match(missing.text,/não está com ele/);
@@ -253,12 +251,12 @@ test("a emboscada cresce com o nível do herói e o Fragmento desperta a cripta 
   // Segunda expedição: com o Fragmento a caminho do relicário, o Guardião vem no despertar máximo.
   const c=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
   c.beginExpedition();
-  c.lab.visit("crypt");
+  c.lab.visit("crypt","crypt_reliquary");
   const guardian=c.enemies.find(e=>e.kind==="guardian");
   assert.equal(guardian.might,cryptWake(5));
   c.campaign.quests.shard_door="done";
   c.lab.visit("village");
-  c.lab.visit("crypt");
+  c.lab.visit("crypt","crypt_reliquary");
   assert.equal(c.enemies.find(e=>e.kind==="guardian").might??1,cryptWake(c.campaign.expedition.number),"depois do relicário a cripta volta ao normal");
 });
 
@@ -282,14 +280,14 @@ test("cada queda na mesma expedição acalma a cripta um passo, até o primeiro 
   const {cryptWake}=await import("../game/combat.js");
   const c=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort","old_marks"]);
   c.beginExpedition();
-  c.lab.visit("crypt");
+  c.lab.visit("crypt","crypt_reliquary");
   assert.equal(c.enemies.find(e=>e.kind==="guardian").might,cryptWake(5));
   c.rescue();
   assert.ok(c.notices.some(n=>/A cripta se acalma/.test(n.text)));
-  c.lab.visit("crypt");
+  c.lab.visit("crypt","crypt_reliquary");
   assert.equal(c.enemies.find(e=>e.kind==="guardian").might,cryptWake(4),"depois de uma queda, um passo a menos");
   c.campaign.expedition.falls=10;
-  c.lab.visit("village");c.lab.visit("crypt");
+  c.lab.visit("village");c.lab.visit("crypt","crypt_reliquary");
   assert.equal(c.enemies.find(e=>e.kind==="guardian").might??1,1,"nunca abaixo do primeiro despertar");
   c.campaign.expedition.finished=true;
   c.lab.visit("village");c.beginExpedition();

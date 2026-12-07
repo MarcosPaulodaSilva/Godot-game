@@ -2,67 +2,88 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Session } from "../game/session.js";
-import { buildCollision, cryptBraziers, cryptEnemies, cryptLayout, cryptScenery, regions, travelOffer } from "../game/regions.js";
+import { buildCollision, cryptBraziers, cryptChamberOf, cryptChamberRect, cryptDoors, cryptEnemies, cryptScenery, regions, travelOffer } from "../game/regions.js";
+import { cryptChambers, cryptPath } from "../game/data/crypt-chambers.js";
 import { route } from "../game/routes.js";
 import { createEnemy } from "../game/combat.js";
 
 const dt=1/60;
 const tick=(g,n,input)=>{for (let i=0;i<n;i++) g.step(dt,input);};
 
-test("as três plantas mudam a rota sem permitir contornar os dois portões",()=>{
-  const point=([x,y])=>({x,y});
-  const start=point(regions.crypt.spawn),middle={x:0,y:25},north={x:0,y:-270};
-  const offsets=[];
-  for (const seed of [1038,1039,1040]) {
-    const locked=buildCollision("crypt",{},seed);
-    const first=buildCollision("crypt",{"crypt-sentry":true},seed);
-    const open=buildCollision("crypt",{"crypt-sentry":true,"crypt-captain":true},seed);
-    assert.equal(route(locked,start,middle,7).length,0);
-    assert.ok(route(first,start,middle,7).length);
-    assert.equal(route(first,start,north,7).length,0);
-    assert.ok(route(open,start,north,7).length);
-    for (const id of ["crypt_inscription","crypt_chest","crypt_branch"]) {
-      assert.ok(route(locked,start,point(regions.crypt.sites[id]),7).length,id);
-    }
-    for (const id of ["crypt_altar","crypt_reliquary"]) {
-      assert.ok(route(open,start,point(regions.crypt.sites[id]),7).length,id);
-    }
-    const [gate1,gate2]=cryptLayout(seed).gates.map(([, [x,,w]])=>x+w/2);
-    assert.equal(first.blocked(gate1,127,7),false);
-    assert.equal(open.blocked(gate2,-77,7),false);
-    offsets.push([gate1,gate2]);
+const point=([x,y])=>({x,y});
+const stairsOf=(i,variant)=>{
+  const door=cryptDoors(i,variant).find(d=>d.side==="south");
+  return {x:(door.span[0]+door.span[1])/2,y:door.at-30};
+};
+
+test("a cripta é uma sequência de câmaras separadas, cada uma maior que a tela",()=>{
+  // Rock between every chamber: the camera (640 x 360 units) never shows the next one.
+  const rects=cryptChambers.map((c,i)=>cryptChamberRect(i));
+  for (const [i,a] of rects.entries()) {
+    assert.ok(a.w>=640 && a.h>=360,cryptChambers[i].id);
+    for (const b of rects.slice(i+1))
+      assert.ok(a.x+a.w<=b.x || b.x+b.w<=a.x || a.y+a.h<=b.y || b.y+b.h<=a.y,"câmaras sobrepostas");
   }
-  assert.equal(new Set(offsets.map(pair=>pair.join(","))).size,3);
+  const offsets=new Set();
+  for (const seed of [1038,1039,1040]) {
+    const variant=seed%3;
+    offsets.add(cryptDoors(1,variant).map(d=>d.span[0]).join(","));
+    for (const [i] of cryptChambers.entries()) {
+      const collision=buildCollision("crypt",{},seed,i),start=stairsOf(i,variant);
+      // Every door of the chamber and every point inside it can be reached from its stairs.
+      for (const door of cryptDoors(i,variant)) {
+        const goal={x:(door.span[0]+door.span[1])/2,y:door.at-door.direction*16};
+        assert.ok(route(collision,start,goal,7).length,`${seed} ${cryptChambers[i].id} ${door.id}`);
+      }
+      for (const [id,site] of Object.entries(regions.crypt.sites)) if (cryptChamberOf(...site)===i)
+        assert.ok(route(collision,start,point(site),7).length,id);
+      for (const [id,,x,y] of cryptEnemies({seed,encounterVersion:2})) if (cryptChamberOf(x,y)===i)
+        assert.equal(collision.blocked(x,y,7),false,id);
+    }
+  }
+  assert.equal(offsets.size,3,"cada planta muda o lugar das grades");
+  // The path: entrance, Sentinel, Colossus, Guardian; the ossuary hangs off the Sentinel's hall.
+  assert.deepEqual(cryptPath.map(i=>cryptChambers[i].enemies.map(([id])=>id).find(id=>/sentry|captain|guardian/.test(id))??null),
+    [null,"crypt-sentry","crypt-captain","crypt-guardian"]);
 });
 
-test("a expedição reabre a mesma planta e saves antigos continuam usando o portão central",()=>{
+test("a expedição reabre a mesma planta e um save da cripta antiga continua na câmara certa",()=>{
   const g=new Session({slot:"laboratorio"});
   g.beginExpedition();
   g.campaign.expedition.seed=1039;
   g.cleared["crypt-sentry"]=true;
-  g.lab.visit("crypt");
+  g.lab.visit("crypt","crypt_altar");
+  assert.equal(g.cryptHere().chamber,3);
+  assert.ok(g.enemies.some(e=>e.id==="crypt-captain"));
   const current=g.snapshot();
-  assert.equal(g.collision.blocked(104,127,7),false);
   g.save();
   g.lab.visit("village");
   assert.ok(g.load());
-  assert.equal(g.collision.blocked(104,127,7),false);
+  assert.equal(g.cryptHere().chamber,3);
   assert.equal(g.view().expedition.stages.find(stage=>!stage.cleared).id,"crypt-captain");
+  assert.equal(g.view().expedition.name,"Passagens da Vigília");
   assert.equal(travelOffer({id:"crypt_exit",to:"village"},g.campaign,g.cleared).allowed,false);
-  delete current.campaign.expedition.layoutVersion;
+  // A save from 0.10.94: one room, the hero past the first gate, a creature mid-fight.
+  current.campaign.expedition.layoutVersion=2;
+  Object.assign(current.player,{x:104,y:100});
+  current.enemies=[{...current.enemies[0],x:46,y:5}];
+  current.encounters={crypt:{scope:"1:1039",living:{"crypt-captain":{x:46,y:5,hp:3}}}};
   g.restore(current);
-  assert.equal(g.collision.blocked(0,127,7),false);
-  assert.equal(g.collision.blocked(104,127,7),true);
-  assert.equal(g.view().expedition.name,"Galeria antiga");
+  assert.equal(g.zone,"crypt");
+  assert.equal(g.campaign.expedition.layoutVersion,3);
+  assert.equal(g.cryptHere().chamber,3,"o herói segue da câmara do Colosso");
+  assert.equal(g.collision.blocked(g.player.x,g.player.y,7),false);
+  const captain=g.enemies.find(e=>e.id==="crypt-captain");
+  assert.equal(captain.hp,captain.maxHp,"o Colosso desperta de novo no posto da câmara nova");
 });
 
 test("os objetos da cripta barram o corpo e deixam as interações no piso livre",()=>{
   const s=new Session({slot:"laboratorio"});
-  for (const seed of [1038,1039,1040]) {
-    const collision=buildCollision("crypt",{"crypt-sentry":true,"crypt-captain":true},seed);
-    for (const {x,y,depth} of [...cryptScenery,...cryptBraziers])
+  for (const seed of [1038,1039,1040]) for (const [i] of cryptChambers.entries()) {
+    const collision=buildCollision("crypt",{},seed,i);
+    for (const {x,y,depth} of [...cryptScenery,...cryptBraziers]) if (cryptChamberOf(x,y)===i)
       assert.equal(collision.blocked(x,y-depth/2,7),true);
-    for (const [x,y] of Object.values(regions.crypt.sites))
+    for (const [x,y] of Object.values(regions.crypt.sites)) if (cryptChamberOf(x,y)===i)
       assert.equal(collision.blocked(x,y,7),false);
   }
   s.beginExpedition();
@@ -169,14 +190,21 @@ test("as três plantas abrigam a guarnição rúnica e cada forma tem um sprite"
     const g=new Session({slot:"laboratorio"});
     g.beginExpedition();
     g.campaign.expedition.seed=seed;
-    g.lab.visit("crypt");
-    const group=g.view().expedition.actors;
+    const group=[];
+    for (const [i] of cryptChambers.entries()) {
+      g.lab.visit("crypt");
+      g.place("crypt",[stairsOf(i,seed%3).x,stairsOf(i,seed%3).y]);
+      for (const actor of g.view().expedition.actors) {
+        assert.equal(cryptChamberOf(actor.x,actor.y),i,"só a câmara do herói desperta");
+        assert.equal(g.collision.blocked(actor.x,actor.y,7),false,actor.id);
+        group.push(actor);
+      }
+    }
     assert.equal(group.length,10);
     assert.deepEqual([...new Set(group.map(e=>e.sprite))].sort(),
       ["rune_colossus","rune_guardian","rune_sentry","rune_shard","rune_wisp"]);
-    for (const actor of group) {
-      assert.equal(g.collision.blocked(actor.x,actor.y,7),false,actor.id);
-      const header=readFileSync(new URL(`../assets/actors/${actor.sprite}.png`,import.meta.url));
+    for (const sprite of new Set(group.map(e=>e.sprite))) {
+      const header=readFileSync(new URL(`../assets/actors/${sprite}.png`,import.meta.url));
       assert.equal(header.subarray(1,4).toString(),"PNG");
     }
     assert.equal(cryptEnemies({...g.campaign.expedition,encounterVersion:undefined}).length,4);
@@ -231,7 +259,7 @@ test("Sentinela dos Glifos abre um leque de orbes distinto de uma Fagulha Rúnic
   assert.equal(s.projectiles.length,1);
 });
 
-test("esquivar para trás na luta da Sentinela não abre a volta à vila",()=>{
+test("esquivar para trás perto da escada não abre a volta à vila",()=>{
   const g=new Session({slot:"laboratorio"});
   g.lab.visit("crypt");
   g.player.y=275;
@@ -240,6 +268,26 @@ test("esquivar para trás na luta da Sentinela não abre a volta à vila",()=>{
   assert.equal(g.zone,"crypt");
   assert.equal(g.pendingTravel,null);
   assert.ok(g.player.y<310);
+  // Outside an expedition (Laboratório) the stairs simply lead up, without a travel panel.
   tick(g,40,{y:1});
-  assert.ok(g.pendingTravel,"andar até a saída continua oferecendo a volta");
+  assert.equal(g.zone,"village");
+  assert.equal(g.pendingTravel,null);
+});
+
+test("dentro da expedição a escada só abre depois do Guardião, e a saída norte leva direto à vila",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.beginExpedition();
+  g.lab.visit("crypt");
+  tick(g,60,{y:1});
+  assert.equal(g.zone,"crypt");
+  assert.equal(g.pendingTravel,null);
+  assert.match(g.notices.at(-1).text,/Guardião/);
+  assert.equal(g.sceneProgress().gates.find(gate=>gate.side==="south").open,false,"a grade da escada aparece fechada");
+  g.cleared["crypt-guardian"]=true;
+  g.lab.visit("crypt","crypt_reliquary");
+  const exit=cryptDoors(4).find(d=>d.id==="crypt_exit");
+  Object.assign(g.player,{x:(exit.span[0]+exit.span[1])/2,y:exit.at+12});
+  tick(g,30,{y:-1});
+  assert.equal(g.zone,"village");
+  assert.equal(g.campaign.expedition.finished,true);
 });

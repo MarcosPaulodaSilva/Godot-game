@@ -9,6 +9,7 @@
 - originais/ guarda a mídia-fonte em tamanho integral, incluindo o [atlas de natureza](originais/atlas-natureza.png).
 
 Para os arquivos usados ou reservados para integração, consulte [mídia do motor](../../motor/assets/README.md).
+- [cripta-camaras-0.10.96.jpg](cripta-camaras-0.10.96.jpg): a cripta antes (uma sala só) e as cinco câmaras separadas da 0.10.96, com o nome de cada câmara na tela.
 - [lobos-de-perfil-0.10.94.jpg](lobos-de-perfil-0.10.94.jpg): lobo e cão sombrio de perfil, gerados no SpriteCook (0.10.94); originais em `originais/*-side-spritecook.png`.
 - [passaros-folhas-0.10.93.jpg](passaros-folhas-0.10.93.jpg): bando de pássaros cruzando Grünwald (0.10.93).
 - [chuva-e-itens-0.10.91.jpg](chuva-e-itens-0.10.91.jpg): respingos da chuva na praça e itens no chão com a aura da raridade (0.10.91).

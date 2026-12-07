@@ -182,12 +182,13 @@ test("a obra, as ervas e os portões passam à tela com o estado real da campanh
   s.lab.visit("village","crossing");
   assert.match(s.worldView().interaction,/Travessia/);
   s.beginExpedition();
-  s.lab.visit("crypt");
-  assert.deepEqual(s.worldView().progress.gates.map(gate=>gate.open),[false,false]);
+  s.lab.visit("crypt","crypt_chest");
+  // Sentinel's hall: the main grate, the open way to the ossuary and the stairs back down.
+  assert.deepEqual(s.worldView().progress.gates.map(gate=>gate.open),[false,true,true]);
   const sentry=s.enemies.find(e=>e.id==="crypt-sentry");
   sentry.hp=0;
   s.defeated(sentry);
-  assert.deepEqual(s.worldView().progress.gates.map(gate=>gate.open),[true,false]);
+  assert.deepEqual(s.worldView().progress.gates.map(gate=>gate.open),[true,true,true]);
 });
 
 test("a pedra bloqueia o corpo e só sinaliza sua busca a partir de chão visível",()=>{

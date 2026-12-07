@@ -2,7 +2,8 @@ import { campaignLetters, chapterNumber, chapters, guidedMission, readCampaignLe
 import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
 import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, itemStats, kindRank, offHandFits, rarityOrder, refineLevel, refineMax, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
-import { mapPassages, regionNames, regions } from "./regions.js";
+import { cryptChamberRect, mapPassages, regionNames, regions } from "./regions.js";
+import { cryptChambers } from "./data/crypt-chambers.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats, levelInfo } from "./progression.js";
 import { dayAt } from "./clock.js";
@@ -792,10 +793,18 @@ export class Menus {
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") {
       const district=districts[s.zone];
-      return {page,zone:regionNames[s.zone],zoneId:s.zone,painted:district?district.size:null,environment:state.environment,tracked:questMarkers(s),
-        resident:residentMarker(s),
-        size:[...regions[s.zone].size],player:{x:s.player.x,y:s.player.y},targets:state.targets,
-        obstacles:s.collision.rects.map(rect=>({...rect})),passages:mapPassages(s.zone,s.campaign,s.cleared),
+      // The crypt map shows the chamber where the hero stands, centred like any other map.
+      const here=s.zone==="crypt"?s.cryptHere():null;
+      const room=here?cryptChamberRect(here.chamber):null;
+      const ox=room?room.x+room.w/2:0,oy=room?room.y+room.h/2:0;
+      const shift=p=>p&&{...p,x:p.x-ox,y:p.y-oy};
+      const tracked=questMarkers(s),resident=residentMarker(s);
+      return {page,zone:room?`${regionNames[s.zone]} · ${cryptChambers[here.chamber].name}`:regionNames[s.zone],zoneId:s.zone,
+        painted:district?district.size:null,environment:state.environment,
+        tracked:tracked&&{...tracked,points:tracked.points.map(shift)},
+        resident:resident&&{...resident,point:shift(resident.point)},
+        size:room?[room.w,room.h]:[...regions[s.zone].size],player:shift({x:s.player.x,y:s.player.y}),targets:state.targets.map(shift),
+        obstacles:s.collision.rects.map(shift),passages:mapPassages(s.zone,s.campaign,s.cleared,here).map(shift),
         terrain:district?{paths:district.paths,water:district.water}:null};
     }
     if (page==="shop") {
