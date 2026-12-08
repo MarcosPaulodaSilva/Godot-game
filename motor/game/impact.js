@@ -12,7 +12,7 @@ const palettes={
   dust:["#d8c7a4","#a89878","#7d6e57"]
 };
 const textColors={hit:"#fff1cf",heavy:"#ffd27a",hurt:"#ff8f86",parry:"#f7f2c4",level:"#ffe08a",
-  broke:"#ffb35c",evade:"#bfe9ff",counter:"#ffe39a"};
+  broke:"#ffb35c",evade:"#bfe9ff",counter:"#ffe39a",coins:"#ffd66e",item:"#e6f0cf"};
 
 export const fallHold=1.5,fallLife=3.4;
 
@@ -85,6 +85,13 @@ export class ImpactFeedback {
         this.hurt=0;
       } else if (c.type==="dash") {
         this.dust(c.x,c.y,-(c.dx??0),-(c.dy??0),5);
+      } else if (c.type==="gain") {
+        // What the hero just picked up rises over the head, one line per kind, without drift.
+        const stack=this.texts.filter(t=>t.gain && t.age<.5).length;
+        this.texts.push({x:c.x,y:c.y-34-stack*11,text:c.text,color:textColors[c.tone]??textColors.item,
+          strong:false,age:0,life:1.6,size:.95,drift:0,gain:true});
+        if (this.texts.length>14) this.texts.shift();
+        if (c.tone==="coins") this.sparkle(c.x,c.y-20,5,"gold");
       } else if (c.type==="treasure") {
         this.sparkle(c.x,c.y-16,10,"gold");
       } else if (c.type==="levelUp") {
