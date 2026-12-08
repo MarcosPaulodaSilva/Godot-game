@@ -40,7 +40,7 @@ export class ImpactFeedback {
         const palette=c.kind==="shadow"?"shadow":c.crypt?"stone":"flesh";
         this.flashes.set(c.id,.11);
         this.burst(c.x,c.y-12,c.dx,c.dy,c.heavy?11:7,palette,c.heavy?95:75);
-        if (numbers) this.number(c.x,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter);
+        if (numbers) this.number(c.x,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter,.7,c.killed?1.35:1);
         // A broken stance and a counter after a perfect dodge get their own words and a longer pause.
         if (c.broke) {
           this.number(c.x,c.y-44,"Postura quebrada!","broke",true,1);
@@ -48,7 +48,12 @@ export class ImpactFeedback {
         } else if (c.counter) this.number(c.x,c.y-44,"Contra-ataque!","counter",true,.8);
         this.stop(c.broke?.12:c.killed?.085:c.counter?.08:c.heavy?.07:.045);
         this.kick(c.dx,c.dy,(c.killed?2.2:c.heavy?2:1.2)*shake,c.killed?.16:.12);
-        if (c.killed) this.puff(c.x,c.y-10,palette);
+        if (c.killed) {
+          this.puff(c.x,c.y-10,palette);
+          // The finishing blow: a bright cut across the body and a second spray of sparks.
+          this.slash(c.x,c.y-12,c.dx,c.dy);
+          this.burst(c.x,c.y-12,c.dx,c.dy,12,"steel",130);
+        }
         if (c.killed || c.heavy || c.broke) this.ring(c.x,c.y-10,palette,c.killed?22:16);
       } else if (c.type==="hurt") {
         this.flashes.set("player",.14);
@@ -124,8 +129,14 @@ export class ImpactFeedback {
         age:0,size:1+this.random()*1.2,color:colors[i%colors.length],drag:2.5,gravity:-20});
     }
   }
-  number(x,y,text,tone,strong=false,life=.7) {
-    this.texts.push({x:x+(this.random()-.5)*8,y,text,color:textColors[tone],strong,age:0,life});
+  // Um corte claro que atravessa o corpo no golpe final, na direção do golpe.
+  slash(x,y,dx=1,dy=0) {
+    const angle=Math.atan2(dy||0,dx||1)+(this.random()-.5)*.5-.35;
+    this.cuts=(this.cuts??[]).concat({x,y,angle,age:0,life:.2}).slice(-4);
+  }
+  number(x,y,text,tone,strong=false,life=.7,size=1) {
+    this.texts.push({x:x+(this.random()-.5)*8,y,text,color:textColors[tone],strong,age:0,life,size,
+      drift:(this.random()-.5)*16});
     if (this.texts.length>14) this.texts.shift();
   }
   // Real time, also during the hit stop, so the freeze reads as a pause and not a stutter.
@@ -149,6 +160,7 @@ export class ImpactFeedback {
     if (this.particles.length>220) this.particles.splice(0,this.particles.length-220);
     this.texts=this.texts.filter(t=>(t.age+=dt)<t.life);
     this.rings=this.rings.filter(r=>(r.age+=dt)<r.life);
+    if (this.cuts) this.cuts=this.cuts.filter(c=>(c.age+=dt)<c.life);
   }
   // Whole-pixel camera offset along the blow, alternating sides as it fades.
   offset() {
@@ -163,13 +175,21 @@ export class ImpactFeedback {
     return time?Math.min(1,time/.08):0;
   }
   clear() {
-    this.particles=[];this.rings=[];this.texts=[];this.flashes.clear();
+    this.particles=[];this.rings=[];this.texts=[];this.cuts=[];this.flashes.clear();
     this.hitstop=0;this.hurt=0;this.shake.time=0;
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {
-    if (!this.particles.length && !this.texts.length && !this.rings.length) return;
+    if (!this.particles.length && !this.texts.length && !this.rings.length && !this.cuts?.length) return;
     ctx.save();
+    for (const c of this.cuts??[]) {
+      const k=c.age/c.life,len=34*(.4+.6*Math.sqrt(k)),w=3.2*(1-k)+.4;
+      ctx.globalAlpha=1-k;
+      ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);
+      ctx.fillStyle="#fffbe8";
+      ctx.beginPath();ctx.moveTo(-len,0);ctx.quadraticCurveTo(0,-w,len,0);ctx.quadraticCurveTo(0,w,-len,0);ctx.fill();
+      ctx.restore();
+    }
     for (const r of this.rings) {
       const k=r.age/r.life,radius=r.radius*(.35+.65*Math.sqrt(k));
       ctx.globalAlpha=(1-k)*.7;
@@ -184,15 +204,18 @@ export class ImpactFeedback {
       ctx.fillRect(p.x-size/2,p.y-size/2,size,size);
     }
     for (const t of this.texts) {
-      const k=t.age/t.life,rise=10*Math.sqrt(k)+(t.strong?2:0);
-      const pop=k<.12?1+(.12-k)*3:1;
+      // Numbers jump up and to one side, hang for a moment and fade; a hard outline keeps
+      // them readable on grass, stone and the dark crypt.
+      const k=t.age/t.life,rise=16*Math.sin(Math.min(1,k*1.6)*Math.PI/2)+(t.strong?2:0);
+      const pop=k<.1?1+(.1-k)*5:1;
+      const x=t.x+(t.drift??0)*Math.min(1,k*2),y=t.y-rise;
       ctx.globalAlpha=k<.7?1:Math.max(0,1-(k-.7)/.3);
-      ctx.font=`bold ${Math.round((t.strong?9:7.5)*pop)}px sans-serif`;
+      ctx.font=`bold ${Math.round((t.strong?12:10)*(t.size??1)*pop)}px sans-serif`;
       ctx.textAlign="center";
-      ctx.fillStyle="rgba(18,14,16,.85)";
-      ctx.fillText(t.text,t.x+.8,t.y-rise+.8);
+      ctx.lineJoin="round";ctx.lineWidth=2.6;ctx.strokeStyle="rgba(18,12,14,.92)";
+      ctx.strokeText?.(t.text,x,y);
       ctx.fillStyle=t.color;
-      ctx.fillText(t.text,t.x,t.y-rise);
+      ctx.fillText(t.text,x,y);
     }
     ctx.restore();
   }

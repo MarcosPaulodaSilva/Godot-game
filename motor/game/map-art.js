@@ -632,7 +632,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
       if (!e.fading) foeRing(ctx,e,height,near);
       actor(ctx,images,e,name,height,mirror,hit,pose,paint);
-      const bar=e.fading?null:foeBar(ctx,e,height+(pose?.lift??0),near);
+      const bar=e.fading?null:foeBar(ctx,e,height+(pose?.lift??0),near,time);
       const y=bar?.y??e.y-height-7-(pose?.lift??0);
       // Poise under the life bar for foes that keep their swing through light blows; once the
       // stance breaks, three sparks circle the head while the foe reels.
@@ -718,13 +718,32 @@ function foeRing(ctx,e,height,near) {
   ctx.beginPath();ctx.ellipse(e.x,e.y+1,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.restore();
 }
-function foeBar(ctx,e,height,near) {
+// Recent damage stays on the bar as a pale chip that drains after a moment, so every blow
+// shows how much it took. Presentation only: keyed by the foe's id, forgotten when it falls.
+const barChips=new Map();
+function chipOf(e,time) {
+  const chip=barChips.get(e.id);
+  if (!chip || e.hp>chip.shown || time<chip.time) {barChips.set(e.id,{shown:e.hp,last:e.hp,time,since:time});return e.hp;}
+  if (e.hp<chip.last) {chip.last=e.hp;chip.since=time;}
+  const dt=time-chip.time;chip.time=time;
+  if (time-chip.since>.35) chip.shown=Math.max(e.hp,chip.shown-e.maxHp*.9*dt);
+  if (barChips.size>64) barChips.delete(barChips.keys().next().value);
+  return chip.shown;
+}
+function foeBar(ctx,e,height,near,time=0) {
   const hurt=e.hp<e.maxHp;
+  const chip=chipOf(e,time);
   if (!near(e) && !hurt && !(e.windup>0)) return null;
-  const w=height>=44?36:26,y=Math.round(e.y-height-7),x=Math.round(e.x-w/2);
-  ctx.fillStyle="rgba(14,10,12,.9)";ctx.fillRect(x-1,y-1,w+2,6);
-  ctx.fillStyle="#4a2426";ctx.fillRect(x,y,w,4);
-  ctx.fillStyle=e.hp<=e.maxHp*.3?"#ff6d52":"#d8463d";ctx.fillRect(x,y,w*Math.max(0,e.hp)/e.maxHp,4);
+  const w=height>=44?38:28,y=Math.round(e.y-height-8),x=Math.round(e.x-w/2);
+  const life=Math.max(0,e.hp)/e.maxHp,trail=Math.max(0,chip)/e.maxHp;
+  ctx.fillStyle="rgba(14,10,12,.92)";ctx.fillRect(x-1.5,y-1.5,w+3,7);
+  ctx.fillStyle="#3a1d20";ctx.fillRect(x,y,w,4);
+  if (trail>life) {ctx.fillStyle="#f4e3c0";ctx.fillRect(x+w*life,y,w*(trail-life),4);}
+  ctx.fillStyle=life<=.3?"#ff6d52":"#d8463d";ctx.fillRect(x,y,w*life,4);
+  ctx.fillStyle="rgba(255,255,255,.28)";ctx.fillRect(x,y,w*life,1.2);
+  // Ticks every quarter, so a big foe's bar reads at a glance.
+  ctx.fillStyle="rgba(14,10,12,.6)";
+  for (let i=1;i<4;i++) ctx.fillRect(Math.round(x+w*i/4),y,.8,4);
   // The blow being wound up: an amber mark above the bar, the cue to dodge or raise the shield.
   if (e.windup>0) {
     ctx.save();
