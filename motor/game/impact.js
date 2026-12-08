@@ -155,6 +155,7 @@ export class ImpactFeedback {
     this.hurt=Math.max(0,this.hurt-dt);
     if (this.fallen && (this.fallen.time+=dt)>=this.fallen.life) this.fallen=null;
     if (this.banner && (this.banner.time+=dt)>=this.banner.life) this.banner=null;
+    if (this.place && (this.place.time+=dt)>=this.place.life) this.place=null;
     for (const [id,time] of this.flashes) {
       if (time<=dt) this.flashes.delete(id);
       else this.flashes.set(id,time-dt);
@@ -186,7 +187,7 @@ export class ImpactFeedback {
   }
   clear() {
     this.particles=[];this.rings=[];this.texts=[];this.cuts=[];this.flashes.clear();
-    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;
+    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;this.place=null;
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {
@@ -248,6 +249,39 @@ export class ImpactFeedback {
     ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(b.title,2,6);
     ctx.fillStyle="#ffe08a";ctx.fillText(b.title,0,4);
     ctx.font="14px system-ui, sans-serif";ctx.fillStyle="#e9dcc0";ctx.fillText(b.sub,0,24);
+    ctx.restore();
+  }
+  /** Name of the place just entered, shown for a moment over the scene (`drawPlace`). */
+  announcePlace(title,sub="") {this.place=title?{title,sub,time:0,life:3.2}:null;}
+  // The place card: the name in large serif letters in the upper third, a thin gold rule that
+  // opens from the middle and the region beneath it in small spaced capitals, as old maps do.
+  drawPlace(ctx,w,h) {
+    const p=this.place;
+    if (!p || this.fallen || this.banner) return;
+    const t=p.time-.25;
+    if (t<=0) return;
+    const alpha=t<.5?t/.5:t>p.life-1.15?Math.max(0,(p.life-.25-t)/.9):1;
+    const open=Math.min(1,t/.7),ease=1-(1-open)**3;
+    const size=Math.round(Math.max(26,Math.min(44,h*.075))),y=Math.round(h*.22);
+    ctx.save();ctx.globalAlpha=alpha;ctx.textAlign="center";
+    const glow=ctx.createRadialGradient?.(w/2,y,0,w/2,y,size*5);
+    if (glow) {
+      glow.addColorStop(0,"rgba(8,7,6,.5)");glow.addColorStop(1,"rgba(8,7,6,0)");
+      ctx.fillStyle=glow;ctx.fillRect(w/2-size*5,y-size*2.2,size*10,size*4);
+    }
+    ctx.font=`600 ${size}px Georgia, 'Times New Roman', serif`;
+    const tw=ctx.measureText?.(p.title)?.width??p.title.length*size*.5;
+    ctx.fillStyle="rgba(0,0,0,.65)";ctx.fillText(p.title,w/2+2,y+2);
+    ctx.fillStyle="#f1d595";ctx.fillText(p.title,w/2,y);
+    const half=(tw/2+28)*ease;
+    ctx.fillStyle="rgba(217,184,108,.85)";ctx.fillRect(w/2-half,y+12,half*2,1.5);
+    ctx.fillRect(w/2-2.5,y+10.25,5,5);
+    if (p.sub) {
+      ctx.font="12px system-ui, sans-serif";
+      const caps=p.sub.toUpperCase().split("").join(String.fromCharCode(8202));
+      ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(caps,w/2+1,y+32);
+      ctx.fillStyle="#e2d6bb";ctx.fillText(caps,w/2,y+31);
+    }
     ctx.restore();
   }
   drawFall(ctx,w,h) {

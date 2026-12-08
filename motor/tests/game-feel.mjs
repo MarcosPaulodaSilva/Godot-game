@@ -239,3 +239,19 @@ test("cair mostra a tela de queda com o custo e depois some", () => {
   fx.update(5);
   assert.equal(fx.fallen,null);
 });
+
+test("entrar num lugar mostra o nome dele por um instante", async () => {
+  const { placeTitle } = await import("../game/regions.js");
+  const { createCanvas } = await import("@napi-rs/canvas");
+  assert.deepEqual(placeTitle({zone:"city"}),["Vadronia","Capital do reino"]);
+  assert.deepEqual(placeTitle({zone:"oficina"}),[null]);
+  const fx=new ImpactFeedback();
+  fx.announcePlace("Vadronia","Capital do reino");
+  const ctx=createCanvas(320,180).getContext("2d");
+  fx.update(1);fx.drawPlace(ctx,320,180);
+  assert.ok(fx.place,"o nome fica na tela por alguns segundos");
+  fx.update(3);
+  assert.equal(fx.place,null);
+  fx.announcePlace(null);
+  assert.equal(fx.place,null);
+});

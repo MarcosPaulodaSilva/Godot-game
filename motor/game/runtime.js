@@ -6,6 +6,7 @@ import { drawMapHud, loadMapArt, portraitIds, residentSprite } from "./map-art.j
 import { loadItemIcons } from "./item-art.js";
 import { hurtRadius } from "./combat.js";
 import { ImpactFeedback, fallHold } from "./impact.js";
+import { placeTitle } from "./regions.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 const debugKey="F1";
@@ -93,7 +94,11 @@ export function createGameRuntime(canvas,{
       fx.clear();
       Object.assign(fx,{fallen,banner});
       // A new place opens from black instead of cutting: doors, the road and the crypt stairs.
-      if (lastCollision) arrival=arrivalTime;
+      // Its name comes up over the scene; a fall already says where the hero woke up.
+      if (lastCollision) {
+        arrival=arrivalTime;
+        if (!fallen) fx.announcePlace(...placeTitle(controls.session));
+      }
     }
     camera.bounds=collision.bounds;
     camera.follow(player,dt,collision!==lastCollision);
@@ -275,7 +280,7 @@ export function createGameRuntime(canvas,{
       }
     }
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
-    if (!controls.panelOpen) {fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
+    if (!controls.panelOpen) {fx.drawPlace(ctx,w,h);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
     controls.drawPanel(ctx,w,h);
     if (showDebug) drawDebug(ctx,view);
   };
