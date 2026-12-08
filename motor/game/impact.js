@@ -94,12 +94,22 @@ export class ImpactFeedback {
         if (c.tone==="coins") this.sparkle(c.x,c.y-20,5,"gold");
       } else if (c.type==="treasure") {
         this.sparkle(c.x,c.y-16,10,"gold");
+      } else if (c.type==="questDone") {
+        // A finished mission gets the same gold band as a new level; a level gained in the same
+        // conversation takes the band after it (see levelUp).
+        this.showBanner({title:"Missão concluída",sub:c.title,time:0,life:2.6});
       } else if (c.type==="levelUp") {
         this.sparkle(c.x,c.y-14,16,"gold");
         this.number(c.x,c.y-44,`Nível ${c.level}`,"level",true,1.4);
-        this.banner={title:`Nível ${c.level}`,sub:"Novos pontos para distribuir no Inventário",time:0,life:2.4};
+        this.showBanner({title:`Nível ${c.level}`,sub:"Novos pontos para distribuir no Inventário",time:0,life:2.4});
       }
     }
+  }
+  // Two bands at once (a mission that also gives a level) play one after the other.
+  showBanner(band) {
+    if (this.banner) (this.queued??=[]).push(band);
+    else this.banner=band;
+    if (this.queued?.length>3) this.queued.shift();
   }
   stop(time) {this.hitstop=Math.max(this.hitstop,time);}
   kick(dx=1,dy=0,strength,duration) {
@@ -161,7 +171,7 @@ export class ImpactFeedback {
     this.shake.time=Math.max(0,this.shake.time-dt);
     this.hurt=Math.max(0,this.hurt-dt);
     if (this.fallen && (this.fallen.time+=dt)>=this.fallen.life) this.fallen=null;
-    if (this.banner && (this.banner.time+=dt)>=this.banner.life) this.banner=null;
+    if (this.banner && (this.banner.time+=dt)>=this.banner.life) this.banner=this.queued?.shift()??null;
     if (this.place && (this.place.time+=dt)>=this.place.life) this.place=null;
     for (const [id,time] of this.flashes) {
       if (time<=dt) this.flashes.delete(id);
@@ -194,7 +204,7 @@ export class ImpactFeedback {
   }
   clear() {
     this.particles=[];this.rings=[];this.texts=[];this.cuts=[];this.flashes.clear();
-    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;this.place=null;
+    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;this.queued=[];this.place=null;
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {

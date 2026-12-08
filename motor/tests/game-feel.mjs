@@ -255,3 +255,14 @@ test("entrar num lugar mostra o nome dele por um instante", async () => {
   fx.announcePlace(null);
   assert.equal(fx.place,null);
 });
+
+test("missão concluída e nível novo tocam uma faixa depois da outra", () => {
+  const fx=new ImpactFeedback();
+  fx.take([{type:"levelUp",level:3,x:0,y:0},{type:"questDone",title:"Ferro recuperado"}]);
+  assert.equal(fx.banner.title,"Nível 3");
+  fx.update(2.5);
+  assert.equal(fx.banner.title,"Missão concluída");
+  assert.equal(fx.banner.sub,"Ferro recuperado");
+  fx.update(2.7);
+  assert.equal(fx.banner,null);
+});

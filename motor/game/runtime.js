@@ -90,9 +90,9 @@ export function createGameRuntime(canvas,{
     const {collision,player}=controls.session;
     if (collision!==lastCollision) {
       // A fall moves the hero to the village; its black screen must survive the change of place.
-      const {fallen,banner}=fx;
+      const {fallen,banner,queued}=fx;
       fx.clear();
-      Object.assign(fx,{fallen,banner});
+      Object.assign(fx,{fallen,banner,queued});
       // A new place opens from black instead of cutting: doors, the road and the crypt stairs.
       // Its name comes up over the scene; a fall already says where the hero woke up.
       if (lastCollision) {
@@ -255,6 +255,8 @@ export function createGameRuntime(canvas,{
     if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
     controls.tick(dt);
     fx.take(controls.drainFeedback(),{shake:controls.panelOpen?0:controls.shake,numbers:controls.numbers});
+    // A band earned inside a conversation (mission done, new level) waits for the panel to close.
+    if (controls.panelOpen && fx.banner) fx.banner.time=0;
     fx.gentle=controls.flashes===false;
     fx.update(dt);
     syncCamera(dt);
