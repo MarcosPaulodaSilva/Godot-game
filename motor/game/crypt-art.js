@@ -1,3 +1,5 @@
+import { cryptWall } from "./data/crypt-chambers.js";
+
 const stoneColors=[["#4d4649","#645653","#74625b"],["#404b53","#4f6066","#637478"],
   ["#494451","#62566c","#756683"]];
 const runeColors=["#dbb77c","#93ccd0","#c9a9ec"];
@@ -185,5 +187,207 @@ function paintGate(ctx,[x,y,w,h],open,level) {
     ctx.fillStyle="rgba(10,8,14,.6)";ctx.fillRect(jx,y+cap-.5,jamb,1.2);
     ctx.fillStyle="rgba(10,8,14,.55)";ctx.fillRect(jx===x?jx+jamb-1:jx,y,1,h);
   }
+  ctx.restore();
+}
+
+// Floor details of each chamber (0.10.99): cracks, damp stains, loose stones and cobwebs
+// in the corners, and a worn processional runner in the Guardian's nave. Painted once per
+// chamber from a fixed seed, so every visit shows the same floor; nothing blocks the body.
+const decorSeeds=[11,23,37,41,59];
+function seeded(seed) {
+  let s=seed>>>0||1;
+  return ()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+}
+export function drawCryptDecor(ctx,cache,rect,chamber=0,style=0) {
+  cached(ctx,cache,`crypt:decor:${chamber}`,rect.x,rect.y,rect.w,rect.h,g=>paintDecor(g,rect,chamber,style));
+}
+
+function paintDecor(ctx,{x,y,w,h},chamber,style) {
+  const random=seeded(decorSeeds[chamber]??7);
+  const inner={x:x+cryptWall.side+6,y:y+cryptWall.north+6,w:w-2*cryptWall.side-12,h:h-cryptWall.north-cryptWall.south-12};
+  const cx=x+w/2;
+  ctx.save();
+  if (style===2) {
+    // Processional runner from the stairs to the Guardian's dais.
+    const top=inner.y+70,bottom=inner.y+inner.h,half=24;
+    ctx.fillStyle="rgba(70,18,26,.78)";ctx.fillRect(cx-half,top,half*2,bottom-top);
+    ctx.fillStyle="rgba(120,34,40,.55)";ctx.fillRect(cx-half+4,top,half*2-8,bottom-top);
+    ctx.fillStyle="rgba(201,160,92,.7)";
+    ctx.fillRect(cx-half+3,top,2,bottom-top);ctx.fillRect(cx+half-5,top,2,bottom-top);
+    ctx.strokeStyle="rgba(201,160,92,.45)";ctx.lineWidth=1;
+    for (let ry=top+18;ry<bottom-10;ry+=34) {
+      ctx.beginPath();ctx.moveTo(cx,ry-6);ctx.lineTo(cx+7,ry);ctx.lineTo(cx,ry+6);ctx.lineTo(cx-7,ry);ctx.closePath();ctx.stroke();
+    }
+    // Frayed, torn end and worn patches where feet passed.
+    ctx.fillStyle="rgba(30,24,30,.55)";
+    for (let i=0;i<6;i++) ctx.fillRect(cx-half+random()*half*2,top-2,3+random()*5,4+random()*6);
+    for (let i=0;i<5;i++) {
+      ctx.beginPath();ctx.ellipse(cx+(random()-.5)*20,top+random()*(bottom-top),5+random()*6,3+random()*3,0,0,Math.PI*2);ctx.fill();
+    }
+  }
+  // Damp stains and soot.
+  for (let i=0;i<14;i++) {
+    const sx=inner.x+random()*inner.w,sy=inner.y+random()*inner.h,r=10+random()*26;
+    const g=ctx.createRadialGradient(sx,sy,0,sx,sy,r);
+    const tint=style===1?"24,36,44":style===2?"36,22,48":"30,24,20";
+    g.addColorStop(0,`rgba(${tint},.32)`);g.addColorStop(1,`rgba(${tint},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,sy,r,r*.6,0,0,Math.PI*2);ctx.fill();
+  }
+  // Cracks: jagged dark lines with a pale lip on one side.
+  for (let i=0;i<11;i++) {
+    let px=inner.x+random()*inner.w,py=inner.y+random()*inner.h;
+    const points=[[px,py]];
+    let a=random()*Math.PI*2;
+    for (let k=0;k<4+Math.floor(random()*4);k++) {
+      a+=(random()-.5)*1.4;
+      px+=Math.cos(a)*(6+random()*10);py+=Math.sin(a)*(4+random()*7);
+      points.push([px,py]);
+    }
+    for (const [dy,color,width] of [[1,"rgba(170,150,130,.18)",1],[0,"rgba(12,10,14,.7)",1.3]]) {
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+      points.forEach(([qx,qy],k)=>k?ctx.lineTo(qx,qy+dy):ctx.moveTo(qx,qy+dy));
+      ctx.stroke();
+    }
+  }
+  // Loose stones and grit.
+  for (let i=0;i<40;i++) {
+    const sx=inner.x+random()*inner.w,sy=inner.y+random()*inner.h,s=1+random()*2.5;
+    ctx.fillStyle="rgba(10,8,12,.45)";ctx.fillRect(sx+.8,sy+.8,s,s*.7);
+    ctx.fillStyle=style===1?"rgba(120,130,134,.8)":"rgba(132,118,108,.8)";ctx.fillRect(sx,sy,s,s*.7);
+  }
+  if (style===1) {
+    // Standing water: dark pools with a cold rim of light.
+    for (let i=0;i<4;i++) {
+      const sx=inner.x+30+random()*(inner.w-60),sy=inner.y+30+random()*(inner.h-60),rx=12+random()*18;
+      ctx.fillStyle="rgba(20,32,42,.55)";ctx.beginPath();ctx.ellipse(sx,sy,rx,rx*.45,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="rgba(150,190,205,.35)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(sx-1,sy-1,rx*.8,rx*.32,0,Math.PI*1.1,Math.PI*1.8);ctx.stroke();
+    }
+  }
+  // Cobwebs in the four inner corners.
+  const corners=[[inner.x,inner.y,1,1],[inner.x+inner.w,inner.y,-1,1],[inner.x,inner.y+inner.h,1,-1],[inner.x+inner.w,inner.y+inner.h,-1,-1]];
+  ctx.strokeStyle="rgba(215,210,200,.32)";ctx.lineWidth=.6;
+  for (const [ox,oy,sx,sy] of corners) {
+    const size=26+random()*14;
+    ctx.beginPath();
+    for (let k=0;k<=4;k++) {
+      const a=k/4*Math.PI/2;
+      ctx.moveTo(ox,oy);ctx.lineTo(ox+sx*Math.cos(a)*size,oy+sy*Math.sin(a)*size*.8);
+    }
+    for (let ring=1;ring<=3;ring++) {
+      const rr=size*ring/3.4;
+      for (let k=0;k<4;k++) {
+        const a0=k/4*Math.PI/2,a1=(k+1)/4*Math.PI/2;
+        ctx.moveTo(ox+sx*Math.cos(a0)*rr,oy+sy*Math.sin(a0)*rr*.8);
+        ctx.quadraticCurveTo(ox+sx*Math.cos((a0+a1)/2)*rr*.8,oy+sy*Math.sin((a0+a1)/2)*rr*.64,
+          ox+sx*Math.cos(a1)*rr,oy+sy*Math.sin(a1)*rr*.8);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Iron sconces with a burning torch on the north wall, between the doors. Returns the points
+// so the crypt light can open a halo at each flame.
+export function cryptSconces(rect,doorSpans=[]) {
+  const y=rect.y+cryptWall.north-12,points=[];
+  for (let x=rect.x+90;x<=rect.x+rect.w-90;x+=140) {
+    if (doorSpans.some(([left,width])=>x>left-36 && x<left+width+36)) continue;
+    points.push([x,y]);
+  }
+  return points;
+}
+
+export function drawSconce(ctx,x,y,seconds=0,animate=true) {
+  ctx.save();
+  // Bracket.
+  ctx.fillStyle="#1c181c";ctx.fillRect(x-1.5,y-2,3,9);
+  ctx.fillStyle="#3a3236";ctx.fillRect(x-4,y+5,8,2.5);
+  ctx.fillStyle="#5c4a3a";ctx.fillRect(x-2,y-9,4,8);
+  // Flame: three layers that sway.
+  const sway=animate?Math.sin(seconds*9+x)*1.2:0,tall=animate?1+.15*Math.sin(seconds*13+x*.3):1;
+  for (const [color,wf,hf] of [["rgba(255,120,40,.9)",4,11],["rgba(255,190,80,.95)",2.8,8],["rgba(255,245,200,.95)",1.4,4.5]]) {
+    ctx.fillStyle=color;ctx.beginPath();
+    ctx.moveTo(x-wf,y-9);ctx.quadraticCurveTo(x-wf,y-9-hf*tall*.6,x+sway,y-9-hf*tall);
+    ctx.quadraticCurveTo(x+wf,y-9-hf*tall*.6,x+wf,y-9);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+}
+
+// The obstacle blocks of each expedition plan (data/crypt-chambers.js) used to be drawn as
+// slabs the colour of the floor, and read like stones dropped in the middle of the room.
+// Since 0.10.99 the same blocks (same collision) are drawn as what they would be in a crypt:
+// a tall block is a stone column, a short wide one a closed tomb. Long low blocks stay walls.
+export function obstacleShape({w,h}) {
+  if (h>w*1.4) return "column";
+  if (w<=60) return "tomb";
+  return "wall";
+}
+
+const columnStone=[["#8a7c70","#b3a493","#5a4f48"],["#76848a","#a3b0b4","#4a555a"],["#7e7590","#a69cbc","#504860"]];
+export function drawCryptColumn(ctx,cache,{x,y,w,h},style=0) {
+  const tall=Math.round(h+46),left=x-w/2;
+  cached(ctx,cache,`crypt:column:${x}:${y}:${w}:${h}:${style}`,left-6,y-tall-4,w+12,tall+12,g=>{
+    paintColumn(g,x,y,w,tall,columnStone[style]??columnStone[0]);
+  });
+}
+
+function paintColumn(ctx,x,y,w,tall,[mid,light,dark]) {
+  ctx.save();
+  // Shadow on the floor.
+  ctx.fillStyle="rgba(8,6,10,.45)";
+  ctx.beginPath();ctx.ellipse(x+3,y+1,w*.72,5,0,0,Math.PI*2);ctx.fill();
+  const shaft=w*.62,top=y-tall;
+  // Plinth.
+  ctx.fillStyle=dark;ctx.fillRect(x-w/2,y-9,w,9);
+  ctx.fillStyle=mid;ctx.fillRect(x-w/2,y-12,w,4);
+  ctx.fillStyle=light;ctx.fillRect(x-w/2,y-12,w,1.5);
+  // Shaft with light from the upper left and fluting.
+  const g=ctx.createLinearGradient(x-shaft/2,0,x+shaft/2,0);
+  g.addColorStop(0,light);g.addColorStop(.35,mid);g.addColorStop(1,dark);
+  ctx.fillStyle=g;ctx.fillRect(x-shaft/2,top+10,shaft,tall-22);
+  ctx.strokeStyle="rgba(20,16,20,.35)";ctx.lineWidth=.8;
+  for (const f of [-.25,0,.25]) {ctx.beginPath();ctx.moveTo(x+f*shaft,top+12);ctx.lineTo(x+f*shaft,y-13);ctx.stroke();}
+  // A crack and a band of moss near the foot.
+  ctx.strokeStyle="rgba(15,12,16,.6)";ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x+shaft*.2,top+22);ctx.lineTo(x+shaft*.05,top+30);ctx.lineTo(x+shaft*.18,top+38);ctx.stroke();
+  ctx.fillStyle="rgba(70,96,58,.45)";ctx.fillRect(x-shaft/2,y-18,shaft*.55,5);
+  // Capital.
+  ctx.fillStyle=dark;ctx.fillRect(x-w/2-2,top+4,w+4,7);
+  ctx.fillStyle=mid;ctx.fillRect(x-w/2-2,top,w+4,5);
+  ctx.fillStyle=light;ctx.fillRect(x-w/2-2,top,w+4,1.5);
+  ctx.restore();
+}
+
+const tombStone=[["#7a6e66","#978a7f","#4d4541"],["#66727a","#8794a0","#414b52"],["#6c6479","#8a80a0","#463f52"]];
+export function drawCryptTomb(ctx,cache,{x,y,w,h},style=0,seed=0) {
+  const left=x-w/2,rise=12;
+  cached(ctx,cache,`crypt:tomb:${x}:${y}:${w}:${h}:${style}:${seed%3}`,left-4,y-h-rise-4,w+10,h+rise+12,g=>
+    paintTomb(g,x,y,w,h,rise,tombStone[style]??tombStone[0],seed%3));
+}
+
+function paintTomb(ctx,x,y,w,h,rise,[mid,light,dark],variant) {
+  const left=x-w/2,top=y-h;
+  ctx.save();
+  ctx.fillStyle="rgba(8,6,10,.45)";ctx.fillRect(left+3,y-2,w,6);
+  // Front face (the side toward the camera) and the lid seen from above.
+  ctx.fillStyle=dark;ctx.fillRect(left,y-rise,w,rise);
+  ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(left,y-3,w,3);
+  const lid=ctx.createLinearGradient(0,top-rise,0,y-rise);
+  lid.addColorStop(0,light);lid.addColorStop(1,mid);
+  ctx.fillStyle=lid;ctx.fillRect(left,top-rise,w,h);
+  ctx.strokeStyle="rgba(20,16,20,.55)";ctx.lineWidth=1;ctx.strokeRect(left+.5,top-rise+.5,w-1,h-1);
+  ctx.strokeStyle="rgba(230,220,200,.25)";ctx.beginPath();ctx.moveTo(left+1,top-rise+1);ctx.lineTo(left+w-1,top-rise+1);ctx.stroke();
+  // Carving on the lid: a cross, a sword or a rune, depending on the tomb.
+  const cx=x,cy=top-rise+h/2;
+  ctx.strokeStyle="rgba(30,24,28,.6)";ctx.lineWidth=1.6;ctx.beginPath();
+  if (variant===0) {ctx.moveTo(cx,cy-h*.32);ctx.lineTo(cx,cy+h*.32);ctx.moveTo(cx-w*.14,cy-h*.08);ctx.lineTo(cx+w*.14,cy-h*.08);}
+  else if (variant===1) {ctx.moveTo(cx-w*.3,cy);ctx.lineTo(cx+w*.22,cy);ctx.moveTo(cx+w*.14,cy-h*.18);ctx.lineTo(cx+w*.14,cy+h*.18);}
+  else {ctx.moveTo(cx,cy-h*.3);ctx.lineTo(cx+w*.12,cy);ctx.lineTo(cx,cy+h*.3);ctx.lineTo(cx-w*.12,cy);ctx.closePath();}
+  ctx.stroke();
+  // Front panels.
+  ctx.strokeStyle="rgba(230,220,200,.12)";ctx.lineWidth=1;
+  for (let i=0;i<3;i++) ctx.strokeRect(left+3+i*(w-6)/3+1,y-rise+3,(w-6)/3-2,rise-6);
   ctx.restore();
 }

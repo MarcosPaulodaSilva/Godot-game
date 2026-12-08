@@ -5,7 +5,7 @@ import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
-import { drawCryptFloorMarks, drawCryptGate, drawCryptMasonry } from "./crypt-art.js";
+import { cryptSconces, drawCryptColumn, drawCryptDecor, drawCryptFloorMarks, drawCryptGate, drawCryptMasonry, drawCryptTomb, drawSconce, obstacleShape } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
@@ -13,6 +13,7 @@ import { drawGauge, drawHudPlate } from "./panel-art.js";
 import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
+import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
 import { drawAmbientBack, drawAmbientFront, drawAmbientSky } from "./ambient-life.js";
 import { drawSkillIcon } from "./skill-icons.js";
 import { EffectTrail, drawDodgeGhosts, drawDust, drawShotTrail, drawSlash } from "./effects-art.js";
@@ -551,8 +552,12 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   const props=[...fixtures(view,atmosphere),...sceneProps(scene)];
   if (view.zone==="crypt") {
     const chamber=view.progress.chamber??0,style=view.progress.style??0;
+    drawCryptDecor(ctx,paint,crypt,chamber,style);
     drawCryptFloorMarks(ctx,paint,cryptChambers[chamber].center,style,chamber);
-    for (const [x,y,w,h] of view.progress.masonry) props.push({wall:true,x:x+w/2,y:y+h,w,h,style,origin:crypt.x+crypt.w/2});
+    for (const [i,[x,y,w,h]] of view.progress.masonry.entries())
+      props.push({wall:true,shape:obstacleShape({w,h}),seed:i+chamber,x:x+w/2,y:y+h,w,h,style,origin:crypt.x+crypt.w/2});
+    for (const [x,y] of cryptSconces(crypt,(view.progress.gates??[]).filter(g=>g.side==="north").map(g=>[g.span[0],g.span[2]])))
+      props.push({sconce:true,x,y,w:10,light:0});
   }
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
@@ -573,7 +578,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.wall?drawCryptMasonry(ctx,p,paint,images.get("terrain/crypt-wall"),p.style,p.origin):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?(p.shape==="column"?drawCryptColumn(ctx,paint,p,p.style):p.shape==="tomb"?drawCryptTomb(ctx,paint,p,p.style,p.seed):drawCryptMasonry(ctx,p,paint,images.get("terrain/crypt-wall"),p.style,p.origin)):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
   for (const {span,open} of view.progress.gates??[]) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }
@@ -675,6 +680,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }
   }
   drawSlash(ctx,p,time);
+  if (view.zone==="crypt") drawCryptDarkness(ctx,camera,
+    cryptLights(view,props,sceneryLights(scene),{seconds:time,flicker:atmosphere}),
+    {style:view.progress.style??0,surfaces,seconds:time,effects:atmosphere});
   drawAmbientBack(ctx,view,camera,atmosphere);
   drawAmbientSky(ctx,view,camera,atmosphere);
   drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
