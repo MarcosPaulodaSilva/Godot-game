@@ -18,6 +18,9 @@ const defs = {
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
 export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
+// What the screen needs to warn of a blow: how far it lands (the same reach + 5 the hit test
+// uses) and whether it flies as a shot instead.
+export const blowReach=kind=>defs[kind]?{reach:defs[kind].reach+5,ranged:!!defs[kind].projectile}:null;
 // Poise (postura): light foes flinch at every blow, but a husk, a veteran, the Colossus and the
 // Guardian keep their swing until enough force breaks their stance. A broken stance leaves
 // them reeling for a moment and taking more damage, so reading the wind-up (dodge, parry,

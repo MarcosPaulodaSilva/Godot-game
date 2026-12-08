@@ -15,6 +15,7 @@ import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
 import { ambientFolk } from "./ambient-folk.js";
+import { blowReach } from "./combat.js";
 import { drawAmbientBack, drawAmbientFront, drawAmbientSky } from "./ambient-life.js";
 import { drawSkillIcon } from "./skill-icons.js";
 import { EffectTrail, drawDodgeGhosts, drawDust, drawShotTrail, drawSlash } from "./effects-art.js";
@@ -636,6 +637,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     const state=motion.track("e:"+e.id,{x:e.x,y:e.y,windup:e.windup,facing:e.facing,hit,kind:e.kind,
       toward:hero,look:{sprite:name,height,mirror}});
     if (!insideCamera(camera,e.x,e.y,82)) continue;
+    if (e.windup>0 && !e.fading) drawBlowWarning(ctx,e,state,hero,time);
     depth.push({y:e.y,draw:()=>{
       const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
       if (!e.fading) foeRing(ctx,e,height,near);
@@ -724,6 +726,35 @@ function foeRing(ctx,e,height,near) {
   ctx.globalAlpha=near(e)?.85:.45;
   ctx.fillStyle="rgba(170,38,34,.22)";ctx.strokeStyle=e.windup>0?"#ffcf6e":"#d9493f";ctx.lineWidth=1.2;
   ctx.beginPath();ctx.ellipse(e.x,e.y+1,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+// A blow being wound up marks the ground it will reach. A melee foe strikes everything within
+// its reach (the hit test is a circle), so the warning is a circle that fills from the foe
+// outward as the swing charges and flares pale just before it lands: step out or dodge.
+// An archer or a sentry draws a thin aim line toward the hero instead.
+function drawBlowWarning(ctx,e,state,hero,time) {
+  const blow=blowReach(e.kind);
+  if (!blow) return;
+  const charge=Math.max(0,Math.min(1,state.charge??0)),ready=charge>.8;
+  ctx.save();
+  if (blow.ranged) {
+    const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1,len=Math.min(d,blow.reach);
+    ctx.setLineDash?.([5,4]);ctx.lineDashOffset=-time*30;
+    ctx.strokeStyle=`rgba(255,${ready?220:120},90,${.25+.5*charge})`;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(e.x,e.y-6);ctx.lineTo(e.x+dx/d*len,e.y-6+dy/d*len);ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  const rx=blow.reach,ry=rx,y=e.y;
+  ctx.fillStyle="rgba(200,40,30,.10)";
+  ctx.beginPath();ctx.ellipse(e.x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+  if (charge>0) {
+    ctx.fillStyle=`rgba(225,70,40,${.16+.14*charge})`;
+    ctx.beginPath();ctx.ellipse(e.x,y,rx*charge,ry*charge,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle=ready?`rgba(255,236,190,${.6+.3*Math.sin(time*40)})`:"rgba(230,80,52,.6)";
+  ctx.lineWidth=ready?1.6:1;
+  ctx.beginPath();ctx.ellipse(e.x,y,rx,ry,0,0,Math.PI*2);ctx.stroke();
   ctx.restore();
 }
 // Recent damage stays on the bar as a pale chip that drains after a moment, so every blow
