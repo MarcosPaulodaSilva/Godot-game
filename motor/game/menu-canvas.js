@@ -424,7 +424,15 @@ export class MenuCanvas {
     const column=(at,space,start=0)=>{
       let row=top-offset+start;
       return {
-        label:(v,color,width=space)=>{for (const line of wrap(ctx,v,width)) {text(line,at,row+18,color);row+=23;}row+=5;},
+        // shown: how many characters to print (the conversation types in); the lines are laid out
+        // for the whole text, so nothing moves while it appears.
+        label:(v,color,width=space,shown=Infinity)=>{
+          for (const line of wrap(ctx,v,width)) {
+            if (shown>0) text(shown>=line.length?line:line.slice(0,shown),at,row+18,color);
+            shown-=line.length+1;row+=23;
+          }
+          row+=5;
+        },
         item:(v,item,size)=>{
           const inset=itemTile(item,at,row+1,size);
           const lines=wrap(ctx,v,space-inset);
@@ -796,7 +804,12 @@ export class MenuCanvas {
       full.label(m.from,gold);
       full.btn("Fechar carta","back");
     } else if (m.page==="dialogue") {
-      full.label(m.text);
+      // The line types in at about 90 letters a second (never longer than 1.1 s); the choices
+      // are there from the start, so a player who already knows the line loses nothing.
+      const now=globalThis.performance?.now?.()??0;
+      if (this.typing?.text!==m.text) this.typing={text:m.text,since:now};
+      const speed=Math.max(90,m.text.length/1.1);
+      full.label(m.text,undefined,undefined,Math.floor((now-this.typing.since)/1000*speed));
       if (paired) {
         const [first,second]=m.choices,row=top-offset+full.height,span=(right-left-8)/2;
         full.btn(first.label,"choose",first.id,null,{width:span});
