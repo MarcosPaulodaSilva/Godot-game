@@ -470,7 +470,9 @@ export class MenuCanvas {
         if (tx>left && tx+tw>left+bagW+3) {tx=left;tabTop+=28;}
         const active=id===m.category;
         const focused=this.hit.length===this.focus;
-        ctx.fillStyle=active?"#3d5254":focused?"#33464a":"#1f2f32";ctx.fillRect(tx,tabTop,tw,24);
+        drawListButton(ctx,tx,tabTop,tw,24,{focused:false});
+        if (active || focused) {ctx.fillStyle=active?"rgba(217,184,108,.16)":"rgba(255,240,200,.06)";ctx.fillRect(tx,tabTop,tw,24);}
+        if (focused) {ctx.strokeStyle="rgba(217,184,108,.85)";ctx.strokeRect(tx+.5,tabTop+.5,tw-1,23);}
         if (active) {ctx.fillStyle=gold;ctx.fillRect(tx,tabTop+22,tw,2);}
         text(label,tx+pad,tabTop+17,active?gold:dim,13);
         this.hit.push({x:tx,y:tabTop,w:tw,h:24,action:"filter",value:id===m.category && m.slotFilter?"all":id});
@@ -492,13 +494,29 @@ export class MenuCanvas {
       const bagOffset=Math.min(this.offsets.get("inventory:bag")??0,this.limits.get("inventory:bag"));
       this.offsets.set("inventory:bag",bagOffset);
       ctx.save();ctx.beginPath();ctx.rect(left-3,grid.top-3,bagW+6,limit-grid.top+3);ctx.clip();
+      // The free spaces of the bag are drawn as empty pockets down to the foot of the column,
+      // so one potion reads as one item in a bag and not as a lone square on a bare panel.
+      const shownRows=Math.max(rows,Math.ceil((limit-grid.top+bagOffset)/(T+G)));
+      for (let i=m.visible.length;i<shownRows*cols;i++) {
+        const ex=left+(i%cols)*(T+G),ey=grid.top+Math.floor(i/cols)*(T+G)-bagOffset;
+        if (ey+T<=grid.top || ey+T>limit) continue;
+        ctx.fillStyle="#0e171a";ctx.fillRect(ex,ey,T,T);
+        ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(ex,ey,T,2);ctx.fillRect(ex,ey,2,T);
+        ctx.fillStyle="rgba(217,184,108,.05)";ctx.fillRect(ex+1,ey+T-1,T-1,1);ctx.fillRect(ex+T-1,ey+1,1,T-1);
+        ctx.strokeStyle="#22323556";ctx.lineWidth=1;ctx.strokeRect(ex+.5,ey+.5,T-1,T-1);
+      }
       m.visible.forEach((row,i)=>cell(row.item,left+(i%cols)*(T+G),grid.top+Math.floor(i/cols)*(T+G)-bagOffset,T,
         {action:"select",value:row.id,selected:m.selected?.id===row.id && !m.selected.equipped,count:row.free,area:grid,
           drag:{kind:"bag",id:row.id,count:m.selected?.id===row.id && !m.selected.equipped?m.selected.amount:row.free}}));
       ctx.restore();
       // The bag takes back worn pieces dropped anywhere over the grid column.
       this.drops.push({x:left-3,y:tabTop,w:bagW+6,h:limit-tabTop,target:{kind:"bag"}});
-      if (!m.visible.length) text(m.slotFilter?"Nenhuma peça para este espaço.":"Nada nesta categoria.",left,grid.top+18,dim,14);
+      if (!m.visible.length) {
+        const note=m.slotFilter?"Nenhuma peça para este espaço.":"Nada nesta categoria.";
+        ctx.font="14px system-ui, sans-serif";
+        ctx.fillStyle="rgba(14,23,26,.9)";ctx.fillRect(left,grid.top+2,Math.min(bagW,ctx.measureText(note).width+16),24);
+        text(note,left+8,grid.top+19,dim,14);
+      }
 
       // Equipment figure, belt and summary share one column. On a short window (640 × 360)
       // it scrolls like the bag and the item sheet: the belt and the last lines of the
