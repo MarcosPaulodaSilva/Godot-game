@@ -33,7 +33,58 @@ function wrap(ctx,value,width,size=16) {
   return wrapText(ctx,String(value??""),width);
 }
 
+// The arrival in Grünwald (0.10.102): instead of a big empty box over a dark screen, the
+// village stays in view between two cinema bars, and the text is set large at the bottom,
+// like the opening shot of a film. Enter or a click on the button begins; ESC skips.
+const serif="Georgia, 'Times New Roman', serif";
+function serifLines(ctx,value,width,size) {
+  ctx.font=`${size}px ${serif}`;
+  return wrapText(ctx,String(value??""),width);
+}
+
 export class MenuCanvas {
+  drawIntro(ctx,m,width,height) {
+    ctx.save();
+    const bar=Math.round(Math.min(56,height*.1));
+    const fade=ctx.createLinearGradient?.(0,height*.35,0,height);
+    fade?.addColorStop(0,"rgba(6,9,11,0)");fade?.addColorStop(.5,"rgba(6,9,11,.8)");fade?.addColorStop(1,"rgba(6,9,11,.94)");
+    ctx.fillStyle=fade??"rgba(6,9,11,.6)";ctx.fillRect(0,0,width,height);
+    ctx.fillStyle="#050709";ctx.fillRect(0,0,width,bar);ctx.fillRect(0,height-bar,width,bar);
+    const small=height<420,size=small?15:19,lineH=Math.round(size*1.45);
+    const textW=Math.min(780,width-80),left=Math.round((width-textW)/2);
+    const lines=m.paragraphs.flatMap((p,i)=>[...(i?[""]:[]),...serifLines(ctx,p,textW,size)]);
+    const buttonH=small?30:36,block=(small?30:42)+lines.length*lineH+(small?10:18)+buttonH;
+    let y=Math.max(bar+8,height-bar-14-block);
+    // Chapter heading with a gold rule.
+    ctx.font=`bold ${small?22:30}px ${serif}`;
+    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText("Chegada à vila",left+2,y+(small?22:30)+2);
+    ctx.fillStyle="#e8bf78";ctx.fillText("Chegada à vila",left,y+(small?22:30));
+    ctx.fillRect(left,y+(small?28:38),110,2);
+    y+=small?30:42;
+    ctx.font=`${size}px ${serif}`;
+    for (const line of lines) {
+      y+=lineH;
+      if (!line) continue;
+      ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillText(line,left+1,y-4+1);
+      ctx.fillStyle="#efe6cf";ctx.fillText(line,left,y-4);
+    }
+    y+=small?10:18;
+    ctx.font=`${small?15:17}px system-ui, sans-serif`;
+    const label="Entrar na vila",bw=ctx.measureText(label).width+44;
+    const bx=left+textW-bw;
+    ctx.fillStyle="#405052";ctx.fillRect(bx,y,bw,buttonH);
+    drawBevel(ctx,bx,y,bw,buttonH);
+    ctx.strokeStyle="#e8bf78";ctx.lineWidth=1;ctx.strokeRect(bx+.5,y+.5,bw-1,buttonH-1);
+    ctx.fillStyle="#f4ecd8";ctx.fillText(label,bx+22,y+buttonH/2+6);
+    this.hit.push({x:bx,y,w:bw,h:buttonH,action:"begin",value:undefined});
+    this.panelRect={x:0,y:0,w:width,h:height};
+    ctx.font="13px system-ui, sans-serif";ctx.fillStyle="#9aa8a4";
+    const hint="Enter · começar     ESC · pular";
+    ctx.fillText(hint,left,height-bar/2+5);
+    ctx.restore();
+    return true;
+  }
+
   constructor(menus,icons) {
     this.menus=menus;
     this.icons=icons;
@@ -200,6 +251,7 @@ export class MenuCanvas {
       this.focus=0;this.lastPage=m.page;
       if (["pause","dialogue","journal","letter"].includes(m.page)) this.offsets.set(m.page,0);
     }
+    if (m.page==="intro") return this.drawIntro(ctx,m,width,height);
     ctx.save();
     const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter",title=m.page==="title";
     ctx.fillStyle=dialogue?"rgba(9,15,18,.16)":"rgba(9,15,18,.76)";
