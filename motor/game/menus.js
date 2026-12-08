@@ -179,6 +179,7 @@ export class Menus {
       const [quest,status]=change;
       const mission=chapters.flatMap(chapter=>chapter.missions).find(m=>m.id===quest);
       if (mission) this.session.notify((status==="done"?"Missão concluída · ":"Missão aceita · ")+mission.title,"quest");
+      if (mission && status==="done") this.session.cue("questDone",{title:mission.title});
       this.autosave();
     }
     if (dialogue.moved) {this.autosave();return true;}
