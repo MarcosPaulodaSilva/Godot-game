@@ -876,7 +876,10 @@ export class Session {
     const crypt=this.zone==="crypt";
     // Falling in the village costs a tenth of the purse, 10 crowns at least, so it never undercuts Elsbeth.
     this.campaign.coins=Math.max(0,coins-(crypt?Math.floor(coins*.2):Math.max(10,Math.floor(coins*.1))));
-    this.campaign.xp-=Math.min(levelInfo(this.campaign.xp).into,crypt?10:8);
+    const lostXp=Math.min(levelInfo(this.campaign.xp).into,crypt?10:8);
+    this.campaign.xp-=lostXp;
+    // The screen shows the fall (impact.js): what it cost and where the hero wakes up.
+    this.cue("fallen",{coins:coins-this.campaign.coins,xp:lostXp,crypt});
     const expedition=this.campaign.expedition;
     if (crypt && expedition) {
       this.loseCryptLoot(expedition);
