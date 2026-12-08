@@ -179,6 +179,17 @@ const roadEnemies=[[1260,547],[1316,560],[1475,470],[1545,412],[1558,486],[1380,
 regions.village.enemies=regions.village.enemies.map(([id,kind],i)=>[id,kind,...villageAt(...roadEnemies[i])]);
 
 export const regionNames={village:"Grünwald",city:"Vadronia",hall:"Salão Morigan",archives:"Arquivo",crypt:"Cripta do Marco Partido",oficina:"Oficina de cenários"};
+// The card shown on entering a place: [name, line beneath]. A crypt chamber shows its own name
+// with the crypt beneath; the scene workshop shows nothing.
+const placeLines={village:"Reino de Vadronia",city:"Capital do reino",hall:"Castelo real",archives:"Castelo real"};
+export function placeTitle(session) {
+  const zone=session?.zone;
+  if (zone==="crypt") {
+    const index=cryptChamberOf(session.player.x,session.player.y);
+    return index!=null && cryptChambers[index]?[cryptChambers[index].name,regionNames.crypt]:[regionNames.crypt,""];
+  }
+  return placeLines[zone]?[regionNames[zone],placeLines[zone]]:[null];
+}
 const roadOrder=["crypt","village","city","hall","archives"];
 
 function passagePoint(exit) {
