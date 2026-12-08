@@ -18,6 +18,10 @@ Quem desce numa expedição só sai depois de derrotar o Guardião, pela saída 
 
 Dados em [crypt-chambers.js](../../motor/game/data/crypt-chambers.js) (coordenadas locais); `regions.js` transforma em coordenadas globais (`cryptChamberRect`, `cryptDoors`, `cryptPerimeter`, `cryptWay`). As câmaras ficam afastadas no plano da cripta, com rocha entre elas, então posições salvas continuam globais. O chão de cada câmara é `terrain/crypt-<n>.png`, gerado por `art-tools/crypt-terrain.py`. Um save feito na cripta antiga continua: a expedição mantém semente, vitórias e baús, e o herói volta na câmara do próximo encontro (`readJourney`). [Câmaras no jogo](../arte/cripta-camaras-0.10.96.jpg).
 
+## Luz e peças das câmaras (0.10.100)
+
+A câmara fica escura e a luz vem do herói, dos braseiros, das velas, das tochas da parede norte (`cryptSconces`), das portas, das criaturas rúnicas, das esferas e dos itens no chão (`crypt-light.js`). Os blocos de obstáculo de cada planta (`obstacles` em `data/crypt-chambers.js`) são desenhados conforme a forma (`obstacleShape`): alto vira coluna, baixo e curto vira túmulo, comprido continua muro. A colisão é a mesma. O chão ganha detalhes fixos por câmara (`drawCryptDecor`).
+
 ## Rotas e encontros
 
 | Planta | Grade da Sentinela | Grade do Colosso | Arco do ossuário |
