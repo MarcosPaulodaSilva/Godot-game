@@ -982,19 +982,29 @@ export function drawMapHud(ctx,view,w,h,icons) {
   const notice=view.notices?.filter(n=>n.tone!=="title").findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.filter(n=>n.tone!=="title").at(-1);
   if (notice) {
     const fade=Math.max(0,Math.min(1,(notice.life-notice.age)/.6));
-    const width=Math.min(w-34,ctx.measureText(notice.text).width+16);
+    const width=Math.min(w-34,ctx.measureText(notice.text).width+22);
+    const tone={warn:"#efaa8b",use:"#9fd49a",coins:"#e8bf78",quest:"#e8bf78",item:"#cfe0b4"}[notice.tone]??"#f4e9cd";
+    // Slides in from the left as it appears, on the same gold-cornered plate as the rest of the HUD.
+    const slide=Math.round(Math.max(0,1-(notice.age??1)/.18)*-14);
     ctx.globalAlpha=fade;
-    ctx.fillStyle="rgba(22,26,27,.82)";ctx.fillRect(17,noticeY,width,21);
-    ctx.fillStyle={warn:"#efaa8b",use:"#9fd49a",coins:"#e8bf78",quest:"#e8bf78"}[notice.tone]??"#f4e9cd";
-    ctx.fillText(notice.text,25,noticeY+15,width-16);
+    drawHudPlate(ctx,17+slide,noticeY,width,23);
+    ctx.fillStyle=tone;ctx.fillRect(17+slide,noticeY+3,2,17);
+    ctx.fillText(notice.text,28+slide,noticeY+16,width-20);
     ctx.globalAlpha=1;
   }
   if (view.interaction) {
-    const label=(view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction);
+    // The key in a keycap, then what it does, on a HUD plate centered over the belt line.
+    const key=view.keys?.interact??"E",label=view.interactionAction??view.interaction;
+    ctx.font="bold 13px sans-serif";
+    const cap=Math.max(20,ctx.measureText(key).width+12);
     ctx.font="15px sans-serif";
-    const width=ctx.measureText(label).width+26;
-    ctx.fillStyle="rgba(25,31,30,.92)";ctx.fillRect((w-width)/2,h-50,width,28);
-    ctx.fillStyle="#f4e9cd";ctx.fillText(label,(w-width)/2+13,h-31);
+    const width=cap+ctx.measureText(label).width+34,x=Math.round((w-width)/2),y=h-52;
+    drawHudPlate(ctx,x,y,width,30);
+    ctx.fillStyle="#2b2a24";ctx.fillRect(x+8,y+5,cap,20);
+    ctx.fillStyle="#d9b86c";ctx.fillRect(x+8,y+5,cap,1);ctx.fillRect(x+8,y+24,cap,1);ctx.fillRect(x+8,y+5,1,20);ctx.fillRect(x+7+cap,y+5,1,20);
+    ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(x+9,y+22,cap-2,2);
+    ctx.textAlign="center";ctx.font="bold 13px sans-serif";ctx.fillStyle="#ffe7b0";ctx.fillText(key,x+8+cap/2,y+19.5);
+    ctx.textAlign="left";ctx.font="15px sans-serif";ctx.fillStyle="#f4e9cd";ctx.fillText(label,x+cap+20,y+20);
   }
   return letterHit;
 }
