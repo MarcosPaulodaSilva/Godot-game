@@ -213,7 +213,12 @@ func (s *state) snapshot() map[string]any {
 		"ready": s.ready, "source": s.source}
 }
 
+// The window asks for the status while the first update runs, so that also counts as a heartbeat:
+// a slow download from GitHub must not shut the server down under an open window.
 func (s *state) status(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.lastBeat = time.Now()
+	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(s.snapshot())
 }
