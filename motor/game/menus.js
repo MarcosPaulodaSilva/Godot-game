@@ -9,6 +9,7 @@ import { combatStats, levelInfo } from "./progression.js";
 import { dayAt } from "./clock.js";
 import { KeyBindings, bindable, validBindings, keyName } from "./keybindings.js";
 import { gameVersion } from "./version.js";
+import { prologueLength } from "./prologue.js";
 
 const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
@@ -20,9 +21,12 @@ const introduction=[
 // The impact shake starts at half strength, small as the design asks (SUPER-MASTER-PROMPT, game feel);
 // preferences saved before keep their own value.
 // flashes: the red edge and the bright bodies when someone is hit (off for light sensitivity);
-// numbers: damage numbers over the bodies; keys: only the remapped keys (keybindings.js).
-const defaults={master:1,music:1,sfx:1,shake:.5,atmosphere:true,flashes:true,numbers:true,keys:{}};
-const toggles=new Set(["atmosphere","flashes","numbers"]);
+// numbers: damage numbers over the bodies; keys: only the remapped keys (keybindings.js);
+// prologue: the opening film before the title (prologue.js), always skippable.
+const defaults={master:1,music:1,sfx:1,shake:.5,atmosphere:true,flashes:true,numbers:true,prologue:true,keys:{}};
+const toggles=new Set(["atmosphere","flashes","numbers","prologue"]);
+// Seconds of black the title rises from after the opening, skipped or watched to the end.
+const titleFadeTime=.7;
 const categories=["all","weapon","armor","consumable","materials"];
 const slotNames={main:"Mão principal",secondary:"Segunda mão",bow:"Arco",head:"Cabeça",torso:"Torso",hands:"Mãos",
   legs:"Pernas",boots:"Botas",amulet:"Colar",ring1:"Anel esquerdo",ring2:"Anel direito"};
@@ -84,9 +88,12 @@ export class Menus {
     this.rebinding=null;
     // Set by the runtime when the host can enter full screen: {active, toggle()}.
     this.fullscreen=null;
+    // Seconds into the opening film, and the black the title still rises from after it.
+    this.prologueTime=0;
+    this.titleFade=0;
   }
   atTitle() {
-    return this.page==="title" || this.page==="intro" ||
+    return this.page==="prologue" || this.page==="title" || this.page==="intro" ||
       this.page==="slots" && this.returnSlots==="title" ||
       this.page==="settings" && this.returnSettings==="title";
   }
@@ -120,6 +127,8 @@ export class Menus {
       if (code==="Enter" || code==="KeyE" || code==="NumpadEnter") {this.action("context",menu.focus);return true;}
       return true;
     }
+    // Any key leaves the opening film for the title.
+    if (this.page==="prologue") return this.action("skipPrologue");
     if (this.page==="intro") {
       if (code==="Escape" || code==="Enter") return this.action("begin");
       return code==="KeyI";
@@ -226,6 +235,7 @@ export class Menus {
 
   action(name,value) {
     const s=this.session;
+    if (this.page==="prologue" && name==="skipPrologue") {this.endPrologue();return true;}
     if (this.page==="title" && name==="play") {
       this.returnSlots="title";this.slotError=null;this.recoveryToConfirm=null;this.page="slots";return true;
     }
@@ -682,7 +692,14 @@ export class Menus {
     return "Todas as cópias já estão equipadas.";
   }
 
+  endPrologue() {
+    this.page="title";this.titleFade=titleFadeTime;
+  }
   step(dt,input) {
+    if (this.page==="prologue") {
+      this.prologueTime+=dt;
+      if (this.prologueTime>=prologueLength) this.endPrologue();
+    } else this.titleFade=Math.max(0,this.titleFade-dt);
     if (this.page) {this.session.player.bowCharge=null;return;}
     this.session.step(dt,input);
     if (this.session.pendingTravel) {this.session.player.bowCharge=null;this.page="travel";}
@@ -692,7 +709,8 @@ export class Menus {
     const s=this.session;
     const page=this.page;
     if (!page) return {page};
-    if (page==="title") return {page,editor:!!this.openEditor,version:gameVersion};
+    if (page==="prologue") return {page,time:this.prologueTime};
+    if (page==="title") return {page,editor:!!this.openEditor,version:gameVersion,fade:this.titleFade/titleFadeTime};
     if (page==="intro") return {page,paragraphs:[...introduction]};
     if (page==="dialogue") return {page,speaker:this.speaker,speakerName:s.interactionName(this.speaker),...this.dialogue};
     if (page==="letter") return {page,...campaignLetters(s.campaign).find(letter=>letter.id===this.letter)};

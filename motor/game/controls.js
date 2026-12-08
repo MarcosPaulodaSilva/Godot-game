@@ -58,7 +58,8 @@ export function createGameControls(options={}) {
   const menus=new Menus(new Session(options));
   const panel=new MenuCanvas(menus,options.itemIcons);
   const clock=new FrameClock();
-  if (options.title) menus.page="title";
+  // A host that plays the opening film (tools/jogar) asks for it; Opções can turn it off.
+  if (options.title) menus.page=options.prologue && menus.prefs.prologue?"prologue":"title";
   menus.openEditor=options.openEditor===undefined?(typeof globalThis.location?.assign==="function"?openEditorPage:null):options.openEditor;
   const held=new Set(),pressed=new Set();
   let aim;

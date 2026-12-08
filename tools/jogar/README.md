@@ -6,6 +6,7 @@
 - **Mudanças com a janela aberta.** Quando a cópia muda, aparece um aviso para salvar e recarregar (F5).
 - **Sem acesso.** Sem Git ou sem acesso ao GitHub na primeira abertura, o jogo usa os arquivos da própria pasta. Depois disso, usa a última versão baixada.
 - **Versão em uso.** O título da janela e um aviso no canto inferior, ao abrir, mostram a origem e o commit em uso.
+- **Abertura.** Com o título ligado, o jogo completo (`createMapRuntime`) abre com a abertura animada. Qualquer tecla, clique ou botão do controle pula; Opções > "Abertura ao abrir o jogo" desliga. Vem do `motor/` da cópia, sem gerar o executável de novo.
 - **Saves.** Ficam em `%APPDATA%\Projeto R\saves`, um arquivo por slot, fora do repositório.
 - **Encerramento.** O servidor local (`127.0.0.1:47615`) encerra cerca de 45 s depois que a última janela fecha. Abrir o executável de novo com o jogo aberto só abre outra janela.
 - **Registro.** O registro da última execução fica em `local-artifacts/jogar.log`.

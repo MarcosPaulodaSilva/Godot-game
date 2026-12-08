@@ -42,7 +42,8 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   for (const [key,image] of loaded) itemIcons.set(key,image);
   const drawHud=(ctx,view,w,h)=>drawMapHud(ctx,view,w,h,itemIcons);
   const drawItems=(ctx,view,frame)=>drawWorld(ctx,view,{...frame,itemIcons});
-  return createGameRuntime(canvas,{...options,drawWorld:drawItems,drawHud,itemIcons});
+  // The full game opens with the film before the title (prologue.js); a host can pass prologue:false.
+  return createGameRuntime(canvas,{prologue:true,...options,drawWorld:drawItems,drawHud,itemIcons});
 }
 
 /**

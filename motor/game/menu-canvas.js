@@ -5,6 +5,7 @@ import { itemFor } from "./equipment.js";
 import { fameTier } from "./social.js";
 import { itemIcon } from "./item-art.js";
 import { wrapText } from "../engine/text-layout.js";
+import { drawPrologue } from "./prologue.js";
 
 const labels={pause:"Pausa",intro:"Chegada à vila",skills:"Habilidades",stash:"Baú da jornada",title:"Projeto R · Vadronia",laboratory:"Laboratório",resume:"Continuar",inventory:"Inventário",character:"Personagem",journal:"Diário",letter:"Correspondência",
   community:"Vida da vila",map:"Mapa",slots:"Salvar e carregar",settings:"Opções",dialogue:"Conversa",travel:"Travessia",shop:"Comércio"};
@@ -106,6 +107,8 @@ export class MenuCanvas {
   // a press that travels carries the item. Everything else clicks right away.
   press(x,y,button=0) {
     if (this.lastPage!==this.menus.page) return false;
+    // Any button skips the opening film.
+    if (this.lastPage==="prologue") return this.menus.action("skipPrologue");
     // While the item menu is open, a press picks one of its lines or closes it.
     if (this.menus.contextMenu) {
       const line=this.contextHits.find(h=>x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h);
@@ -250,6 +253,21 @@ export class MenuCanvas {
       if (["pause","dialogue","journal","letter"].includes(m.page)) this.offsets.set(m.page,0);
     }
     if (m.page==="intro") return this.drawIntro(ctx,m,width,height);
+    if (m.page==="prologue") {
+      drawPrologue(ctx,m.time,this.icons,width,height);
+      this.panelRect={x:0,y:0,w:width,h:height};
+      return true;
+    }
+    // After the opening the title rises from black instead of cutting in.
+    if (m.page==="title" && m.fade>0) {
+      const drawn=this.drawPage(ctx,m,width,height);
+      ctx.save();ctx.fillStyle=`rgba(5,7,9,${(m.fade*m.fade).toFixed(3)})`;ctx.fillRect(0,0,width,height);ctx.restore();
+      return drawn;
+    }
+    return this.drawPage(ctx,m,width,height);
+  }
+
+  drawPage(ctx,m,width,height) {
     ctx.save();
     const dialogue=m.page==="dialogue",pause=m.page==="pause",letter=m.page==="letter",title=m.page==="title";
     ctx.fillStyle=dialogue?"rgba(9,15,18,.16)":"rgba(9,15,18,.76)";
@@ -813,10 +831,10 @@ export class MenuCanvas {
       const prefsCol=wide?column(left,first):full;
       const keysA=wide?column(left+first+10,third):full, keysB=wide?column(left+first+third+20,third):full;
       const choices={master:"Volume geral",music:"Volume da música",sfx:"Volume dos efeitos",shake:"Tremor de impacto",
-        atmosphere:"Atmosfera animada",flashes:"Clarões de impacto",numbers:"Números de dano"};
+        atmosphere:"Atmosfera animada",flashes:"Clarões de impacto",numbers:"Números de dano",prologue:"Abertura ao abrir o jogo"};
       for (const [key,display] of Object.entries(choices)) {
         const n=m.prefs[key], next=typeof n==="boolean"?!n:(n>=1?0:Math.min(1,n+.25));
-        const state=typeof n!=="boolean"?Math.round(n*100)+"%":key==="atmosphere"?(n?"Ligada":"Desligada"):(n?"Ligados":"Desligados");
+        const state=typeof n!=="boolean"?Math.round(n*100)+"%":key==="atmosphere" || key==="prologue"?(n?"Ligada":"Desligada"):(n?"Ligados":"Desligados");
         prefsCol.btn(`${display} · ${state}`,"set",{key,setting:next},null,{h:28});
       }
       if (m.fullscreen!=null) prefsCol.btn(`Tela cheia · ${m.fullscreen?"Ligada":"Desligada"}`,"fullscreen",undefined,null,{h:28});
