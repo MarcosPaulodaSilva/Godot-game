@@ -11,6 +11,7 @@ const palettes={
   gold:["#fff6c8","#f2d27a","#d7a744"],
   dust:["#d8c7a4","#a89878","#7d6e57"]
 };
+const alertLife=.85;
 const textColors={hit:"#fff1cf",heavy:"#ffd27a",hurt:"#ff8f86",parry:"#f7f2c4",level:"#ffe08a",
   broke:"#ffb35c",evade:"#bfe9ff",counter:"#ffe39a",coins:"#ffd66e",item:"#e6f0cf"};
 
@@ -94,6 +95,8 @@ export class ImpactFeedback {
         if (c.tone==="coins") this.sparkle(c.x,c.y-20,5,"gold");
       } else if (c.type==="treasure") {
         this.sparkle(c.x,c.y-16,10,"gold");
+      } else if (c.type==="alert") {
+        (this.alerts??=new Map()).set(c.id,0);
       } else if (c.type==="questDone") {
         // A finished mission gets the same gold band as a new level; a level gained in the same
         // conversation takes the band after it (see levelUp).
@@ -173,6 +176,9 @@ export class ImpactFeedback {
     if (this.fallen && (this.fallen.time+=dt)>=this.fallen.life) this.fallen=null;
     if (this.banner && (this.banner.time+=dt)>=this.banner.life) this.banner=this.queued?.shift()??null;
     if (this.place && (this.place.time+=dt)>=this.place.life) this.place=null;
+    if (this.alerts) for (const [id,t] of this.alerts) {
+      if (t+dt>=alertLife) this.alerts.delete(id);else this.alerts.set(id,t+dt);
+    }
     for (const [id,time] of this.flashes) {
       if (time<=dt) this.flashes.delete(id);
       else this.flashes.set(id,time-dt);
@@ -198,13 +204,18 @@ export class ImpactFeedback {
     return {x:Math.round(x*strength*level*side),y:Math.round(y*strength*level*side)};
   }
   // 0 to 1: how bright the body of `id` ("player" for the hero) flashes now.
+  // 0..1 through the "spotted you" mark of a foe, or 0 when it has none (see take "alert").
+  alerted(id) {
+    const t=this.alerts?.get(id);
+    return t==null?0:Math.min(1,t/alertLife)||1e-3;
+  }
   flash(id) {
     const time=this.gentle?0:this.flashes.get(id);
     return time?Math.min(1,time/.08):0;
   }
   clear() {
     this.particles=[];this.rings=[];this.texts=[];this.cuts=[];this.flashes.clear();
-    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;this.queued=[];this.place=null;
+    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;this.queued=[];this.place=null;this.alerts=new Map();
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {

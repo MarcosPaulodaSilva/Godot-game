@@ -423,8 +423,14 @@ export function stepCombat(session, dt, input) {
     }
     if (cryptTechnique(e,session,dt,playerLine,kit,facing)) continue;
     const target=targetGuard?guard:p;
+    const unaware=!e.lastSeen;
     const goal=e.kind==="shadow"?{point:target,returning:false}:
       enemyGoal(e,session.zone,target,visible,!!(run || p.dodge || p.swing),line.d,dt);
+    // The moment a foe spots the hero it says so (a mark over the head), once every few seconds.
+    if (unaware && e.lastSeen && !targetGuard && !(session.seconds-(e.alertAt??-9)<5)) {
+      e.alertAt=session.seconds;
+      cue(session,"alert",{id:e.id,x:e.x,y:e.y,kind:e.kind});
+    }
     // A foe that lost the hero and walks back to its post recovers on the way (a fifth of its life
     // a second), so shooting from beyond its sight and slipping out of its leash no longer wears it down.
     if (goal.returning && !e.engaged && e.hp<e.maxHp) e.hp=Math.min(e.maxHp,e.hp+e.maxHp*recoverRate*dt);
@@ -432,6 +438,7 @@ export function stepCombat(session, dt, input) {
     if (e.kind==="wolf" && e.lastSeen) for (const mate of foes)
       if (mate!==e && mate.kind==="wolf" && mate.hp>0 && !mate.lastSeen && direction(e,mate).d<=110) {
         mate.lastSeen={...e.lastSeen};mate.searchTime=e.searchTime;
+        if (!(session.seconds-(mate.alertAt??-9)<5)) {mate.alertAt=session.seconds;cue(session,"alert",{id:mate.id,x:mate.x,y:mate.y,kind:mate.kind});}
       }
     if (e.windup>0) {
       e.windup-=dt;

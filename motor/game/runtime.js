@@ -271,7 +271,7 @@ export function createGameRuntime(canvas,{
         if (offset.x || offset.y) ctx.translate(offset.x,offset.y);
         camera.apply(ctx);
         drawWorld(ctx,view,{camera,alpha,atmosphere:controls.atmosphere,surfaces,
-          scale:camera.zoom*engine.pixelRatio,flash:id=>fx.flash(id)});
+          scale:camera.zoom*engine.pixelRatio,flash:id=>fx.flash(id),alert:id=>fx.alerted(id)});
         fx.drawWorld(ctx);
       } finally {ctx.restore();}
       if (!controls.panelOpen) fx.drawScreen(ctx,w,h,view.player);

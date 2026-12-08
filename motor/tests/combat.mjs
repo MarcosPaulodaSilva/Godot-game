@@ -209,3 +209,15 @@ test("esquiva sem fôlego avisa: a barra pisca e toca o som de recusa, uma vez p
   for (let i=0;i<40;i++) g.step(1/60);
   assert.ok(!g.worldView().player.winded);
 });
+
+test("o inimigo que avista o herói avisa uma vez, não a cada quadro",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  const {x,y}=g.player;
+  g.enemies=[createEnemy(["watcher","bandit",x+90,y])];
+  g.drainFeedback();
+  for (let i=0;i<30;i++) {g.player.hp=g.player.maxHp;g.step(1/60);}
+  const alerts=g.drainFeedback().filter(c=>c.type==="alert");
+  assert.equal(alerts.length,1);
+  assert.equal(alerts[0].id,"watcher");
+});

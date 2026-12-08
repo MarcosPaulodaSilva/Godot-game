@@ -528,7 +528,7 @@ function sceneryLights(scene) {
   });
 }
 
-function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0},motion=new MotionTracker()) {
+function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
   const paint={surfaces,scale,time};
   // Bodies always move: the wind-up and the fall are combat signals, not decoration.
@@ -644,6 +644,8 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       actor(ctx,images,e,name,height,mirror,hit,pose,paint);
       const bar=e.fading?null:foeBar(ctx,e,height+(pose?.lift??0),near,time);
       const y=bar?.y??e.y-height-7-(pose?.lift??0);
+      const spotted=e.fading?0:alert(e.id);
+      if (spotted>0) drawSpotted(ctx,e.x,y,spotted);
       // Poise under the life bar for foes that keep their swing through light blows; once the
       // stance breaks, three sparks circle the head while the foe reels.
       if (e.broken>0) {
@@ -755,6 +757,20 @@ function drawBlowWarning(ctx,e,state,hero,time) {
   ctx.strokeStyle=ready?`rgba(255,236,190,${.6+.3*Math.sin(time*40)})`:"rgba(230,80,52,.6)";
   ctx.lineWidth=ready?1.6:1;
   ctx.beginPath();ctx.ellipse(e.x,y,rx,ry,0,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
+// The foe has just seen the hero: a red mark jumps out over its head, holds and fades, so a
+// pack waking up across the field reads at once. k runs 0..1 over the mark's life.
+function drawSpotted(ctx,x,y,k) {
+  const pop=k<.18?k/.18:1,scale=k<.18?.6+.6*pop:1.2-.2*Math.min(1,(k-.18)/.2);
+  const alpha=k>.7?Math.max(0,1-(k-.7)/.3):1;
+  ctx.save();
+  ctx.globalAlpha=alpha;ctx.translate(x,y-11-3*pop);ctx.scale(scale,scale);
+  ctx.fillStyle="rgba(20,8,8,.9)";
+  ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,-1);ctx.lineTo(0,9);ctx.lineTo(-7,-1);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#e2483a";
+  ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(5.5,-1);ctx.lineTo(0,7);ctx.lineTo(-5.5,-1);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff2df";ctx.fillRect(-1,-6,2,6);ctx.fillRect(-1,2,2,2);
   ctx.restore();
 }
 // Recent damage stays on the bar as a pale chip that drains after a moment, so every blow
