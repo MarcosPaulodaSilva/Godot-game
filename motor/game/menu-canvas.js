@@ -1,4 +1,4 @@
-import { drawBevel, drawPanelFrame } from "./panel-art.js";
+import { drawListButton, drawPanelFrame } from "./panel-art.js";
 import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
@@ -72,10 +72,8 @@ export class MenuCanvas {
     ctx.font=`${small?15:17}px system-ui, sans-serif`;
     const label="Entrar na vila",bw=ctx.measureText(label).width+44;
     const bx=left+textW-bw;
-    ctx.fillStyle="#405052";ctx.fillRect(bx,y,bw,buttonH);
-    drawBevel(ctx,bx,y,bw,buttonH);
-    ctx.strokeStyle="#e8bf78";ctx.lineWidth=1;ctx.strokeRect(bx+.5,y+.5,bw-1,buttonH-1);
-    ctx.fillStyle="#f4ecd8";ctx.fillText(label,bx+22,y+buttonH/2+6);
+    drawListButton(ctx,bx,y,bw,buttonH,{focused:true});
+    ctx.fillStyle="#f4ecd8";ctx.fillText(label,bx+24,y+buttonH/2+6);
     this.hit.push({x:bx,y,w:bw,h:buttonH,action:"begin",value:undefined});
     this.panelRect={x:0,y:0,w:width,h:height};
     ctx.font="13px system-ui, sans-serif";ctx.fillStyle="#9aa8a4";
@@ -262,7 +260,14 @@ export class MenuCanvas {
       shade?.addColorStop(0,"rgba(9,15,18,.82)");shade?.addColorStop(.55,"rgba(9,15,18,.38)");shade?.addColorStop(1,"rgba(9,15,18,.08)");
       ctx.fillStyle=shade??"rgba(9,15,18,.4)";
     }
+    if (!title && !dialogue) ctx.fillStyle="rgba(9,15,18,.6)";
     ctx.fillRect(0,0,width,height);
+    // Behind a panel the world sinks into a vignette: the center stays readable, the edges go dark.
+    const edge=!title && !dialogue && ctx.createRadialGradient?.(width/2,height/2,Math.min(width,height)*.25,width/2,height/2,Math.max(width,height)*.62);
+    if (edge) {
+      edge.addColorStop(0,"rgba(4,7,9,0)");edge.addColorStop(1,"rgba(4,7,9,.88)");
+      ctx.fillStyle=edge;ctx.fillRect(0,0,width,height);
+    }
     const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28);
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
@@ -301,8 +306,10 @@ export class MenuCanvas {
       ctx.strokeStyle="rgba(217,184,108,.5)";ctx.strokeRect(px+3.5,py+3.5,pw-7,ph-7);
     }
     const left=x+18, top=y+(dialogue?48:59), limit=y+h-(dialogue?42:52), right=x+w-18;
+    // Gold lines of 16 px and up are section headings: they take the serif of the titles.
     const text=(str,at,yPos,color=light,size=16)=>{
-      ctx.font=`${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.fillText(String(str),at,yPos);
+      ctx.font=color===gold && size>=16?`600 ${size+1}px ${serif}`:`${size}px system-ui, sans-serif`;
+      ctx.fillStyle=color;ctx.fillText(String(str),at,yPos);
     };
     const itemTile=(item,at,yPos,size)=>{
       const icon=item && this.icons?.get(itemIcon(item));
@@ -319,11 +326,10 @@ export class MenuCanvas {
       const bh=opt.h??33;
       if (yPos<(opt.top??top) || yPos+bh>(opt.limit??limit)) return;
       const selected=action==="select" && m.selected?.id===value;
-      ctx.fillStyle=this.hit.length===this.focus || selected?"#405052":"#27383c";ctx.fillRect(at,yPos,space,bh);
-      drawBevel(ctx,at,yPos,space,bh);
-      if (selected) {ctx.fillStyle=rarityColor[item?.rarity]??gold;ctx.fillRect(at,yPos,2,bh);}
+      const shift=drawListButton(ctx,at,yPos,space,bh,{focused:this.hit.length===this.focus || selected,
+        accent:selected?rarityColor[item?.rarity]??gold:null});
       ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,bh);ctx.clip();
-      const inset=itemTile(item,at+6,yPos+(bh-25)/2,25);
+      const inset=itemTile(item,at+6+shift,yPos+(bh-25)/2,25)+shift;
       const noteWidth=opt.note?(ctx.font="14px system-ui, sans-serif",ctx.measureText(opt.note).width+10):0;
       if (opt.sub) {
         text(str,at+10+inset,yPos+16,opt.color??light,15);
@@ -382,7 +388,9 @@ export class MenuCanvas {
     };
     const heading=dialogue?m.context?.name??m.speakerName??"Conversa":
       m.page==="slots" && m.launching?"Escolher jornada":title?"Jornada":labels[m.page]??m.page;
-    text(heading,left,y+37,gold,25);
+    ctx.font=`600 27px ${serif}`;
+    ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillText(heading,left+1,y+39);
+    ctx.fillStyle=gold;ctx.fillText(heading,left,y+37);
     if (dialogue && m.context?.role) {
       ctx.font="14px system-ui, sans-serif";
       const roleX=right-ctx.measureText(m.context.role).width;
