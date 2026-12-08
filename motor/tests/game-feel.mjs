@@ -229,3 +229,13 @@ test("preferências antigas sem volume da música continuam válidas",()=>{
   const fresh=createGameControls({storage:new MemoryStorage()});
   assert.equal(fresh.shake,.5);
 });
+
+test("cair mostra a tela de queda com o custo e depois some", () => {
+  const fx=new ImpactFeedback();
+  fx.take([{type:"fallen",coins:12,xp:8,crypt:false}]);
+  assert.equal(fx.fallen.coins,12);
+  fx.update(1);
+  assert.ok(fx.fallen,"a tela continua durante a queda");
+  fx.update(5);
+  assert.equal(fx.fallen,null);
+});

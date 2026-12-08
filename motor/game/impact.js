@@ -14,6 +14,8 @@ const palettes={
 const textColors={hit:"#fff1cf",heavy:"#ffd27a",hurt:"#ff8f86",parry:"#f7f2c4",level:"#ffe08a",
   broke:"#ffb35c",evade:"#bfe9ff",counter:"#ffe39a"};
 
+export const fallHold=1.5,fallLife=3.4;
+
 export class ImpactFeedback {
   constructor(seed=0x51f15e) {
     this.seed=seed>>>0;
@@ -76,6 +78,11 @@ export class ImpactFeedback {
         this.number(c.x,c.y-40,"Esquiva perfeita!","evade",true,.9);
         this.sparkle(c.x,c.y-14,12,"steel");
         this.stop(.06);
+      } else if (c.type==="fallen") {
+        // The hero fell: the world holds still while the screen goes red, then black, and the
+        // village fades back in (runtime.js freezes the world for `fallHold` seconds).
+        this.fallen={time:0,life:fallLife,coins:c.coins??0,xp:c.xp??0,crypt:!!c.crypt};
+        this.hurt=0;
       } else if (c.type==="dash") {
         this.dust(c.x,c.y,-(c.dx??0),-(c.dy??0),5);
       } else if (c.type==="treasure") {
@@ -83,6 +90,7 @@ export class ImpactFeedback {
       } else if (c.type==="levelUp") {
         this.sparkle(c.x,c.y-14,16,"gold");
         this.number(c.x,c.y-44,`Nível ${c.level}`,"level",true,1.4);
+        this.banner={title:`Nível ${c.level}`,sub:"Novos pontos para distribuir no Inventário",time:0,life:2.4};
       }
     }
   }
@@ -145,6 +153,8 @@ export class ImpactFeedback {
     this.hitstop=Math.max(0,this.hitstop-dt);
     this.shake.time=Math.max(0,this.shake.time-dt);
     this.hurt=Math.max(0,this.hurt-dt);
+    if (this.fallen && (this.fallen.time+=dt)>=this.fallen.life) this.fallen=null;
+    if (this.banner && (this.banner.time+=dt)>=this.banner.life) this.banner=null;
     for (const [id,time] of this.flashes) {
       if (time<=dt) this.flashes.delete(id);
       else this.flashes.set(id,time-dt);
@@ -176,7 +186,7 @@ export class ImpactFeedback {
   }
   clear() {
     this.particles=[];this.rings=[];this.texts=[];this.cuts=[];this.flashes.clear();
-    this.hitstop=0;this.hurt=0;this.shake.time=0;
+    this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {
@@ -219,8 +229,53 @@ export class ImpactFeedback {
     }
     ctx.restore();
   }
+  // "Você caiu": red flash, black with the words and what the fall cost, then the village
+  // comes back from black.
+  // A new level: a gold banner across the upper middle of the screen, with rays behind it.
+  drawBanner(ctx,w,h) {
+    const b=this.banner;
+    if (!b) return;
+    const k=b.time/b.life,alpha=k<.12?k/.12:k>.75?Math.max(0,(1-k)/.25):1;
+    const y=Math.round(h*.26),scale=k<.12?.8+.2*(k/.12):1;
+    ctx.save();ctx.globalAlpha=alpha;
+    const band=ctx.createLinearGradient?.(w/2-260,0,w/2+260,0);
+    band?.addColorStop(0,"rgba(20,14,6,0)");band?.addColorStop(.25,"rgba(20,14,6,.78)");
+    band?.addColorStop(.75,"rgba(20,14,6,.78)");band?.addColorStop(1,"rgba(20,14,6,0)");
+    ctx.fillStyle=band??"rgba(20,14,6,.7)";ctx.fillRect(w/2-260,y-38,520,70);
+    ctx.fillStyle="#d7a744";ctx.fillRect(w/2-200,y-38,400,1.5);ctx.fillRect(w/2-200,y+30,400,1.5);
+    ctx.translate(w/2,y);ctx.scale(scale,scale);ctx.textAlign="center";
+    ctx.font="bold 34px Georgia, 'Times New Roman', serif";
+    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillText(b.title,2,6);
+    ctx.fillStyle="#ffe08a";ctx.fillText(b.title,0,4);
+    ctx.font="14px system-ui, sans-serif";ctx.fillStyle="#e9dcc0";ctx.fillText(b.sub,0,24);
+    ctx.restore();
+  }
+  drawFall(ctx,w,h) {
+    if (!this.fallen) return;
+    const {time,life,coins,xp,crypt}=this.fallen;
+    const black=time<.45?time/.45:time<fallHold+.2?1:Math.max(0,1-(time-fallHold-.2)/(life-fallHold-.2));
+    const red=time<.45?Math.sin(time/.45*Math.PI)*.6:0;
+    ctx.save();
+    ctx.fillStyle=`rgba(6,4,6,${black.toFixed(3)})`;ctx.fillRect(0,0,w,h);
+    if (red>0) {ctx.fillStyle=`rgba(150,16,18,${red.toFixed(3)})`;ctx.fillRect(0,0,w,h);}
+    const words=time<.3?0:time<.7?(time-.3)/.4:time>life-.9?Math.max(0,(life-time)/.9):1;
+    if (words>0) {
+      ctx.globalAlpha=words;ctx.textAlign="center";
+      const big=Math.round(Math.min(52,h*.09));
+      ctx.font=`bold ${big}px Georgia, 'Times New Roman', serif`;
+      ctx.fillStyle="rgba(0,0,0,.7)";ctx.fillText("Você caiu",w/2+2,h/2-6+2);
+      ctx.fillStyle="#d8503f";ctx.fillText("Você caiu",w/2,h/2-6);
+      ctx.fillStyle="#c9a35f";ctx.fillRect(w/2-70,h/2+8,140,2);
+      ctx.font=`${Math.round(big*.36)}px Georgia, 'Times New Roman', serif`;ctx.fillStyle="#e9dcc0";
+      ctx.fillText(crypt?"Alguém da vila tirou você da cripta e levou de volta a Grünwald.":"Os moradores levaram você de volta à vila.",w/2,h/2+36);
+      const cost=[coins>0?`−${coins} coroas`:null,xp>0?`−${xp} XP`:null].filter(Boolean).join("   ·   ");
+      if (cost) {ctx.fillStyle="#b9a98a";ctx.fillText(cost,w/2,h/2+62);}
+    }
+    ctx.restore();
+  }
   // Screen coordinates: a red edge when the hero is hit, a slow pulse when life is low.
   drawScreen(ctx,w,h,player) {
+    if (this.fallen) return;
     const low=player && player.maxHp ? player.hp/player.maxHp : 1;
     const pulse=this.gentle?.55:.55+.45*Math.sin(this.time*5.5);
     const danger=low>0 && low<.3 ? (.3-low)/.3*pulse : 0;

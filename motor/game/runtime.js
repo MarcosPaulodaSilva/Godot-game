@@ -5,7 +5,7 @@ import { createGameControls } from "./controls.js";
 import { drawMapHud, loadMapArt, portraitIds, residentSprite } from "./map-art.js";
 import { loadItemIcons } from "./item-art.js";
 import { hurtRadius } from "./combat.js";
-import { ImpactFeedback } from "./impact.js";
+import { ImpactFeedback, fallHold } from "./impact.js";
 
 const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"]);
 const debugKey="F1";
@@ -87,7 +87,10 @@ export function createGameRuntime(canvas,{
   function syncCamera(dt) {
     const {collision,player}=controls.session;
     if (collision!==lastCollision) {
+      // A fall moves the hero to the village; its black screen must survive the change of place.
+      const {fallen,banner}=fx;
       fx.clear();
+      Object.assign(fx,{fallen,banner});
       // A new place opens from black instead of cutting: doors, the road and the crypt stairs.
       if (lastCollision) arrival=arrivalTime;
     }
@@ -239,6 +242,8 @@ export function createGameRuntime(canvas,{
     // Hit stop: the world holds still for a few hundredths of a second after a blow lands,
     // while the shake and the sparks keep moving.
     if (fx.hitstop>0 && !controls.panelOpen) {fx.update(dt);return;}
+    // After a fall the world waits behind the black screen before the village comes back.
+    if (fx.fallen && fx.fallen.time<fallHold) {arrival=0;fx.update(dt);return;}
     arrival=Math.max(0,arrival-dt);
     if (getGamepad) controls.gamepad(getGamepad());
     if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
@@ -269,6 +274,7 @@ export function createGameRuntime(canvas,{
       }
     }
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
+    if (!controls.panelOpen) {fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
     controls.drawPanel(ctx,w,h);
     if (showDebug) drawDebug(ctx,view);
   };
