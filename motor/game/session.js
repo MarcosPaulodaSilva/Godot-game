@@ -1278,8 +1278,11 @@ export class Session {
     for (const [id,count] of Object.entries(this.seenBag)) {
       const gain=count-(before[id]??0);
       if (gain<=0) continue;
-      if (id==="$coins") {this.notify(`+${gain} coroas`,"coins");this.noticePurse(before.$coins??0);}
-      else if (itemFor(id)) this.notify(`+${gain} ${itemFor(id).name}`,"item");
+      const text=id==="$coins"?`+${gain} coroas`:itemFor(id)?`+${gain} ${itemFor(id).name}`:null;
+      if (!text) continue;
+      this.cue("gain",{x:this.player.x,y:this.player.y,text,tone:id==="$coins"?"coins":"item"});
+      if (id==="$coins") {this.notify(text,"coins");this.noticePurse(before.$coins??0);}
+      else this.notify(text,"item");
     }
   }
   // Crowns piled up with nowhere obvious to go: crossing 150 points to the works that still take
