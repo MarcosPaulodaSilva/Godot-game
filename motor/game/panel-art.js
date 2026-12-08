@@ -21,6 +21,15 @@ export function drawPanelFrame(ctx,x,y,w,h,{title=0,fill="#132225"}={}) {
   ctx.save();
   ctx.fillStyle=rim;ctx.fillRect(x-3,y-3,w+6,h+6);
   ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
+  // Luz de vela no alto do painel e bordas mais fundas, para não parecer uma chapa lisa.
+  const glow=ctx.createRadialGradient?.(x+w/2,y+h*.18,0,x+w/2,y+h*.18,Math.max(w,h)*.75);
+  if (glow) {
+    glow.addColorStop(0,"rgba(232,191,120,.07)");glow.addColorStop(1,"rgba(232,191,120,0)");
+    ctx.fillStyle=glow;ctx.fillRect(x,y,w,h);
+  }
+  for (let i=0;i<6;i++) {
+    ctx.strokeStyle=`rgba(0,0,0,${.16-i*.025})`;ctx.lineWidth=1;ctx.strokeRect(x+i+.5,y+i+.5,w-2*i-1,h-2*i-1);
+  }
   if (title>0) {
     const band=ctx.createLinearGradient?.(0,y,0,y+title);
     band?.addColorStop(0,"rgba(217,184,108,.10)");band?.addColorStop(1,"rgba(217,184,108,0)");
@@ -45,6 +54,29 @@ export function drawPanelFrame(ctx,x,y,w,h,{title=0,fill="#132225"}={}) {
 export function drawBevel(ctx,x,y,w,h) {
   ctx.fillStyle="rgba(255,240,200,.07)";ctx.fillRect(x,y,w,1);
   ctx.fillStyle="rgba(0,0,0,.28)";ctx.fillRect(x,y+h-1,w,1);
+}
+
+/**
+ * Botão de lista (pausa, diário, opções, conversa): pedra escura com relevo. O escolhido
+ * acende em âmbar, ganha filete dourado e um losango à esquerda que aponta o que Enter faz.
+ * Devolve quanto o texto deve recuar para não cobrir o losango.
+ */
+export function drawListButton(ctx,x,y,w,h,{focused=false,accent=null}={}) {
+  const fill=ctx.createLinearGradient?.(0,y,0,y+h);
+  if (fill) {
+    fill.addColorStop(0,focused?"#4d4532":"#233236");fill.addColorStop(1,focused?"#3a3527":"#1c292c");
+    ctx.fillStyle=fill;
+  } else ctx.fillStyle=focused?"#463f2e":"#203033";
+  ctx.fillRect(x,y,w,h);
+  drawBevel(ctx,x,y,w,h);
+  ctx.strokeStyle=focused?"rgba(217,184,108,.85)":"rgba(217,184,108,.13)";ctx.lineWidth=1;
+  ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+  if (accent) {ctx.fillStyle=accent;ctx.fillRect(x,y,3,h);}
+  if (!focused) return 0;
+  const cx=x+10,cy=y+h/2;
+  ctx.fillStyle=gold;
+  ctx.fillRect(cx-.5,cy-3.5,1,7);ctx.fillRect(cx-1.5,cy-2.5,3,5);ctx.fillRect(cx-2.5,cy-1.5,5,3);ctx.fillRect(cx-3.5,cy-.5,7,1);
+  return 10;
 }
 
 /** Barra de medidor: canaleta escura com borda, enchimento com luz em cima e marcas. */
