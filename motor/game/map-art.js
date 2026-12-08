@@ -976,19 +976,8 @@ export function drawMapHud(ctx,view,w,h,icons) {
   drawFoeBanner(ctx,view,w,h);
   // Keep one short notification in view, giving priority to quest changes.
   ctx.font="14px sans-serif";
-  // A new crypt chamber (or another named place) announces itself in the middle of the screen.
-  const title=view.notices?.findLast(n=>n.tone==="title");
-  if (title && title.age<2.6) {
-    const fade=Math.max(0,Math.min(1,title.age/.35,(2.6-title.age)/.7));
-    ctx.save();ctx.globalAlpha=fade;ctx.textAlign="center";
-    ctx.font="600 26px Georgia, serif";
-    const tw=ctx.measureText(title.text).width;
-    const ty=Math.round(h*.36);
-    ctx.fillStyle="rgba(14,12,18,.55)";ctx.fillRect(w/2-tw/2-34,ty-30,tw+68,44);
-    ctx.fillStyle="#c9a96e";ctx.fillRect(w/2-tw/2-24,ty+8,tw+48,1);ctx.fillRect(w/2-tw/2-24,ty-25,tw+48,1);
-    ctx.fillStyle="#f1dfb6";ctx.fillText(title.text,w/2,ty);
-    ctx.restore();
-  }
+  // Named places (crypt chambers included) are announced by the place card (impact.js drawPlace);
+  // their "title" notices stay out of the notice line.
   ctx.font="14px sans-serif";
   const notice=view.notices?.filter(n=>n.tone!=="title").findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.filter(n=>n.tone!=="title").at(-1);
   if (notice) {
