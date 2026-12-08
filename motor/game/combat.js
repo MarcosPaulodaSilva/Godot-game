@@ -72,6 +72,22 @@ export function createEnemy([id,kind,x,y],might=1) {
   return e;
 }
 const power=(e,amount)=>Math.round(amount*(e.might??1));
+// Without a mouse (keys or a gamepad) the hero only faces four ways, so a foe on a diagonal
+// used to be missed. The swing turns to the nearest foe in front instead: within 90 units and
+// 70° of the facing for the blade, 225 units and 45° for the bow. With no one there, facing.
+function softAim(p,foes,facing,col) {
+  const bow=p.weapon==="bow",range=bow?225:90,cone=bow?.7:.34;
+  let best=null;
+  for (const e of foes) {
+    if (!e.hp || e.fading) continue;
+    const line=direction(p,e);
+    if (!line.d || line.d>range || line.x*facing.x+line.y*facing.y<cone) continue;
+    if (best && line.d>=best.d) continue;
+    if (col && !clearSight(col,p,line)) continue;
+    best=line;
+  }
+  return best??facing;
+}
 // Does a swing aimed along `aim` with half-angle acos(cone) touch a body of radius `hurt`?
 function inArc(line,aim,cone,hurt) {
   if (cone<=-1 || line.d<=hurt+2) return true;
@@ -284,7 +300,7 @@ export function stepCombat(session, dt, input) {
   p.guard=kit.hasShield && !p.dodge && !p.swing && (input.secondary || input.secondaryHeld || input.block) ? p.guard+dt : 0;
   if ((p.guard || p.bowCharge!=null) && aimPoint?.d) face(p,aimPoint);
   const facing = {right:{x:1,y:0},left:{x:-1,y:0},up:{x:0,y:-1},down:{x:0,y:1}}[p.facing];
-  const aim=aimPoint?.d ? aimPoint : facing;
+  const aim=aimPoint?.d ? aimPoint : softAim(p,foes,facing,col);
   // A dodge may cut short the recovery of a blow that already landed (dodge cancel),
   // but never its wind-up: committing to a swing still has a cost.
   const recovering=p.swing && p.swing.struck && p.swing.time< -.06;

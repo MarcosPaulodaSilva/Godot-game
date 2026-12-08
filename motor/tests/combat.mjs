@@ -221,3 +221,18 @@ test("o inimigo que avista o herói avisa uma vez, não a cada quadro",()=>{
   assert.equal(alerts.length,1);
   assert.equal(alerts[0].id,"watcher");
 });
+
+test("sem mouse, o arco mira no inimigo à frente mesmo fora das quatro direções",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.lab.visit("crypt");
+  g.campaign.bag.shortbow=1;
+  assert.ok(g.equip("shortbow"));
+  g.step(1/60,{swap:true});
+  const {x,y}=g.player;
+  g.player.facing="up";
+  const target=createEnemy(["target","wolf",x+75,y-110]);
+  g.enemies=[target];
+  g.step(1/60,{attack:true});
+  for(let i=0;i<60;i++) g.step(1/60);
+  assert.ok(target.hp<target.maxHp,"a flecha foi no lobo a uns 34° da frente");
+});
