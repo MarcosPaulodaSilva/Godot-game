@@ -1,4 +1,5 @@
-import { drawListButton, drawPanelFrame } from "./panel-art.js";
+import { drawGauge, drawListButton, drawPanelFrame } from "./panel-art.js";
+import { drawSkillIcon } from "./skill-icons.js";
 import { trackableStatuses } from "./campaign.js";
 import { secondaryLabels } from "./progression.js";
 import { itemFor } from "./equipment.js";
@@ -440,6 +441,8 @@ export class MenuCanvas {
           row+=Math.max(inset?size+1:0,lines.length*23)+5;
         },
         btn:(v,action,value,item,opt={})=>{button(v,at,row,opt.width??space,action,value,item,opt);row+=(opt.h??33)+6;},
+        // A free-form block of height h drawn by paint(y) at the current row.
+        block:(h,paint)=>{paint(row);row+=h;},
         get height(){return row+offset-top;}
       };
     };
@@ -693,33 +696,79 @@ export class MenuCanvas {
     } else if (m.page==="pause") {
       for (const id of m.options) full.btn(labels[id],id,undefined,null,id==="journal" && m.letter?{note:"Carta nova"}:{});
     } else if (m.page==="character") {
-      full.label(`Nível ${m.level} · XP ${m.xp}/${m.nextXp} · Pontos disponíveis ${m.points}`,gold);
-      full.label(`PV ${m.hp}/${m.maxHp} · Fôlego ${Math.floor(m.stamina)}/${m.maxStamina}`);
+      // Level and experience as a gauge, life and breath beside it; then one row per attribute
+      // with its value, a bar of 25 marks and +1 when there are points to spend.
+      const span=right-left;
+      full.block(58,y=>{
+        text(`Nível ${m.level}`,left,y+18,gold,20);
+        text(`XP ${m.xp}/${m.nextXp}`,left+96,y+17,dim,13);
+        drawGauge(ctx,left+96,y+24,Math.min(240,span*.32),6,m.nextXp?m.xp/m.nextXp:1,{fill:"#c79a3e",light:"#f2d58c"});
+        const gx=left+Math.min(360,span*.45),gw=Math.min(200,span*.24);
+        text(`PV ${m.hp}/${m.maxHp}`,gx,y+17,light,13);
+        drawGauge(ctx,gx,y+24,gw,6,m.hp/m.maxHp,{fill:"#b33a33",light:"#e8706a"});
+        text(`Fôlego ${Math.floor(m.stamina)}/${m.maxStamina}`,gx+gw+18,y+17,light,13);
+        drawGauge(ctx,gx+gw+18,y+24,Math.min(160,right-gx-gw-18),6,m.stamina/m.maxStamina,{fill:"#c8b26a",light:"#efe2a5"});
+        text(m.points?`${m.points} ${m.points>1?"pontos":"ponto"} para distribuir`:"Nenhum ponto para distribuir",left,y+50,m.points?good:dim,13);
+      });
       full.btn("Habilidades no R","skills");
-      for (const [id,n] of Object.entries(m.attributes)) {
-        if (m.points && n<25) full.btn(`${attrs[id]} ${n} · +1`,"invest",id);
-        else full.label(`${attrs[id]} ${n}${n===25?" · máximo":""}`);
-        full.label(m.attributeInfo[id].desc,dim);
-      }
-      for (const [id,n] of Object.entries(m.bonuses)) full.label(`${stats[id]??id} ${format(id,n)}`);
-      full.label(`Dano por impacto ${m.derived.damage} · Armadura ${m.derived.defense}: −${Math.round(m.derived.reduction*100)}% de dano físico`);
-      full.label(`Fôlego por segundo ${m.derived.recovery.toFixed(1)} · Esquiva ${m.derived.dodgeCost.toFixed(1)}`);
-      if (m.derived.hasShield) full.label(`Aparo ${Math.round(m.derived.parry*1000)} ms · Bloqueio ${m.derived.blockCost.toFixed(1)} de fôlego`);
-      full.label(`Proteção arcana ${Math.round(m.derived.ward*100)}% contra a cripta e as sombras · Cura extra ${m.derived.tonicBonus}`);
+      for (const [id,n] of Object.entries(m.attributes)) full.block(54,y=>{
+        ctx.fillStyle="rgba(255,240,200,.03)";ctx.fillRect(left,y,span,48);
+        ctx.fillStyle="rgba(217,184,108,.12)";ctx.fillRect(left,y+48,span,1);
+        text(attrs[id],left+10,y+20,light,16);
+        ctx.font=`600 20px ${serif}`;ctx.fillStyle=gold;ctx.textAlign="right";ctx.fillText(String(n),left+150,y+21);ctx.textAlign="left";
+        const canInvest=m.points && n<25,barX=left+166,barW=Math.max(60,right-barX-(canInvest?84:12));
+        const pip=barW/25;
+        for (let i=0;i<25;i++) {
+          ctx.fillStyle=i<n?(i<5?"#8c7440":"#d9b86c"):"#1a2427";
+          ctx.fillRect(Math.round(barX+i*pip),y+11,Math.max(2,Math.round(pip)-2),10);
+        }
+        text(m.attributeInfo[id].desc,left+10,y+40,dim,12);
+        if (canInvest) button("+1",right-72,y+6,72,"invest",id,null,{h:26,color:good});
+        else if (n===25) text("máximo",right-58,y+20,dim,12);
+      });
+      const facts=[...Object.entries(m.bonuses).map(([id,n])=>`${stats[id]??id} ${format(id,n)}`),
+        `Dano por impacto ${m.derived.damage}`,`Armadura ${m.derived.defense} · −${Math.round(m.derived.reduction*100)}% de dano físico`,
+        `Fôlego por segundo ${m.derived.recovery.toFixed(1)}`,`Esquiva ${m.derived.dodgeCost.toFixed(1)} de fôlego`,
+        ...(m.derived.hasShield?[`Aparo ${Math.round(m.derived.parry*1000)} ms`,`Bloqueio ${m.derived.blockCost.toFixed(1)} de fôlego`]:[]),
+        `Proteção arcana ${Math.round(m.derived.ward*100)}%`,`Cura extra ${m.derived.tonicBonus}`];
+      full.label("Em combate",gold);
+      const half=Math.floor(span/2);
+      full.block(Math.ceil(facts.length/2)*21+8,y=>facts.forEach((fact,i)=>text(fact,left+(i%2)*half,y+14+Math.floor(i/2)*21,light,13)));
       full.btn("Redistribuir atributos e habilidades","reset");
       full.btn("Voltar ao inventário","inventory");
       const guard=m.companion;
       if (guard && (guard.duty!=="post" || guard.hp===0)) full.label(`Konrad · ${guard.activity} · ${guard.hp}/${guard.maxHp} PV`,gold);
     } else if (m.page==="skills") {
-      full.label(`Pontos de habilidade · ${m.points}`,gold);
+      full.label(`Pontos de habilidade · ${m.points}`,m.points?good:gold);
       if (m.cooldown>0) full.label(`Próximo uso do R em ${m.cooldown.toFixed(1)} s`,dim);
+      const span=right-left;
       for (const skill of m.list) {
-        full.label(`${skill.name} · ${skill.rank}/${skill.max}${m.active===skill.id?" · no R":""}`,gold);
-        full.label(skill.desc,dim);
-        if (skill.cost) full.label(`${skill.cost} de fôlego · intervalo ${Math.max(2,skill.cooldown-(Math.max(1,skill.rank)-1)*.5)} s`,dim);
-        if (skill.canTrain) full.btn("Treinar "+skill.name,"train",skill.id);
-        else if (!skill.rank) full.label(`Requer nível ${skill.level}${skill.attr?" · "+attrs[skill.attr]+" "+skill.need:""}`,dim);
-        if (skill.cost && skill.rank && m.active!==skill.id) full.btn("Usar no R","bind",skill.id);
+        // A card per skill: its icon, name, rank marks, what it does and what it costs.
+        const known=skill.rank>0,bound=m.active===skill.id;
+        full.block(66,y=>{
+          ctx.fillStyle=bound?"rgba(217,184,108,.09)":"rgba(255,240,200,.03)";ctx.fillRect(left,y,span,60);
+          ctx.strokeStyle=bound?"rgba(217,184,108,.6)":"rgba(217,184,108,.14)";ctx.lineWidth=1;ctx.strokeRect(left+.5,y+.5,span-1,59);
+          ctx.fillStyle="#0e161a";ctx.fillRect(left+8,y+8,44,44);
+          ctx.strokeStyle=known?"rgba(196,160,255,.6)":"#2a3538";ctx.strokeRect(left+8.5,y+8.5,43,43);
+          drawSkillIcon(ctx,skill.id,left+10,y+10,40,!known);
+          ctx.font=`600 17px ${serif}`;ctx.fillStyle=known?gold:dim;ctx.fillText(skill.name,left+64,y+22);
+          let px=left+72+ctx.measureText(skill.name).width;
+          for (let i=0;i<skill.max;i++) {
+            ctx.fillStyle=i<skill.rank?"#c4a0e6":"#2a3135";ctx.fillRect(px+i*12,y+12,8,8);
+          }
+          px+=skill.max*12+6;
+          if (bound) text("no R",px,y+21,gold,12);
+          text(skill.desc,left+64,y+42,known?light:dim,13);
+          const cost=skill.cost?`${skill.cost} de fôlego · ${Math.max(2,skill.cooldown-(Math.max(1,skill.rank)-1)*.5)} s`:"Passiva";
+          const need=!known && !skill.canTrain?`Requer nível ${skill.level}${skill.attr?" · "+attrs[skill.attr]+" "+skill.need:""}`:null;
+          ctx.font="12px system-ui, sans-serif";
+          text(need??cost,right-10-ctx.measureText(need??cost).width,y+21,need?bad:dim,12);
+        });
+        const actions=[skill.canTrain && ["Treinar "+skill.name,"train"],skill.cost && skill.rank && !bound && ["Usar no R","bind"]].filter(Boolean);
+        if (actions.length) {
+          const w2=actions.length>1?(span-8)/2:span;
+          full.block(39,y=>actions.forEach(([label,action],i)=>button(label,left+i*(w2+8),y,w2,action,skill.id)));
+        }
       }
       full.btn("Redistribuir atributos e habilidades","resetBuild");
       full.btn("Voltar a personagem","character");
