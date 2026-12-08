@@ -14,6 +14,7 @@ import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFix
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
+import { ambientFolk } from "./ambient-folk.js";
 import { drawAmbientBack, drawAmbientFront, drawAmbientSky } from "./ambient-life.js";
 import { drawSkillIcon } from "./skill-icons.js";
 import { EffectTrail, drawDodgeGhosts, drawDust, drawShotTrail, drawSlash } from "./effects-art.js";
@@ -618,6 +619,13 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     depth.push({y:m.y,draw:()=>actor(ctx,images,m,m.figura,height,mirror,0,animate?actorPose(state,time,gaitOf("resident")):null,paint)});
     if (m.fala && close<46 && !view.panel) bubbles.push({x:m.x,y:m.y-height-4,text:m.fala});
   }
+  // Townsfolk walking the streets of Vadronia (ambient-folk.js): no collision, no save.
+  for (const f of ambientFolk(view.zone,time,view.environment?.hour??12,view.environment?.weather)) {
+    const state=motion.track("f:"+f.id,{x:f.x,y:f.y,facing:f.facing,kind:"resident"});
+    if (!insideCamera(camera,f.x,f.y,45)) continue;
+    const height=residentHeight*actorScale;
+    depth.push({y:f.y,draw:()=>actor(ctx,images,f,f.sprite,height,f.facing==="left",0,actorPose(state,time,gaitOf("resident")),paint)});
+  }
   // Foes close enough to matter show their life and a red mark under the feet, so a
   // wolf on painted grass or a glyph creature on the crypt floor reads as hostile at once.
   const near=e=>Math.hypot(e.x-hero.x,e.y-hero.y)<foeSight;
@@ -869,10 +877,15 @@ export function drawMapHud(ctx,view,w,h,icons) {
   let noticeY=58,letterHit=null;
   if (view.objective) {
     const {title,instruction,progress}=view.objective;
-    const width=Math.min(345,w-34);
     ctx.font="13px system-ui, sans-serif";
+    const wide=Math.min(345,w-34);
     const lines=[instruction,progress?.map(q=>`${q.label} ${q.have}/${q.need}`).join(" · ")]
-      .filter(Boolean).flatMap(paragraph=>wrapText(ctx,paragraph,width-20));
+      .filter(Boolean).flatMap(paragraph=>wrapText(ctx,paragraph,wide-20));
+    // The plate hugs its text, so a short order no longer sits in a box half empty.
+    const longest=Math.max(...lines.map(line=>ctx.measureText(line).width),
+      (ctx.font="600 14px system-ui, sans-serif",ctx.measureText(title).width));
+    ctx.font="13px system-ui, sans-serif";
+    const width=Math.min(wide,Math.max(180,Math.ceil(longest)+26));
     const height=30+17*lines.length;
     drawHudPlate(ctx,17,noticeY,width,height);
     ctx.fillStyle="#dcb77c";ctx.fillRect(17,noticeY,2,height);
