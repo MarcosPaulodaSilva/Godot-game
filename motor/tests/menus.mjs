@@ -22,6 +22,22 @@ function mockCanvas() {
   };
   return ctx;
 }
+test("o retrato e as escolhas cabem juntos em um diálogo a 640 × 360",()=>{
+  const session=new Session({storage:new MemoryStorage()}),menu=new Menus(session);
+  dock(session,"konrad");
+  assert.ok(menu.key("KeyE"));
+  const portrait={},images=[];
+  const panel=new MenuCanvas(menu,new Map([["portrait:konrad",portrait]])),ctx=mockCanvas();
+  ctx.drawImage=(image,x,y,w,h)=>images.push({image,x,y,w,h});
+  assert.ok(panel.draw(ctx,640,360));
+  assert.equal(images.length,1);
+  const [face]=images;
+  assert.equal(face.image,portrait);
+  assert.ok(face.x>=0 && face.x+face.w<panel.panelRect.x && face.y+face.h<360);
+  assert.equal(panel.hit.length,menu.model().choices.length);
+  assert.ok(panel.hit.every(({x,y,w,h})=>x+w<640 && y+h<360));
+});
+
 test("I e ESC abrem menus operáveis com teclado, clique, pausa e save",()=>{
   const store=new MemoryStorage(),s=new Session({storage:store});
   const menu=new Menus(s),canvas=new MenuCanvas(menu),ctx=mockCanvas();

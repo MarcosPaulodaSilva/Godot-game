@@ -287,14 +287,18 @@ export class MenuCanvas {
       edge.addColorStop(0,"rgba(4,7,9,0)");edge.addColorStop(1,"rgba(4,7,9,.88)");
       ctx.fillStyle=edge;ctx.fillRect(0,0,width,height);
     }
-    const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28);
+    const portrait=dialogue && width>=420 && this.icons?.get("portrait:"+m.speaker);
+    const portraitGap=10,portraitWidth=portrait?Math.min(120,Math.floor(width/8)):0;
+    const portraitSpace=portrait?portraitWidth+portraitGap:0;
+    const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28-portraitSpace);
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
     const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
       pause?123+m.options.length*39:title?(m.editor?229:190):
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
-    const h=Math.min(desiredHeight,height-28),x=title?Math.min(58,(width-w)/2):(width-w)/2,
-      y=dialogue?height-h-14:title?Math.min(Math.max(230,height-h-44),height-h-14):(height-h)/2;
+    const centeredX=(width-w)/2;
+    const x=title?Math.min(58,centeredX):Math.max(centeredX,14+portraitSpace);
+    const h=Math.min(desiredHeight,height-28),y=dialogue?height-h-14:title?Math.min(Math.max(230,height-h-44),height-h-14):(height-h)/2;
     if (w<250 || h<(dialogue?120:title?160:210)) {ctx.restore();return false;}
     if (title) {
       // The name sits above the choices; on a short window (640 × 360) it moves up with them.
@@ -316,9 +320,8 @@ export class MenuCanvas {
     this.panelRect={x,y,w,h};
     drawPanelFrame(ctx,x,y,w,h,{title:dialogue?0:47});
     // The speaker's face beside the conversation, painted at up to three real pixels per point.
-    const portrait=dialogue && this.icons?.get("portrait:"+m.speaker);
-    if (portrait && x>=134) {
-      const pw=120,ph=140,px=x-pw-10,py=y+h-ph;
+    if (portrait) {
+      const pw=portraitWidth,ph=Math.round(pw*7/6),px=x-pw-portraitGap,py=y+h-ph;
       drawPanelFrame(ctx,px,py,pw,ph);
       ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
       ctx.drawImage(portrait,px+4,py+4,pw-8,ph-8);
