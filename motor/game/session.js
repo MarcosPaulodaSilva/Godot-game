@@ -570,7 +570,7 @@ export class Session {
         }
         actor.inside=false;
         const leavingArchive=this.zone==="archives";
-        const exit=leavingArchive?{x:0,y:172}:point(villageAt(76,573));
+        const exit=nextPassage(this.zone,leavingArchive?"village":"archives");
         actor.activity=leavingArchive?"a caminho de Grünwald":"voltando ao Arquivo";
         approach(actor,exit,this.collision,dt,72);
         if (distance(actor,exit)<=3) delete this.residents.nicasia;

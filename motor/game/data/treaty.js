@@ -76,10 +76,10 @@ export default {
     prompt:"Julian estende o mapa da Estrada Real. «Bandidos sabem quando passa gente importante. Elara diz que não precisa de escolta. Eu digo que precisa. Como conduzimos a delegação?»",
     plans:[["avancar","Julian vai à frente e enfrenta quem aparecer"],["proteger","Proteger a delegação primeiro e só depois perseguir"]],
     planned:{
-      avancar:"«Então eu vou na frente.» Julian dobra o mapa. «Encontre-nos na entrada oeste de Grünwald.»",
-      proteger:"Julian hesita, depois concorda. «Você fica com a delegação, e eu fico com você.» Ele dobra o mapa. «Encontre-nos na entrada oeste de Grünwald.»"
+      avancar:"«Então eu vou na frente.» Julian dobra o mapa. «Encontre-nos junto à placa da Estrada Real, a oeste de Grünwald.»",
+      proteger:"Julian hesita, depois concorda. «Você fica com a delegação, e eu fico com você.» Ele dobra o mapa. «Encontre-nos junto à placa da Estrada Real, a oeste de Grünwald.»"
     },
-    meetUs:"Julian aperta a fivela do escudo. «Encontre-nos na entrada oeste de Grünwald.»",
+    meetUs:"Julian aperta a fivela do escudo. «Encontre-nos junto à placa da Estrada Real, a oeste de Grünwald.»",
     fighting:{
       avancar:"Julian ergue o escudo. «Eles vieram, como eu disse. Derrube os três!»",
       proteger:"Julian se põe na frente de Elara. «Fique perto dela. Eu seguro a linha. Derrube os três!»"

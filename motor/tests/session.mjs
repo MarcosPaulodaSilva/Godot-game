@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
-import { buildCollision, cryptChamberOf, cryptDoors, exitsHere, regions } from "../game/regions.js";
+import { buildCollision, cryptChamberOf, cryptDoors, exitsHere, nextPassage, regions } from "../game/regions.js";
 import { outdoorPassages, toPainting } from "../game/data/districts.js";
 import { residentsAway, secondsAt } from "../game/clock.js";
 import { residentMarker } from "../game/objectives.js";
@@ -92,6 +92,59 @@ function walkOutdoor(g,key,accepted=true) {
   if (key==="west") return walkAcross(g,"x",x,y,-1,accepted);
   return walkAcross(g,"y",y,x,key==="city"?1:-1,accepted);
 }
+
+test("a escolta retoma as rondas fora da chegada depois de voltar de Vadronia",()=>{
+  const g=new Session({slot:"laboratorio"});
+  for (const id of ["invitation","council","ending","summons","north_guests","pine_guests"])
+    g.campaign.quests[id]="done";
+  g.campaign.quests.escort="active";
+  g.campaign.quests.treaty_counts="active";
+  g.campaign.flags.escortPlan="proteger";
+  g.skipTo(secondsAt(8));
+  assert.ok(walkOutdoor(g,"west"));
+  talk(g,"rikard");
+  assert.equal(g.campaign.flags.treatyNotes.rikard,true);
+  assert.ok(g.residents.leif && !g.residents.elara && !g.residents.julian);
+  assert.ok(walkOutdoor(g,"city"));
+  const arrival={x:g.player.x,y:g.player.y};
+  assert.deepEqual([arrival.x,arrival.y],outdoorPassages.west.arrival);
+  assert.ok(!residentsAway(g.hour));
+  g.save();
+  g.load();
+  const stops={julian:new Set(),elara:new Set()};
+  for (let i=0;i<42*60;i++) {
+    for (const [id,visited] of Object.entries(stops)) {
+      const actor=g.residents[id];
+      assert.ok(!actor.inside && distance(actor,arrival)>65,id+" deixou livre a chegada");
+      if (!actor.frame) visited.add(actor.x+","+actor.y);
+    }
+    g.step(STEP);
+  }
+  for (const visited of Object.values(stops)) assert.ok(visited.size>=2,"a ronda avançou entre paradas");
+  assert.match(talk(g,"julian").text,/Derrube os três/);
+});
+
+test("ao voltar de madrugada os moradores despertam e Nicasia sai pela Estrada Real",()=>{
+  const g=new Session({slot:"laboratorio"});
+  Object.assign(g.campaign.quests,{invitation:"done",survey:"done"});
+  // Isola a troca de turno dos combates da madrugada.
+  Object.assign(g.cleared,{"shade-south":true,"shade-east":true});
+  g.skipTo(secondsAt(22));
+  assert.ok(walkOutdoor(g,"west"));
+  assert.ok(walkOutdoor(g,"city"));
+  assert.ok(g.hour<6);
+  assert.ok(g.residents.nicasia.inside && g.residents.otto.inside);
+  assert.ok(!g.residents.konrad.inside);
+  for (let i=0;i<60*60 && g.residents.otto.inside;i++) g.step(STEP);
+  assert.ok(!g.residents.otto.inside && !g.residents.nicasia.inside);
+  g.campaign.quests.inspect="done";
+  const road=nextPassage("village","archives");
+  const nicasia=g.residents.nicasia;
+  for (let i=0;i<25*60 && g.residents.nicasia;i++) g.step(STEP);
+  assert.equal(g.residents.nicasia,undefined);
+  assert.ok(distance(nicasia,road)<=3,"Nicasia chegou à passagem antes de sair do mapa");
+  assert.ok(g.residents.otto);
+});
 
 function defeat(g,id) {
   const enemy=g.enemies.find(e=>e.id===id);
@@ -309,7 +362,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkOutdoor(g,"hall"));
   assert.match(talk(g,"henry").text,/Antes de prometer/);
   assert.deepEqual(talk(g,"julian").choices.map(c=>c.id).filter(id=>id!=="topics"),["avancar","proteger"]);
-  talk(g,"julian","proteger");
+  assert.match(talk(g,"julian","proteger").text,/placa da Estrada Real/);
   assert.ok(g.residents.julian,"Julian só parte quando o jogador sai do salão");
   assert.ok(walkAcross(g,"y",179,0,1));
   talk(g,"rikard");

@@ -101,8 +101,10 @@ export const guestResidents={
   },
   village:{
     escort:{
-      julian:{home:villageAt(304,574),work:[-522,94],job:"vigiando a Estrada Real",offset:1,stops:[[-500,100,"conferindo a curva da estrada"],[-540,88,"protegendo a delegação"]]},
-      elara:{home:villageAt(321,580),work:[-548,98],job:"esperando a escolta",offset:11,stops:[[-556,90,"observando a estrada"],[-530,104,"ajustando o capuz"]]}
+      julian:{home:villageAt(304,574),work:villageAt(223,602),job:"vigiando a Estrada Real",offset:1,
+        stops:[[...villageAt(237,594),"conferindo a curva da estrada"],[...villageAt(214,596),"protegendo a delegação"]]},
+      elara:{home:villageAt(321,580),work:villageAt(164,613),job:"esperando a escolta junto à placa da estrada",offset:11,
+        stops:[[...villageAt(175,597),"observando a estrada"],[...villageAt(171,623),"ajustando o capuz"]]}
     },
     stone:{
       julian:{home:villageAt(304,574),work:villageAt(372,306),job:"vigiando a margem",offset:1,
