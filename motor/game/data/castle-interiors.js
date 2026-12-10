@@ -1,4 +1,4 @@
-const furniture=(sprite,x,y,w,depth=0,light=0)=>({sprite,x,y,w,depth,light});
+const furniture=(sprite,x,y,w,depth=0,light=0,lightOffset=-7,lightX=0)=>({sprite,x,y,w,depth,light,lightOffset,lightX});
 
 export const archiveDoor={at:272,span:[109,161]};
 export const palaceFurnishings=["royalThrone","councilTable","archiveCase","stoneHearth",
@@ -11,28 +11,28 @@ export const castleWalls={
   archives:[...rim,[281,-150,13,354]]
 };
 export const castleFurniture={
-  // 0.10.99: tudo em pares simétricos e no mesmo tamanho (pedido de Marcos: nada solto no meio
-  // da sala nem estantes de tamanhos diferentes). Duas mesas iguais nas laterais do tapete.
   hall:[
-    furniture("royalThrone",0,-108,48,17),
-    furniture("wineBanner",-92,-150,30),furniture("wineBanner",92,-150,30),
-    furniture("stoneHearth",-228,-116,59,18,57),furniture("stoneHearth",228,-116,59,18,57),
-    furniture("councilTable",-172,10,100,23),furniture("councilTable",172,10,100,23),
-    furniture("bench",-180,150,44,12),furniture("bench",180,150,44,12),
-    furniture("floorCandles",-65,-104,16,8,36),furniture("floorCandles",65,-104,16,8,36),
-    furniture("floorCandles",-78,116,16,8,36),furniture("floorCandles",78,116,16,8,36)
+    furniture("royalThrone",0,-106,43,15),
+    furniture("wineBanner",-94,-149,24),furniture("wineBanner",94,-149,24),
+    furniture("stoneHearth",-228,-118,46,14,48,-22),furniture("stoneHearth",228,-118,46,14,48,-22),
+    furniture("palaceSconce",-152,-146,17,0,46,-16),furniture("palaceSconce",152,-146,17,0,46,-16),
+    furniture("palaceChair",-184,-67,18,8),furniture("palaceChair",185,-67,18,8),
+    furniture("palaceDesk",-184,-45,58,15),furniture("palaceDesk",185,-45,58,15),
+    furniture("bench",-222,-9,32,8),furniture("bench",223,-9,32,8),
+    furniture("bench",-136,141,35,8),furniture("bench",140,141,35,8)
   ],
-  // Estantes todas do mesmo tamanho: quatro na parede do fundo e duas fileiras de cada lado,
-  // como numa biblioteca. A mesa de leitura fica no meio, com o atril ao lado das estantes.
   archives:[
-    furniture("archiveCase",-224,-110,62,20),furniture("archiveCase",-150,-110,62,20),
-    furniture("archiveCase",150,-110,62,20),furniture("archiveCase",224,-110,62,20),
-    furniture("archiveCase",-222,40,62,20),furniture("archiveCase",-222,118,62,20),
-    furniture("archiveCase",222,40,62,20),furniture("archiveCase",222,118,62,20),
-    furniture("leafBanner",-74,-150,30),furniture("leafBanner",74,-150,30),
-    furniture("stoneHearth",0,-130,50,17,47),
-    furniture("councilTable",8,-10,104,25),furniture("archiveLectern",-133,15,33,14),
-    furniture("bench",-96,152,44,12),
-    furniture("floorCandles",-74,-44,14,8,30),furniture("floorCandles",88,-44,14,8,30)
+    ...[-224,-174,-124,124,174,224].map(x=>furniture("archiveWallCase",x,-124,47,13)),
+    furniture("leafBanner",-48,-150,19),furniture("leafBanner",48,-150,19),
+    furniture("stoneHearth",0,-126,42,14,58,-21),
+    furniture("palaceSconce",-85,-147,16,0,54,-15),furniture("palaceSconce",85,-147,16,0,54,-15),
+    // Nicasia's desk stands near the catalogues, with its own chair and oil lamp.
+    furniture("archiveLowCase",75,-59,43,12),
+    furniture("palaceChair",8,-31,18,8),furniture("archiveDesk",8,-10,52,14,29,-22,12),
+    // East bay: standing consultation near the collection. West: seated reading by the maps.
+    furniture("archiveLowCase",212,-59,46,12),furniture("archiveLectern",151,-53,25,10),
+    furniture("archiveLowCase",-213,104,46,12),furniture("palaceChair",-151,101,18,8),
+    furniture("archiveDesk",-151,121,52,14,27,-22,12),
+    furniture("bench",222,132,34,8)
   ]
 };

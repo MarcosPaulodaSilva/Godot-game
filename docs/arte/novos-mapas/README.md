@@ -24,7 +24,13 @@ Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreir
 
 ## Interiores Morigan
 
-O salão tem um corredor de audiência entre o trono, as mesas de conselho e a lareira. A Sala dos Relatórios concentra as estantes e os pontos de leitura nas bordas, com espaço para chegar à mesa de Nicasia. O atlas de mobiliário e as bases marcadas no mapa controlam o desenho e a colisão. Testes automatizados cobriram o acesso às estações dos moradores, o bloqueio da porta lateral antes da audiência, a ida e a volta do Arquivo e a recuperação de uma posição salva que passou a ocupar um móvel. [Salão e Arquivo na câmera de jogo](castle-interiors-in-game.jpg) · [Atlas](fontes/palace-furnishings.png) · [Planta interna](../../../motor/game/data/castle-interiors.js).
+O Salão Morigan preserva o corredor de audiência. Nas laterais do trono, cada posto de atendimento tem uma mesa de 58 unidades de largura, uma cadeira e um banco de espera. O herói tem 36 unidades de altura. Bancos perto da entrada deixam o eixo da passagem livre. As arandelas ficam na parede do fundo, junto às lareiras.
+
+No Arquivo, as estantes altas formam o acervo de fundo. A mesa de Nicasia fica junto ao catálogo. A leste há um atril de consulta em pé, e a oeste, uma mesa de leitura com cadeira, estante baixa e tapete. As lamparinas fazem parte das mesas. As bases dos móveis definem suas colisões, e a soleira sul acompanha o vão da saída. O mapa da sala mantém a posição dos postos dos moradores e a porta do Arquivo continua ligada à audiência.
+
+A chegada de Grünwald tem um poste de madeira ao lado da Estrada Real. No portão sul de Vadronia, um quadro de avisos com brasão azul e base de pedra fica junto à margem da avenida. Ambos usam a camada de objetos posicionáveis, com colisão na base e a pista livre. As pinturas externas e as coordenadas de viagem continuam sendo a referência do terreno.
+
+[Planta interna](../../../motor/game/data/castle-interiors.js) · [Preparo do mobiliário](../../../motor/art-tools/furniture-props.mjs) · [Objeto, camada e colisão no formato de mapas do Tiled](https://doc.mapeditor.org/en/stable/reference/json-map-format/).
 
 Na 0.10.97, os pisos foram repintados no estilo de Grünwald por `motor/art-tools/castle-rooms.py`, e a parede do fundo passou a ter 54 unidades. [Antes e depois](../castelo-unificado-0.10.97.jpg).
 

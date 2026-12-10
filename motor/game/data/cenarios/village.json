@@ -57,6 +57,12 @@
    "peca": "flowers",
    "x": -16,
    "y": 320
+  },
+  {
+   "peca": "signpost",
+   "x": -480,
+   "y": 112,
+   "escala": 1.4
   }
  ],
  "criaturas": [],

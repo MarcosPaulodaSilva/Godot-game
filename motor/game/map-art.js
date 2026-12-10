@@ -446,12 +446,35 @@ function paintedThreshold(ctx,x,y,w,h,open,accent) {
   ctx.strokeRect(x+2,y+2,w-4,h-4);
 }
 
+// The south doorway shares the width of the actual gap in the masonry.
+function castleFloorDetails(ctx,zone) {
+  if (zone==="archives") {
+    const x=-241,y=76,w=121,h=58;
+    ctx.fillStyle="#3d3026";ctx.fillRect(x,y,w,h);
+    ctx.fillStyle="#394b3f";ctx.fillRect(x+1,y+1,w-2,h-2);
+    ctx.strokeStyle="#94794f";ctx.lineWidth=1;ctx.strokeRect(x+4.5,y+4.5,w-9,h-9);
+    ctx.strokeStyle="#69735a";ctx.strokeRect(x+7.5,y+7.5,w-15,h-15);
+    for (let iy=y+11;iy<y+h-8;iy+=3) {
+      ctx.fillStyle=iy%2?"#425244":"#35473d";ctx.fillRect(x+9,iy,w-18,1);
+    }
+  }
+  const left=-50,top=186,width=100,height=24;
+  ctx.fillStyle="#3b3429";ctx.fillRect(left,top,width,height);
+  for (const [row,offset] of [[0,-7],[1,0],[2,-11]]) {
+    for (let x=left+offset;x<left+width;x+=23) {
+      const start=Math.max(left,x),end=Math.min(left+width,x+22),y=top+row*8;
+      ctx.fillStyle=row===0?"#88775b":"#807157";ctx.fillRect(start,y,end-start,7);
+      ctx.fillStyle="#a99773";ctx.fillRect(start,y,end-start,1);
+    }
+  }
+}
+
 const warmStops=[[0,.24,"246,176,94"],[1,0,"235,143,70"]];
 function drawWarmLights(ctx,camera,props,paint) {
   const warm={...paint,stops:warmStops};
-  for (const {x,y,light} of props) {
+  for (const {x,y,light,lightOffset=-7,lightX=0} of props) {
     if (!light || !insideCamera(camera,x,y,light)) continue;
-    drawGlow(ctx,x,y-7,light,"246,176,94",1,warm);
+    drawGlow(ctx,x+lightX,y+lightOffset,light,"246,176,94",1,warm);
   }
 }
 
@@ -561,6 +584,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     for (const [x,y] of cryptSconces(crypt,(view.progress.gates??[]).filter(g=>g.side==="north").map(g=>[g.span[0],g.span[2]])))
       props.push({sconce:true,x,y,w:10,light:0});
   }
+  if (castleFurniture[view.zone]) castleFloorDetails(ctx,view.zone);
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
   const depth=[];

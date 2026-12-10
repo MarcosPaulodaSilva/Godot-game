@@ -38,8 +38,12 @@ test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores
       assert.equal(col.blocked(x,y-depth/2,7),true,zone+" "+sprite);
     const spawn={x:0,y:155};
     assert.ok(clearSegment(col,spawn,{x:0,y:185},7),zone+" porta sul");
-    for (const {work:[x,y]} of Object.values(regions[zone].residents)) {
-      assert.ok(route(col,spawn,{x,y},7).length,zone+" posto de trabalho");
+    for (const [id,resident] of Object.entries(regions[zone].residents)) {
+      const points=[resident.home,resident.work,...resident.stops,...(resident.errands??[]).map(slot=>slot.point)];
+      for (const [x,y] of points) {
+        assert.equal(col.blocked(x,y,7),false,`${zone}: ${id} (${x}, ${y})`);
+        assert.ok(route(col,spawn,{x,y},7).length,`${zone}: ${id} (${x}, ${y})`);
+      }
     }
   }
   const hall=buildCollision("hall");
@@ -58,6 +62,24 @@ test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores
   assert.equal(s.collision.blocked(s.player.x,s.player.y,7),false);
 });
 
+test("a porta lateral do Salão abre após a audiência e a soleira do Arquivo traz o herói de volta",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const y=(archiveDoor.span[0]+archiveDoor.span[1])/2;
+  const advance=(x,y,steps=42)=>{
+    for (let i=0;i<steps;i++) s.step(1/60,{x,y});
+  };
+
+  s.place("hall",[235,y]);
+  advance(1,0);
+  assert.equal(s.zone,"hall");
+  s.campaign.quests.audience="done";
+  for (let i=0;i<42 && s.zone==="hall";i++) advance(1,0,1);
+  assert.equal(s.zone,"archives");
+  assert.equal(s.collision.blocked(s.player.x,s.player.y,s.player.r),false);
+  for (let i=0;i<42 && s.zone==="archives";i++) advance(0,1,1);
+  assert.equal(s.zone,"hall");
+  assert.deepEqual([s.player.x,s.player.y],[238,133]);
+});
 test("margem do lago, ponte, saída da vila e avenida do castelo mantêm acesso livre",()=>{
   const s=new Session({slot:"laboratorio"});
   const xy=([x,y])=>({x,y});
