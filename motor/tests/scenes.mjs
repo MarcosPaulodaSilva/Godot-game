@@ -90,6 +90,20 @@ test("Grünwald usa o cenário salvo pelo jogador e protege chegadas e postos",(
   assert.deepEqual(new SceneBook(broken).forZone("village"),normalizeScene(builtInScenes.village));
 });
 
+test("o mapa da Oficina usa as dimensões e o nome do cenário aberto",()=>{
+  const scene=normalizeScene(blank({id:"arena",nome:"Arena ampla",tamanho:[1200,800],chegada:[540,100]}));
+  const s=new Session({storage:storageWith(scene),slot:"laboratorio"});
+  s.scenery.use(scene);
+  s.place("oficina");
+  const menu=new Menus(s);
+  menu.key("Escape");
+  assert.ok(menu.action("map"));
+  const map=menu.model();
+  assert.deepEqual(map.size,[1200,800]);
+  assert.equal(map.zone,"Oficina de cenários · Arena ampla");
+  assert.deepEqual(map.player,{x:540,y:100});
+});
+
 test("a Oficina joga o cenário marcado, com criaturas e itens que voltam a cada visita",()=>{
   const scene=normalizeScene(blank({id:"arena",criaturas:[{tipo:"wolf",x:150,y:-80}],itens:[{item:"red_tonic",qtd:2,x:12,y:100}]}));
   const storage=storageWith(scene);

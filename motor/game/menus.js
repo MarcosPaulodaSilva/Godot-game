@@ -10,6 +10,7 @@ import { dayAt } from "./clock.js";
 import { KeyBindings, bindable, validBindings, keyName } from "./keybindings.js";
 import { gameVersion } from "./version.js";
 import { prologueLength } from "./prologue.js";
+import { sceneSize, workshopZone } from "./scenes.js";
 
 const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
@@ -812,17 +813,21 @@ export class Menus {
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
     if (page==="map") {
       const district=districts[s.zone];
+      const workshop=s.zone===workshopZone?s.sceneHere():null;
       // The crypt map shows the chamber where the hero stands, centred like any other map.
       const here=s.zone==="crypt"?s.cryptHere():null;
       const room=here?cryptChamberRect(here.chamber):null;
       const ox=room?room.x+room.w/2:0,oy=room?room.y+room.h/2:0;
       const shift=p=>p&&{...p,x:p.x-ox,y:p.y-oy};
       const tracked=questMarkers(s),resident=residentMarker(s);
-      return {page,zone:room?`${regionNames[s.zone]} · ${cryptChambers[here.chamber].name}`:regionNames[s.zone],zoneId:s.zone,
+      const area=room?cryptChambers[here.chamber].name:workshop?.nome;
+      const zone=area?`${regionNames[s.zone]} · ${area}`:regionNames[s.zone];
+      const size=room?[room.w,room.h]:workshop?sceneSize(workshop):[...regions[s.zone].size];
+      return {page,zone,zoneId:s.zone,
         painted:district?district.size:null,environment:state.environment,
         tracked:tracked&&{...tracked,points:tracked.points.map(shift)},
         resident:resident&&{...resident,point:shift(resident.point)},
-        size:room?[room.w,room.h]:[...regions[s.zone].size],player:shift({x:s.player.x,y:s.player.y}),targets:state.targets.map(shift),
+        size,player:shift({x:s.player.x,y:s.player.y}),targets:state.targets.map(shift),
         obstacles:s.collision.rects.map(shift),passages:mapPassages(s.zone,s.campaign,s.cleared,here).map(shift),
         terrain:district?{paths:district.paths,water:district.water}:null};
     }
