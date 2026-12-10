@@ -38,6 +38,14 @@ test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores
       assert.equal(col.blocked(x,y-depth/2,7),true,zone+" "+sprite);
     const spawn={x:0,y:155};
     assert.ok(clearSegment(col,spawn,{x:0,y:185},7),zone+" porta sul");
+    if (zone==="archives") {
+      const desks=props.filter(({sprite})=>sprite==="archiveCase" || sprite==="councilTable");
+      for (const {x,y,sprite} of desks) {
+        const front={x,y:y+14};
+        assert.equal(col.blocked(front.x,front.y,7),false,`${sprite} (${x}, ${y})`);
+        assert.ok(route(col,spawn,front,7).length,`acesso à frente de ${sprite} (${x}, ${y})`);
+      }
+    }
     for (const [id,resident] of Object.entries(regions[zone].residents)) {
       const points=[resident.home,resident.work,...resident.stops,...(resident.errands??[]).map(slot=>slot.point)];
       for (const [x,y] of points) {

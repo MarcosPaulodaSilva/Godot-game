@@ -24,9 +24,11 @@ Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreir
 
 ## Interiores Morigan
 
-O Salão Morigan preserva o corredor de audiência. Nas laterais do trono, cada posto de atendimento tem uma mesa de 58 unidades de largura, uma cadeira e um banco de espera. O herói tem 36 unidades de altura. Bancos perto da entrada deixam o eixo da passagem livre. As arandelas ficam na parede do fundo, junto às lareiras.
+O Salão Morigan preserva o corredor de audiência. Os postos retomam o sprite original das mesas de conselho, com 76 unidades em vez de 100 e colisão reduzida na mesma proporção. Cada posto tem assento de trabalho, castiçal e um banco de espera junto à circulação. As arandelas ficam na parede do fundo, junto às lareiras.
 
-No Arquivo, as estantes altas formam o acervo de fundo. A mesa de Nicasia fica junto ao catálogo. A leste há um atril de consulta em pé, e a oeste, uma mesa de leitura com cadeira, estante baixa e tapete. As lamparinas fazem parte das mesas. As bases dos móveis definem suas colisões, e a soleira sul acompanha o vão da saída. O mapa da sala mantém a posição dos postos dos moradores e a porta do Arquivo continua ligada à audiência.
+No Arquivo, as estantes originais formam o acervo de fundo e duas alas de consulta com corredores abertos. Há mesa de Nicasia junto ao catálogo, balcão perto da entrada, atril de consulta na ala leste e mesa de leitura com cadeira na ala oeste. Os pontos de contato dos móveis definem suas colisões. As rotas permitem chegar à frente das estantes e das mesas, e a porta lateral continua ligada à audiência.
+
+Os tapetes vinham inclinados na perspectiva da pintura, e o recorte da soleira cortava o último ornamento. O motor prolonga as lajes e tábuas das faixas vizinhas por baixo da antiga área do tapete. Os novos tapetes vermelho e verde usam textura da pintura, mas têm bordas e losangos desenhados no eixo da entrada. Ambos acabam antes da soleira.
 
 A chegada de Grünwald tem um poste de madeira ao lado da Estrada Real. No portão sul de Vadronia, um quadro de avisos com brasão azul e base de pedra fica junto à margem da avenida. Ambos usam a camada de objetos posicionáveis, com colisão na base e a pista livre. As pinturas externas e as coordenadas de viagem continuam sendo a referência do terreno.
 
