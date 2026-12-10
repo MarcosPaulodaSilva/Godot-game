@@ -273,7 +273,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkAcross(g,"y",179,0,1));
   assert.ok(walkOutdoor(g,"city"));
   assert.ok(g.view().targets.some(target=>target.id==="wedding"));
-  if (g.hour<6 || g.hour>=20) talk(g,"wait_morning","wait");
+  if (residentsAway(g.hour)) talk(g,"wait_morning","wait");
   assert.equal(talk(g,"wedding").choices[0]?.id,"vows");
   talk(g,"wedding","vows");
   assert.equal(g.journal().ending,"casamento");
@@ -323,6 +323,9 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.equal(g.campaign.flags.treatyNotes.otto,true);
   assert.match(talk(g,"julian").text,/fogueira/);
   assert.equal(g.campaign.quests.escort,"done");
+  nearby(g,"old_stone");
+  const [stoneX,stoneY]=regions.village.sites.old_stone;
+  for (let i=0;i<1200 && !residentsAway(g.hour) && distance(g.residents.elara,{x:stoneX,y:stoneY})>55;i++) g.step(STEP);
   assert.match(talk(g,"elara").text,/Pinheirais Negros/);
   assert.equal(walkOutdoor(g,"portal"),true);
   // The Guardian no longer flinches at every light blow (poise): like a person, this scripted
