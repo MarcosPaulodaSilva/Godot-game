@@ -10,6 +10,7 @@ import { outdoorPassages } from "../game/data/districts.js";
 import { catalog, itemFor } from "../game/equipment.js";
 import { combatStats } from "../game/progression.js";
 import { nicasiaVisitsVillage } from "../game/campaign.js";
+import { residentsAway } from "../game/clock.js";
 
 const PROFILES = {
   habil:     { reaction:.20, react:.80, jitter:5,  tonicAt:.35, aggression:.95, pulse:.6 },
@@ -99,7 +100,7 @@ function nearby(id) {
     const actor = g.residents[id];
     if (!actor && !site) { idle(600); continue; }
     const target = actor ?? { x:site[0], y:site[1] };
-    if (actor && (g.hour>=20 || g.hour<6)) {
+    if (actor && residentsAway(g.hour)) {
       const [x,y] = regions[g.zone].sites.wait_morning;
       walk({x,y}); g.interact("wait_morning","wait");
       continue;
@@ -342,7 +343,10 @@ const chapterFour = () => {
   walkOutdoor("city");
   for (const id of ["ambush-1","ambush-2","ambush-3"]) attempt(() => { prepare(); fight(id); });
   mark("emboscada");
-  talk("otto"); talk("julian"); talk("elara");
+  talk("otto"); talk("julian"); nearby("old_stone");
+  const [x,y]=regions.village.sites.old_stone;
+  for (let i=0;i<1200 && !residentsAway(g.hour) && distance(g.residents.elara,{x,y})>55;i++) idle(1);
+  talk("elara");
   spendPoints(); stockTonics(3); prepare();
   const enter = () => { if (g.zone!=="crypt") { prepare(); walkOutdoor("portal"); } };
   for (const id of ["crypt-sentry","crypt-captain","crypt-guardian"]) attempt(() => {

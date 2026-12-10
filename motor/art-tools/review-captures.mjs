@@ -11,7 +11,14 @@ await mkdir(out,{recursive:true});
 
 async function runtime(title) {
   const {game,surface}=await createNodeGame({pixelRatio:2,title});
-  const save=async name=>{game.advance(0);await writeFile(`${out}/${name}.png`,surface.encodeSync("png"));};
+  const save=async name=>{
+    game.advance(0);
+    for (let i=0;i<60 && game.arrival>0;i++) game.advance(1/60);
+    if (game.arrival>0) throw new Error(`A transição ainda cobre a captura ${name}`);
+    game.impact.announcePlace(null);
+    game.advance(0);
+    await writeFile(`${out}/${name}.png`,surface.encodeSync("png"));
+  };
   return {game,session:game.controls.session,save};
 }
 const near=(s,zone,x,y)=>{
@@ -43,7 +50,10 @@ const near=(s,zone,x,y)=>{
   }
 }
 {
-  const {save}=await runtime(true);
+  const {game,save}=await runtime(true);
+  game.controls.key("Escape",true);
+  game.controls.key("Escape",false);
+  for (let i=0;i<60;i++) game.advance(1/60);
   await save("titulo");
 }
 console.log("capturas em",out);

@@ -94,17 +94,21 @@ export const regions = {
 // lodge at the Guild in the capital and at the inn in Grünwald.
 export const guestResidents={
   city:{
-    leif:{home:[-295,-146],work:[-160,-50],job:"observando o pátio da Guilda",offset:5,stops:[[-130,-55,"conferindo o mapa da estrada"],[-250,-50,"conversando com os condutores"]]},
-    elara:{home:[-295,-146],work:[-18,58],job:"examinando as bancas da feira",offset:11,stops:[[2,36,"lendo os rótulos das ervas"],[-28,118,"observando o movimento da feira"]]}
+    leif:{home:cityAt(445,423),work:cityAt(589,467),shelter:cityAt(445,445),job:"observando o pátio da Guilda",offset:5,
+      stops:[[...cityAt(635,482),"conferindo o mapa da estrada"],[...cityAt(550,466),"conversando com os condutores"]]},
+    elara:{home:cityAt(454,425),work:cityAt(196,587),shelter:cityAt(180,588),job:"examinando as bancas da feira",offset:11,
+      stops:[[...cityAt(197,570),"lendo os rótulos das ervas"],[...cityAt(175,610),"observando o movimento da feira"]]}
   },
   village:{
     escort:{
-      julian:{home:[-291,-61],work:[-522,94],job:"vigiando a Estrada Real",offset:1,stops:[[-500,100,"conferindo a curva da estrada"],[-540,88,"protegendo a delegação"]]},
-      elara:{home:[-291,-61],work:[-548,98],job:"esperando a escolta",offset:11,stops:[[-556,90,"observando a estrada"],[-530,104,"ajustando o capuz"]]}
+      julian:{home:villageAt(304,574),work:[-522,94],job:"vigiando a Estrada Real",offset:1,stops:[[-500,100,"conferindo a curva da estrada"],[-540,88,"protegendo a delegação"]]},
+      elara:{home:villageAt(321,580),work:[-548,98],job:"esperando a escolta",offset:11,stops:[[-556,90,"observando a estrada"],[-530,104,"ajustando o capuz"]]}
     },
     stone:{
-      julian:{home:[-291,-61],work:[-462,12],job:"vigiando a margem",offset:1,stops:[[-440,14,"olhando a estrada"],[-480,10,"esperando Elara"]]},
-      elara:{home:[-291,-61],work:[-500,10],job:"observando a Pedra Marcada",offset:11,stops:[[-512,12,"comparando os entalhes"],[-490,14,"desenhando os traços"]]}
+      julian:{home:villageAt(304,574),work:villageAt(372,306),job:"vigiando a margem",offset:1,
+        stops:[[...villageAt(350,340),"vigiando o caminho da margem"],[...villageAt(380,301),"esperando Elara"]]},
+      elara:{home:villageAt(321,580),work:villageAt(346,326),job:"observando a Pedra Marcada",offset:11,
+        stops:[[...villageAt(342,307),"comparando os entalhes"],[...villageAt(365,327),"desenhando os traços"]]}
     }
   }
 };
