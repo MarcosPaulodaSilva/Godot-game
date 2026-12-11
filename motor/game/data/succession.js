@@ -83,6 +83,7 @@ export default {
   kian:{
     road:"Kian desenrola a planta de Nebelheim sobre a mesa. «Eu disse que um dia alguém ia precisar disto. Quem herdar vai precisar.» Ele aponta o traçado ao norte. «Henry vai querer contar quanto custa. Julian vai querer ir ver. Eu só quero que alguém leia antes de decidir.» Ele dobra a planta com cuidado. «Se você falar com a minha mãe, diga que a estrada é do reino, não do herdeiro.»",
     after:"Kian marca mais um trecho na planta de Nebelheim. «Seja quem for, vai encontrar isto pronto. É o que eu sei fazer.»",
+    afterSelection:"Kian estende a planta de Nebelheim sobre a mesa do salão. «Agora que minha mãe escreveu o nome, quero que vejam por onde as carroças vão passar. A estrada continua sendo de quem precisa dela.»",
     waiting:"Kian não tira os olhos da planta. «A mãe pediu que eu esperasse. Estou esperando com o lápis na mão.»"
   },
   nicasia:{
@@ -90,6 +91,7 @@ export default {
     married:" Ela segura sua mão sobre a capa. «E você também não precisa escolher por mim.»",
     friend:" Ela sorri de lado. «Você pode escolher. Você não é Morigan.»",
     after:"Nicasia passa a régua pela primeira página em branco. «Quando minha mãe escrever o nome, eu copio aqui. Com a data e com o que o reino disse antes.»",
+    afterSelection:"Nicasia abre o livro na mesa do Arquivo. «Copiei o nome do herdeiro e a data. Deixei ao lado o que as Casas disseram e os relatos que você trouxe. Quem abrir este livro vai poder ler como chegamos àquele nome.»",
     waiting:"Nicasia arruma os volumes do Conselho. «Minha mãe ainda está ouvindo. Eu também.»"
   }
 };

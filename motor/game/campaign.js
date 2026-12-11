@@ -466,7 +466,8 @@ function chapterFour(s,target,choice,zone) {
     const t=treaty.nicasia;
     if (open("kings_ledger")) {
       finish(s,"kings_ledger");
-      return answer(t.ledger+(married?t.ledgerMarried:t.ledgerFriend));
+      const tracing=s.flags.shardResponded?t.ledgerAfterShard:"";
+      return answer(t.ledger+(married?t.ledgerMarried:t.ledgerFriend)+tracing);
     }
     if (open("hypotheses")) {
       if (!t.records.some(([id])=>id===choice)) return answer(t.hypotheses,t.records);
@@ -476,7 +477,7 @@ function chapterFour(s,target,choice,zone) {
     }
     if (open("after_council")) {
       finish(s,"after_council");
-      return answer(t.after[married?"casamento":"amizade"]+(t.afterRecord[s.flags.heinrichRecord]??""));
+      return answer(t.after[married?"casamento":"amizade"]+(t.afterRecord[s.flags.heinrichRecord]??"")+t.next);
     }
     if (finished(s,"after_council")) return null;
     if (finished(s,"hypotheses")) return answer(t.closing);
@@ -601,10 +602,12 @@ function chapterFive(s,target,choice,zone) {
     return answer(line);
   }
   if (target==="kian") {
+    if (finished(s,"crown_council")) return answer(t.kian.afterSelection);
     if (open("kian_road")) {finish(s,"kian_road");return answer(t.kian.road);}
     return answer(finished(s,"kian_road")?t.kian.after:t.kian.waiting);
   }
   if (target==="nicasia" && zone!=="village") {
+    if (finished(s,"crown_council")) return answer(t.nicasia.afterSelection);
     if (open("nicasia_record")) {
       finish(s,"nicasia_record");
       return answer(t.nicasia.record+(s.flags.ending==="casamento"?t.nicasia.married:t.nicasia.friend));
@@ -619,7 +622,7 @@ export function shardAtReliquary(s,choice) {
   if (!unlocked(s,"shard_door") || finished(s,"shard_door")) return null;
   const t=treaty.shard;
   if (!(s.bag.ancient_shard>0)) return answer(t.missing);
-  if (choice!=="shard") return answer(t.offer,[["shard",t.choice]]);
+  if (choice!=="shard") return answer(finished(s,"kings_ledger")?t.offer:t.offerBeforeLedger,[["shard",t.choice]]);
   s.flags.shardResponded=true;
   finish(s,"shard_door");
   return answer(t.answer);

@@ -412,7 +412,9 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkAcross(g,"y",179,0,1));
   assert.equal(g.residents.leif,undefined,"Leif voltou para casa depois do Conselho");
   assert.ok(walkOutdoor(g,"city"));
-  assert.match(talk(g,"nicasia").text,/sucessão/);
+  const farewell=talk(g,"nicasia").text;
+  assert.match(farewell,/sucessão/);
+  assert.match(farewell,/Procure a carta dela/);
   assert.ok(g.journal(4).missions.every(m=>m.status==="concluída"));
   assert.equal(g.journal(4).objective,"Capítulo concluído.");
   assert.equal(g.journal().currentChapter,5,"a conversa com Nicasia abre o Capítulo 5");
