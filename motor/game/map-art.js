@@ -82,7 +82,7 @@ function sprite(ctx,img,x,y,w,h){
 
 // The flat 48 px stand-ins drawn by prepare-maps were replaced by painted props of the
 // same family. The opened chest has its own cut of the painted chest (prepare-maps).
-const paintedStandIns={stoneAltar:"stone",awning:"tent",plants:"flowers",ledger:"archiveLectern"};
+const paintedStandIns={stoneAltar:"stone",awning:"tent",ledger:"archiveLectern"};
 
 function drawProp(ctx,images,p) {
   const standIn=paintedStandIns[p.sprite];
@@ -414,7 +414,6 @@ function fixtures(view,atmosphere=true) {
       anchored("awning",villageAt(695,209),36,27);
       anchored("bench",villageAt(692,202),21);
     }
-    if (progress.ceremony) for (const pt of [[661,502],[687,503],[757,506]]) anchored("plants",villageAt(...pt),16);
     const pulse=.5+.5*Math.sin((view.environment?.seconds??0)*3.2);
     const trackingHerbs=view.objective?.id==="herbs" && view.objective.status==="em andamento";
     for (const id of ["herb_north","herb_east","herb_south"]) if (!progress.harvested.includes(id)) {

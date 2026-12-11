@@ -112,6 +112,22 @@ test("a prova com Henry pede duas peles a Otto sem fechar o menu dele",()=>{
   assert.equal(s.campaign.quests.brothers_trial,"done");
 });
 
+test("a escolha na primeira audiência permite ouvir Otto e entregar as peles na mesma visita",()=>{
+  const s=chapterFive();
+  const briefing=interactCampaign(s.campaign,"beatrice");
+  assert.deepEqual(briefing.choices.map(choice=>choice.id),["henry","julian"]);
+  assert.match(interactCampaign(s.campaign,"beatrice","henry").text,/Duas peles de lobo/);
+  s.campaign.bag.wolf_pelt=2;
+  assert.match(interactCampaign(s.campaign,"otto").text,/quantas camas/);
+  assert.equal(s.campaign.bag.wolf_pelt,2);
+  assert.match(interactCampaign(s.campaign,"otto").text,/forra as caixas/);
+  assert.equal(s.campaign.bag.wolf_pelt,0);
+  assert.match(interactCampaign(s.campaign,"beatrice").text,/Henry fechou a conta/);
+  assert.notEqual(s.campaign.quests.crown_council,"done");
+  assert.equal(s.view().chapter.missions.find(m=>m.id==="crown_council").status,"bloqueada");
+  assert.match(interactCampaign(s.campaign,"beatrice").text,/Ainda faltam vozes/);
+});
+
 test("a prova com Julian conta duas sombras derrotadas depois da escolha",()=>{
   const s=afterVoices();
   s.campaign.flags.shadowsDefeated=5;

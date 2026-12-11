@@ -2,6 +2,20 @@ import { personalAdjustment } from "./social.js";
 
 const option=(id,label)=>({id,label});
 const say=(text,choices=[])=>({text,choices});
+const knowsNicasia=quests=>quests.field_review==="done" || quests.work==="done";
+const canTalkAboutPace=({quests,flags})=>quests.ending==="done" && !!flags.nicasiaMargin && flags.ending!=="casamento";
+const canShareTea=({quests,flags})=>quests.after_council==="done" && flags.nicasiaPace==="aproximar" && flags.ending!=="casamento";
+const nicasiaPaces={
+  aproximar:{label:"Gostaria de te conhecer melhor, aos poucos",status:"Conhecendo-se melhor",
+    detail:"Vocês combinaram dividir conversas fora do trabalho.",
+    reply:"Nicasia deixa a pasta de lado. «Eu também gostaria. Podemos começar com um chá em algum dia em que nenhum de nós venha entregar papel.»"},
+  amizade:{label:"Quero que a gente siga como amigos",status:"Amizade",
+    detail:"Vocês escolheram a amizade e continuam a conversar.",
+    reply:"Nicasia sorri. «Quero isso também. Um amigo pode bater à porta só para conversar. Volte mesmo quando não tiver notícia da estrada.»"},
+  tempo:{label:"Prefiro deixar essa conversa para depois",status:"Tempo para conversar",
+    detail:"Nicasia respeita o ritmo combinado.",
+    reply:"Nicasia assente. «Tudo bem. Podemos voltar ao assunto quando os dois tiverem vontade. Amanhã eu ainda vou querer saber como está a margem.»"}
+};
 
 export function canRecruitKonrad(campaign,fame) {
   const {quests,flags}=campaign;
@@ -9,9 +23,15 @@ export function canRecruitKonrad(campaign,fame) {
     (flags.konradDuty!=null || fame>=3 && personalAdjustment(campaign,"konrad")>=0);
 }
 
-export function bondOptions({quests},id) {
+export function bondOptions(campaign,id) {
+  const {quests}=campaign;
   if (id==="konrad" && quests.road==="done") return [option("bond:watch","Conversar sobre a ronda")];
-  if (id==="nicasia" && quests.field_review==="done") return [option("bond:margin","Perguntar como ela está")];
+  if (id==="nicasia" && knowsNicasia(quests)) {
+    const options=[option("bond:margin","Perguntar como ela está")];
+    if (canTalkAboutPace(campaign)) options.push(option("bond:pace","Conversar sobre o ritmo de vocês"));
+    if (canShareTea(campaign)) options.push(option("bond:tea","Dividir um chá fora do trabalho"));
+    return options;
+  }
   return [];
 }
 
@@ -39,6 +59,21 @@ function konradBond(campaign,choice) {
 
 function nicasiaBond(campaign,choice) {
   const {flags}=campaign;
+  if (choice==="bond:tea" && canShareTea(campaign)) {
+    if (flags.nicasiaTea)
+      return say("Nicasia afasta uma pilha para abrir espaço. «Eu gostei daquele chá. Me conta como foi seu dia antes que eu volte a perguntar da estrada.»");
+    flags.nicasiaTea=true;
+    return say("Nicasia serve duas xícaras e deixa os papéis fechados. «Na margem, eu tinha sempre uma pergunta pronta. Hoje eu queria só ouvir. Tem alguma coisa de que você sente falta desde que chegou aqui?» Ela também conta do que sente falta. Quando o chá esfria, vocês combinam repetir a pausa outro dia.");
+  }
+  if (canTalkAboutPace(campaign)) {
+    if (choice==="bond:pace") return say("Nicasia fecha o caderno. «Foi bom conversar naquele dia. Queria saber como você se sente quando a gente se encontra fora do trabalho.»",
+      Object.entries(nicasiaPaces).map(([id,pace])=>option(`bond:${id}`,pace.label)));
+    const pace=choice.slice("bond:".length);
+    if (Object.hasOwn(nicasiaPaces,pace)) {
+      flags.nicasiaPace=pace;
+      return say(nicasiaPaces[pace].reply);
+    }
+  }
   if (!flags.nicasiaMargin && ["bond:listen","bond:quiet"].includes(choice)) {
     flags.nicasiaMargin=choice==="bond:listen"?"ouviu":"respeitou";
     return say(choice==="bond:listen"
@@ -47,8 +82,6 @@ function nicasiaBond(campaign,choice) {
   }
   if (choice!=="bond:margin") return null;
   if (flags.ending==="casamento") return say("Nicasia separa o caderno de casa do caderno da Guilda. «Reservei a manhã para a margem. Depois eu quero te contar do resto, sem relatório pelo meio.»");
-  if (flags.ending==="amizade") return say("Nicasia abre espaço à mesa. «Pode voltar mesmo quando não vier com notícia. É bom ter alguém com quem eu possa discordar e ainda dividir um chá.»");
-  if (flags.endingDeferred) return say("Nicasia abre o caderno de trabalho. «O tempo que você pediu está combinado. Hoje podemos só falar da travessia.»");
   if (flags.nicasiaMargin) return say(flags.nicasiaMargin==="ouviu"
     ? "Nicasia sorri quando vê você. «Depois daquela conversa, pedi que duas testemunhas lessem a própria folha. Uma me corrigiu. Foi bom ter deixado.»"
     : "Nicasia aponta para o banco. «Voltei aqui sozinha e consegui ouvir a água sem ter de anotá-la. Hoje consigo falar um pouco.»");
@@ -59,7 +92,7 @@ function nicasiaBond(campaign,choice) {
 export function bondAction(campaign,id,choice) {
   if (typeof choice!=="string" || !choice.startsWith("bond:")) return null;
   if (id==="konrad" && campaign.quests.road==="done") return konradBond(campaign,choice);
-  if (id==="nicasia" && campaign.quests.field_review==="done") return nicasiaBond(campaign,choice);
+  if (id==="nicasia" && knowsNicasia(campaign.quests)) return nicasiaBond(campaign,choice);
   return null;
 }
 
@@ -83,21 +116,23 @@ export function bondView(campaign,fame,nicasiaInVillage) {
     konradNote+=" Dois toques no escudo são o sinal combinado de recuo.";
 
   let nicasia="Trabalho no Arquivo", nicasiaNote="Ela separa os relatos à medida que chegam ao castelo.";
-  if (flags.ending || flags.betrothed || flags.endingDeferred) {
-    nicasia=flags.ending==="casamento"?"Casados":flags.ending==="amizade"?"Amizade":
-      flags.betrothed?"Noivado":"Resposta em aberto";
-    nicasiaNote=flags.ending==="casamento"?"A travessia ainda faz parte do trabalho dela.":
-      flags.ending==="amizade"?"Vocês continuam a conversar depois da conferência.":
-      flags.betrothed?"Ela espera os votos na praça de Grünwald.":"Ela respeita o tempo que você pediu.";
+  const pace=Object.hasOwn(nicasiaPaces,flags.nicasiaPace)?nicasiaPaces[flags.nicasiaPace]:null;
+  if (flags.ending==="casamento") {
+    nicasia="Casados";nicasiaNote="A travessia ainda faz parte do trabalho dela.";
+  } else if (pace) {
+    nicasia=pace.status;
+    nicasiaNote=flags.nicasiaPace==="aproximar" && flags.nicasiaTea?"Vocês começaram a dividir um tempo juntos fora dos relatórios.":pace.detail;
+  } else if (flags.ending==="amizade" || flags.endingDeferred || flags.betrothed) {
+    nicasia=flags.ending==="amizade"?"Amizade":"Tempo para conversar";
+    nicasiaNote=flags.ending==="amizade"?"Vocês continuam a conversar depois da conferência.":
+      "A conversa pessoal pode esperar. O registro da travessia segue no Arquivo.";
   } else if (quests.confidence==="done" || flags.nicasiaMargin) {
     nicasia="Confiança conquistada";
     nicasiaNote=flags.nicasiaMargin?"Ela lembra da conversa fora do trabalho.":"Vocês decidiram juntos como proteger as testemunhas.";
   } else if (quests.survey==="done") {
     nicasia="Trabalho em conjunto";nicasiaNote="A investigação da cheia aproximou vocês.";
   }
-  const location=nicasiaInVillage
-    ? flags.betrothed?"Praça de Grünwald":"Grünwald, entre a margem e a vila"
-    : "Arquivo em Vadronia";
+  const location=nicasiaInVillage?"Grünwald, entre a margem e a vila":"Arquivo em Vadronia";
   return [
     {id:"konrad",name:"Konrad",status:konrad,detail:konradNote},
     {id:"nicasia",name:"Nicasia",status:nicasia,detail:nicasiaNote,location}

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { Menus } from "../game/menus.js";
 import { civicState } from "../game/community.js";
+import { interactCampaign } from "../game/campaign.js";
 
 const ids=["falkenberg","eichenwald","silberhain"];
 const moveTo=(s,id)=>Object.assign(s.player,{x:s.residents[id].x,y:s.residents[id].y});
@@ -75,7 +76,9 @@ test("cada Casa concede seu próprio apoio uma vez, persistido com os termos",()
     assert.equal(civicState(s).metrics[metric],Math.min(100,metrics[metric]+amount));
     s.lab.visit("archives");
     moveTo(s,"nicasia");
-    assert.deepEqual(s.interact("nicasia").choices.map(choice=>choice.id),["casamento","amizade","tempo"]);
+    assert.match(s.interact("nicasia").text,/cópia do termo/);
+    assert.equal(s.journal().currentChapter,4);
+    assert.equal(s.campaign.flags.ending,undefined);
     s.lab.visit("village");
     moveTo(s,contact);
     assert.ok(s.interact(contact,"topics").choices.some(choice=>choice.id==="house_followup"));
@@ -97,7 +100,8 @@ test("saves do salão recebem os enviados e conferências antigas continuam conc
   assert.equal(s.journal().missions.find(q=>q.id==="delegations").status,"concluída");
   assert.equal(s.journal().housePledge,null);
   assert.equal(s.campaign.flags.betrothed,true);
-  s.lab.visit("village","wedding");
-  s.interact("wedding","vows");
-  assert.equal(s.journal().ending,"casamento");
+  assert.match(interactCampaign(s.campaign,"nicasia",null,"archives").text,/cópia do termo/);
+  assert.equal(s.journal().currentChapter,4);
+  assert.equal(s.campaign.flags.betrothed,true);
+  assert.equal(s.journal().ending,null);
 });
