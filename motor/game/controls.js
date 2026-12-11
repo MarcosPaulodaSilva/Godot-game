@@ -3,6 +3,7 @@ import { Session } from "./session.js";
 import { Menus } from "./menus.js";
 import { GameSound } from "./sound.js";
 import { MenuCanvas } from "./menu-canvas.js";
+import { combatStats } from "./progression.js";
 
 // The d-pad drinks from the belt during play: left 1, up 2, right 3.
 const padActions=[[0,"Space"],[2,"KeyQ"],[3,"KeyR"],[4,"ShiftLeft"],[5,"mouse0"],[6,"mouse2"],
@@ -71,7 +72,7 @@ export function createGameControls(options={}) {
   let padStick={x:0,y:0};
   let padButtons=[],padNeedsNeutral=false;
   // Attack and dodge presses waiting for the hero to be free (see bufferTime).
-  const buffered={attack:0,dash:0,swap:0,pulse:0};
+  const buffered={attack:0,offhand:0,dash:0,swap:0,pulse:0};
   // Panel sounds waiting for the next frame, and world cues waiting for the runtime's effects.
   let uiSounds=[],cues=[];
   const heardNotices=new WeakSet();
@@ -83,7 +84,7 @@ export function createGameControls(options={}) {
   const any=(...keys)=>keys.some(key=>held.has(key));
   const clearActions=()=>{
     pressed.clear();
-    buffered.attack=buffered.dash=buffered.swap=buffered.pulse=0;
+    buffered.attack=buffered.offhand=buffered.dash=buffered.swap=buffered.pulse=0;
     for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2","key:attack","key:secondary"]) held.delete(key);
     menus.session.player.bowCharge=null;
   };
@@ -149,10 +150,12 @@ export function createGameControls(options={}) {
         if (x || y || buttons.some(Boolean)) return;
         padNeedsNeutral=false;
       }
+      const startedMoving=tilted && !padStick.x && !padStick.y;
       padStick={x,y};
       const rising=i=>buttons[i]&&!padButtons[i];
-      // The stick and the action buttons aim by the hero's facing, as the keyboard does.
-      if (!menus.page && (x || y || padActions.some(([i])=>rising(i)))) keyAim=true;
+      // Switch aim when the stick leaves neutral or a pad action starts. A held stick
+      // still moves the hero without taking aim away from a more recent mouse input.
+      if (!menus.page && (startedMoving || padActions.some(([i])=>rising(i)))) keyAim=true;
       if (x || y || buttons.some((on,i)=>on && !padButtons[i])) device="pad";
       const wasPanel=!!menus.page;
       const bindings=wasPanel?padMenu:[[1,"KeyE"],[8,"KeyI"],[9,"Escape"]];
@@ -209,7 +212,15 @@ export function createGameControls(options={}) {
       const previous=menus.session.player.hp, priorSwing=menus.session.player.swing;
       const wasPanel=menus.page;
       if (!menus.page) panel.cancelDrag();
-      if (pressed.has("mouse0")||pressed.has("pad:mouse0")||pressed.has("key:attack")) buffered.attack=bufferTime;
+      if (pressed.has("mouse0")||pressed.has("pad:mouse0")||pressed.has("key:attack")) {
+        buffered.attack=bufferTime;
+        buffered.offhand=0;
+      }
+      const secondary=pressed.has("mouse2")||pressed.has("pad:mouse2")||pressed.has("key:secondary");
+      if (secondary && combatStats(menus.session).secondaryAction==="offhand") {
+        buffered.offhand=bufferTime;
+        buffered.attack=0;
+      }
       if (pressed.has("Space")||pressed.has("pad:Space")) buffered.dash=bufferTime;
       // Weapon swap and the skill wait for the hero like the attack does, instead of being lost mid-swing.
       if (pressed.has("KeyQ")||pressed.has("pad:KeyQ")) buffered.swap=actionBuffer;
@@ -219,7 +230,7 @@ export function createGameControls(options={}) {
         x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
         y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
         run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:buffered.attack>0,
-        secondary:pressed.has("mouse2")||pressed.has("pad:mouse2")||pressed.has("key:secondary"),
+        secondary,offhand:buffered.offhand>0,
         secondaryHeld:any("mouse2","pad:mouse2","key:secondary"),
         dash:buffered.dash>0,swap:buffered.swap>0,pulse:buffered.pulse>0,aim:keyAim?undefined:aim,
         belt:beltKeys.findIndex(([key,pad])=>pressed.has(key)||pressed.has(pad)||pressed.has("pad:"+key))
@@ -227,6 +238,7 @@ export function createGameControls(options={}) {
       const s=menus.session,current=s.player;
       const swung=!!current.swing && current.swing!==priorSwing;
       buffered.attack=swung?0:Math.max(0,buffered.attack-dt);
+      buffered.offhand=swung || current.weapon!==priorWeapon?0:Math.max(0,buffered.offhand-dt);
       buffered.dash=current.dodge>priorDodge?0:Math.max(0,buffered.dash-dt);
       buffered.swap=current.weapon!==priorWeapon?0:Math.max(0,buffered.swap-dt);
       buffered.pulse=(current.skillCooldown??0)>priorCooldown?0:Math.max(0,buffered.pulse-dt);

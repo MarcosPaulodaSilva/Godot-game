@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { Menus } from "../game/menus.js";
-import { campaignLetters, chapterNumber, createCampaign, interactCampaign } from "../game/campaign.js";
+import { campaignLetters, chapterNumber, createCampaign, interactCampaign, shardAtReliquary } from "../game/campaign.js";
 import { councilScores, decideStances } from "../game/houses.js";
 import { questMarkers } from "../game/objectives.js";
 import { guestResidents, regions } from "../game/regions.js";
@@ -199,11 +199,17 @@ test("o relicário pede o Fragmento e mantém o baú da expedição",()=>{
   assert.ok(missing.choices.some(o=>o.id==="claim"));
   s.campaign.bag.ancient_shard=1;
   const offer=s.interact("crypt_reliquary");
+  assert.match(offer.text,/três sulcos/);
+  assert.doesNotMatch(offer.text,/diário de Heinrich/);
   assert.deepEqual(offer.choices.map(o=>o.id),["claim","shard"]);
   assert.match(s.interact("crypt_reliquary","shard").text,/três traços/);
   assert.equal(s.campaign.quests.shard_door,"done");
   assert.equal(s.campaign.bag.ancient_shard,1,"o fragmento continua com o jogador");
   assert.match(s.interact("crypt_reliquary","claim").text,/encontrou/);
+  assert.match(interactCampaign(s.campaign,"nicasia",null,"archives").text,/os traços que copiou atrás do relicário/);
+
+  const ledgerFirst=afterChapterThree("amizade",["summons","north_guests","pine_guests","kings_ledger","escort","old_marks"]);
+  assert.match(shardAtReliquary(ledgerFirst.campaign).text,/diário de Heinrich/);
 });
 
 test("saves do fim do Capítulo 3 seguem para o Capítulo 4 e guardam os hóspedes",()=>{

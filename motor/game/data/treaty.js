@@ -37,6 +37,7 @@ export default {
     ledger:"Nicasia abre um volume de capa gasta. «Procurei o acordo de passagem que meu pai assinou e achei o diário de viagens do último ano dele.» Ela separa duas pilhas. «Aqui o que alguém pode conferir: datas, audiências, a assinatura do tratado. Aqui o que só ele sabia.» Na margem de uma página há três traços que seguem uma curva. «Parece o sinal do fragmento que você trouxe da cripta. Parece. Não vou escrever mais do que isso.»",
     ledgerMarried:" Ela segura sua mão por um instante. «Eu não esperava encontrar a letra dele hoje.»",
     ledgerFriend:" Ela fecha o volume devagar. «Obrigada por ficar enquanto eu lia.»",
+    ledgerAfterShard:" Você mostra a Nicasia os traços que copiou atrás do relicário. Ela aproxima o diário da cópia. «A curva se parece. Vamos conferir a ordem dos traços com calma.»",
     ledgerWait:"Nicasia mantém o diário do pai fechado sobre a mesa. «Quando o tratado, a estrada e a cripta tiverem algo a dizer, a gente compara tudo aqui.»",
     hypotheses:"Adela, de Silberhain, desceu ao Arquivo com as cópias da Guilda. Vocês põem lado a lado o desenho de Heinrich, o fragmento e os traços que você copiou na cripta. A forma se parece. A ordem, não. Adela anota três hipóteses que se contradizem e diz isso em voz alta. Nicasia respira fundo. «Nada disso explica o que aconteceu com meu pai. Como guardamos o que encontramos?»",
     records:[["familia","Guardar os registros com a família"],["silberhain","Entregar cópias a Silberhain para estudo"],["arquivo","Registrar no Arquivo como hipótese aberta"]],
@@ -54,6 +55,7 @@ export default {
       silberhain:" «Adela já mandou dizer que tem uma quarta hipótese. Eu pedi que ela não durma por causa disso.»",
       arquivo:" «Duas pessoas já leram a ficha do meu pai. Nenhuma inventou uma história nova. É um começo.»"
     },
+    next:" «Minha mãe ainda quer ouvir o povo da estrada. Procure a carta dela quando sair daqui.»",
     closing:"Nicasia guarda os papéis do Conselho. «O resto fica para os próximos meses.»"
   },
   henry:{
@@ -95,6 +97,7 @@ export default {
   kianAfter:"Kian mostra a planta de Nebelheim. «Um dia alguém vai precisar dela. Eu prefiro estar pronto.»",
   shard:{
     offer:"Atrás do relicário, os sulcos da parede lembram os traços do diário de Heinrich.",
+    offerBeforeLedger:"Atrás do relicário, você vê três sulcos que acompanham uma curva. O Fragmento do Guardião tem um sinal parecido.",
     choice:"Aproximar o Fragmento do Guardião",
     missing:"Os sulcos atrás do relicário lembram o sinal do Fragmento do Guardião, mas você não está com ele.",
     answer:"O fragmento esquenta na sua mão. Atrás do relicário, uma fileira de entalhes que você nunca tinha visto acende em linhas pálidas: três traços que seguem uma curva, repetidos até sumirem na pedra. A luz dura uma respiração e se apaga. Nada se abre. Você copia os traços como consegue."
