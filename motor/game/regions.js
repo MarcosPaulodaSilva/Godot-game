@@ -1,6 +1,6 @@
 import { CollisionWorld } from "../engine/collision.js";
 import { cityAt, crossingSite, districtScale, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
-import { archiveDoor, castleFurniture, castleWalls } from "./data/castle-interiors.js";
+import { archiveDoor, castleFurniture, castleStations, castleWalls } from "./data/castle-interiors.js";
 import { cryptChambers, cryptPlans, cryptWall } from "./data/crypt-chambers.js";
 import villageMask from "./data/colisao-village.json" with {type:"json"};
 import cityMask from "./data/colisao-city.json" with {type:"json"};
@@ -38,6 +38,11 @@ export function maskRects(zone) {
 
 export { crossingSite };
 
+const {deskXs:[recordsDesk,mapsDesk],deskY:hallDeskY}=castleStations.hall;
+const {clerk,study}=castleStations.archives;
+const hallDeskFront=hallDeskY+16;
+const clerkDeskFront=clerk.y+16;
+
 export const regions = {
   village: {
     size:districts.village.size, spawn:[0,90],
@@ -69,9 +74,11 @@ export const regions = {
   hall:{
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
     residents:{
-      beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",offset:4,stops:[[-78,-53,"revisando os pedidos da Coroa"],[51,-64,"conferindo a lista da audiência"]],errands:[{from:13,to:15,point:[-92,-48],activity:"conferindo o despacho"}]},
-      kian:{home:[119,-70],work:[133,-54],job:"checando as plantas",offset:10,stops:[[148,-36,"comparando amostras da margem"],[116,-84,"conferindo a escala dos mapas"]]},
-      henry:{home:[-158,-107],work:[-115,-61],job:"comparando os registros",offset:6,stops:[[-142,-52,"checando os pesos da remessa"],[-104,-30,"revisando as contas com a Guilda"]]},
+      beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",offset:4,stops:[[-78,-53,"revisando os pedidos da Coroa"],[51,-64,"conferindo a lista da audiência"]],errands:[{from:13,to:15,point:[recordsDesk+48,hallDeskFront],activity:"conferindo o despacho"}]},
+      kian:{home:[119,-70],work:[mapsDesk,hallDeskFront],job:"checando as plantas",offset:10,
+        stops:[[mapsDesk-26,hallDeskFront,"comparando amostras da margem"],[mapsDesk+26,hallDeskFront,"conferindo a escala dos mapas"]]},
+      henry:{home:[-158,-107],work:[recordsDesk,hallDeskFront],job:"comparando os registros",offset:6,
+        stops:[[recordsDesk-26,hallDeskFront,"checando os pesos da remessa"],[recordsDesk+26,hallDeskFront,"revisando as contas com a Guilda"]]},
       julian:{home:[152,-110],work:[108,33],job:"ouvindo os condutores",offset:1,stops:[[129,53,"conferindo a escala da guarda"],[89,21,"revendo o trecho da escolta"]]},
       falkenberg:{home:[172,104],work:[146,72],job:"conferindo a escala da estrada",offset:6,stops:[[166,66,"marcando os postos da ronda"],[144,88,"revisando o turno dos guardas"]]},
       eichenwald:{home:[-172,104],work:[-140,64],job:"revisando as contas da remessa",offset:13,stops:[[-158,54,"comparando os pesos da carga"],[-143,83,"organizando a próxima remessa"]]},
@@ -80,7 +87,9 @@ export const regions = {
   },
   archives:{
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
-    residents:{nicasia:{home:[57,-91],work:[29,17],job:"organizando os relatos",offset:6,stops:[[49,27,"comparando testemunhos na mesa"],[12,39,"separando os depoimentos reservados"]],errands:[{from:15,to:16.5,point:[-135,40],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
+    residents:{nicasia:{home:[57,-91],work:[clerk.x,clerkDeskFront],job:"organizando os relatos",offset:6,
+      stops:[[clerk.x+24,clerkDeskFront,"comparando testemunhos na mesa"],[clerk.x-24,clerkDeskFront,"separando os depoimentos reservados"]],
+      errands:[{from:15,to:16.5,point:[study.deskXs[0],study.lecternY+14],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
   },
   // Lugar dos cenários próprios feitos no editor (scenes.js): tamanho, chegada, criaturas e
   // itens vêm do cenário em uso. Só o Laboratório e o botão Testar do editor levam até aqui.
