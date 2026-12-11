@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
-import { archiveDoor, castleFurniture } from "../game/data/castle-interiors.js";
+import { archiveDoor, castleEntrance, castleFurniture, castleStations } from "../game/data/castle-interiors.js";
 import { buildCollision, detectExit, mapPassages, regions } from "../game/regions.js";
 import { clearSegment, route } from "../game/routes.js";
 import { makeRandom } from "../game/map-art.js";
@@ -70,6 +70,35 @@ test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores
   assert.equal(s.collision.blocked(s.player.x,s.player.y,7),false);
 });
 
+test("o mobiliário do castelo segue o eixo da soleira e mantém os corredores livres",()=>{
+  const axis=castleEntrance.x;
+  for (const zone of ["hall","archives"]) {
+    const props=castleFurniture[zone];
+    for (const {sprite,x,y,w,depth} of props) {
+      assert.ok(props.some(p=>p.sprite===sprite && p.x===2*axis-x && p.y===y && p.w===w && p.depth===depth),
+        `${zone}: ${sprite} em (${x}, ${y})`);
+    }
+    const end=zone==="hall"?-88:23;
+    assert.ok(clearSegment(buildCollision(zone),{x:axis,y:castleEntrance.y},{x:axis,y:end},7),zone);
+  }
+  for (const [zone,station] of [["hall",castleStations.hall],["archives",castleStations.archives.study]]) {
+    for (const x of station.deskXs) {
+      const fronts=castleFurniture[zone];
+      assert.ok(fronts.some(p=>p.sprite==="councilTable" && p.x===x && p.y===station.deskY));
+      assert.ok(fronts.some(p=>p.sprite==="palaceChair" && p.x===x && p.y===station.seatY));
+    }
+  }
+  const shelves=castleFurniture.archives.filter(p=>p.sprite==="archiveCase");
+  const col=buildCollision("archives");
+  for (const y of new Set(shelves.map(shelf=>shelf.y))) {
+    const wing=shelves.filter(shelf=>shelf.y===y && shelf.x>axis).sort((a,b)=>a.x-b.x);
+    assert.ok(wing.length>=2);
+    for (let i=1;i<wing.length;i++) assert.equal(wing[i].x-wing[i-1].x,60);
+    for (const sign of [-1,1]) {
+      assert.ok(clearSegment(col,{x:axis+sign*95,y:y+18},{x:axis+sign*260,y:y+18},7));
+    }
+  }
+});
 test("a porta lateral do Salão abre após a audiência e a soleira do Arquivo traz o herói de volta",()=>{
   const s=new Session({slot:"laboratorio"});
   const y=(archiveDoor.span[0]+archiveDoor.span[1])/2;

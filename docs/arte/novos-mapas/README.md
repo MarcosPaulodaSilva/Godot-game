@@ -26,7 +26,9 @@ Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreir
 
 O Salão Morigan preserva o corredor de audiência. Os postos retomam o sprite original das mesas de conselho, com 76 unidades em vez de 100 e colisão reduzida na mesma proporção. Cada posto tem assento de trabalho, castiçal e um banco de espera junto à circulação. As arandelas ficam na parede do fundo, junto às lareiras.
 
-No Arquivo, as estantes originais formam o acervo de fundo e duas alas de consulta com corredores abertos. Há mesa de Nicasia junto ao catálogo, balcão perto da entrada, atril de consulta na ala leste e mesa de leitura com cadeira na ala oeste. Os pontos de contato dos móveis definem suas colisões. As rotas permitem chegar à frente das estantes e das mesas, e a porta lateral continua ligada à audiência.
+No Arquivo, as estantes originais formam o acervo de fundo e duas alas de consulta com corredores abertos. O posto central reúne o atendimento e os registros de Nicasia. Cada ala tem um atril de consulta e uma mesa de leitura com cadeira. Os pontos de contato dos móveis definem suas colisões. As rotas permitem chegar à frente das estantes e das mesas, e a porta lateral continua ligada à audiência.
+
+A entrada, o tapete principal e o trono compartilham o eixo x = 0. O Salão coloca as mesas em x = ±184 na mesma linha, com cadeiras, bancos e castiçais espelhados. No Arquivo, o balcão de consulta fica no eixo central, as estantes usam colunas separadas por 60 unidades e suas frentes ficam em duas linhas. Os postos de leitura ficam em x = ±173, com mesas, assentos, tapetes, atris e castiçais alinhados. A lateral do Salão usa o mesmo intervalo para a pedra da soleira e o vão na colisão. As duas passagens reutilizam recortes da alvenaria próxima para fazer a junção com a pintura.
 
 Os tapetes vinham inclinados na perspectiva da pintura, e o recorte da soleira cortava o último ornamento. O motor prolonga as lajes e tábuas das faixas vizinhas por baixo da antiga área do tapete. Os novos tapetes vermelho e verde usam textura da pintura, mas têm bordas e losangos desenhados no eixo da entrada. Ambos acabam antes da soleira.
 

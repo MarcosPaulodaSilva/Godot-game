@@ -1,4 +1,4 @@
-import { drawCastleFloor } from "./castle-floor.js";
+import { drawArchiveThreshold, drawCastleFloor } from "./castle-floor.js";
 import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
 import { sceneFolk } from "./data/scene-pieces.js";
 import { sceneSize } from "./scenes.js";
@@ -436,17 +436,6 @@ function fixtures(view,atmosphere=true) {
   return props;
 }
 
-function paintedThreshold(ctx,x,y,w,h,open,accent) {
-  ctx.fillStyle="#514953";ctx.fillRect(x,y,w,h);
-  ctx.fillStyle="#302c35";ctx.fillRect(x+3,y+3,w-6,h-6);
-  if (!open) {
-    ctx.fillStyle="#716a77";
-    for (let i=x+6;i<x+w-4;i+=7) ctx.fillRect(i,y+3,3,h-6);
-  }
-  ctx.strokeStyle=accent;ctx.lineWidth=1;
-  ctx.strokeRect(x+2,y+2,w-4,h-4);
-}
-
 const warmStops=[[0,.24,"246,176,94"],[1,0,"235,143,70"]];
 function drawWarmLights(ctx,camera,props,paint) {
   const warm={...paint,stops:warmStops};
@@ -586,10 +575,8 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   for (const {span,open} of view.progress.gates??[]) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }
-  if (view.zone==="hall") {
-    const [top,bottom]=archiveDoor.span;
-    depth.push({y:bottom,draw:()=>paintedThreshold(ctx,archiveDoor.at+5,top,17,bottom-top,
-      view.progress.archiveOpen,"#a68c65")});
+  if (view.zone==="hall" && ground) {
+    depth.push({y:archiveDoor.span[1],draw:()=>drawArchiveThreshold(ctx,ground,view.progress.archiveOpen)});
   }
   const hero=view.player;
   for (const a of view.residents) {

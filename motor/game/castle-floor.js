@@ -1,3 +1,5 @@
+import { archiveDoor, castleEastWall, castleEntrance, castleStations } from "./data/castle-interiors.js";
+
 // The room painting has crooked runners baked into it. Continue the stone/plank
 // courses from the adjacent aisle at the same source Y, then draw the textiles in world coordinates.
 const repairs={
@@ -59,14 +61,56 @@ function runner(ctx,ground,x,y,w,h,colors,sample,diamonds=true) {
   }
 }
 
-function sill(ctx) {
-  const left=-50,top=187,width=100;
+function sill(ctx,ground) {
+  const {x,y:top,halfWidth}=castleEntrance;
+  const left=x-halfWidth,width=halfWidth*2;
   ctx.fillStyle="#3b3429";ctx.fillRect(left,top,width,23);
-  for (const [row,offset] of [[0,-7],[1,0],[2,-11]]) for (let x=left+offset;x<left+width;x+=23) {
-    const start=Math.max(left,x),end=Math.min(left+width,x+22),y=top+row*8;
+  for (const [row,offset] of [[0,-7],[1,0],[2,-11]]) for (let tile=left+offset;tile<left+width;tile+=23) {
+    const start=Math.max(left,tile),end=Math.min(left+width,tile+22),y=top+row*8;
     ctx.fillStyle=row===0?"#88775b":"#807157";ctx.fillRect(start,y,end-start,7);
     ctx.fillStyle="#a99773";ctx.fillRect(start,y,end-start,1);
   }
+  // Carry the actual masonry grain through the opening and soften the seam with the wall.
+  ctx.save();
+  ctx.globalAlpha=.32;
+  ctx.drawImage(ground,245,794,200,45,left,top,width,23);
+  ctx.restore();
+  ctx.fillStyle="#b5a181";ctx.fillRect(left,top,width,1);
+  ctx.fillStyle="rgba(41,35,28,.42)";
+  ctx.fillRect(left,top+1,2,22);ctx.fillRect(left+width-2,top+1,2,22);
+}
+
+/** The doorway and its jambs use the same wall strip and span as collision. */
+export function drawArchiveThreshold(ctx,ground,open) {
+  const {x,width}=castleEastWall;
+  const [top,bottom]=archiveDoor.span;
+  const height=bottom-top;
+  const lip=x-3, opening=width+3, outerMargin=6;
+  ctx.save();
+  // The painting reaches six units past the collision wall. Cover its old lip
+  // with the same stone used on the adjacent wall, including the two jambs.
+  ctx.drawImage(ground,1160,580,40,52,lip,top,opening+outerMargin,height);
+  ctx.fillStyle=open?"#706249":"#58402d";
+  ctx.fillRect(lip+1,top+3,opening-1,height-6);
+  if (open) {
+    ctx.globalAlpha=.34;
+    ctx.drawImage(ground,889,622,38,89,lip+1,top+3,opening-1,height-6);
+    ctx.globalAlpha=1;
+  }
+  for (let y=top+9;y<bottom-3;y+=8) {
+    ctx.fillStyle=open?"#514735":"#413027";ctx.fillRect(lip+1,y,opening-1,1);
+  }
+  ctx.fillStyle="#9b8663";
+  ctx.fillRect(lip,top,2,height);
+  ctx.fillRect(lip,top,opening+2,3);
+  ctx.fillRect(lip,bottom-3,opening+2,3);
+  ctx.fillStyle="rgba(38,32,26,.48)";
+  ctx.fillRect(x+width-2,top+3,4,height-6);
+  if (!open) {
+    ctx.fillStyle="#8e6c48";ctx.fillRect(x+5,top+4,2,height-8);
+    ctx.fillStyle="#d4b57b";ctx.fillRect(x+3,top+height/2-1,3,3);
+  }
+  ctx.restore();
 }
 
 export function drawCastleFloor(ctx,ground,zone,width,height,surfaces,scale) {
@@ -74,12 +118,16 @@ export function drawCastleFloor(ctx,ground,zone,width,height,surfaces,scale) {
     g.save();
     g.drawImage(ground,-width/2,-height/2,width,height);
     restoreFloor(g,ground,zone,width,height);
-    if (zone==="hall") runner(g,ground,-51,-99,102,280,wine,[650,534,58,64]);
+    const {x:axis,y:threshold}=castleEntrance;
+    const end=threshold-6;
+    if (zone==="hall") runner(g,ground,axis-51,-99,102,end+99,wine,[650,534,58,64]);
     else {
-      runner(g,ground,-44,47,88,134,green,[674,568,50,74]);
-      runner(g,ground,-205,74,109,61,green,[674,568,50,74],false);
+      const sample=[674,568,50,74],start=47;
+      runner(g,ground,axis-44,start,88,end-start,green,sample);
+      const {deskXs,seatY,deskY}=castleStations.archives.study;
+      for (const x of deskXs) runner(g,ground,x-52,seatY-11,104,deskY-seatY+34,green,sample,false);
     }
-    sill(g);
+    sill(g,ground);
     g.restore();
   };
   if (surfaces) {
