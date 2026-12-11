@@ -14,7 +14,7 @@ Falkenberg, Eichenwald e Silberhain são Grandes Casas com interesses distintos.
 
 - Grünwald e a Cripta do Marco Partido estabelecem a fama do protagonista e o convite dos Morigan.
 - A conferência em Vadronia trata das caravanas interrompidas e abre o caminho para a primeira remessa.
-- Nicasia conduz a investigação da travessia após a cheia. A decisão sobre a relação acontece depois da prestação de contas a Beatrice.
+- Nicasia conduz a investigação da travessia após a cheia. O registro no Arquivo fecha o trabalho, e a relação pode crescer no próprio ritmo durante o tratado e a sucessão. O casamento fica para depois desse arco.
 - No tratado do rei, Leif Haldren e Elara Nachtwald visitam Vadronia, o diário de Heinrich traz uma pista sem resposta e as Grandes Casas declaram posição sobre a sucessão. [Capítulo 4](../project-state/CAMPANHA-E-CANONE.md#o-tratado-do-rei-capítulo-4).
 - No herdeiro de Vadronia, Beatrice ouve o reino e escreve o nome de Henry ou de Julian no livro da Coroa; o outro irmão recebe um posto ao lado dele, e o protagonista vira Guardião da Estrada Real. [Capítulo 5](../project-state/CAMPANHA-E-CANONE.md#o-herdeiro-de-vadronia-capítulo-5)
 

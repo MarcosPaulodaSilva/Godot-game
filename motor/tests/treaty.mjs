@@ -24,15 +24,15 @@ function afterChapterThree(ending="amizade",extra=[]) {
   return s;
 }
 
-test("o Capítulo 4 começa quando a resposta a Nicasia se resolve",()=>{
+test("fechar o registro com Nicasia abre o Capítulo 4 sem escolher um vínculo",()=>{
   const c=createCampaign();
   Object.assign(c.quests,done(chapterThree.filter(id=>id!=="ending")));
   assert.equal(chapterNumber(c),3);
-  c.flags.endingDeferred=true;
-  assert.equal(chapterNumber(c),3,"adiar a resposta mantém o Capítulo 3");
-  c.flags.betrothed=true;
-  assert.equal(chapterNumber(c),3,"o noivado espera os votos na praça");
-  c.quests.ending="done";
+  const reply=interactCampaign(c,"nicasia",null,"archives");
+  assert.match(reply.text,/cópia do termo/);
+  assert.deepEqual(reply.choices,[]);
+  assert.deepEqual(c.flags,{});
+  assert.equal(c.quests.ending,"done");
   assert.equal(chapterNumber(c),4);
   const letter=campaignLetters(c).find(l=>l.id==="summons");
   assert.ok(letter?.unread);
@@ -41,24 +41,51 @@ test("o Capítulo 4 começa quando a resposta a Nicasia se resolve",()=>{
   assert.equal(campaignLetters(c).find(l=>l.id==="summons").unread,false);
 });
 
-test("os votos esperam o amanhecer quando a vila se recolhe às 19h30",()=>{
-  const g=afterChapterThree("casamento");
+test("proposta e pedido de tempo legados levam ao Arquivo e preservam o histórico",()=>{
+  for (const pending of ["betrothed","endingDeferred"]) {
+    const g=afterChapterThree();
+    delete g.campaign.quests.ending;
+    delete g.campaign.flags.ending;
+    g.campaign.flags[pending]=true;
+    g.save();
+    assert.ok(g.load());
+    assert.match(g.journal(3).missions.find(m=>m.id==="ending").detail,/Volte ao Arquivo/);
+    if (pending==="betrothed") assert.match(interactCampaign(g.campaign,"wedding","vows","village").text,/Encontre Nicasia no Arquivo/);
+    assert.notEqual(g.campaign.quests.ending,"done");
+    assert.match(interactCampaign(g.campaign,"nicasia",null,"archives").text,/podemos deixá-la para depois/);
+    assert.equal(g.journal().currentChapter,4);
+    assert.equal(g.campaign.flags[pending],true);
+    assert.equal(g.campaign.flags.ending,undefined);
+  }
+});
+
+test("escuta, amizade, aproximação e tempo ficam fora da progressão dos capítulos",()=>{
+  const g=afterChapterThree();
   delete g.campaign.quests.ending;
   delete g.campaign.flags.ending;
-  g.campaign.flags.betrothed=true;
-  g.lab.setHour(19.75);
-  g.lab.visit("village","wedding");
-  assert.ok(g.residents.nicasia.inside);
-  assert.match(g.interact("wedding","vows").text,/praça já se esvaziou/);
-  assert.notEqual(g.campaign.quests.ending,"done");
-  const [x,y]=regions.village.sites.wait_morning;
-  const ending=g.journal(3).missions.find(m=>m.id==="ending");
-  assert.deepEqual(questMarkers(g,ending).points,[{x,y}]);
-  g.lab.visit("village","wait_morning");
-  g.interact("wait_morning","wait");
-  g.lab.visit("village","wedding");
-  assert.ok(!g.residents.nicasia.inside);
-  assert.ok(g.interact("wedding").choices.some(o=>o.id==="vows"));
+  g.lab.visit("archives");
+  moveTo(g,"nicasia");
+  const topics=()=>g.interact("nicasia","topics").choices.map(({id})=>id);
+  assert.ok(!topics().includes("bond:pace"));
+  assert.ok(g.interact("nicasia","bond:margin").choices.some(o=>o.id==="bond:quiet"));
+  g.interact("nicasia","bond:quiet");
+  assert.equal(g.campaign.flags.nicasiaMargin,"respeitou");
+  assert.ok(!topics().includes("bond:pace"));
+  g.interact("nicasia");
+  assert.equal(g.journal().currentChapter,4);
+  assert.ok(topics().includes("bond:pace"));
+  const chapterQuests={...g.campaign.quests};
+  for (const [pace,status] of [["aproximar","Conhecendo-se melhor"],["amizade","Amizade"],["tempo","Tempo para conversar"]]) {
+    assert.ok(g.interact("nicasia","bond:pace").choices.some(o=>o.id===`bond:${pace}`));
+    g.interact("nicasia",`bond:${pace}`);
+    g.save();
+    assert.ok(g.load());
+    assert.equal(g.campaign.flags.nicasiaPace,pace);
+    assert.equal(g.view().bonds.find(bond=>bond.id==="nicasia").status,status);
+    assert.deepEqual(g.campaign.quests,chapterQuests);
+    assert.equal(g.campaign.flags.ending,undefined);
+    assert.equal(g.campaign.flags.betrothed,undefined);
+  }
 });
 
 test("o tratado de Henry precisa dos números de Rikard e Otto",()=>{

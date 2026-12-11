@@ -36,7 +36,7 @@ export default {
   nicasia:{
     ledger:"Nicasia abre um volume de capa gasta. «Procurei o acordo de passagem que meu pai assinou e achei o diário de viagens do último ano dele.» Ela separa duas pilhas. «Aqui o que alguém pode conferir: datas, audiências, a assinatura do tratado. Aqui o que só ele sabia.» Na margem de uma página há três traços que seguem uma curva. «Parece o sinal do fragmento que você trouxe da cripta. Parece. Não vou escrever mais do que isso.»",
     ledgerMarried:" Ela segura sua mão por um instante. «Eu não esperava encontrar a letra dele hoje.»",
-    ledgerFriend:" Ela fecha o volume devagar. «Obrigada por ficar enquanto eu lia.»",
+    ledgerCompanion:" Ela fecha o volume devagar. «Obrigada por ficar enquanto eu lia.»",
     ledgerAfterShard:" Você mostra a Nicasia os traços que copiou atrás do relicário. Ela aproxima o diário da cópia. «A curva se parece. Vamos conferir a ordem dos traços com calma.»",
     ledgerWait:"Nicasia mantém o diário do pai fechado sobre a mesa. «Quando o tratado, a estrada e a cripta tiverem algo a dizer, a gente compara tudo aqui.»",
     hypotheses:"Adela, de Silberhain, desceu ao Arquivo com as cópias da Guilda. Vocês põem lado a lado o desenho de Heinrich, o fragmento e os traços que você copiou na cripta. A forma se parece. A ordem, não. Adela anota três hipóteses que se contradizem e diz isso em voz alta. Nicasia respira fundo. «Nada disso explica o que aconteceu com meu pai. Como guardamos o que encontramos?»",
@@ -48,8 +48,9 @@ export default {
     },
     after:{
       casamento:"Nicasia encosta a cabeça no seu ombro. «No Conselho perguntaram se você entra na sucessão por ser meu marido. Minha mãe disse que não, por ora. Eu fiquei aliviada. Quero que a gente escolha o nosso lugar, e não que o Conselho escolha por nós.»",
-      amizade:"Nicasia sorri, cansada. «Você fez as Casas falarem em voz alta. Isso não acontecia desde que meu pai morreu. Henry e Julian vão discutir por meses, mas agora discutem na frente de todos.»"
+      parceria:"Nicasia pousa a pena. «Você fez as Casas falarem em voz alta. Desde que meu pai morreu, eu ouvia essas posições pelos corredores. Agora Henry e Julian sabem o que foi dito diante de todos.»"
     },
+    afterCloser:" Ela serve duas xícaras. «Tem um pouco de chá antes de você sair. Faz tempo que a gente só se vê com papéis debaixo do braço.»",
     afterRecord:{
       familia:" «O diário do meu pai está guardado. Um dia eu volto a ele.»",
       silberhain:" «Adela já mandou dizer que tem uma quarta hipótese. Eu pedi que ela não durma por causa disso.»",

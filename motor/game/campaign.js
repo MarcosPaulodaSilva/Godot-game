@@ -40,7 +40,7 @@ export const chapters = [
     define("confidence","nicasia","O que ficou sem registro","Conte a Nicasia o que viu na margem antes da conferência.", null, { xp:20 }),
     define("delegations",null,"As propostas das Grandes Casas","No salão, fale com Maren, Tobias e Adela e registre os termos das três casas."),
     define("council","beatrice","A última conferência","Apresente as propostas a Beatrice e assine um termo de apoio para Grünwald.", null, { coins:60, xp:50 }),
-    define("ending","nicasia","Uma escolha pessoal","Converse com Nicasia no Arquivo depois da conferência.")
+    define("ending","nicasia","A travessia no papel","Volte ao Arquivo para fechar com Nicasia o registro da travessia.")
   ]},
   { title: "O tratado do rei", missions: [
     define("summons","beatrice","A convocação","Ouça Beatrice no salão sobre as delegações de Migriard e Vitehria.", null, { xp:10 }),
@@ -96,7 +96,7 @@ const answer = (text, choices = []) => ({ text, choices: choices.map(([id,label]
 export function createCampaign() {
   return { singleDaggers:true, quests:{}, flags:{}, talked:{}, kills:{bandit:0,wolf:0}, bag:{rusty_sword:1,round_shield:1,red_tonic:2}, coins:32, xp:0 };
 }
-// Chapter 4 begins once the personal answer to Nicasia is settled: friendship, or vows in the square.
+// The existing ending milestone records the debrief at the Archive for new and old journeys.
 // Chapter 5 begins when the talk with Nicasia closes chapter 4.
 export const chapterNumber = s => s.quests.after_council === "done" ? 5 : s.quests.council === "done" && s.quests.ending === "done" ? 4 :
   s.quests.delivery === "done" ? 3 : s.quests.invitation === "done" ? 2 : 1;
@@ -182,7 +182,6 @@ const acknowledgments={
 };
 const policies = [["escorta","Escoltar as carroças"],["registro","Reunir e registrar as cargas"],["ensaio","Testar escolta e registro juntos"]];
 const works = [["abrigo","Construir um abrigo na margem alta"],["lanterna","Iluminar a passagem da margem alta"]];
-const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro seguir como seu amigo"],["tempo","Quero pensar antes de responder"]];
 const records=[["anonimo","Registrar os relatos sem nomes"],["consentido","Pedir autorização antes de identificar quem falou"]];
 
 export function nicasiaVisitsVillage(s) {
@@ -201,13 +200,13 @@ export function interactCampaign(s, target, choice, zone=null) {
     if (reply) {s.talked[target]=true;return reply;}
   }
   if (target==="nicasia" && zone==="village") {
-    if (s.flags.betrothed) return answer("Nicasia olha para o poço. «Eu estarei ali. Quando estiver pronto, podemos falar diante da vila.»");
     if (s.flags.ending==="casamento") {
       if (choice==="see_crossing") s.flags.crossingVisitedTogether=true;
       return s.flags.crossingVisitedTogether
         ? answer("Nicasia observa quem cruza a margem. «Quando a gente volta sem solenidade, dá para ver o que a obra faz no dia comum.»")
         : answer("Nicasia ajusta a bolsa de anotações. «Temos tempo para ouvir quem atravessa antes de voltar?»",[["see_crossing","Visitar a travessia juntos"]]);
     }
+    if (s.flags.betrothed) return answer("Nicasia ajusta a pasta. «Vamos fechar o relatório no Arquivo. Quanto ao que conversamos antes, podemos deixar para outro momento.»");
     if (!unlocked(s,"field_review")) return answer("Vou medir onde a água marcou a pedra. Traga as plantas de Kian e o que Gerda e Elsbeth viram.");
     if (finished(s,"field_review")) return answer("Você viu onde a margem baixa cedeu. Vou guardar essa medida no Arquivo. Combine com Brunna o que cabe na margem alta.");
     finish(s,"field_review");
@@ -215,13 +214,9 @@ export function interactCampaign(s, target, choice, zone=null) {
   }
   if (target === "wedding") {
     if (s.flags.ending === "casamento") return answer("A praça guarda a lembrança dos votos de vocês.");
-    if (!s.flags.betrothed || finished(s,"ending")) return answer("É aqui que a vila se reúne.");
-    if (choice !== "vows") return answer("Nicasia está junto ao poço. Brunna e os moradores abrem espaço na praça. Nicasia estende a mão e pergunta se você está pronto.", [["vows","Trocar os votos"]]);
-    s.flags.ending = "casamento";
-    delete s.flags.betrothed;
-    delete s.flags.endingDeferred;
-    finish(s,"ending");
-    return answer("Você e Nicasia trocam votos diante dos moradores e das famílias. Quando a praça volta a se encher de conversa, ela pede que vocês visitem juntos a travessia na manhã seguinte.");
+    return answer(s.flags.betrothed && !finished(s,"ending")
+      ? "A praça está como nos outros dias. Encontre Nicasia no Arquivo para fechar o registro da travessia."
+      : "É aqui que a vila se reúne.");
   }
   if (target === "old_stone") {
     if (s.quests.oldstone === "active") s.flags.old_stone = true;
@@ -261,24 +256,20 @@ export function interactCampaign(s, target, choice, zone=null) {
         ?"A Guilda só publica os nomes autorizados."
         :"A cópia da Guilda fica sem nomes.";
       return {...answer(houses[choice].enacted+" "+witnesses+
-        " Beatrice registra seu serviço a Grünwald. «Nicasia espera no Arquivo. A conversa de vocês pertence aos dois.»"),housePledge:pledge};
+        " Beatrice registra seu serviço a Grünwald. «Nicasia espera no Arquivo com a cópia do termo. Confiram juntos o que vai voltar para a vila.»"),housePledge:pledge};
     }
-    const options = {audience:policies, work:works, ending:endings}[special.id];
+    if (special.id === "ending") {
+      finish(s,"ending");
+      const pending=s.flags.ending!=="casamento" && (s.flags.betrothed || s.flags.endingDeferred)
+        ? " «Quanto à nossa conversa de antes, podemos deixá-la para depois. O relatório está pronto.»" : "";
+      return answer("Nicasia coloca a cópia do termo junto aos depoimentos. «Gerda mostrou onde a água subiu. Elsbeth contou de quem precisou parar. Agora a vila pode ler o que fizemos com o que ela contou.» Ela fecha a pasta. «Obrigada por voltar até aqui. Se quiser conversar outro dia, passe no Arquivo.»"+pending);
+    }
+    const options = {audience:policies, work:works}[special.id];
     if (options) {
       if (!options.some(([id]) => id === choice))
-        return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?", ending:"Nicasia fecha o livro. «A obra era nosso dever. O que sinto por você é escolha minha.» Ela respira fundo. «Você quer construir uma vida comigo?»"}[special.id], options);
-      if (special.id === "ending" && choice === "tempo") {
-        s.flags.endingDeferred=true;
-        return answer("Nicasia fecha o livro. «Tudo bem. Nossa conversa não muda o que fizemos pela vila. Quando quiser retomar, procure-me aqui.»");
-      }
-      if (special.id === "ending" && choice === "casamento") {
-        s.flags.betrothed = true;
-        return answer("Nicasia segura suas mãos. «Sim.» Depois de um instante, ela ri de si mesma. «Mas quero que seja na praça de Grünwald, diante de quem trabalhou com a gente.» Encontre-a lá para trocar os votos.");
-      }
-      if (special.id === "ending") {delete s.flags.betrothed;delete s.flags.endingDeferred;}
+        return answer({audience:"Beatrice ouviu os relatos. Qual proposta você defende?", work:"Brunna tem material para uma obra. Qual atende melhor à margem?"}[special.id], options);
       s.flags[special.id] = choice;
       finish(s,special.id);
-      if (special.id === "ending") return answer("Nicasia aperta sua mão. «Então seguimos assim: amigos, e do mesmo lado da mesa.» Em Grünwald, a travessia já é motivo de festa, e a vila sabe o nome de quem trabalhou nela.");
       const decision={
         escorta:"Beatrice encarrega o posto de reunir a escolta antes da feira. Henry pede que o próximo condutor assine sua chegada.",
         registro:"Beatrice manda abrir o registro na Guilda. Julian pede que os condutores também possam apontar uma falha.",
@@ -354,8 +345,7 @@ function missionStatus(s,m,number,current) {
 function missionView(s,m,status) {
   return {id:m.id,target:m.target,title:m.title,status,progress:missionProgress(s,m.id),
     detail:m.id==="delegations" && finished(s,"council") && !s.flags.housePledge
-      ? "Esta jornada já registrou a conferência." : m.id==="ending" && s.flags.betrothed ? "Volte à praça de Grünwald para trocar os votos com Nicasia." :
-      m.id==="ending" && s.flags.endingDeferred ? "Quando quiser, retome a conversa com Nicasia no Arquivo." : m.detail};
+      ? "Esta jornada já registrou a conferência." : m.detail};
 }
 
 export function guidedMission(s) {
@@ -467,7 +457,7 @@ function chapterFour(s,target,choice,zone) {
     if (open("kings_ledger")) {
       finish(s,"kings_ledger");
       const tracing=s.flags.shardResponded?t.ledgerAfterShard:"";
-      return answer(t.ledger+(married?t.ledgerMarried:t.ledgerFriend)+tracing);
+      return answer(t.ledger+(married?t.ledgerMarried:t.ledgerCompanion)+tracing);
     }
     if (open("hypotheses")) {
       if (!t.records.some(([id])=>id===choice)) return answer(t.hypotheses,t.records);
@@ -477,7 +467,8 @@ function chapterFour(s,target,choice,zone) {
     }
     if (open("after_council")) {
       finish(s,"after_council");
-      return answer(t.after[married?"casamento":"amizade"]+(t.afterRecord[s.flags.heinrichRecord]??"")+t.next);
+      const personal=!married && s.flags.nicasiaPace==="aproximar" ? t.afterCloser : "";
+      return answer(t.after[married?"casamento":"parceria"]+personal+(t.afterRecord[s.flags.heinrichRecord]??"")+t.next);
     }
     if (finished(s,"after_council")) return null;
     if (finished(s,"hypotheses")) return answer(t.closing);
@@ -610,7 +601,7 @@ function chapterFive(s,target,choice,zone) {
     if (finished(s,"crown_council")) return answer(t.nicasia.afterSelection);
     if (open("nicasia_record")) {
       finish(s,"nicasia_record");
-      return answer(t.nicasia.record+(s.flags.ending==="casamento"?t.nicasia.married:t.nicasia.friend));
+      return answer(t.nicasia.record+(s.flags.ending==="casamento"?t.nicasia.married:t.nicasia.companion));
     }
     return answer(finished(s,"nicasia_record")?t.nicasia.after:t.nicasia.waiting);
   }

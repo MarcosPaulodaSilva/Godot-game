@@ -89,7 +89,7 @@ export default {
   nicasia:{
     record:"Nicasia prepara um livro novo, de capa limpa. «Minha mãe perguntou o que eu acho. Eu disse que não vou dizer.» Ela alinha a pena. «Não é medo. Se eu escolher um irmão, o outro vai ler o Arquivo pelo resto da vida achando que ele foi escrito contra ele. Alguém nesta família precisa guardar a história sem tomar partido. Esse alguém sou eu.»",
     married:" Ela segura sua mão sobre a capa. «E você também não precisa escolher por mim.»",
-    friend:" Ela sorri de lado. «Você pode escolher. Você não é Morigan.»",
+    companion:" Ela vira o livro na sua direção. «Você ouviu gente de fora do salão. Se vir um relato reduzido a um voto só, me avise. Quero guardar as palavras de cada pessoa.»",
     after:"Nicasia passa a régua pela primeira página em branco. «Quando minha mãe escrever o nome, eu copio aqui. Com a data e com o que o reino disse antes.»",
     afterSelection:"Nicasia abre o livro na mesa do Arquivo. «Copiei o nome do herdeiro e a data. Deixei ao lado o que as Casas disseram e os relatos que você trouxe. Quem abrir este livro vai poder ler como chegamos àquele nome.»",
     waiting:"Nicasia arruma os volumes do Conselho. «Minha mãe ainda está ouvindo. Eu também.»"
