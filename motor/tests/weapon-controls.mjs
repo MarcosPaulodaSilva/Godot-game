@@ -124,6 +124,29 @@ test("espadão ocupa as duas mãos e precisa de mais tempo para o maior impacto"
   assert.ok(kit.secondaryAttack.damage>kit.damage);
 });
 
+test("o analógico já inclinado não toma a mira de um clique do mouse",()=>{
+  const {controls,s,target,click,advance}=arena();
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  const stick=x=>controls.gamepad({axes:[x,0],buttons});
+  stick(0);
+  stick(.8);
+  click(0);
+  // Como no loop do navegador, o controle é lido entre o clique e o passo do jogo.
+  stick(.81);
+  advance(1);
+  assert.deepEqual([s.player.swing.aim.x,s.player.swing.aim.y],[0,-1]);
+  stick(0);
+  advance(40);
+  assert.ok(target.hp<target.maxHp);
+
+  // Um ataque iniciado pelo controle volta a seguir a direção do herói.
+  s.player.facing="right";
+  buttons[5].pressed=true;
+  stick(0);
+  advance(1);
+  assert.deepEqual([s.player.swing.aim.x,s.player.swing.aim.y],[1,0]);
+});
+
 test("arco carrega até soltar, respeita paredes e cancela carga ao sair da mira",()=>{
   const {s,target,press,click,advance,key,equip,controls}=arena(95);
   equip("shortbow");

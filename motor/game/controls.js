@@ -149,10 +149,12 @@ export function createGameControls(options={}) {
         if (x || y || buttons.some(Boolean)) return;
         padNeedsNeutral=false;
       }
+      const startedMoving=tilted && !padStick.x && !padStick.y;
       padStick={x,y};
       const rising=i=>buttons[i]&&!padButtons[i];
-      // The stick and the action buttons aim by the hero's facing, as the keyboard does.
-      if (!menus.page && (x || y || padActions.some(([i])=>rising(i)))) keyAim=true;
+      // Switch aim when the stick leaves neutral or a pad action starts. A held stick
+      // still moves the hero without taking aim away from a more recent mouse input.
+      if (!menus.page && (startedMoving || padActions.some(([i])=>rising(i)))) keyAim=true;
       if (x || y || buttons.some((on,i)=>on && !padButtons[i])) device="pad";
       const wasPanel=!!menus.page;
       const bindings=wasPanel?padMenu:[[1,"KeyE"],[8,"KeyI"],[9,"Escape"]];

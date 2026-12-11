@@ -50,6 +50,8 @@ game.dispose();
 
 ### Teclas, tela cheia e conforto visual
 
+Ao combinar o analógico com o mouse, mantenha o analógico inclinado para andar e use o mouse para mirar. A leitura contínua do analógico preserva a mira do clique. Um novo movimento a partir do centro ou um botão de ação do controle volta a selecionar a mira do controle.
+
 Desde a 0.10.59, Opções lista as 15 ações do teclado (mover, correr, esquivar, atacar e ação da arma sem mouse, trocar de arma, habilidade, interagir, inventário e os três espaços do cinto) com a tecla de cada uma. Clicar ou apertar Enter numa linha espera a tecla nova; ESC cancela, e ESC, F1, F5, F11 e Tab ficam reservados. Uma tecla já usada troca de lugar com a ação que a tinha, como no remapeamento do [Flare](https://github.com/flareteam/flare-engine). As escolhas ficam nas preferências (`keys`, só as teclas mudadas), fora do save da jornada, e "Restaurar as teclas originais" volta ao padrão. `game/keybindings.js` traduz a tecla física para o código que o jogo já lia (KeyW, Space, KeyE...), então menus, simulação e testes continuam com os mesmos nomes; as setas, o ESC e os atalhos dos painéis não mudam. O HUD, o aviso de item no chão e a ficha do cinto mostram a tecla escolhida e, depois de um botão do controle, os botões do controle (B, Y e o direcional).
 
 Desde a 0.10.115, atacar sem mouse (teclado ou controle) mira o inimigo mais próximo à frente, porque o herói só olha para quatro lados: a lâmina procura até 90 unidades e 70° da direção do herói, o arco até 225 unidades e 45°, sempre com linha de visão; sem ninguém ali, o golpe sai para a frente como antes (`softAim` em `game/combat.js`). Com o mouse nada muda. É a mira suave de jogos de ação jogados no controle, como Hades e Diablo III.
