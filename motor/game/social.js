@@ -265,8 +265,7 @@ export function socialAction(s,id,choice) {
     }
     const options=[[`social:locate:${subject}`,`Marcar ${label(subject)} no mapa`]];
     if (subject==="nicasia" && s.residentDefinitions("village").nicasia) {
-      return dialog(s.campaign.flags.betrothed?"Nicasia está na praça de Grünwald. Procure perto do poço durante o dia.":
-        "Nicasia está em Grünwald. Durante o dia, costuma trabalhar na margem e ouvir quem passa pela estalagem.",options);
+      return dialog("Nicasia está em Grünwald. Durante o dia, costuma trabalhar na margem e ouvir quem passa pela estalagem.",options);
     }
     const target=s.residents[subject];
     const extra=target?.inside?" Já se recolheu ou está em recuperação.":target?.activity?` Agora está ${target.activity}.`:"";

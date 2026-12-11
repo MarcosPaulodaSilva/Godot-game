@@ -1,6 +1,6 @@
 # Vida social em Grünwald e Vadronia
 
-Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva, a confiança e os acontecimentos da campanha. A conversa principal fica na abertura. **Outros assuntos** reúne notícias, encaminhamentos, serviços, favores e pedidos de ajuda. A resposta sobre Nicasia tem espaço próprio. Ao entardecer, moradores próximos podem conversar sobre a ronda, as reservas ou a travessia.
+Os moradores têm voz própria e mudam o que dizem conforme o trabalho, a chuva, a confiança e os acontecimentos da campanha. A conversa principal fica na abertura. **Outros assuntos** reúne notícias, encaminhamentos, serviços, favores, pedidos de ajuda e as conversas pessoais com Nicasia. Ao entardecer, moradores próximos podem conversar sobre a ronda, as reservas ou a travessia.
 
 ## Compromissos e reputação
 
@@ -38,7 +38,7 @@ Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro 
 | Salão | Maren | Confere os postos, a escala e o turno de Falkenberg. |
 | Salão | Tobias | Compara pesos, revisa as contas e prepara a remessa de Eichenwald. |
 | Salão | Adela | Separa cópias, confere assinaturas e guarda os relatos reservados de Silberhain. |
-| Arquivo e Grünwald | Nicasia | Compara testemunhos e consulta a planta no Arquivo. Vai à margem durante a investigação. Após o casamento, também pode ouvir viajantes e voltar à praça. |
+| Arquivo e Grünwald | Nicasia | Compara testemunhos e consulta a planta no Arquivo. Vai à margem durante a investigação. Jornadas com casamento registrado em versões anteriores conservam as visitas ligadas a essa história. |
 | Vadronia | Leif | Circula pelo terraço da Guilda e se recolhe na hospedagem do mesmo pátio. |
 | Vadronia e Grünwald | Elara | Visita as bancas do mercado, hospeda-se na Guilda e segue Julian na escolta. Em Grünwald, recolhe-se na estalagem. |
 
@@ -111,8 +111,8 @@ Konrad relembra a ajuda com o ferimento em **Outros assuntos → Conversar sobre
 Em **ESC → Diário → Vida da vila**, consulte o estágio e a lembrança dos dois vínculos. O mesmo painel mostra a atividade e o tom dos moradores com diálogo social na região.
 
 - Konrad aceita o primeiro convite após a missão da estrada e três pontos de fama em Grünwald. Uma pendência pessoal com ele pede reparação antes do primeiro convite. O companheiro lembra quando conseguiu dar cobertura em combate e quando recebeu ajuda com um ferimento. Se os dois combinaram o sinal de recuo, ele fica perto do jogador ferido em vez de correr na direção de um inimigo distante. Seguir, esperar e reassumir o posto continuam disponíveis.
-- Nicasia sai do Arquivo para a vistoria em Grünwald e volta depois da inspeção. É possível ouvir como ela está ou respeitar o silêncio. Ela lembra da conversa, e suas falas distinguem amizade, noivado, casamento e pedido de tempo. A resposta pessoal continua sendo escolha dos dois.
+- Nicasia sai do Arquivo para a vistoria em Grünwald e volta depois da inspeção. Em **Outros assuntos**, pergunte como ela está e escolha entre ouvir ou respeitar o silêncio. Ao fechar o registro da travessia, quem já teve essa conversa pode escolher com ela aproximação gradual, amizade ou tempo. Quem combinou se aproximar pode dividir um chá no Arquivo após o Conselho das Casas. O ritmo aparece em **Vida da vila** e deixa os capítulos livres para avançar. [Campanha e cânone](CAMPANHA-E-CANONE.md#a-conferência-do-capítulo-3).
 
-O teste de rotina acompanha um dia completo dos 18 personagens. Verifica movimento, chegada às tarefas, reunião, recolhimento e ronda. Testes focados verificam as conversas, a confiança, a saída de Nicasia para outra região e os saves. A campanha automatizada percorre os três capítulos e os dois finais. A apresentação visual das ocupações fica para a integração com a tela do mundo.
+O teste de rotina acompanha um dia completo dos 18 personagens. Verifica movimento, chegada às tarefas, reunião, recolhimento e ronda. Testes focados verificam as conversas, a confiança, a saída de Nicasia para outra região e os saves. A campanha automatizada percorre o tratado a pé, e o simulador acompanha a sucessão no Capítulo 5.
 
 Arquivos principais [pontos das rotinas](../../motor/game/regions.js), [movimento dos moradores](../../motor/game/residents.js), [vínculos](../../motor/game/bonds.js) e [testes da rotina](../../motor/tests/resident-routines.mjs).

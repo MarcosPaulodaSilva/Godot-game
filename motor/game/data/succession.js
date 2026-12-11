@@ -2,10 +2,10 @@
 // Henry and Julian are never villains: each voice praises one and doubts the other for
 // something that happened on the player's road, never for who they are.
 export default {
-  letter:"As Casas falaram, e eu ouvi. Agora quero ouvir quem carrega a estrada nas costas: a guarda de Grünwald, a estalagem, a curandeira, a Guilda e o pátio de cargas. Pergunte a eles, com as palavras deles, o que viram dos meus filhos. Depois venha ao salão. O nome que eu escrever no livro da Coroa não pode sair só desta sala.",
+  letter:"As Casas falaram, e eu ouvi. Agora quero ouvir quem carrega a estrada nas costas: a guarda de Grünwald, a estalagem, a curandeira, a Guilda e o pátio de cargas. Antes de sair, venha ao salão para combinar como acompanhará um dos meus filhos nessa mesma viagem. O nome que eu escrever no livro da Coroa não pode sair só desta sala.",
   summons:"Beatrice fecha o livro da Coroa sem escrever nada. «Henry e Julian sabem que vou ouvir o reino. Não pedi que se calassem, pedi que esperassem.» Ela olha para você. «Konrad, Otto e Elsbeth em Grünwald. Signe e Rikard aqui. Traga o que eles disserem, mesmo o que não me agradar. Kian e Nicasia também querem falar com você.»",
   waiting:"Beatrice confere a lista que deu a você. «Ainda faltam vozes. Não tenho pressa de errar.»",
-  voicesDone:"Beatrice ouve os cinco relatos sem interromper. «Ninguém disse que um dos dois não serve. Disseram que cada um serve para uma coisa.» Ela fecha os olhos por um instante. «Antes do nome, quero ver os dois trabalhando, longe de mim.»",
+  voicesDone:"Beatrice ouve os cinco relatos sem interromper. «Ninguém disse que um dos dois não serve. Disseram que cada um serve para uma coisa.» Ela fecha os olhos por um instante. «Antes do nome, também quero saber como foi o trabalho dos dois em Grünwald.»",
   voices:{
     konrad:{
       avancar:["henry","Konrad apoia o escudo na cerca. «Julian é corajoso, ninguém duvida. Mas na estrada ele correu na frente e a delegação ficou sem ninguém por um instante. Guarda que corre na frente deixa o portão aberto. Henry não corre. Às vezes isso é virtude.»"],
@@ -89,7 +89,7 @@ export default {
   nicasia:{
     record:"Nicasia prepara um livro novo, de capa limpa. «Minha mãe perguntou o que eu acho. Eu disse que não vou dizer.» Ela alinha a pena. «Não é medo. Se eu escolher um irmão, o outro vai ler o Arquivo pelo resto da vida achando que ele foi escrito contra ele. Alguém nesta família precisa guardar a história sem tomar partido. Esse alguém sou eu.»",
     married:" Ela segura sua mão sobre a capa. «E você também não precisa escolher por mim.»",
-    friend:" Ela sorri de lado. «Você pode escolher. Você não é Morigan.»",
+    companion:" Ela vira o livro na sua direção. «Você ouviu gente de fora do salão. Se vir um relato reduzido a um voto só, me avise. Quero guardar as palavras de cada pessoa.»",
     after:"Nicasia passa a régua pela primeira página em branco. «Quando minha mãe escrever o nome, eu copio aqui. Com a data e com o que o reino disse antes.»",
     afterSelection:"Nicasia abre o livro na mesa do Arquivo. «Copiei o nome do herdeiro e a data. Deixei ao lado o que as Casas disseram e os relatos que você trouxe. Quem abrir este livro vai poder ler como chegamos àquele nome.»",
     waiting:"Nicasia arruma os volumes do Conselho. «Minha mãe ainda está ouvindo. Eu também.»"

@@ -31,11 +31,11 @@ const STEP = 1/60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const g = new Session({ slot:"laboratorio" });
 const log = [];
-const stats = { rescues:0, rescueLog:[], tonics:0, tonicsBought:0, fights:[], buys:[], restsPaid:0, treatments:0, frames:0, fightFrames:0, chapterAt:{}, coinsLow:Infinity };
+const stats = { rescues:0, rescueLog:[], tonics:0, tonicsBought:0, fights:[], buys:[], restsPaid:0, treatments:0, frames:0, fightFrames:0, chapterAt:{}, roadCrossings:0, coinsLow:Infinity };
 const mark = label => {
   const s = { label, t:Math.round(g.seconds), day:1+Math.floor(g.seconds/420), hour:+g.hour.toFixed(1), lvl:g.level, xp:g.campaign.xp,
     hp:g.player.hp, maxHp:g.player.maxHp, coins:g.campaign.coins, tonics:g.campaign.bag.red_tonic??0, rescues:stats.rescues,
-    dmg:combatStats(g).damage, frames:stats.frames, fightFrames:stats.fightFrames, travels:g.campaign.flags.travels, armor:combatStats(g).defense, main:g.equipped.main };
+    dmg:combatStats(g).damage, frames:stats.frames, fightFrames:stats.fightFrames, roadCrossings:stats.roadCrossings, armor:combatStats(g).defense, main:g.equipped.main };
   log.push(s);
 };
 
@@ -133,8 +133,9 @@ function walkAcross(axis, at, other, dir, accepted=true) {
 }
 function walkOutdoor(key, accepted=true) {
   const [x,y] = outdoorPassages[key].position;
-  if (key==="west") return walkAcross("x",x,y,-1,accepted);
-  return walkAcross("y",y,x,key==="city"?1:-1,accepted);
+  const crossed=key==="west" ? walkAcross("x",x,y,-1,accepted) : walkAcross("y",y,x,key==="city"?1:-1,accepted);
+  if (crossed && (key==="west" || key==="city")) stats.roadCrossings++;
+  return crossed;
 }
 
 // Crypt chambers: walk door by door to the chamber of an enemy, a site or the way out.
@@ -371,15 +372,12 @@ const chapterFour = () => {
 // o Conselho final com o relato "os dois" e a cena dos irmãos.
 const chapterFive = () => {
   stats.chapterAt[5] = g.seconds; mark("capítulo 5");
-  walkAcross("y",179,0,1); talk("beatrice"); talk("kian");
+  walkAcross("y",179,0,1); talk("beatrice"); talk("beatrice","henry"); talk("kian");
   walkAcross("x",272,133,1); talk("nicasia");
   walkAcross("y",179,0,1); walkAcross("y",179,0,1);
   talk("signe"); talk("rikard");
   walkOutdoor("city");
   talk("konrad"); talk("otto"); talk("elsbeth");
-  walkOutdoor("west"); walkOutdoor("hall");
-  talk("beatrice"); talk("beatrice","henry");
-  walkAcross("y",179,0,1); walkOutdoor("city");
   // Os lobos voltam a cada dia; quem não tem duas peles caça até ter.
   for (let day=0; (g.campaign.bag.wolf_pelt??0)<2 && day<4; day++) {
     for (const [id] of regions.village.enemies.filter(([,kind])=>kind==="wolf"))
@@ -393,7 +391,7 @@ const chapterFive = () => {
   if (!g.campaign.flags.trialPelts) throw new Error("Otto não recebeu as peles");
   mark("prova dos irmãos");
   walkOutdoor("west"); walkOutdoor("hall");
-  talk("beatrice"); talk("beatrice","ambos"); talk("henry");
+  talk("beatrice"); talk("beatrice"); talk("beatrice","ambos"); talk("henry");
   if (g.campaign.quests.after_crown!=="done") throw new Error("Capítulo 5 não terminou");
   stats.heir = g.campaign.flags.heir;
   mark("capítulo 5 concluído");
@@ -415,14 +413,12 @@ try {
   walkAcross("y",179,0,1); walkAcross("y",179,0,1);
   talk("rikard"); walkOutdoor("city"); talk("brunna"); refineWorn();
   stats.chapterAt[3] = g.seconds; mark("capítulo 3");
-  walkOutdoor("west"); walkOutdoor("hall"); walkAcross("x",272,133,1); talk("nicasia");
-  walkAcross("y",179,0,1); talk("kian"); walkAcross("y",179,0,1); walkOutdoor("city");
   talk("gerda"); talk("elsbeth"); talk("nicasia"); talk("brunna","lanterna"); refineWorn(); talk("crossing");
   walkOutdoor("west"); walkOutdoor("hall"); walkAcross("x",272,133,1); talk("nicasia","anonimo");
   walkAcross("y",179,0,1); talk("beatrice");
   for (const id of ["falkenberg","eichenwald","silberhain"]) talk(id,"hear_house");
   talk("beatrice","eichenwald");
-  walkAcross("x",272,133,1); talk("nicasia","amizade");
+  walkAcross("x",272,133,1); talk("nicasia");
   mark("final");
   if (!skipChapterFour) { chapterFour(); chapterFive(); }
 } catch (e) { mark("ERRO: "+e.message); }

@@ -246,7 +246,36 @@ test("uma jornada casada antiga encontra Nicasia no Arquivo para o tratado e a s
   }
 });
 
-test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
+test("um pedido antigo pendente leva ao Arquivo e não exige votos na praça",()=>{
+  const g=new Session({slot:"laboratorio"});
+  for (const part of chapters.slice(0,3)) {
+    for (const mission of part.missions) g.campaign.quests[mission.id]="done";
+  }
+  delete g.campaign.quests.ending;
+  delete g.campaign.quests.inspect;
+  g.lab.setHour(8);
+  g.lab.visit("village");
+  assert.ok(g.residents.nicasia);
+  g.campaign.quests.inspect="done";
+  Object.assign(g.campaign.flags,{betrothed:true,endingDeferred:true,guardian:true});
+  g.campaign.trackedResident="nicasia";
+  g.save();
+  assert.ok(g.load());
+  assert.equal(g.residents.nicasia,undefined);
+  assert.ok(!g.view().targets.some(target=>target.id==="wedding"));
+  assert.match(residentMarker(g).note,/Próxima passagem · Vadronia/);
+  assert.equal(g.worldView().objective.id,"ending");
+  assert.match(questMarkers(g).note,/passagem para Vadronia/);
+  assert.ok(walkOutdoor(g,"west"));
+  assert.ok(walkOutdoor(g,"hall"));
+  assert.ok(walkAcross(g,"x",272,133,1));
+  assert.match(talk(g,"nicasia").text,/podemos deixá-la para depois/);
+  assert.equal(g.journal().ending,null);
+  assert.equal(g.journal().currentChapter,4);
+  assert.equal(g.campaign.flags.betrothed,true,"o save conserva o histórico da conversa");
+});
+
+test("campanha percorrida a pé, com combate e aproximação sem casamento",()=>{
   const g=new Session({slot:"laboratorio"});
   let rescues=0;
   let rested=0;
@@ -308,16 +337,10 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.ok(walkAcross(g,"y",179,0,1));
   talk(g,"rikard");
   assert.ok(walkOutdoor(g,"city"));
-  talk(g,"brunna");
+  assert.match(talk(g,"brunna").text,/Gerda e Elsbeth/);
   assert.equal(g.journal().currentChapter,3);
-  assert.ok(walkOutdoor(g,"west"));
-  assert.ok(walkOutdoor(g,"hall"));
-  assert.ok(walkAcross(g,"x",272,133,1));
-  talk(g,"nicasia");
-  assert.ok(walkAcross(g,"y",179,0,1));
-  talk(g,"kian");
-  assert.ok(walkAcross(g,"y",179,0,1));
-  assert.ok(walkOutdoor(g,"city"));
+  assert.equal(g.campaign.quests.survey,"done");
+  assert.equal(g.campaign.quests.plans,"done");
   talk(g,"gerda"); talk(g,"elsbeth");
   assert.match(talk(g,"nicasia").text,/marca deixada pela cheia/);
   talk(g,"brunna","abrigo");
@@ -342,42 +365,21 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   talk(g,"beatrice","eichenwald");
   assert.equal(g.journal().housePledge.id,"eichenwald");
   assert.ok(walkAcross(g,"x",272,133,1));
-  assert.deepEqual(talk(g,"nicasia").choices.map(c=>c.id),["casamento","amizade","tempo"]);
-  g.lab.mark();
-  talk(g,"nicasia","tempo");
-  assert.equal(g.journal().ending,null);
-  assert.match(g.journal().objective,/Quando quiser/);
-  talk(g,"nicasia","casamento");
-  assert.equal(g.journal().ending,null,"Aceitar o pedido ainda não conclui a cerimônia");
-  assert.match(g.journal().objective,/praça/);
-  assert.ok(walkAcross(g,"y",179,0,1));
-  assert.ok(walkAcross(g,"y",179,0,1));
-  assert.ok(walkOutdoor(g,"city"));
-  assert.ok(g.view().targets.some(target=>target.id==="wedding"));
-  if (residentsAway(g.hour)) talk(g,"wait_morning","wait");
-  assert.equal(talk(g,"wedding").choices[0]?.id,"vows");
-  talk(g,"wedding","vows");
-  assert.equal(g.journal().ending,"casamento");
-  // Return to the village to exercise the visit using a normal map transition.
-  assert.ok(walkOutdoor(g,"west"));
-  assert.ok(walkOutdoor(g,"city"));
-  talk(g,"nicasia","see_crossing");
-  assert.equal(g.campaign.flags.crossingVisitedTogether,true);
+  assert.match(talk(g,"nicasia").text,/cópia do termo/);
+  assert.equal(g.journal().currentChapter,4,"fechar o registro já avança a história");
+  assert.equal(g.journal().ending,null,"a conversa de trabalho não decide o relacionamento");
+  assert.ok(talk(g,"nicasia","topics").choices.some(c=>c.id==="bond:margin"));
+  talk(g,"nicasia","bond:margin");
+  talk(g,"nicasia","bond:listen");
+  assert.deepEqual(talk(g,"nicasia","bond:pace").choices.map(c=>c.id).filter(id=>id!=="topics"),["bond:aproximar","bond:amizade","bond:tempo"]);
+  talk(g,"nicasia","bond:aproximar");
   g.save();
-  g.lab.repeat();
+  assert.ok(g.load());
+  assert.equal(g.campaign.flags.nicasiaPace,"aproximar");
   assert.equal(g.journal().ending,null);
-  talk(g,"nicasia","amizade");
-  assert.equal(g.journal().ending,"amizade");
-  g.load();
-  assert.equal(g.journal().ending,"casamento");
-  talk(g,"wedding","vows");
-  assert.equal(g.journal().ending,"casamento");
   assert.ok(g.journal(3).missions.every(m=>m.status==="concluída"));
-  // Chapter 4: the treaty, the escort, the crypt and the Council, all on foot.
-  assert.equal(g.journal().currentChapter,4);
   assert.ok(g.view().chapter.missions.some(m=>m.id==="summons" && m.status==="em andamento"));
-  assert.ok(walkOutdoor(g,"west"));
-  assert.ok(walkOutdoor(g,"hall"));
+  assert.ok(walkAcross(g,"y",179,0,1));
   assert.match(talk(g,"beatrice").text,/Migriard e Vitehria/);
   assert.ok(walkAcross(g,"x",272,133,1));
   assert.match(talk(g,"nicasia").text,/três traços/);
@@ -438,14 +440,19 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.deepEqual(g.campaign.flags.houseStances,{falkenberg:"julian",eichenwald:"tempo",silberhain:"tempo"});
   assert.ok(walkAcross(g,"x",272,133,1));
   const farewell=talk(g,"nicasia").text;
-  assert.match(farewell,/sucessão/);
+  assert.match(farewell,/Henry e Julian/);
+  assert.match(farewell,/aquele chá/);
   assert.match(farewell,/Procure a carta dela/);
   assert.ok(g.journal(4).missions.every(m=>m.status==="concluída"));
   assert.equal(g.journal(4).objective,"Capítulo concluído.");
   assert.equal(g.journal().currentChapter,5,"a conversa com Nicasia abre o Capítulo 5");
+  assert.ok(talk(g,"nicasia","topics").choices.some(c=>c.id==="bond:tea"));
+  assert.match(talk(g,"nicasia","bond:tea").text,/duas xícaras/);
   g.save();
   assert.ok(g.load());
   assert.equal(g.journal().currentChapter,5);
+  assert.equal(g.campaign.flags.nicasiaTea,true);
+  assert.equal(g.journal().ending,null);
   assert.equal(rescues,0,"A campanha deve terminar sem recorrer ao resgate");
   assert.ok(rested>0,"A jornada deve passar pela espera até a manhã");
   console.log(`Jornada concluída no dia ${1+Math.floor(g.seconds/420)}, ${g.player.hp}/${g.player.maxHp} PV e ${g.campaign.coins} coroas.`);

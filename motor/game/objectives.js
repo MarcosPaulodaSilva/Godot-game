@@ -23,7 +23,6 @@ function questDestinations(s,quest) {
   }
   if (quest.id==="delegations") return delegates
     .filter(id=>!flags.houseBriefs?.[id]).map(id=>site("hall",id));
-  if (quest.id==="ending" && flags.betrothed) return [site("village","wedding")];
   if (quest.id==="treaty_counts" && quests.treaty_counts==="active" && !quest.progress.every(p=>p.have>=p.need))
     return ["rikard","otto"].filter(id=>!flags.treatyNotes?.[id]).map(id=>site(zoneOf[id],id));
   if (quest.id==="escort" && flags.escortPlan) {
@@ -80,7 +79,7 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   let instruction=quest.detail;
   if (quest.status==="pronta para entregar" && name) instruction="Volte e fale com "+name+".";
   else if (quest.id==="invitation") instruction="Receba o convite com Brunna na forja.";
-  else if (quest.status==="disponível" && name) instruction="Fale com "+name+".";
+  else if (quest.status==="disponível" && name && quest.target!=="nicasia") instruction="Fale com "+name+".";
   const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
   const resident=s.residents[quest.target] && questDestinations(s,quest).some(dest=>dest.id===quest.target && dest.zone===s.zone)
     ? quest.target : null;
@@ -122,11 +121,6 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     const rest=regions[zone].sites.wait_morning;
     const afterHours=residentsAway(s.environment.hour);
     if (resident && !resident.inside) {points.push({x:resident.x,y:resident.y});continue;}
-    if (id==="wedding" && afterHours && rest) {
-      points.push({x:rest[0],y:rest[1]});
-      note="Espere o amanhecer para reunir a vila para a cerimônia.";
-      continue;
-    }
     if (coords) {
       points.push({x:coords[0],y:coords[1]});
       if (destination.restock) note="Aguarde o próximo amanhecer para retomar a busca.";
@@ -152,7 +146,8 @@ export function residentMarker(s) {
   const duty=id==="konrad"?flags.konradDuty:null;
   const post=duty==="wait"?flags.konradPost:null;
   const postNote="Espera no posto combinado.";
-  const resident=Object.hasOwn(s.residents,id)?s.residents[id]:null;
+  const present=id!=="nicasia" || s.residentDefinitions(s.zone).nicasia;
+  const resident=present && Object.hasOwn(s.residents,id)?s.residents[id]:null;
   if (resident && !resident.inside) {
     const point={x:resident.x,y:resident.y};
     if (duty==="follow") return {name,point,note:"Está acompanhando você."};
