@@ -71,6 +71,8 @@ test("Kian e Nicasia falam do novo reinado sem escolher um irmão",()=>{
   assert.match(record,/não vou dizer/);
   assert.match(record,/não precisa escolher por mim/);
   assert.equal(s.campaign.quests.nicasia_record,"done");
+  assert.match(interactCampaign(s.campaign,"kian").text,/Seja quem for/);
+  assert.match(interactCampaign(s.campaign,"nicasia",null,"archives").text,/Quando minha mãe escrever/);
 });
 
 test("saves do fim do Capítulo 4 abrem no Capítulo 5",()=>{
@@ -147,6 +149,8 @@ test("o Conselho final escreve o herdeiro, o título e a cena dos irmãos",()=>{
   assert.match(announcement,/Chanceler do Tesouro/);
   assert.match(announcement,/Guardião da Estrada Real/);
   assert.equal(s.campaign.flags.heir,"julian");
+  assert.match(interactCampaign(s.campaign,"kian").text,/Agora que minha mãe escreveu o nome/);
+  assert.match(interactCampaign(s.campaign,"nicasia",null,"archives").text,/Copiei o nome do herdeiro/);
   assert.match(interactCampaign(s.campaign,"henry").text,/Os dois, então/);
   assert.equal(s.campaign.quests.after_crown,"done");
   assert.match(interactCampaign(s.campaign,"julian").text,/cobrar por escrito/);

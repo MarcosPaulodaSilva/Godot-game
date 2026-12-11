@@ -1,6 +1,6 @@
 import { CollisionWorld } from "../engine/collision.js";
 import { cityAt, crossingSite, districtScale, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
-import { archiveDoor, castleFurniture, castleWalls } from "./data/castle-interiors.js";
+import { archiveDoor, castleFurniture, castleStations, castleWalls } from "./data/castle-interiors.js";
 import { cryptChambers, cryptPlans, cryptWall } from "./data/crypt-chambers.js";
 import villageMask from "./data/colisao-village.json" with {type:"json"};
 import cityMask from "./data/colisao-city.json" with {type:"json"};
@@ -38,6 +38,11 @@ export function maskRects(zone) {
 
 export { crossingSite };
 
+const {deskXs:[recordsDesk,mapsDesk],deskY:hallDeskY}=castleStations.hall;
+const {clerk,study}=castleStations.archives;
+const hallDeskFront=hallDeskY+16;
+const clerkDeskFront=clerk.y+16;
+
 export const regions = {
   village: {
     size:districts.village.size, spawn:[0,90],
@@ -69,9 +74,11 @@ export const regions = {
   hall:{
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
     residents:{
-      beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",offset:4,stops:[[-78,-53,"revisando os pedidos da Coroa"],[51,-64,"conferindo a lista da audiência"]],errands:[{from:13,to:15,point:[-92,-48],activity:"conferindo o despacho"}]},
-      kian:{home:[119,-70],work:[133,-54],job:"checando as plantas",offset:10,stops:[[148,-36,"comparando amostras da margem"],[116,-84,"conferindo a escala dos mapas"]]},
-      henry:{home:[-158,-107],work:[-115,-61],job:"comparando os registros",offset:6,stops:[[-142,-52,"checando os pesos da remessa"],[-104,-30,"revisando as contas com a Guilda"]]},
+      beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",offset:4,stops:[[-78,-53,"revisando os pedidos da Coroa"],[51,-64,"conferindo a lista da audiência"]],errands:[{from:13,to:15,point:[recordsDesk+48,hallDeskFront],activity:"conferindo o despacho"}]},
+      kian:{home:[119,-70],work:[mapsDesk,hallDeskFront],job:"checando as plantas",offset:10,
+        stops:[[mapsDesk-26,hallDeskFront,"comparando amostras da margem"],[mapsDesk+26,hallDeskFront,"conferindo a escala dos mapas"]]},
+      henry:{home:[-158,-107],work:[recordsDesk,hallDeskFront],job:"comparando os registros",offset:6,
+        stops:[[recordsDesk-26,hallDeskFront,"checando os pesos da remessa"],[recordsDesk+26,hallDeskFront,"revisando as contas com a Guilda"]]},
       julian:{home:[152,-110],work:[108,33],job:"ouvindo os condutores",offset:1,stops:[[129,53,"conferindo a escala da guarda"],[89,21,"revendo o trecho da escolta"]]},
       falkenberg:{home:[172,104],work:[146,72],job:"conferindo a escala da estrada",offset:6,stops:[[166,66,"marcando os postos da ronda"],[144,88,"revisando o turno dos guardas"]]},
       eichenwald:{home:[-172,104],work:[-140,64],job:"revisando as contas da remessa",offset:13,stops:[[-158,54,"comparando os pesos da carga"],[-143,83,"organizando a próxima remessa"]]},
@@ -80,7 +87,9 @@ export const regions = {
   },
   archives:{
     size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
-    residents:{nicasia:{home:[57,-91],work:[29,17],job:"organizando os relatos",offset:6,stops:[[49,27,"comparando testemunhos na mesa"],[12,39,"separando os depoimentos reservados"]],errands:[{from:15,to:16.5,point:[-135,40],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
+    residents:{nicasia:{home:[57,-91],work:[clerk.x,clerkDeskFront],job:"organizando os relatos",offset:6,
+      stops:[[clerk.x+24,clerkDeskFront,"comparando testemunhos na mesa"],[clerk.x-24,clerkDeskFront,"separando os depoimentos reservados"]],
+      errands:[{from:15,to:16.5,point:[study.deskXs[0],study.lecternY+14],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
   },
   // Lugar dos cenários próprios feitos no editor (scenes.js): tamanho, chegada, criaturas e
   // itens vêm do cenário em uso. Só o Laboratório e o botão Testar do editor levam até aqui.
@@ -94,17 +103,23 @@ export const regions = {
 // lodge at the Guild in the capital and at the inn in Grünwald.
 export const guestResidents={
   city:{
-    leif:{home:[-295,-146],work:[-160,-50],job:"observando o pátio da Guilda",offset:5,stops:[[-130,-55,"conferindo o mapa da estrada"],[-250,-50,"conversando com os condutores"]]},
-    elara:{home:[-295,-146],work:[-18,58],job:"examinando as bancas da feira",offset:11,stops:[[2,36,"lendo os rótulos das ervas"],[-28,118,"observando o movimento da feira"]]}
+    leif:{home:cityAt(445,423),work:cityAt(589,467),shelter:cityAt(445,445),job:"observando o pátio da Guilda",offset:5,
+      stops:[[...cityAt(635,482),"conferindo o mapa da estrada"],[...cityAt(550,466),"conversando com os condutores"]]},
+    elara:{home:cityAt(454,425),work:cityAt(196,587),shelter:cityAt(180,588),job:"examinando as bancas da feira",offset:11,
+      stops:[[...cityAt(197,570),"lendo os rótulos das ervas"],[...cityAt(175,610),"observando o movimento da feira"]]}
   },
   village:{
     escort:{
-      julian:{home:[-291,-61],work:[-522,94],job:"vigiando a Estrada Real",offset:1,stops:[[-500,100,"conferindo a curva da estrada"],[-540,88,"protegendo a delegação"]]},
-      elara:{home:[-291,-61],work:[-548,98],job:"esperando a escolta",offset:11,stops:[[-556,90,"observando a estrada"],[-530,104,"ajustando o capuz"]]}
+      julian:{home:villageAt(304,574),work:villageAt(223,602),job:"vigiando a Estrada Real",offset:1,
+        stops:[[...villageAt(237,594),"conferindo a curva da estrada"],[...villageAt(214,596),"protegendo a delegação"]]},
+      elara:{home:villageAt(321,580),work:villageAt(164,613),job:"esperando a escolta junto à placa da estrada",offset:11,
+        stops:[[...villageAt(175,597),"observando a estrada"],[...villageAt(171,623),"ajustando o capuz"]]}
     },
     stone:{
-      julian:{home:[-291,-61],work:[-462,12],job:"vigiando a margem",offset:1,stops:[[-440,14,"olhando a estrada"],[-480,10,"esperando Elara"]]},
-      elara:{home:[-291,-61],work:[-500,10],job:"observando a Pedra Marcada",offset:11,stops:[[-512,12,"comparando os entalhes"],[-490,14,"desenhando os traços"]]}
+      julian:{home:villageAt(304,574),work:villageAt(372,306),job:"vigiando a margem",offset:1,
+        stops:[[...villageAt(350,340),"vigiando o caminho da margem"],[...villageAt(380,301),"esperando Elara"]]},
+      elara:{home:villageAt(321,580),work:villageAt(346,326),job:"observando a Pedra Marcada",offset:11,
+        stops:[[...villageAt(342,307),"comparando os entalhes"],[...villageAt(365,327),"desenhando os traços"]]}
     }
   }
 };

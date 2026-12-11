@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { Menus } from "../game/menus.js";
 import { createEnemy } from "../game/combat.js";
+import { castleFurniture } from "../game/data/castle-interiors.js";
 import { regions } from "../game/regions.js";
 import { socialState } from "../game/social.js";
 import { nightSpawns } from "../game/night-watch.js";
@@ -50,6 +51,20 @@ test("cada morador da vila, mercado e castelo anda e chega às suas tarefas",()=
     }
   }
   assert.equal(visited.size,18);
+});
+
+test("os postos de trabalho ficam diante das mesas realmente desenhadas",()=>{
+  for (const [zone,id] of [["hall","henry"],["hall","kian"],["archives","nicasia"]]) {
+    const resident=regions[zone].residents[id];
+    const [x,y]=resident.work;
+    const desk=castleFurniture[zone].find(piece=>piece.sprite==="councilTable" && piece.x===x && piece.y<y);
+    assert.ok(desk,`${id} deve trabalhar diante de uma mesa`);
+    assert.ok(y-desk.y<=20,`${id} deve trabalhar ao alcance da mesa`);
+    for (const [stopX,stopY] of resident.stops) {
+      assert.equal(stopY,y,`${id} deve circular pela frente da mesa`);
+      assert.ok(Math.abs(stopX-x)<desk.w/2,`${id} deve permanecer junto à mesa`);
+    }
+  }
 });
 
 test("Konrad pede reconhecimento, lembra da ajuda e cobre a retirada combinada",()=>{

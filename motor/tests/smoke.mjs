@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
-import { archiveDoor, castleFurniture } from "../game/data/castle-interiors.js";
+import { archiveDoor, castleEntrance, castleFurniture, castleStations } from "../game/data/castle-interiors.js";
 import { buildCollision, detectExit, mapPassages, regions } from "../game/regions.js";
 import { clearSegment, route } from "../game/routes.js";
 import { makeRandom } from "../game/map-art.js";
@@ -38,8 +38,20 @@ test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores
       assert.equal(col.blocked(x,y-depth/2,7),true,zone+" "+sprite);
     const spawn={x:0,y:155};
     assert.ok(clearSegment(col,spawn,{x:0,y:185},7),zone+" porta sul");
-    for (const {work:[x,y]} of Object.values(regions[zone].residents)) {
-      assert.ok(route(col,spawn,{x,y},7).length,zone+" posto de trabalho");
+    if (zone==="archives") {
+      const desks=props.filter(({sprite})=>sprite==="archiveCase" || sprite==="councilTable");
+      for (const {x,y,sprite} of desks) {
+        const front={x,y:y+14};
+        assert.equal(col.blocked(front.x,front.y,7),false,`${sprite} (${x}, ${y})`);
+        assert.ok(route(col,spawn,front,7).length,`acesso à frente de ${sprite} (${x}, ${y})`);
+      }
+    }
+    for (const [id,resident] of Object.entries(regions[zone].residents)) {
+      const points=[resident.home,resident.work,...resident.stops,...(resident.errands??[]).map(slot=>slot.point)];
+      for (const [x,y] of points) {
+        assert.equal(col.blocked(x,y,7),false,`${zone}: ${id} (${x}, ${y})`);
+        assert.ok(route(col,spawn,{x,y},7).length,`${zone}: ${id} (${x}, ${y})`);
+      }
     }
   }
   const hall=buildCollision("hall");
@@ -58,6 +70,53 @@ test("móveis sólidos do castelo preservam as entradas e as rotas dos moradores
   assert.equal(s.collision.blocked(s.player.x,s.player.y,7),false);
 });
 
+test("o mobiliário do castelo segue o eixo da soleira e mantém os corredores livres",()=>{
+  const axis=castleEntrance.x;
+  for (const zone of ["hall","archives"]) {
+    const props=castleFurniture[zone];
+    for (const {sprite,x,y,w,depth} of props) {
+      assert.ok(props.some(p=>p.sprite===sprite && p.x===2*axis-x && p.y===y && p.w===w && p.depth===depth),
+        `${zone}: ${sprite} em (${x}, ${y})`);
+    }
+    const end=zone==="hall"?-88:23;
+    assert.ok(clearSegment(buildCollision(zone),{x:axis,y:castleEntrance.y},{x:axis,y:end},7),zone);
+  }
+  for (const [zone,station] of [["hall",castleStations.hall],["archives",castleStations.archives.study]]) {
+    for (const x of station.deskXs) {
+      const fronts=castleFurniture[zone];
+      assert.ok(fronts.some(p=>p.sprite==="councilTable" && p.x===x && p.y===station.deskY));
+      assert.ok(fronts.some(p=>p.sprite==="palaceChair" && p.x===x && p.y===station.seatY));
+    }
+  }
+  const shelves=castleFurniture.archives.filter(p=>p.sprite==="archiveCase");
+  const col=buildCollision("archives");
+  for (const y of new Set(shelves.map(shelf=>shelf.y))) {
+    const wing=shelves.filter(shelf=>shelf.y===y && shelf.x>axis).sort((a,b)=>a.x-b.x);
+    assert.ok(wing.length>=2);
+    for (let i=1;i<wing.length;i++) assert.equal(wing[i].x-wing[i-1].x,60);
+    for (const sign of [-1,1]) {
+      assert.ok(clearSegment(col,{x:axis+sign*95,y:y+18},{x:axis+sign*260,y:y+18},7));
+    }
+  }
+});
+test("a porta lateral do Salão abre após a audiência e a soleira do Arquivo traz o herói de volta",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const y=(archiveDoor.span[0]+archiveDoor.span[1])/2;
+  const advance=(x,y,steps=42)=>{
+    for (let i=0;i<steps;i++) s.step(1/60,{x,y});
+  };
+
+  s.place("hall",[235,y]);
+  advance(1,0);
+  assert.equal(s.zone,"hall");
+  s.campaign.quests.audience="done";
+  for (let i=0;i<42 && s.zone==="hall";i++) advance(1,0,1);
+  assert.equal(s.zone,"archives");
+  assert.equal(s.collision.blocked(s.player.x,s.player.y,s.player.r),false);
+  for (let i=0;i<42 && s.zone==="archives";i++) advance(0,1,1);
+  assert.equal(s.zone,"hall");
+  assert.deepEqual([s.player.x,s.player.y],[238,133]);
+});
 test("margem do lago, ponte, saída da vila e avenida do castelo mantêm acesso livre",()=>{
   const s=new Session({slot:"laboratorio"});
   const xy=([x,y])=>({x,y});

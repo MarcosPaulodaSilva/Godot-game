@@ -20,7 +20,7 @@ Falkenberg, Eichenwald e Silberhain são Grandes Casas com interesses distintos.
 
 ## Mistérios em aberto
 
-A origem da ameaça noturna, a explicação completa das ruínas, as circunstâncias da morte de Heinrich e a sucessão de Vitehria permanecem em aberto.
+A origem da ameaça noturna, a explicação completa das ruínas e as circunstâncias da morte de Heinrich permanecem em aberto. Viktor é o herdeiro de Vitehria no início. O desfecho da rota futura que envolve Viktor, Elara e o protagonista segue aberto. [Bíblia narrativa, seções 30, 32, 33 e 53](biblia-historia-mundo-lore-projeto-r.txt).
 
 O [Super Master Prompt preservado](SUPER-MASTER-PROMPT.txt) orienta o projeto. A [comparação com a campanha atual](../project-state/CAMPANHA-E-CANONE.md) registra as decisões posteriores.
 

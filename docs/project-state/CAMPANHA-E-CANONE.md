@@ -5,7 +5,7 @@ A campanha atual segue o mundo e os personagens do Super Master Prompt. Os capí
 | Tema | O que acontece hoje |
 |---|---|
 | Grünwald | A história começa pelos cinco pedidos da vila, pela estrada e pela fama. O convite dos Morigan exige a estrada segura e a primeira vitória sobre o Guardião. |
-| Família Morigan | Beatrice ouve os relatos das caravanas. Kian ajuda com as plantas da travessia. No Capítulo 4, Henry prepara o tratado e Julian conduz a escolta. Os dois governam bem do seu jeito, e a disputa de sucessão segue em aberto. |
+| Família Morigan | Beatrice ouve os relatos das caravanas. Kian ajuda com as plantas da travessia. No Capítulo 4, Henry prepara o tratado e Julian conduz a escolta. Beatrice ouve as Casas e deixa a escolha do herdeiro para o Capítulo 5. |
 | Nicasia | Ela organiza os relatos, vai a campo e decide com o protagonista como proteger as testemunhas. Casamento ou amizade vêm depois da prestação de contas. O casamento pode ser adiado e só se conclui com os votos na praça. |
 | Legitimidade e política | O reconhecimento de Grünwald e a audiência com Beatrice já fazem parte da jornada. Falkenberg, Eichenwald e Silberhain apresentam compromissos concretos após a vistoria da travessia. Beatrice registra o primeiro termo e o serviço à vila. No Capítulo 4, o Conselho das Casas ouve o protagonista e cada Casa declara se apoia Henry, apoia Julian ou pede mais tempo. Beatrice não escolhe o herdeiro, que fica para o Capítulo 5. |
 | Ruínas | A civilização antiga permanece sem nome conhecido e suas inscrições seguem indecifráveis. O Guardião Sem Nome, o fragmento único, as duas fases e os selos que forçam reposicionamento estão implementados. No Capítulo 4, o Fragmento acende entalhes atrás do relicário que repetem um desenho do diário de Heinrich. Nada se abre e nada é traduzido. |
@@ -59,7 +59,9 @@ O capítulo soma 265 XP e 155 coroas. Leif e Elara usam figuras do elenco recolo
 
 Desde a 0.10.54, os atacantes da emboscada crescem 8% por nível do herói, até +80%, e a expedição em que o Fragmento ainda não chegou ao relicário desperta a cripta inteira (+48%), para o Guardião ser o clímax do capítulo. [Medição](../reports/equilibrio-capitulo-4/RELATORIO.md#ajuste-da-01054).
 
-Ao fim da campanha, o HUD e o Diário mostram um cartão de descanso. Desde a 0.10.55 ele aparece depois do Capítulo 5 como "O reino segue"; antes, aparecia depois da conversa com Nicasia como "Enquanto as Casas decidem": a sucessão fica para depois e seguem abertos o quadro de Otto, as obras de Grünwald e novas expedições à cripta. Antes, o HUD ficava sem objetivo e o Diário só dizia "Capítulo concluído.", e não dava para saber se faltava algo. O cartão some quando houver um Capítulo 5. [Regra](../../motor/game/objectives.js) · [Teste](../../motor/tests/treaty.mjs).
+Ao fechar o Capítulo 4, Nicasia aponta para a carta de Beatrice e para as pessoas da estrada que a rainha ainda quer ouvir. O HUD e o Diário mostram o cartão de descanso "O reino segue" após o Capítulo 5, com o quadro de Otto, as obras de Grünwald e novas expedições à cripta como atividades disponíveis. [Regra](../../motor/game/objectives.js) · [Teste](../../motor/tests/treaty.mjs).
+
+Quem visita o relicário antes de ler o diário de Heinrich encontra os três sulcos e compara a forma com o Fragmento. Nicasia comenta a cópia dos traços quando o jogador chega ao Arquivo. Quem lê o diário primeiro reconhece a referência ao examinar a parede. As duas ordens convergem na missão Hipóteses, que mantém a relação entre os sinais em aberto. [Teste das duas ordens](../../motor/tests/treaty.mjs).
 
 ## O herdeiro de Vadronia (Capítulo 5)
 
@@ -76,6 +78,8 @@ O Capítulo 5 começa quando a conversa com Nicasia fecha o Capítulo 4. As deci
 | Os dois, então | Henry e Julian | Os irmãos assinam juntos o pacto da sucessão. |
 
 O herdeiro sai de um saldo (`decideHeir` em campaign.js): cada Casa do Capítulo 4 vale +1 se apoiou Julian e −1 se apoiou Henry; as cinco vozes somadas contam como uma só (+1, −1 ou 0); o irmão acompanhado vale ±1, e o relato final também. Saldo positivo faz Julian herdeiro, com Henry como Chanceler do Tesouro; negativo ou zero faz Henry herdeiro, com Julian como Marechal da Estrada Real. O empate fica com o primogênito, pela continuidade. O capítulo soma 170 XP e 80 coroas. O Diário mostra o herdeiro e o título, e o cartão do fim da campanha passa a "O reino segue". [Falas](../../motor/game/data/succession.js) · [Testes](../../motor/tests/succession.mjs).
+
+Depois do anúncio, Kian fala da planta de Nebelheim como trabalho para o reinado escolhido. Nicasia mostra como registrou a decisão junto das falas das Casas e dos relatos trazidos pelo protagonista. [Teste da conversa antes e depois do anúncio](../../motor/tests/succession.mjs).
 
 ## A conferência do Capítulo 3
 

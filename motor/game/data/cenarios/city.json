@@ -27,6 +27,11 @@
    "peca": "crate",
    "x": 460,
    "y": -16
+  },
+  {
+   "peca": "cityNotice",
+   "x": 62,
+   "y": 148
   }
  ],
  "criaturas": [],

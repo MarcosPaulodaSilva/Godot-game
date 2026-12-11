@@ -350,7 +350,7 @@ export function stepCombat(session, dt, input) {
           reach:kit.attack.reach+(alternate.reach-kit.attack.reach)*charge},"charged");
       }
     } else {
-      const useSecondary=input.secondary && alternate && action!=="draw";
+      const useSecondary=(input.secondary || input.offhand && action==="offhand") && alternate && action!=="draw";
       const hand=useSecondary && action==="offhand"?"secondary":"main";
       const canAlternate=p.swing?.mode==="daggers" && p.swing.struck && p.swing.hand!==hand && p.swing.time<=-.055;
       if ((input.attack || useSecondary) && (!p.swing || canAlternate)) {

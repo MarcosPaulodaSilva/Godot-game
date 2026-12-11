@@ -3,9 +3,9 @@ import { villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, shardCalling, trackableStatuses } from "./campaign.js";
-import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
+import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, residentsAway, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
-import { ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, regionNames, regions, travelOffer } from "./regions.js";
+import { ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -25,6 +25,7 @@ const iconFor=id=>{const item=id && itemFor(id);return item?itemIcon(item):null;
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const point = ([x,y]) => ({x,y});
+const treatyGuests=["leif","elara","julian"];
 const ceremonyNicasia={home:villageAt(315,574),work:villageAt(680,521),meet:villageAt(690,523),job:"aguardando na praça",
   stops:[[...villageAt(668,510),"conversando com quem chegou para os votos"],
     [...villageAt(675,508),"conferindo o espaço perto do poço"]]};
@@ -548,6 +549,8 @@ export class Session {
     stepCombat(this,dt,input);
     if (!this.player.hp) { this.rescue(); return; }
     const definitions=this.residentDefinitions(this.zone);
+    for (const id of treatyGuests)
+      if (definitions[id] && !this.residents[id]) this.residents[id]=this.initialResident(id,definitions[id]);
     const injuries=civicState(this).injuries;
     const shadows=this.zone==="village" && night?this.enemies.filter(e=>e.kind==="shadow" && e.hp>0 && !e.fading):[];
     for (const [id,actor] of Object.entries(this.residents)) {
@@ -567,10 +570,17 @@ export class Session {
         }
         actor.inside=false;
         const leavingArchive=this.zone==="archives";
-        const exit=leavingArchive?{x:0,y:172}:point(villageAt(76,573));
+        const exit=nextPassage(this.zone,leavingArchive?"village":"archives");
         actor.activity=leavingArchive?"a caminho de Grünwald":"voltando ao Arquivo";
         approach(actor,exit,this.collision,dt,72);
         if (distance(actor,exit)<=3) delete this.residents.nicasia;
+      } else if (treatyGuests.includes(id)) {
+        const exit=nextPassage(this.zone,this.zone==="city"?"village":"city");
+        if (actor.inside || !exit || distance(actor,exit)<=3) delete this.residents[id];
+        else {
+          actor.activity=this.zone==="hall"?"saindo para a escolta":"deixando a região";
+          approach(actor,exit,this.collision,dt,72);
+        }
       }
     }
     const exchange=villageChatter(this,true);
@@ -692,7 +702,7 @@ export class Session {
       this.campaign.flags.konradTreated=true;
       return {text:"Konrad aceita o tônico e para um instante antes de erguer o escudo de novo.",choices:[]};
     }
-    if (id==="wedding" && this.campaign.flags.betrothed && (this.hour<6 || this.hour>=20))
+    if (id==="wedding" && this.campaign.flags.betrothed && residentsAway(this.hour))
       return {text:"A praça já se esvaziou. A cerimônia acontece durante o dia, quando a vila pode se reunir.",choices:[]};
     if (id==="nicasia" && !this.residentDefinitions(this.zone).nicasia)
       return {text:this.zone==="archives"
@@ -701,6 +711,9 @@ export class Session {
     if (id==="nicasia" && this.zone==="village" && choice==="see_crossing"
       && distance(where,point(fieldNicasia.work))>82)
       return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
+    if (id==="elara" && this.zone==="village" && choice==null && this.campaign.quests.escort==="done"
+      && this.campaign.quests.old_marks!=="done" && distance(where,point(regions.village.sites.old_stone))>55)
+      return {text:"Elara guarda o carvão. «Mostre-me a inscrição quando chegarmos à Pedra Marcada, perto do ancoradouro.»",choices:[]};
     if (id==="crypt_inscription") {
       return {text:"Ninguém sabe ler os sinais gravados. Ao lado deles, alguém que voltou daqui riscou avisos a carvão: «Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.»",choices:[]};
     }
@@ -1336,7 +1349,7 @@ export class Session {
     if (definitions.nicasia && !residents.nicasia)
       residents.nicasia=restored.initialResident("nicasia",definitions.nicasia);
     // Chapter 4 guests come and go with the story; a save follows where they are now.
-    for (const id of ["leif","elara","julian"]) {
+    for (const id of treatyGuests) {
       if (definitions[id] && !residents[id]) residents[id]=restored.initialResident(id,definitions[id]);
       if (!definitions[id]) delete residents[id];
     }

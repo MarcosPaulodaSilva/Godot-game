@@ -1,3 +1,4 @@
+import { drawArchiveThreshold, drawCastleFloor } from "./castle-floor.js";
 import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
 import { sceneFolk } from "./data/scene-pieces.js";
 import { sceneSize } from "./scenes.js";
@@ -435,23 +436,12 @@ function fixtures(view,atmosphere=true) {
   return props;
 }
 
-function paintedThreshold(ctx,x,y,w,h,open,accent) {
-  ctx.fillStyle="#514953";ctx.fillRect(x,y,w,h);
-  ctx.fillStyle="#302c35";ctx.fillRect(x+3,y+3,w-6,h-6);
-  if (!open) {
-    ctx.fillStyle="#716a77";
-    for (let i=x+6;i<x+w-4;i+=7) ctx.fillRect(i,y+3,3,h-6);
-  }
-  ctx.strokeStyle=accent;ctx.lineWidth=1;
-  ctx.strokeRect(x+2,y+2,w-4,h-4);
-}
-
 const warmStops=[[0,.24,"246,176,94"],[1,0,"235,143,70"]];
 function drawWarmLights(ctx,camera,props,paint) {
   const warm={...paint,stops:warmStops};
-  for (const {x,y,light} of props) {
+  for (const {x,y,light,lightOffset=-7,lightX=0} of props) {
     if (!light || !insideCamera(camera,x,y,light)) continue;
-    drawGlow(ctx,x,y-7,light,"246,176,94",1,warm);
+    drawGlow(ctx,x+lightX,y+lightOffset,light,"246,176,94",1,warm);
   }
 }
 
@@ -544,7 +534,8 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   ctx.imageSmoothingQuality="high";
   // The crypt draws only the chamber where the hero stands: each one is its own small map.
   const [gx,gy,gw,gh]=crypt?[crypt.x,crypt.y,crypt.w,crypt.h]:[-width/2,-height/2,width,height];
-  if (ground) ctx.drawImage(ground,gx,gy,gw,gh);
+  if (ground && castleFurniture[view.zone]) drawCastleFloor(ctx,ground,view.zone,width,height,surfaces,scale);
+  else if (ground) ctx.drawImage(ground,gx,gy,gw,gh);
   else {ctx.fillStyle=crypt?"#2a2630":"#2f3d2a";ctx.fillRect(gx,gy,gw,gh);}
   // Sprites are cut larger than they appear, so they are reduced with filtering.
   ctx.imageSmoothingEnabled=true;
@@ -584,10 +575,8 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   for (const {span,open} of view.progress.gates??[]) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }
-  if (view.zone==="hall") {
-    const [top,bottom]=archiveDoor.span;
-    depth.push({y:bottom,draw:()=>paintedThreshold(ctx,archiveDoor.at+5,top,17,bottom-top,
-      view.progress.archiveOpen,"#a68c65")});
+  if (view.zone==="hall" && ground) {
+    depth.push({y:archiveDoor.span[1],draw:()=>drawArchiveThreshold(ctx,ground,view.progress.archiveOpen)});
   }
   const hero=view.player;
   for (const a of view.residents) {

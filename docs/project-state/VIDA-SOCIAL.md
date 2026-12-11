@@ -39,6 +39,12 @@ Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro 
 | Salão | Tobias | Compara pesos, revisa as contas e prepara a remessa de Eichenwald. |
 | Salão | Adela | Separa cópias, confere assinaturas e guarda os relatos reservados de Silberhain. |
 | Arquivo e Grünwald | Nicasia | Compara testemunhos e consulta a planta no Arquivo. Vai à margem durante a investigação. Após o casamento, também pode ouvir viajantes e voltar à praça. |
+| Vadronia | Leif | Circula pelo terraço da Guilda e se recolhe na hospedagem do mesmo pátio. |
+| Vadronia e Grünwald | Elara | Visita as bancas do mercado, hospeda-se na Guilda e segue Julian na escolta. Em Grünwald, recolhe-se na estalagem. |
+
+Henry e Kian trabalham diante das mesas de registros e mapas do Salão. Beatrice usa a lateral da mesa de registros para conferir o despacho. No Arquivo, Nicasia trabalha diante do balcão central e consulta a planta no atril da ala oeste. As rotinas usam as posições do mobiliário para acompanhar a composição das salas.
+
+No Capítulo 4, Julian sai do Salão pela passagem sul quando a escolta começa. Em Grünwald, Elara espera à beira da Estrada Real, junto à placa, e Julian ronda o trecho entre ela e a curva. O caminho de quem chega de Vadronia fica livre. Após a emboscada, os dois seguem até a margem. O mapa aponta a Pedra Marcada, e a conversa sobre os entalhes acontece junto à inscrição. Depois da conversa, os dois retornam pela Estrada Real.
 
 O escalonamento de destinos por horário foi comparado com a proposta de agenda e tarefas do OpenMW. Os personagens de Projeto R usam suas próprias ocupações e o mapa local. [Proposta de agendas do OpenMW](https://github.com/OpenMW/openmw/blob/master/docs/openmw-stage1.md).
 
@@ -54,7 +60,9 @@ O OpenMW usa marcadores personalizados no mapa local. No Projeto R, a marca é l
 
 ## Ciclo do dia, clima e casas
 
-O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde vai das 18h às 19h30. Nesse horário, os moradores apressam o passo até os pontos de entrada das casas e saem do mapa ao chegar, antes de as sombras entrarem na vila às 20h. Até a 0.10.41, a reunião ia até as 20h, e Otto cruzava toda noite com a sombra do sul a caminho da estalagem. Ele ficava ferido o dia seguinte inteiro, com loja, descanso e quadro fechados. A espera pela manhã fica disponível a partir das 19h30. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
+O relógio dá cinco minutos reais de luz das 06h às 20h e dois minutos de noite das 20h às 06h. Em Grünwald, o encontro da tarde vai das 18h às 19h30. Ao fim da reunião, os moradores apressam o passo até as portas de casa e saem do mapa ao chegar, antes de as sombras entrarem na vila às 20h. A espera pela manhã fica disponível a partir das 19h30. A cerimônia na praça segue o mesmo horário dos moradores. Se eles já tiverem se recolhido, o mapa indica onde esperar o amanhecer. Os feridos também percorrem o caminho antes de se recolher. De manhã os moradores recuperados voltam às tarefas. Konrad, quando está de serviço, começa a ronda mesmo que o jogador chegue à vila já de noite.
+
+Até a 0.10.41, a reunião ia até as 20h, e Otto cruzava toda noite com a sombra do sul a caminho da estalagem. Ele ficava ferido o dia seguinte inteiro, com loja, descanso e quadro fechados.
 
 O céu alterna entre limpo, chuva e névoa de acordo com o relógio da jornada. O clima externo é compartilhado por Grünwald e Vadronia. As rotinas da rua podem passar para pontos protegidos durante a chuva. No salão, no Arquivo e na cripta, o estado local é interior. A reunião de Grünwald passa para a estrada diante do muro e do portão da estalagem e pode continuar na chuva. ESC → Mapa mostra dia, hora, período e clima local.
 

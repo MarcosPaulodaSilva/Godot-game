@@ -105,6 +105,33 @@ test("adagas diferentes usam a lâmina da mão escolhida e permitem alternar os 
   assert.deepEqual(s.equipped,{main:"smith_knives"});
 });
 
+test("um toque adiantado na segunda adaga completa o combo pelo teclado e pelo controle",()=>{
+  for (const device of ["teclado","controle"]) {
+    const {controls,s,target,advance,key,equip}=arena();
+    equip("trail_knives","main");
+    equip("smith_knives","secondary");
+    s.player.facing="up";
+    const tap=button=>{
+      const pad=pressed=>({axes:[0,0],buttons:Array.from({length:16},(_,i)=>({pressed:pressed && i===button}))});
+      controls.gamepad(pad(true));
+      controls.gamepad(pad(false));
+    };
+    const kit=combatStats(s);
+    if (device==="teclado") key("KeyJ");
+    else tap(5);
+    advance(5);
+    assert.equal(target.hp,target.maxHp-kit.damage,device);
+    if (device==="teclado") key("KeyK");
+    else tap(6);
+    advance(1);
+    assert.equal(s.player.swing.hand,"main",device);
+    advance(14);
+    assert.equal(target.hp,target.maxHp-kit.damage-kit.secondaryAttack.damage,device);
+    advance(30);
+    assert.equal(target.hp,target.maxHp-kit.damage-kit.secondaryAttack.damage,device);
+  }
+});
+
 test("espadão ocupa as duas mãos e precisa de mais tempo para o maior impacto",()=>{
   const {s,target,click,advance,equip}=arena(53);
   equip("woodland_claymore");
@@ -122,6 +149,29 @@ test("espadão ocupa as duas mãos e precisa de mais tempo para o maior impacto"
   advance(15);
   assert.equal(target.hp,target.maxHp-kit.damage-kit.secondaryAttack.damage);
   assert.ok(kit.secondaryAttack.damage>kit.damage);
+});
+
+test("o analógico já inclinado não toma a mira de um clique do mouse",()=>{
+  const {controls,s,target,click,advance}=arena();
+  const buttons=Array.from({length:16},()=>({pressed:false}));
+  const stick=x=>controls.gamepad({axes:[x,0],buttons});
+  stick(0);
+  stick(.8);
+  click(0);
+  // Como no loop do navegador, o controle é lido entre o clique e o passo do jogo.
+  stick(.81);
+  advance(1);
+  assert.deepEqual([s.player.swing.aim.x,s.player.swing.aim.y],[0,-1]);
+  stick(0);
+  advance(40);
+  assert.ok(target.hp<target.maxHp);
+
+  // Um ataque iniciado pelo controle volta a seguir a direção do herói.
+  s.player.facing="right";
+  buttons[5].pressed=true;
+  stick(0);
+  advance(1);
+  assert.deepEqual([s.player.swing.aim.x,s.player.swing.aim.y],[1,0]);
 });
 
 test("arco carrega até soltar, respeita paredes e cancela carga ao sair da mira",()=>{

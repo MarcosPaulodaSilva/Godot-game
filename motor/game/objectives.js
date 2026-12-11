@@ -30,6 +30,7 @@ function questDestinations(s,quest) {
     const open=ambushSpawns.filter(([id])=>!s.cleared[id]);
     return open.length && quests.escort==="active" ? open.map(([id])=>site("village",id)) : [site("village","julian")];
   }
+  if (quest.id==="old_marks") return [site("village","old_stone")];
   if (quest.id==="shard_door") {
     const stage=gateOrder.find(id=>!s.cleared[id]);
     return [site("crypt",s.zone==="crypt" && stage ? stage : "crypt_reliquary")];
@@ -118,7 +119,14 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     }
     const resident=s.residents[id];
     const coords=regions[zone].sites[id];
+    const rest=regions[zone].sites.wait_morning;
+    const afterHours=residentsAway(s.environment.hour);
     if (resident && !resident.inside) {points.push({x:resident.x,y:resident.y});continue;}
+    if (id==="wedding" && afterHours && rest) {
+      points.push({x:rest[0],y:rest[1]});
+      note="Espere o amanhecer para reunir a vila para a cerimônia.";
+      continue;
+    }
     if (coords) {
       points.push({x:coords[0],y:coords[1]});
       if (destination.restock) note="Aguarde o próximo amanhecer para retomar a busca.";
@@ -127,8 +135,7 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     const enemy=s.enemies.find(e=>e.id===id && e.hp>0);
     const spawn=regions[zone].enemies.find(def=>def[0]===id);
     if (enemy || spawn) {points.push({x:enemy?.x??spawn[2],y:enemy?.y??spawn[3]});continue;}
-    const rest=regions[zone].sites.wait_morning;
-    if (resident?.inside && s.environment.night && rest && !points.some(p=>p.x===rest[0] && p.y===rest[1])) {
+    if (resident?.inside && afterHours && rest && !points.some(p=>p.x===rest[0] && p.y===rest[1])) {
       points.push({x:rest[0],y:rest[1]});
       note="Espere os moradores retomarem suas atividades.";
     }

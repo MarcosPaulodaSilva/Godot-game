@@ -75,6 +75,7 @@ await atlas("hero-motion",3,heroMotionSprites,"actor");
 await atlas("wild",2,["wolf","hound","wisp","shard","guardian","colossus","shade","archer"],"actor");
 await atlas("city-detail",2,["marketHall","warehouse","gateTower","gateArch","bakery","residence","flowers","wagon"],"prop");
 await atlas("palace-furnishings",2,palaceFurnishings,"prop");
+await import("./furniture-props.mjs");
 await atlas("inventory-icons",4,inventoryAtlas,"icon");
 
 function drawDetails(name,draw,width=48,height=40) {

@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { Menus } from "../game/menus.js";
-import { campaignLetters, chapterNumber, createCampaign, interactCampaign } from "../game/campaign.js";
+import { campaignLetters, chapterNumber, createCampaign, interactCampaign, shardAtReliquary } from "../game/campaign.js";
 import { councilScores, decideStances } from "../game/houses.js";
 import { questMarkers } from "../game/objectives.js";
+import { guestResidents, regions } from "../game/regions.js";
+import { route } from "../game/routes.js";
 
 const chapterThree=["road","herbs","forge","oldstone","voices","guardian","invitation","register","flour","caravan",
   "audience","dispatch","release","delivery","survey","plans","flood","relief","field_review","work","inspect",
@@ -37,6 +39,26 @@ test("o Capítulo 4 começa quando a resposta a Nicasia se resolve",()=>{
   interactCampaign(c,"beatrice");
   assert.equal(c.quests.summons,"done");
   assert.equal(campaignLetters(c).find(l=>l.id==="summons").unread,false);
+});
+
+test("os votos esperam o amanhecer quando a vila se recolhe às 19h30",()=>{
+  const g=afterChapterThree("casamento");
+  delete g.campaign.quests.ending;
+  delete g.campaign.flags.ending;
+  g.campaign.flags.betrothed=true;
+  g.lab.setHour(19.75);
+  g.lab.visit("village","wedding");
+  assert.ok(g.residents.nicasia.inside);
+  assert.match(g.interact("wedding","vows").text,/praça já se esvaziou/);
+  assert.notEqual(g.campaign.quests.ending,"done");
+  const [x,y]=regions.village.sites.wait_morning;
+  const ending=g.journal(3).missions.find(m=>m.id==="ending");
+  assert.deepEqual(questMarkers(g,ending).points,[{x,y}]);
+  g.lab.visit("village","wait_morning");
+  g.interact("wait_morning","wait");
+  g.lab.visit("village","wedding");
+  assert.ok(!g.residents.nicasia.inside);
+  assert.ok(g.interact("wedding").choices.some(o=>o.id==="vows"));
 });
 
 test("o tratado de Henry precisa dos números de Rikard e Otto",()=>{
@@ -85,14 +107,48 @@ test("Leif e Elara chegam com a convocação e partem depois do Conselho",()=>{
   assert.equal(s.residents.elara,undefined);
 });
 
+test("os convidados do tratado têm paradas caminháveis e se recolhem na hospedagem da Guilda",()=>{
+  const g=afterChapterThree("amizade",["summons"]);
+  for (const [zone,cast] of [["city",guestResidents.city],["village",guestResidents.village.escort],
+    ["village",guestResidents.village.stone]]) {
+    g.lab.visit(zone);
+    for (const [id,def] of Object.entries(cast)) {
+      for (const [x,y] of [def.home,def.work,def.shelter,...def.stops].filter(Boolean)) {
+        assert.ok(!g.collision.blocked(x,y,7),`${zone} ${id} ${x}, ${y}`);
+        assert.ok(route(g.collision,g.player,{x,y},7).length,`${zone} ${id} ${x}, ${y}`);
+      }
+    }
+  }
+  g.lab.setHour(18.8);
+  g.lab.visit("city");
+  for (let i=0;i<4;i++) {
+    g.lab.advance(8);
+    for (const id of ["leif","elara"]) {
+      const guest=g.residents[id];
+      assert.ok(!g.collision.blocked(guest.x,guest.y,guest.r),id);
+    }
+  }
+  assert.ok(g.residents.leif.inside && g.residents.elara.inside);
+  g.save();
+  assert.ok(g.load());
+  for (const id of ["leif","elara"]) {
+    const guest=g.residents[id];
+    assert.ok(guest.inside);
+    assert.ok(Math.hypot(guest.x-guestResidents.city[id].home[0],guest.y-guestResidents.city[id].home[1])<=1.2);
+  }
+});
+
 test("a emboscada só aparece durante a escolta e conta cada inimigo uma vez",()=>{
   const s=afterChapterThree("amizade",["summons","north_guests","pine_guests"]);
   s.lab.visit("village");
   assert.ok(!s.enemies.some(e=>e.id.startsWith("ambush-")));
+  s.lab.visit("hall");
   Object.assign(s.campaign.flags,{escortPlan:"avancar"});
   s.campaign.quests.escort="active";
-  s.lab.visit("hall");
-  assert.equal(s.residents.julian,undefined,"Julian saiu do salão para a escolta");
+  s.step();
+  assert.equal(s.residents.julian.activity,"saindo para a escolta");
+  s.lab.advance(12);
+  assert.equal(s.residents.julian,undefined,"Julian deixou o salão sem precisar recarregar o mapa");
   s.lab.visit("village");
   const ambush=s.enemies.filter(e=>e.id.startsWith("ambush-"));
   assert.equal(ambush.length,3);
@@ -110,10 +166,26 @@ test("a emboscada só aparece durante a escolta e conta cada inimigo uma vez",()
   moveTo(s,"julian");
   assert.match(s.interact("julian").text,/rápido demais/);
   assert.equal(s.campaign.quests.escort,"done");
+  moveTo(s,"elara");
+  assert.match(s.interact("elara").text,/quando chegarmos à Pedra Marcada/);
+  assert.notEqual(s.campaign.quests.old_marks,"done");
+  const [x,y]=regions.village.sites.old_stone;
+  const marksQuest=s.view().chapter.missions.find(m=>m.id==="old_marks");
+  assert.deepEqual(questMarkers(s,marksQuest).points,[{x,y}]);
+  s.lab.advance(20);
+  moveTo(s,"elara");
+  assert.ok(Math.hypot(s.player.x-x,s.player.y-y)<=55);
+  s.interact("elara");
+  assert.equal(s.campaign.quests.old_marks,"done");
+  s.step();
+  assert.equal(s.residents.elara.activity,"deixando a região");
+  s.lab.advance(20);
+  assert.equal(s.residents.elara,undefined);
+  assert.equal(s.residents.julian,undefined);
   s.lab.visit("city");
   s.lab.visit("village");
   assert.ok(!s.enemies.some(e=>e.id.startsWith("ambush-")));
-  assert.ok(s.residents.elara,"Elara fica para ver a Pedra Marcada");
+  assert.equal(s.residents.elara,undefined);
 });
 
 test("o relicário pede o Fragmento e mantém o baú da expedição",()=>{
@@ -127,11 +199,17 @@ test("o relicário pede o Fragmento e mantém o baú da expedição",()=>{
   assert.ok(missing.choices.some(o=>o.id==="claim"));
   s.campaign.bag.ancient_shard=1;
   const offer=s.interact("crypt_reliquary");
+  assert.match(offer.text,/três sulcos/);
+  assert.doesNotMatch(offer.text,/diário de Heinrich/);
   assert.deepEqual(offer.choices.map(o=>o.id),["claim","shard"]);
   assert.match(s.interact("crypt_reliquary","shard").text,/três traços/);
   assert.equal(s.campaign.quests.shard_door,"done");
   assert.equal(s.campaign.bag.ancient_shard,1,"o fragmento continua com o jogador");
   assert.match(s.interact("crypt_reliquary","claim").text,/encontrou/);
+  assert.match(interactCampaign(s.campaign,"nicasia",null,"archives").text,/os traços que copiou atrás do relicário/);
+
+  const ledgerFirst=afterChapterThree("amizade",["summons","north_guests","pine_guests","kings_ledger","escort","old_marks"]);
+  assert.match(shardAtReliquary(ledgerFirst.campaign).text,/diário de Heinrich/);
 });
 
 test("saves do fim do Capítulo 3 seguem para o Capítulo 4 e guardam os hóspedes",()=>{

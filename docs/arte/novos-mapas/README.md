@@ -24,7 +24,17 @@ Konrad, Nicasia e Beatrice receberam as quatro direções com a capa e a ombreir
 
 ## Interiores Morigan
 
-O salão tem um corredor de audiência entre o trono, as mesas de conselho e a lareira. A Sala dos Relatórios concentra as estantes e os pontos de leitura nas bordas, com espaço para chegar à mesa de Nicasia. O atlas de mobiliário e as bases marcadas no mapa controlam o desenho e a colisão. Testes automatizados cobriram o acesso às estações dos moradores, o bloqueio da porta lateral antes da audiência, a ida e a volta do Arquivo e a recuperação de uma posição salva que passou a ocupar um móvel. [Salão e Arquivo na câmera de jogo](castle-interiors-in-game.jpg) · [Atlas](fontes/palace-furnishings.png) · [Planta interna](../../../motor/game/data/castle-interiors.js).
+O Salão Morigan preserva o corredor de audiência. Os postos retomam o sprite original das mesas de conselho, com 76 unidades em vez de 100 e colisão reduzida na mesma proporção. Cada posto tem assento de trabalho, castiçal e um banco de espera junto à circulação. As arandelas ficam na parede do fundo, junto às lareiras.
+
+No Arquivo, as estantes originais formam o acervo de fundo e duas alas de consulta com corredores abertos. O posto central reúne o atendimento e os registros de Nicasia. Cada ala tem um atril de consulta e uma mesa de leitura com cadeira. Os pontos de contato dos móveis definem suas colisões. As rotas permitem chegar à frente das estantes e das mesas, e a porta lateral continua ligada à audiência.
+
+A entrada, o tapete principal e o trono compartilham o eixo x = 0. O Salão coloca as mesas em x = ±184 na mesma linha, com cadeiras, bancos e castiçais espelhados. No Arquivo, o balcão de consulta fica no eixo central, as estantes usam colunas separadas por 60 unidades e suas frentes ficam em duas linhas. Os postos de leitura ficam em x = ±173, com mesas, assentos, tapetes, atris e castiçais alinhados. A lateral do Salão usa o mesmo intervalo para a pedra da soleira e o vão na colisão. As duas passagens reutilizam recortes da alvenaria próxima para fazer a junção com a pintura.
+
+Os tapetes vinham inclinados na perspectiva da pintura, e o recorte da soleira cortava o último ornamento. O motor prolonga as lajes e tábuas das faixas vizinhas por baixo da antiga área do tapete. Os novos tapetes vermelho e verde usam textura da pintura, mas têm bordas e losangos desenhados no eixo da entrada. Ambos acabam antes da soleira.
+
+A chegada de Grünwald tem um poste de madeira ao lado da Estrada Real. No portão sul de Vadronia, um quadro de avisos com brasão azul e base de pedra fica junto à margem da avenida. Ambos usam a camada de objetos posicionáveis, com colisão na base e a pista livre. As pinturas externas e as coordenadas de viagem continuam sendo a referência do terreno.
+
+[Planta interna](../../../motor/game/data/castle-interiors.js) · [Preparo do mobiliário](../../../motor/art-tools/furniture-props.mjs) · [Objeto, camada e colisão no formato de mapas do Tiled](https://doc.mapeditor.org/en/stable/reference/json-map-format/).
 
 Na 0.10.97, os pisos foram repintados no estilo de Grünwald por `motor/art-tools/castle-rooms.py`, e a parede do fundo passou a ter 54 unidades. [Antes e depois](../castelo-unificado-0.10.97.jpg).
 

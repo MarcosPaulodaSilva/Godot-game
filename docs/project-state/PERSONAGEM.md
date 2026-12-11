@@ -53,7 +53,7 @@ Os poderes ativos têm até três graduações e compartilham o intervalo de uso
 | Espada e escudo | Golpe de espada | Ergue o escudo enquanto pressionado. Acertar o início da defesa permite aparar. |
 | Espada sozinha | Golpe de espada | Golpe forte com preparação e custo maiores. |
 | Uma adaga | Golpe rápido | Sem ação secundária. |
-| Duas adagas | Golpe com a adaga principal | Golpe com a segunda adaga. Alternar as mãos encurta o intervalo após o impacto. |
+| Duas adagas | Golpe com a adaga principal | Golpe com a segunda adaga. Alternar as mãos encurta o intervalo após o impacto. Um toque até 0,16 s antes de a segunda mão ficar livre fica na fila. |
 | Arco | Disparo rápido | Segure para carregar e solte para disparar. A carga aumenta dano e alcance até 0,9 s. |
 | Espadão | Golpe de duas mãos | Golpe mais pesado com maior dano e preparação mais longa. |
 
