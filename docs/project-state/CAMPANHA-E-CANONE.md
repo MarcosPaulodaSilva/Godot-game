@@ -83,6 +83,8 @@ Depois do anúncio, Kian fala da planta de Nebelheim como trabalho para o reinad
 
 ## A conferência do Capítulo 3
 
+Nicasia envia o relato da cheia e a planta de Kian com a primeira remessa. A liberação com Rikard registra os documentos e dá início à ida de Nicasia ao ancoradouro. Depois de registrar a entrega com Brunna, o Diário encaminha o jogador a Gerda e Elsbeth na vila. O jogador só volta à capital depois da vistoria, da escolha da obra e da inspeção, para decidir como registrar os testemunhos e levar os termos das Casas a Beatrice. Jornadas que já liberaram a remessa conservam o andamento dos objetivos antigos.
+
 Depois de decidir com Nicasia como proteger os depoimentos, registre as três propostas no salão. O diário indica quem falta ouvir. Beatrice permite assinar um termo. Cada Casa acrescenta 10 ou 16 pontos à medida correspondente em Grünwald, até o limite de 100.
 
 | Casa e enviado | Apoio | O que permite a contribuição maior | Retorno na vila |

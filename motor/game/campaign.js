@@ -27,7 +27,7 @@ export const chapters = [
     define("audience","beatrice","Conferência dos Morigan","Leve os relatos à rainha e escolha uma proposta.", null, { coins:30, xp:25 }),
     define("dispatch","nicasia","Despacho real","Obtenha o selo de Nicasia no Arquivo.", null, { xp:15 }),
     define("release","rikard","Liberar a remessa","Mostre o despacho a Rikard.", null, { coins:20, xp:15 }),
-    define("delivery","brunna","A primeira remessa","Retorne a Grünwald e registre a entrega com Brunna.", null, { coins:40, xp:35 })
+    define("delivery","brunna","A primeira remessa","Registre a entrega com Brunna e abra os documentos da cheia em Grünwald.", null, { coins:40, xp:35 })
   ]},
   { title: "A travessia de Nicasia", missions: [
     define("survey","nicasia","A ponte depois da cheia","Converse com Nicasia sobre os relatos que chegaram ao Arquivo.", null, { xp:10 }),
@@ -164,9 +164,9 @@ const lines = {
   register:"Seu convite está registrado. Ouça a feira e os condutores antes de subir ao castelo.",
   flour:"Perdemos duas cargas de farinha. Com uma rota confiável, posso reabrir o segundo forno.",
   caravan:"Quero um horário certo e alguém que perceba se uma carroça não voltar.",
-  dispatch:"Anotei os relatos e separei as hipóteses sobre a ruína. Este despacho abre a primeira remessa.",
-  release:"O selo confere. A remessa sai amanhã cedo, e Brunna a recebe em Grünwald.",
-  delivery:"Registrei a remessa diante dos moradores. A estrada já sustenta os dois lados.",
+  dispatch:"Anotei os relatos e separei as hipóteses sobre a ruína. Juntei ao despacho o relato da cheia e a planta de Kian, com a margem alta marcada. Leve o despacho a Rikard. Depois eu encontro você junto ao ancoradouro para conferir o terreno.",
+  release:"O selo confere. A remessa sai amanhã cedo. Brunna recebe a carga e os documentos da cheia em Grünwald.",
+  delivery:"Registrei a remessa. O relato de Nicasia e a planta de Kian apontam a margem alta. Fale com Gerda e Elsbeth sobre o que viram e encontre Nicasia no ancoradouro.",
   survey:"Depois da cheia, os relatos da travessia deixaram de coincidir. Quero ouvir quem depende dela. Encontre Kian, Gerda e Elsbeth.",
   plans:"O desenho antigo põe a passagem em terreno baixo. Leve este mapa com a margem alta demarcada.",
   flood:"Vi a água subir até o pé do salgueiro velho. Só a margem alta continuou seca.",
@@ -289,6 +289,14 @@ export function interactCampaign(s, target, choice, zone=null) {
         : decision[choice]+" Procure Nicasia no Arquivo.");
     }
     finish(s,special.id);
+    if (special.id === "release") {
+      finish(s,"survey");
+      finish(s,"plans");
+    }
+    if (special.id === "delivery" && !finished(s,"survey"))
+      return answer("Registrei a remessa diante dos moradores. Nicasia tem notícias da cheia no Arquivo.");
+    if (special.id === "delivery" && !finished(s,"plans"))
+      return answer("Registrei a remessa diante dos moradores. Falta consultar a planta de Kian no salão.");
     if (special.id === "inspect") return answer(s.flags.work==="abrigo"
       ? "Você conferiu o abrigo. O banco seco serve para recuperar o fôlego na travessia."
       : "Você conferiu a lanterna. Sua luz desacelera as sombras que entram na passagem.");
