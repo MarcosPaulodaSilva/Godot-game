@@ -42,7 +42,7 @@ Os moradores caminham pelo mapa, chegam e param no local de trabalho. O roteiro 
 | Vadronia | Leif | Circula pelo terraço da Guilda e se recolhe na hospedagem do mesmo pátio. |
 | Vadronia e Grünwald | Elara | Visita as bancas do mercado, hospeda-se na Guilda e segue Julian na escolta. Em Grünwald, recolhe-se na estalagem. |
 
-Henry e Kian trabalham diante das mesas de registros e mapas do Salão. Beatrice usa a lateral da mesa de registros para conferir o despacho. No Arquivo, Nicasia trabalha diante do balcão central e consulta a planta no atril da ala oeste. As rotinas usam as posições do mobiliário para acompanhar a composição das salas.
+Henry e Kian trabalham diante das mesas de registros e mapas do Salão. Beatrice usa a lateral da mesa de registros para conferir o despacho. No Arquivo, Nicasia trabalha diante do balcão central e consulta a planta no atril da ala oeste. As rotinas usam as posições do mobiliário para acompanhar a composição das salas. Da convocação para o tratado até o desfecho da sucessão, Nicasia permanece no Arquivo durante o expediente, inclusive nas jornadas que já registraram casamento.
 
 No Capítulo 4, Julian sai do Salão pela passagem sul quando a escolta começa. Em Grünwald, Elara espera à beira da Estrada Real, junto à placa, e Julian ronda o trecho entre ela e a curva. O caminho de quem chega de Vadronia fica livre. Após a emboscada, os dois seguem até a margem. O mapa aponta a Pedra Marcada, e a conversa sobre os entalhes acontece junto à inscrição. Depois da conversa, os dois retornam pela Estrada Real.
 

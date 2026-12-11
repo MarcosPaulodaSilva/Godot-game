@@ -186,8 +186,9 @@ const endings = [["casamento","Quero me casar com você"],["amizade","Prefiro se
 const records=[["anonimo","Registrar os relatos sem nomes"],["consentido","Pedir autorização antes de identificar quem falou"]];
 
 export function nicasiaVisitsVillage(s) {
-  // During the treaty she works at the Archive, from the summons until the hypotheses are written.
-  if (finished(s,"summons") && !finished(s,"hypotheses")) return false;
+  // Keep the Archivist available through the treaty debrief and the succession.
+  // A married legacy journey can resume visits once the political work ends.
+  if (finished(s,"summons") && !finished(s,"after_crown")) return false;
   return finished(s,"survey") && !finished(s,"inspect") || s.flags.betrothed===true || s.flags.ending==="casamento";
 }
 
@@ -209,7 +210,7 @@ export function interactCampaign(s, target, choice, zone=null) {
         : answer("Nicasia ajusta a bolsa de anotações. «Temos tempo para ouvir quem atravessa antes de voltar?»",[["see_crossing","Visitar a travessia juntos"]]);
     }
     if (!unlocked(s,"field_review")) return answer("Vou medir onde a água marcou a pedra. Traga as plantas de Kian e o que Gerda e Elsbeth viram.");
-    if (finished(s,"field_review")) return answer("Você viu onde a margem baixa cedeu. Vou guardar essa medida no Arquivo. Combine com Brunna o que cabe na margem alta.");
+    if (finished(s,"field_review")) return answer("Você viu onde a margem baixa cedeu. Vou ficar na margem até você conferir a obra. Depois levo as medidas ao Arquivo. Combine com Brunna o que cabe na margem alta.");
     finish(s,"field_review");
     return answer("Nicasia baixa a régua até a marca deixada pela cheia. «Gerda tinha razão sobre a altura da água. E Elsbeth falou do esforço de quem passa, não só da ponte.» Ela anota os dois relatos e pede que você decida a obra com Brunna.");
   }

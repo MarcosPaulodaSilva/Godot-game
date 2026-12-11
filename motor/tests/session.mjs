@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
+import { chapters } from "../game/campaign.js";
 import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptChamberOf, cryptDoors, exitsHere, nextPassage, regions } from "../game/regions.js";
 import { outdoorPassages, toPainting } from "../game/data/districts.js";
 import { residentsAway, secondsAt } from "../game/clock.js";
-import { residentMarker } from "../game/objectives.js";
+import { questMarkers, residentMarker } from "../game/objectives.js";
 
 const STEP = 1 / 60;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -218,6 +219,33 @@ test("o comprovante sai do pátio de cargas e chega a Signe a pé na nova Vadron
   }
 });
 
+test("uma jornada casada antiga encontra Nicasia no Arquivo para o tratado e a sucessão",()=>{
+  for (const [chapter,goal] of [[4,"after_council"],[5,"nicasia_record"]]) {
+    const g=new Session({slot:"laboratorio"});
+    for (const part of chapters.slice(0,chapter-1)) {
+      for (const mission of part.missions) g.campaign.quests[mission.id]="done";
+    }
+    const complete=chapter===4?chapters[3].missions.filter(mission=>mission.id!==goal).map(mission=>mission.id):["crown_letter"];
+    for (const id of complete) g.campaign.quests[id]="done";
+    Object.assign(g.campaign.flags,{ending:"casamento",guardian:true});
+    g.lab.setHour(8);
+    g.lab.visit("village");
+    g.save();
+    assert.ok(g.load());
+    const mission=g.journal().missions.find(item=>item.id===goal);
+    assert.match(questMarkers(g,mission).note??"",/passagem para Vadronia/,goal);
+    assert.ok(walkOutdoor(g,"west"));
+    assert.ok(walkOutdoor(g,"hall"));
+    assert.ok(walkAcross(g,"x",272,133,1));
+    g.save();
+    assert.ok(g.load());
+    assert.ok(g.residents.nicasia,goal);
+    talk(g,"nicasia");
+    assert.equal(g.campaign.quests[goal],"done");
+    assert.equal(g.campaign.flags.ending,"casamento");
+  }
+});
+
 test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   const g=new Session({slot:"laboratorio"});
   let rescues=0;
@@ -408,10 +436,7 @@ test("campanha percorrida a pé, com combate e ambos os desfechos",()=>{
   assert.deepEqual(talk(g,"beatrice").choices.map(c=>c.id).filter(id=>id!=="topics"),["henry","julian","ambos"]);
   assert.match(talk(g,"beatrice","ambos").text,/Amigo da Coroa/);
   assert.deepEqual(g.campaign.flags.houseStances,{falkenberg:"julian",eichenwald:"tempo",silberhain:"tempo"});
-  assert.equal(g.residents.leif,undefined);
-  assert.ok(walkAcross(g,"y",179,0,1));
-  assert.equal(g.residents.leif,undefined,"Leif voltou para casa depois do Conselho");
-  assert.ok(walkOutdoor(g,"city"));
+  assert.ok(walkAcross(g,"x",272,133,1));
   const farewell=talk(g,"nicasia").text;
   assert.match(farewell,/sucessão/);
   assert.match(farewell,/Procure a carta dela/);
