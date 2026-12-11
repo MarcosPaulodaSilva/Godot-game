@@ -105,6 +105,33 @@ test("adagas diferentes usam a lâmina da mão escolhida e permitem alternar os 
   assert.deepEqual(s.equipped,{main:"smith_knives"});
 });
 
+test("um toque adiantado na segunda adaga completa o combo pelo teclado e pelo controle",()=>{
+  for (const device of ["teclado","controle"]) {
+    const {controls,s,target,advance,key,equip}=arena();
+    equip("trail_knives","main");
+    equip("smith_knives","secondary");
+    s.player.facing="up";
+    const tap=button=>{
+      const pad=pressed=>({axes:[0,0],buttons:Array.from({length:16},(_,i)=>({pressed:pressed && i===button}))});
+      controls.gamepad(pad(true));
+      controls.gamepad(pad(false));
+    };
+    const kit=combatStats(s);
+    if (device==="teclado") key("KeyJ");
+    else tap(5);
+    advance(5);
+    assert.equal(target.hp,target.maxHp-kit.damage,device);
+    if (device==="teclado") key("KeyK");
+    else tap(6);
+    advance(1);
+    assert.equal(s.player.swing.hand,"main",device);
+    advance(14);
+    assert.equal(target.hp,target.maxHp-kit.damage-kit.secondaryAttack.damage,device);
+    advance(30);
+    assert.equal(target.hp,target.maxHp-kit.damage-kit.secondaryAttack.damage,device);
+  }
+});
+
 test("espadão ocupa as duas mãos e precisa de mais tempo para o maior impacto",()=>{
   const {s,target,click,advance,equip}=arena(53);
   equip("woodland_claymore");
