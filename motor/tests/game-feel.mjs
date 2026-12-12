@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { Session } from "../game/session.js";
 import { createEnemy } from "../game/combat.js";
 import { createGameControls } from "../game/controls.js";
-import { GameSound, effectSounds, musicTracks, ambienceFor } from "../game/sound.js";
+import { GameSound, effectSounds, musicTracks, ambienceFor, footstepFor } from "../game/sound.js";
+import { villageAt } from "../game/data/districts.js";
 import { ImpactFeedback } from "../game/impact.js";
 import { createGameRuntime } from "../game/runtime.js";
 import { MemoryStorage } from "../engine/save.js";
@@ -24,7 +25,7 @@ function voices() {
 
 test("todo efeito e trilha apontam para um arquivo existente em assets/audio",()=>{
   const files=[...Object.values(effectSounds),...Object.values(musicTracks)].map(s=>s.file);
-  for (const name of [...files,"amb-rain.wav","amb-night.wav","amb-birds.wav","amb-crypt.wav","combat-drums.wav"])
+  for (const name of [...files,"amb-rain.wav","amb-night.wav","amb-birds.wav","amb-stream.wav","amb-crypt.wav","combat-drums.wav"])
     assert.ok(existsSync(new URL("../assets/audio/"+name,import.meta.url)),name);
 });
 
@@ -212,6 +213,41 @@ test("ambiente: pássaros de dia, chuva, grilos à noite e cripta",()=>{
   assert.equal(ambienceFor(s,false),"crypt");
 });
 
+test("o córrego se ouve pela posição do herói e some ao sair do local",()=>{
+  const {made,createVoice}=voices(),sound=new GameSound(createVoice);
+  const s=new Session({slot:"laboratorio"});
+  const prefs={master:1,music:0,sfx:1};
+  const settle=()=>{for (let i=0;i<20;i++) sound.apply(s,prefs,[],false,{dt:.05});};
+  s.lab.setHour(10);
+  settle();
+  assert.ok(!made.some(v=>v.path.endsWith("amb-stream.wav")),"não toca na praça");
+  s.lab.visit("village","crossing");
+  settle();
+  const water=made.find(v=>v.path.endsWith("amb-stream.wav"));
+  assert.ok(!water.paused && water.volume>.04,"sobe perto da travessia");
+  const volume=water.volume;
+  s.lab.visit("city");
+  sound.apply(s,prefs,[],false,{dt:.05});
+  assert.ok(water.volume<volume && !water.paused,"a saída tem fade");
+  settle();
+  assert.ok(water.paused && water.volume===0);
+  s.lab.visit("village","crossing");
+  settle();
+  assert.equal(made.filter(v=>v.path.endsWith("amb-stream.wav")).length,1);
+  sound.apply(s,{...prefs,sfx:0});
+  assert.ok(water.paused && water.volume===0);
+});
+
+test("os passos distinguem a praça, a estrada e a madeira",()=>{
+  const s=new Session({slot:"laboratorio"});
+  for (const [zone,position,expected] of [["village",villageAt(727,531),"stepStone"],
+    ["village",villageAt(712,860),"stepEarth"],["village",villageAt(800,179),"stepWood"],
+    ["archives",[85,155],"stepWood"],["archives",[0,155],"stepEarth"]]) {
+    s.place(zone,position);
+    assert.equal(footstepFor(s),expected);
+  }
+});
+
 test("o título conserva sua mixagem e o Guardião retoma a própria faixa",()=>{
   const {createVoice,played}=voices();
   const sound=new GameSound(createVoice);
@@ -312,7 +348,7 @@ test("avisos do HUD, menus e passos têm som; carregar não toca subida de níve
   game.key("KeyD",true);
   for (let i=0;i<40;i++) game.tick(logicStep);
   game.key("KeyD",false);
-  assert.ok(played("step-earth.wav").length,"passos na terra da vila");
+  assert.ok(played("step-stone.wav").length,"passos na pedra da praça");
   s.campaign.xp+=100;
   game.tick(logicStep);
   assert.ok(played("levelup.wav").length,`nível ${s.level}`);

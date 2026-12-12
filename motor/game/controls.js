@@ -1,7 +1,7 @@
 import { FrameClock } from "../engine/frame-clock.js";
 import { Session } from "./session.js";
 import { Menus } from "./menus.js";
-import { GameSound } from "./sound.js";
+import { footstepFor, GameSound } from "./sound.js";
 import { MenuCanvas } from "./menu-canvas.js";
 import { combatStats } from "./progression.js";
 
@@ -18,7 +18,6 @@ const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[3,"KeyF"],[8,"KeyI"],[9,"Esc
 // kept this long and fires as soon as it can, so quick combos are not lost.
 const bufferTime=.16, actionBuffer=.35, stickDeadZone=.2;
 const confirmKeys=new Set(["Enter","KeyE","KeyF","Space","Delete"]);
-const stoneZones=new Set(["hall","archives","crypt","city"]);
 // Notices on the HUD and the sound that goes with each tone (Session.notify).
 const noticeSounds={quest:"quest",coins:"coins",item:"pickup",use:"drink",warn:"uiDeny",save:"uiConfirm"};
 const magicModes=new Set(["pulse","rupture"]);
@@ -264,7 +263,7 @@ export function createGameControls(options={}) {
         // Footfalls on the first and third frames of the walk and run cycles.
         const walking=current.animation==="walk" || current.animation==="run";
         if (walking && current.frame!==lastFrame && (current.frame===1 || current.frame===3))
-          effects.push(stoneZones.has(s.zone)?"stepStone":"stepEarth");
+          effects.push(footstepFor(s));
         lastFrame=walking?current.frame:0;
         sound.apply(s,menus.prefs,effects,menus.atTitle(),{dt,paused:!!menus.page && !menus.atTitle()});
       }

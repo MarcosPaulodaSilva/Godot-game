@@ -7,10 +7,14 @@ import { pieceById } from "../game/scenes.js";
 
 // Contexto de desenho mínimo, sem arc nem gradientes (como os outros mocks dos testes).
 function recorder() {
-  const calls={rect:0,stroke:0,styles:new Set()};
+  const calls={rect:0,stroke:0,styles:new Set(),rects:[],paths:[]};
+  let path=[];
   const ctx=new Proxy({},{
     get:(o,k)=>k in o?o[k]:k==="arc" || k==="createRadialGradient"?undefined
-      :k==="fillRect"?()=>calls.rect++:k==="stroke"?()=>calls.stroke++:()=>{},
+      :k==="fillRect"?(...args)=>{calls.rect++;calls.rects.push(args);}
+      :k==="beginPath"?()=>{path=[];}
+      :k==="moveTo" || k==="lineTo"?(x,y)=>{path.push([x,y]);}
+      :k==="stroke"?()=>{calls.stroke++;calls.paths.push(path);}:()=>{},
     set:(o,k,v)=>{o[k]=v;if (k==="fillStyle") calls.styles.add(String(v));return true;}
   });
   return {ctx,calls};
@@ -76,4 +80,28 @@ test("folhas e pássaros só em Grünwald; pássaros de dia e sem chuva",()=>{
   assert.equal(at(23,"limpo").calls.stroke,0,"sem pássaros à noite");
   assert.equal(at(10,"chuva").calls.rect+at(10,"chuva").calls.stroke,0,"chuva leva folhas e pássaros");
   assert.equal(at(10,"limpo","hall").calls.rect,0,"nada dentro do salão");
+});
+
+
+test("aves mantêm a posição no mapa quando a câmera anda ou muda de zoom",()=>{
+  const scene=view(13);
+  scene.environment.seconds=911;
+  const cameraA={x:-48,y:-36,viewW:640,viewH:360};
+  const cameraB={x:48,y:36,viewW:600,viewH:320};
+  const frame=camera=>{
+    const r=recorder();
+    drawAmbientSky(r.ctx,scene,camera);
+    return r.calls;
+  };
+  const a=frame(cameraA),b=frame(cameraB);
+  assert.equal(a.paths.length,5);
+  assert.deepEqual(a.paths,b.paths,"a câmera muda o recorte, as aves continuam nas mesmas coordenadas");
+  const leaf=(call)=>call.rects.filter(([x,y,,h])=>h===2.4 && x>-240 && x<270 && y>-120 && y<130);
+  assert.ok(leaf(a).length>0,"a interseção das duas câmeras contém folhas");
+  assert.deepEqual(leaf(a),leaf(b));
+  scene.environment.seconds+=2;
+  const later=frame(cameraB);
+  assert.equal(later.paths.length,5);
+  assert.ok(later.paths[0][1][0]>a.paths[0][1][0]+90,"o bando voa com o passar do tempo");
+  assert.equal(frame({x:5000,y:5000,viewW:640,viewH:360}).stroke,0);
 });

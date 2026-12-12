@@ -1,4 +1,4 @@
-import { archiveDoor, castleEastWall, castleEntrance, castleStations } from "./data/castle-interiors.js";
+import { archiveDoor, castleEastWall, castleEntrance, castleRugs } from "./data/castle-interiors.js";
 
 // The room painting has crooked runners baked into it. Continue the stone/plank
 // courses from the adjacent aisle at the same source Y, then draw the textiles in world coordinates.
@@ -118,15 +118,8 @@ export function drawCastleFloor(ctx,ground,zone,width,height,surfaces,scale) {
     g.save();
     g.drawImage(ground,-width/2,-height/2,width,height);
     restoreFloor(g,ground,zone,width,height);
-    const {x:axis,y:threshold}=castleEntrance;
-    const end=threshold-6;
-    if (zone==="hall") runner(g,ground,axis-51,-99,102,end+99,wine,[650,534,58,64]);
-    else {
-      const sample=[674,568,50,74],start=47;
-      runner(g,ground,axis-44,start,88,end-start,green,sample);
-      const {deskXs,seatY,deskY}=castleStations.archives.study;
-      for (const x of deskXs) runner(g,ground,x-52,seatY-11,104,deskY-seatY+34,green,sample,false);
-    }
+    const [colors,sample]=zone==="hall"?[wine,[650,534,58,64]]:[green,[674,568,50,74]];
+    castleRugs[zone].forEach((bounds,i)=>runner(g,ground,...bounds,colors,sample,i===0));
     sill(g,ground);
     g.restore();
   };
