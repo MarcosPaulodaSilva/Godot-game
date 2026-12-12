@@ -26,7 +26,7 @@ Inimigos comuns seguem quem conseguem ver ou investigam ruídos próximos de cor
 
 ## Rastreio
 
-Selecione **Rastrear** no diário e abra **ESC → Mapa**. O marcador acompanha o ponto de coleta, a pessoa da entrega, a área dos inimigos ou a próxima passagem. Quando um morador procurado já se recolheu, o mapa pode indicar onde esperar o amanhecer.
+Selecione **Rastrear** no diário e abra **ESC → Mapa**. O marcador acompanha o ponto de coleta, a pessoa da entrega, a área dos inimigos ou a próxima passagem. Quando o único morador indicado pela missão já se recolheu e há um ponto de espera na região, o HUD e o mapa indicam que é possível esperar até as 7h. A partir das 19h30, a espera avança para a manhã seguinte.
 
 ## Validação
 
