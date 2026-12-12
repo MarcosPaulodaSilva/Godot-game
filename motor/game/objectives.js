@@ -73,6 +73,13 @@ export function campaignResting(campaign) {
   return chapterNumber(campaign)===chapters.length && chapters.at(-1).missions.every(m=>campaign.quests[m.id]==="done");
 }
 
+function residentWaitPoint(s,id) {
+  if (!s.residents[id]?.inside || !residentsAway(s.environment.hour) || s.campaign.civic?.injuries?.[id]) return null;
+  return regions[s.zone].sites.wait_morning;
+}
+
+const waitForResident=id=>`${personName(id)} já se recolheu. Veja no mapa onde esperar até as 7h.`;
+
 export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   if (!quest) return campaignResting(s.campaign) ? {...(s.campaign.flags.heir?campaignCrowned:campaignRest),progress:[]} : null;
   const name=personName(quest.target);
@@ -81,7 +88,13 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   else if (quest.id==="invitation") instruction="Receba o convite com Brunna na forja.";
   else if (quest.status==="disponível" && name && quest.target!=="nicasia") instruction="Fale com "+name+".";
   const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
-  const resident=s.residents[quest.target] && questDestinations(s,quest).some(dest=>dest.id===quest.target && dest.zone===s.zone)
+  const destinations=questDestinations(s,quest);
+  if (destinations.length===1 && destinations[0].zone===s.zone) {
+    const {id}=destinations[0];
+    if (residentWaitPoint(s,id)) instruction=waitForResident(id);
+  }
+  const actor=s.residents[quest.target];
+  const resident=actor && !actor.inside && destinations.some(dest=>dest.id===quest.target && dest.zone===s.zone)
     ? quest.target : null;
   return {id:quest.id,title:quest.title,instruction,progress,status:quest.status,resident};
 }
@@ -92,7 +105,8 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
   const points=[];
   let note=null;
   const here=s.zone==="crypt"?s.cryptHere():null;
-  for (const destination of questDestinations(s,quest)) {
+  const destinations=questDestinations(s,quest);
+  for (const destination of destinations) {
     const {zone,id}=destination;
     // In the crypt a target in another chamber is reached through the next door.
     if (zone==="crypt" && s.zone==="crypt") {
@@ -118,8 +132,6 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     }
     const resident=s.residents[id];
     const coords=regions[zone].sites[id];
-    const rest=regions[zone].sites.wait_morning;
-    const afterHours=residentsAway(s.environment.hour);
     if (resident && !resident.inside) {points.push({x:resident.x,y:resident.y});continue;}
     if (coords) {
       points.push({x:coords[0],y:coords[1]});
@@ -129,9 +141,10 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     const enemy=s.enemies.find(e=>e.id===id && e.hp>0);
     const spawn=regions[zone].enemies.find(def=>def[0]===id);
     if (enemy || spawn) {points.push({x:enemy?.x??spawn[2],y:enemy?.y??spawn[3]});continue;}
-    if (resident?.inside && afterHours && rest && !points.some(p=>p.x===rest[0] && p.y===rest[1])) {
+    const rest=residentWaitPoint(s,id);
+    if (rest && !points.some(p=>p.x===rest[0] && p.y===rest[1])) {
       points.push({x:rest[0],y:rest[1]});
-      note="Espere os moradores retomarem suas atividades.";
+      note=destinations.length===1?waitForResident(id):"No ponto de espera do mapa, aguarde os moradores até as 7h.";
     }
   }
   return {title:quest.title,points,note};

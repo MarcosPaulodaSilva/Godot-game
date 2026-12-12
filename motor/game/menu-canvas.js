@@ -90,6 +90,7 @@ export class MenuCanvas {
     this.icons=icons;
     this.offsets=new Map();
     this.hit=[];
+    this.dialogueChoices=[];
     this.lastPage=null;
     this.focus=0;
     this.regions=[];
@@ -191,12 +192,29 @@ export class MenuCanvas {
     }
     return handled;
   }
+  revealDialogueChoice(index) {
+    this.focus=index;
+    const {y,h,top,limit}=this.dialogueChoices[index];
+    const offset=this.offsets.get("dialogue")??0;
+    const visibleY=y-offset;
+    if (visibleY<top) this.scroll("dialogue",visibleY-top);
+    else if (visibleY+h>limit) this.scroll("dialogue",visibleY+h-limit);
+    return true;
+  }
   key(code) {
     if (this.menus.key(code)) {
       if (this.menus.page==="dialogue" && code==="KeyE") {this.focus=0;this.offsets.set("dialogue",0);}
       return true;
     }
     if (this.lastPage!==this.menus.page) return false;
+    const dialogue=this.lastPage==="dialogue";
+    const choice=dialogue && this.dialogueChoices[this.focus];
+    const visible=choice && this.hit.find(target=>target.value===choice.value);
+    if (dialogue && this.dialogueChoices.length && (code==="Tab" || code==="FocusPrevious")) {
+      const count=this.dialogueChoices.length;
+      const next=code==="Tab" && !visible?this.focus:(this.focus+count+(code==="Tab"?1:-1))%count;
+      return this.revealDialogueChoice(next);
+    }
     if ((code==="Tab" || code==="FocusPrevious") && this.hit.length) {
       const increment=code==="Tab"?1:-1;
       this.focus=(this.focus+this.hit.length+increment)%this.hit.length;
@@ -221,9 +239,9 @@ export class MenuCanvas {
       return this.menus.action("set",{key,setting});
     }
     if (code==="ArrowDown" || code==="ArrowUp") {
-      if (this.lastPage==="dialogue" && this.hit.length && this.hit.length===this.menus.dialogue.choices.length) {
-        this.focus=Math.max(0,Math.min(this.hit.length-1,this.focus+(code==="ArrowDown"?1:-1)));
-        return true;
+      if (visible) {
+        const next=Math.max(0,Math.min(this.dialogueChoices.length-1,this.focus+(code==="ArrowDown"?1:-1)));
+        return this.revealDialogueChoice(next);
       }
       // A list that fits on the panel (the pause menu, the title, the saves) is walked with the
       // arrows, like with the d-pad; before, they tried to scroll a page that did not move.
@@ -234,8 +252,9 @@ export class MenuCanvas {
       this.scroll(this.lastPage,code==="ArrowDown"?120:-120);
       return true;
     }
-    if (code==="Enter" && this.hit[this.focus]) {
-      return this.activate(this.hit[this.focus]);
+    if (code==="Enter") {
+      const target=dialogue?visible:this.hit[this.focus];
+      if (target) return this.activate(target);
     }
     return false;
   }
@@ -243,6 +262,7 @@ export class MenuCanvas {
   draw(ctx,width,height) {
     const m=this.menus.model();
     this.hit=[];
+    this.dialogueChoices=[];
     this.regions=[];
     this.drags=[];
     this.drops=[];
@@ -346,9 +366,11 @@ export class MenuCanvas {
     };
     const button=(str,at,yPos,space,action,value,item,opt={})=>{
       const bh=opt.h??33;
+      const index=dialogue?this.dialogueChoices.length:this.hit.length;
+      if (dialogue && action==="choose") this.dialogueChoices.push({value,y:yPos+offset,h:bh,top,limit});
       if (yPos<(opt.top??top) || yPos+bh>(opt.limit??limit)) return;
       const selected=action==="select" && m.selected?.id===value;
-      const shift=drawListButton(ctx,at,yPos,space,bh,{focused:this.hit.length===this.focus || selected,
+      const shift=drawListButton(ctx,at,yPos,space,bh,{focused:index===this.focus || selected,
         accent:selected?rarityColor[item?.rarity]??gold:null});
       ctx.save();ctx.beginPath();ctx.rect(at+4,yPos,space-8,bh);ctx.clip();
       const inset=itemTile(item,at+6+shift,yPos+(bh-25)/2,25)+shift;

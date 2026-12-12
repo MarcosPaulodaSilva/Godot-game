@@ -125,6 +125,27 @@ test("inventário mostra o ícone e a raridade sem mudar a seleção do item",as
   assert.ok(ctx.drawn.includes("Raro · Anel"));
   assert.ok(ctx.drawn.some(line=>line.startsWith("0,1 kg · vale")));
 });
+test("Tab alcança as respostas de uma conversa longa numa janela compacta",()=>{
+  const s=new Session(),menu=new Menus(s),panel=new MenuCanvas(menu),ctx=mockCanvas();
+  dock(s,"konrad");
+  assert.ok(menu.talk("konrad"));
+  menu.dialogue.text="Konrad percorre a estrada e confere os portões com os moradores. ".repeat(18);
+  const first=menu.dialogue.choices[0].id;
+  const last=menu.dialogue.choices.at(-1).id;
+  panel.draw(ctx,640,360);
+  assert.equal(panel.hit.length,0,"o texto está acima das escolhas");
+  assert.ok(panel.key("Tab"));
+  panel.draw(ctx,640,360);
+  assert.ok(panel.hit.some(target=>target.value===first));
+  assert.ok(panel.key("FocusPrevious"));
+  panel.draw(ctx,640,360);
+  assert.ok(panel.hit.some(target=>target.value===last));
+  assert.ok(panel.key("Tab"));
+  panel.draw(ctx,640,360);
+  assert.ok(panel.key("Enter"));
+  assert.equal(s.campaign.quests.road,"active");
+});
+
 test("falas originais, seleção de missão, compra, venda e atributos",()=>{
   const s=new Session(),menu=new Menus(s);
   dock(s,"konrad");
