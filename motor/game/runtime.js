@@ -314,6 +314,7 @@ export function createGameRuntime(canvas,{
       if (disposed) return;
       disposed=true;
       runtime.stop();
+      controls.disposeAudio();
       engine.dispose();
       for (const cleanup of cleanups.splice(0)) cleanup();
     }

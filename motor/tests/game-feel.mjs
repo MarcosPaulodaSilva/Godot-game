@@ -13,7 +13,7 @@ import { logicStep } from "../engine/frame-clock.js";
 function voices() {
   const made=[];
   const createVoice=path=>{
-    const voice={path,paused:true,plays:0,volume:1,
+    const voice={path,paused:true,plays:0,volume:1,currentTime:0,
       play(){this.paused=false;this.plays++;},pause(){this.paused=true;}};
     made.push(voice);
     return voice;
@@ -107,7 +107,7 @@ test("música troca com transição, respeita o volume próprio e o ambiente seg
   const s=new Session({slot:"laboratorio"});
   const prefs={master:1,music:1,sfx:1};
   s.lab.setHour(10);
-  for (let i=0;i<12;i++) sound.apply(s,prefs,[],false,{dt:.1});
+  for (let i=0;i<20;i++) sound.apply(s,prefs,[],false,{dt:.1});
   const village=made.find(v=>v.path.endsWith("village.ogg"));
   assert.ok(village && !village.paused);
   s.lab.visit("crypt");s.enemies=[];
@@ -115,7 +115,7 @@ test("música troca com transição, respeita o volume próprio e o ambiente seg
   const crypt=made.find(v=>v.path.endsWith("crypt.ogg"));
   assert.ok(crypt && !crypt.paused);
   assert.equal(village.paused,false,"a faixa anterior sai aos poucos");
-  for (let i=0;i<12;i++) sound.apply(s,prefs,[],false,{dt:.1});
+  for (let i=0;i<20;i++) sound.apply(s,prefs,[],false,{dt:.1});
   assert.equal(village.paused,true);
   assert.ok(made.some(v=>v.path.endsWith("amb-crypt.wav") && !v.paused));
   sound.apply(s,{...prefs,music:0},[],false,{dt:.1});
@@ -123,6 +123,79 @@ test("música troca com transição, respeita o volume próprio e o ambiente seg
   assert.ok(made.some(v=>v.path.endsWith("amb-crypt.wav") && !v.paused));
   sound.stop();
   assert.ok(made.every(v=>v.paused));
+});
+
+test("a trilha retoma o ponto em que terminou o fade e faz crossfade gradual entre áreas",()=>{
+  const {createVoice,played}=voices();
+  const sound=new GameSound(createVoice);
+  const scene={zone:"village",player:{x:0,y:0},enemies:[],outdoors:true,environment:{night:false}};
+  const advance=(frames,prefs={sfx:0})=>{
+    for (let i=0;i<frames;i++) {
+      for (const file of ["village.ogg","crypt.ogg"]) {
+        for (const voice of played(file)) if (!voice.paused) voice.currentTime+=.1;
+      }
+      sound.apply(scene,prefs,[],false,{dt:.1});
+    }
+  };
+  advance(40);
+  const [village]=played("village.ogg");
+  const target=village.volume;
+  const leavingAt=village.currentTime;
+  scene.zone="crypt";scene.outdoors=false;
+  advance(1);
+  const [crypt]=played("crypt.ogg");
+  assert.ok(village.volume<target && village.volume>target*.98);
+  assert.ok(crypt.volume>0 && crypt.volume<target*.12);
+  advance(8);
+  assert.ok(village.volume>target*.69 && crypt.volume>target*.69);
+  advance(10);
+  assert.equal(village.paused,true);
+  assert.equal(village.volume,0);
+  const pausedAt=village.currentTime;
+  assert.ok(pausedAt>leavingAt);
+  advance(25);
+  assert.equal(village.currentTime,pausedAt);
+  scene.zone="village";scene.outdoors=true;
+  advance(1);
+  assert.deepEqual(played("village.ogg"),[village]);
+  assert.equal(village.currentTime,pausedAt);
+  assert.equal(village.plays,2);
+  advance(20);
+  assert.ok(village.currentTime>pausedAt);
+  assert.equal(crypt.paused,true);
+});
+
+test("voltar durante o fade inverte a transição na mesma voz, e o mudo silencia toda a trilha",()=>{
+  const {createVoice,played}=voices();
+  const sound=new GameSound(createVoice);
+  const s=new Session({slot:"laboratorio"});
+  const tick=(dt=.1,prefs={})=>sound.apply(s,prefs,[],false,{dt});
+  s.lab.setHour(10);
+  tick(2);
+  const [village]=played("village.ogg");
+  village.currentTime=23;
+  s.lab.visit("crypt");s.enemies=[];
+  tick(.4);
+  const [crypt]=played("crypt.ogg");
+  const villageFading=village.volume, cryptEntering=crypt.volume;
+  village.currentTime+=.4;
+  s.lab.visit("village");
+  tick();
+  assert.deepEqual(played("village.ogg"),[village]);
+  assert.equal(village.plays,1);
+  assert.equal(village.currentTime,23.4);
+  assert.ok(village.volume>villageFading && crypt.volume<cryptEntering);
+  tick(.1,{music:0});
+  assert.equal(village.paused,true);
+  assert.equal(crypt.paused,true);
+  assert.equal(village.volume+crypt.volume,0);
+  sound.unlock();
+  assert.equal(village.plays,1);
+  tick();
+  assert.equal(village.plays,2);
+  assert.equal(village.currentTime,23.4);
+  assert.equal(crypt.plays,1);
+  assert.equal(crypt.paused,true);
 });
 
 test("ambiente: pássaros de dia, chuva, grilos à noite e cripta",()=>{
@@ -137,6 +210,70 @@ test("ambiente: pássaros de dia, chuva, grilos à noite e cripta",()=>{
   assert.equal(ambienceFor(s,false),null);
   s.lab.visit("crypt");
   assert.equal(ambienceFor(s,false),"crypt");
+});
+
+test("o título conserva sua mixagem e o Guardião retoma a própria faixa",()=>{
+  const {createVoice,played}=voices();
+  const sound=new GameSound(createVoice);
+  const s=new Session({slot:"laboratorio"});
+  const tick=(atTitle,paused=false,dt=.1)=>sound.apply(s,{master:.5,music:.8},[],atTitle,{dt,paused});
+  tick(true,false,2);
+  const [title]=played("title.ogg");
+  const titleLevel=.5*.8*.8*musicTracks.title.gain;
+  assert.ok(Math.abs(title.volume-titleLevel)<1e-9);
+  title.currentTime=14;
+  s.lab.visit("crypt");
+  s.player.y=-130;
+  s.enemies=[createEnemy(["crypt-guardian","guardian",0,-140])];
+  tick(false,false,2);
+  const [guardian]=played("guardian.ogg");
+  const full=guardian.volume;
+  guardian.currentTime=31;
+  assert.equal(title.paused,true);
+  tick(false,true,.01);
+  assert.ok(guardian.volume<full && guardian.volume>full*.55);
+  tick(false,true,.3);
+  assert.ok(Math.abs(guardian.volume-full*.55)<1e-9);
+  assert.equal(guardian.paused,false);
+  s.player.y=0;
+  tick(false,false,2);
+  assert.equal(guardian.paused,true);
+  s.player.y=-130;
+  tick(false);
+  assert.deepEqual(played("guardian.ogg"),[guardian]);
+  assert.equal(guardian.currentTime,31);
+  tick(true,false,2);
+  assert.deepEqual(played("title.ogg"),[title]);
+  assert.equal(title.currentTime,14);
+  assert.ok(Math.abs(title.volume-titleLevel)<1e-9);
+  assert.equal(guardian.paused,true);
+});
+
+test("a trilha em buffer começa com volume baixo quando o host fica pronto",()=>{
+  const {createVoice,played}=voices();
+  const sound=new GameSound(path=>Object.assign(createVoice(path),{readyState:2}));
+  const s=new Session({slot:"laboratorio"});
+  s.lab.setHour(10);
+  sound.apply(s,{},[],false,{dt:.1});
+  const [track]=played("village.ogg");
+  sound.apply(s,{},[],false,{dt:2});
+  assert.equal(track.volume,0);
+  track.readyState=4;
+  sound.apply(s,{},[],false,{dt:.1});
+  assert.ok(track.volume>0 && track.volume<.03);
+  assert.equal(track.plays,1);
+  sound.apply(s,{},[],false,{dt:2});
+  const villageLevel=track.volume;
+  s.lab.visit("crypt");
+  s.enemies=[];
+  sound.apply(s,{},[],false,{dt:2});
+  const [crypt]=played("crypt.ogg");
+  assert.equal(crypt.volume,0);
+  assert.equal(track.volume,villageLevel);
+  crypt.readyState=4;
+  sound.apply(s,{},[],false,{dt:.1});
+  assert.ok(crypt.volume>0 && crypt.volume<.03);
+  assert.ok(track.volume>0 && track.volume<villageLevel);
 });
 
 test("tambores entram quando um inimigo próximo caça o herói e saem depois",()=>{
