@@ -274,6 +274,7 @@ export function createGameControls(options={}) {
     // World cues since the last call (hits, parries, dashes, level ups), for impact effects.
     drainFeedback() {return cues.splice(0);},
     stopAudio() {sound?.stop();},
+    disposeAudio() {sound?.stop({dispose:true});},
     autosave() {return menus.autosave();},
     drawPanel(ctx,w,h) {return panel.draw(ctx,w,h);},
     view(){return menus.model();},

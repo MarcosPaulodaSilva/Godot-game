@@ -316,6 +316,38 @@ test("perder o foco congela o jogo e exige soltar o controle antes de retomar a�
   runtime.dispose();
 });
 
+test("o foco retoma só a faixa atual e descartar o runtime cancela a preparação de áudio",async()=>{
+  const {canvas}=canvasFixture(),target=new EventTarget(),voices=[];
+  const createVoice=path=>{
+    const voice={path,currentTime:0,paused:true,plays:0,volume:1,
+      play(){this.plays++;this.paused=false;},
+      pause(){this.paused=true;}};
+    voices.push(voice);
+    return voice;
+  };
+  const runtime=createGameRuntime(canvas,{inputTarget:target,title:false,slot:"laboratorio",createVoice});
+  runtime.advance(logicStep);
+  const village=voices.find(v=>v.path.endsWith("/village.ogg"));
+  village.currentTime=17;
+  runtime.controls.session.lab.visit("crypt");
+  runtime.advance(logicStep);
+  const crypt=voices.find(v=>v.path.endsWith("/crypt.ogg"));
+  crypt.currentTime=12;
+  fire(target,"blur");
+  assert.ok(voices.every(v=>v.paused));
+  fire(target,"focus");
+  runtime.advance(logicStep);
+  assert.equal(crypt.currentTime,12);
+  assert.equal(crypt.plays,2);
+  assert.equal(village.currentTime,17);
+  assert.equal(village.plays,1);
+  runtime.dispose();
+  const count=voices.length;
+  await Promise.resolve();
+  assert.equal(voices.length,count);
+  assert.ok(voices.every(v=>v.paused));
+});
+
 test("retornar após uma janela em segundo plano só simula o tempo do próximo quadro",()=>{
   const {canvas}=canvasFixture(),target=new EventTarget();
   let now=0,frame;

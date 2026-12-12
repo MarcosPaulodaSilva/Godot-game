@@ -5,7 +5,7 @@ import { Session } from "../game/session.js";
 import { clearSegment, route } from "../game/routes.js";
 import { buildCollision, cryptChamberOf, cryptDoors, exitsHere, nextPassage, regions } from "../game/regions.js";
 import { outdoorPassages, toPainting } from "../game/data/districts.js";
-import { residentsAway, secondsAt } from "../game/clock.js";
+import { dayLength, residentsAway, secondsAt } from "../game/clock.js";
 import { questMarkers, residentMarker } from "../game/objectives.js";
 
 const STEP = 1 / 60;
@@ -217,6 +217,39 @@ test("o comprovante sai do pátio de cargas e chega a Signe a pé na nova Vadron
     assert.match(talk(g,"rikard","social:followup:city_slip").text,/livro da feira/);
     assert.equal(g.campaign.coins,coins+10);
   }
+});
+
+test("ao voltar à vila depois do recolhimento o rastreio orienta a esperar Nicasia",()=>{
+  const g=new Session({slot:"laboratorio"});
+  for (const chapter of chapters.slice(0,2)) {
+    for (const mission of chapter.missions) g.campaign.quests[mission.id]="done";
+  }
+  for (const id of ["survey","plans","flood","relief"]) g.campaign.quests[id]="done";
+  g.skipTo(secondsAt(14));
+  assert.ok(g.trackQuest("field_review"));
+  assert.ok(walkOutdoor(g,"west"));
+  assert.match(questMarkers(g).note,/passagem para Grünwald/);
+  assert.ok(walkOutdoor(g,"city"));
+  assert.ok(residentsAway(g.hour) && g.residents.nicasia.inside);
+  const [x,y]=regions.village.sites.wait_morning;
+  const objective=g.worldView().objective;
+  assert.equal(objective.id,"field_review");
+  assert.match(objective.instruction,/Nicasia já se recolheu.*7h/);
+  assert.equal(objective.resident,null);
+  assert.deepEqual(questMarkers(g).points,[{x,y}]);
+  assert.equal(questMarkers(g).note,objective.instruction);
+  assert.match(talk(g,"wait_morning","wait").text,/sete da manhã/);
+  assert.equal(g.worldView().objective.resident,"nicasia");
+  assert.match(g.worldView().objective.instruction,/ancoradouro/);
+  assert.match(talk(g,"nicasia").text,/Gerda tinha razão/);
+  assert.equal(g.campaign.quests.field_review,"done");
+});
+
+test("a espera a partir do recolhimento avança até a manhã seguinte",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.skipTo(secondsAt(19.5));
+  assert.match(talk(g,"wait_morning","wait").text,/sete da manhã/);
+  assert.equal(g.seconds,dayLength+secondsAt(7));
 });
 
 test("uma jornada casada antiga encontra Nicasia no Arquivo para o tratado e a sucessão",()=>{

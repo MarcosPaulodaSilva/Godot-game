@@ -56,6 +56,8 @@ const ambienceBeds={
 };
 const drums={file:"combat-drums.wav",gain:.55};
 const musicLevel=.8;
+const musicFade=1.8;
+const mixRamp=.25;
 // Hearing range in world units: full volume up to near, silent past far.
 const near=90,far=420;
 const combatRange=230,combatHold=2.2;
@@ -79,59 +81,76 @@ export function ambienceFor(session,atTitle) {
   return "birds";
 }
 
-// A looping layer that fades between files, so a change of scene never cuts the sound.
+// A paused voice keeps its playhead. Keep one per file so a returning track
+// can reverse a fade in progress or resume at the point where it paused.
 class Layer {
   constructor(sound,fade) {
     this.sound=sound;
     this.fade=fade;
     this.file=null;
-    this.voice=null;
-    this.level=0;
-    this.attempted=false;
-    this.fading=[];
+    this.enabled=false;
+    this.voices=new Map();
   }
-  update(file,volume,dt,fadeIn=this.fade,fadeOut=this.fade) {
-    if (file!==this.file) {
-      if (this.voice) this.fading.push({voice:this.voice,level:this.level,volume:this.voice.volume});
-      this.file=file;
-      this.voice=file?this.sound.createVoice(this.sound.base+file):null;
-      this.level=0;
-      this.attempted=false;
-      if (this.voice) this.voice.loop=true;
-    }
-    this.fading=this.fading.filter(old=>{
-      old.level=Math.max(0,old.level-dt/fadeOut);
-      if (old.level<=0) {old.voice.pause();return false;}
-      old.voice.volume=old.volume*old.level;
-      return true;
-    });
-    if (!this.voice) return;
+  update(file,gain,dt,{volume=1,fadeIn=this.fade,fadeOut=this.fade}={}) {
+    this.file=file;
     if (volume<=0) {
-      if (!this.voice.paused) this.voice.pause();
-      this.attempted=false;
-      this.level=0;
-      this.voice.volume=0;
+      if (this.enabled) this.stop();
       return;
     }
-    this.level=Math.min(1,this.level+dt/fadeIn);
-    this.voice.volume=Math.min(1,volume*this.level);
-    this.start();
+    this.enabled=true;
+    if (file && !this.voices.has(file)) {
+      const voice=this.sound.createVoice(this.sound.base+file);
+      voice.loop=true;
+      voice.volume=0;
+      this.voices.set(file,{voice,gain,phase:0,attempted:false});
+    }
+    const selected=this.voices.get(file);
+    if (selected) {
+      const change=gain-selected.gain;
+      selected.gain+=Math.sign(change)*Math.min(Math.abs(change),dt/mixRamp);
+      this.start(selected);
+    }
+    const playing=selected && !selected.voice.paused;
+    const ready=playing && (selected.voice.readyState??3)>=3;
+    const buffering=playing && !ready && !selected.phase && !selected.voice.error;
+    for (const entry of this.voices.values()) {
+      const {voice}=entry;
+      if (entry===selected) {
+        // A browser may accept play() while still buffering the first samples.
+        if (ready) entry.phase=Math.min(1,entry.phase+dt/fadeIn);
+      } else {
+        if (!entry.phase && !entry.attempted) continue;
+        if (!buffering) entry.phase=Math.max(0,entry.phase-dt/fadeOut);
+        if (entry.phase<=1e-9) {
+          this.silence(entry);
+          continue;
+        }
+      }
+      // Complementary sine/cosine envelopes avoid the dip of a linear crossfade.
+      voice.volume=Math.min(1,volume*entry.gain*Math.sin(entry.phase*Math.PI/2));
+    }
   }
-  start() {
-    if (!this.voice?.paused || this.attempted) return;
-    this.attempted=true;
-    this.sound.play(this.voice);
+  start(entry) {
+    if (!entry.voice.paused || entry.attempted) return;
+    entry.attempted=true;
+    this.sound.play(entry.voice);
   }
   unlock() {
-    if (!this.voice?.paused) return;
-    this.attempted=false;
-    this.start();
+    const entry=this.voices.get(this.file);
+    if (!this.enabled || !entry?.voice.paused) return;
+    entry.attempted=false;
+    this.start(entry);
   }
-  stop() {
-    this.voice?.pause();
-    this.attempted=false;
-    for (const old of this.fading) old.voice.pause();
-    this.fading=[];
+  silence(entry) {
+    entry.voice.volume=0;
+    entry.voice.pause();
+    entry.phase=0;
+    entry.attempted=false;
+  }
+  stop(dispose=false) {
+    this.enabled=false;
+    for (const entry of this.voices.values()) this.silence(entry);
+    if (dispose) this.voices.clear();
   }
 }
 
@@ -139,7 +158,7 @@ export class GameSound {
   constructor(createVoice,base="assets/audio/") {
     this.createVoice=createVoice;
     this.base=base;
-    this.music=new Layer(this,.9);
+    this.music=new Layer(this,musicFade);
     this.ambience=new Layer(this,1.4);
     this.drums=new Layer(this,1.2);
     this.combatHold=0;
@@ -147,6 +166,7 @@ export class GameSound {
     this.lastPlayed=new Map();
     this.clock=0;
     this.seed=0x2f6e2b1;
+    this.disposed=false;
   }
   // The current music voice, read by hosts and tests.
   get track() {return this.music.file;}
@@ -159,6 +179,7 @@ export class GameSound {
   }
   // events: names from effectSounds, or {sound, x, y} for sounds placed in the world.
   apply(session,prefs,events=[],atTitle=false,{dt=1/60,paused=false}={}) {
+    if (this.disposed) return;
     this.clock+=dt;
     // After the first track, load one copy of each effect so the first blow is not late.
     if (!this.warmed) {
@@ -169,15 +190,15 @@ export class GameSound {
     const battle=!atTitle && guardianBattle(session);
     const track=musicTracks[atTitle?"title":battle?"guardian":session.zone];
     const fighting=!atTitle && !battle && !paused && inCombat(session);
-    this.combatHold=fighting?combatHold:Math.max(0,this.combatHold-dt);
+    this.combatHold=atTitle || battle?0:fighting?combatHold:Math.max(0,this.combatHold-dt);
     const combat=this.combatHold>0;
     const night=!atTitle && session.outdoors && session.environment.night;
     // The regional theme steps back for the pause menu, the night and the war drums.
     const duck=(paused?.55:1)*(night?.75:1)*(combat?.6:1);
-    this.music.update(track?.file??null,music*musicLevel*(track?.gain??0)*duck,dt);
+    this.music.update(track?.file??null,musicLevel*(track?.gain??0)*duck,dt,{volume:music});
     const bed=ambienceBeds[ambienceFor(session,atTitle)];
-    this.ambience.update(bed?.file??null,sfx*(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt);
-    this.drums.update(combat?drums.file:null,music*drums.gain,dt,1.2,2.5);
+    this.ambience.update(bed?.file??null,(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt,{volume:sfx});
+    this.drums.update(combat?drums.file:null,drums.gain,dt,{volume:music,fadeOut:2.5});
     if (!sfx) return;
     const heard=new Set();
     for (const event of events) {
@@ -203,6 +224,7 @@ export class GameSound {
     }
   }
   warm() {
+    if (this.disposed) return;
     for (const [name,spec] of Object.entries(effectSounds)) {
       if (this.pools.has(name)) continue;
       const voice=this.createVoice(this.base+spec.file);
@@ -229,10 +251,14 @@ export class GameSound {
     this.ambience.unlock();
     this.drums.unlock();
   }
-  stop() {
-    this.music.stop();
-    this.ambience.stop();
-    this.drums.stop();
+  stop({dispose=false}={}) {
+    this.music.stop(dispose);
+    this.ambience.stop(dispose);
+    this.drums.stop(dispose);
     for (const pool of this.pools.values()) for (const v of pool.voices) v.pause();
+    if (dispose) {
+      this.pools.clear();
+      this.disposed=true;
+    }
   }
 }
