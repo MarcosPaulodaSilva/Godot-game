@@ -398,3 +398,34 @@ test("cada queda na mesma expedição acalma a cripta um passo, até o primeiro 
   c.lab.visit("village");c.beginExpedition();
   assert.equal(c.campaign.expedition.falls,undefined,"uma expedição nova começa sem quedas");
 });
+
+test("a espera por Elara sobrevive ao save e termina no ancoradouro",()=>{
+  const s=afterChapterThree("amizade",["summons","north_guests","pine_guests","escort"]);
+  s.campaign.trackedQuest="old_marks";
+  s.lab.visit("village");
+  const [x,y]=regions.village.sites.old_stone;
+  const [wx,wy]=regions.village.sites.wait_morning;
+  for (const hour of [19.5,23,1,5.9]) {
+    s.lab.setHour(hour);
+    assert.deepEqual(questMarkers(s).points,[{x:wx,y:wy}]);
+    assert.match(s.worldView().objective.instruction,/Elara.*7h/);
+  }
+  s.save();
+  assert.ok(s.load());
+  assert.match(questMarkers(s).note,/7h/);
+  Object.assign(s.player,{x,y});
+  assert.match(s.interact("old_stone").text,/7h/);
+  assert.notEqual(s.campaign.quests.old_marks,"done");
+  s.waitForMorning("wait");
+  s.lab.advance(20);
+  const elara=s.residents.elara;
+  assert.deepEqual(questMarkers(s).points,[{x:elara.x,y:elara.y}]);
+  assert.match(s.worldView().objective.instruction,/Fale com Elara/);
+  assert.equal(s.worldView().objective.resident,"elara");
+  Object.assign(s.player,{x,y});
+  assert.ok(s.canReach(elara));
+  assert.equal(s.nearestInteraction(),"elara");
+  moveTo(s,"elara");
+  s.interact("elara");
+  assert.equal(s.campaign.quests.old_marks,"done");
+});

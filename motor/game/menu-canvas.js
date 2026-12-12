@@ -490,8 +490,9 @@ export class MenuCanvas {
       text(`${decimal(m.weight)} / ${decimal(m.capacity)} kg`,left,top+43,over?bad:dim,13);
       ctx.fillStyle="#22302f";ctx.fillRect(left+104,top+35,bagW-104,7);
       ctx.fillStyle=over?bad:load>.85?"#d9b46a":"#7f9b84";ctx.fillRect(left+104,top+35,(bagW-104)*load,7);
-      if (over) text("Sobrecarga · mais lento e cansa mais",left,top+61,bad,12);
-      let tabTop=top+(over?70:54);
+      const warning=over?wrap(ctx,"Sobrecarga · mais lento e cansa mais",bagW,12):[];
+      warning.forEach((line,i)=>text(line,left,top+61+i*15,bad,12));
+      let tabTop=top+54+warning.length*15;
       const tabNames={all:"Tudo",weapon:"Armas",armor:"Trajes",consumable:"Uso",materials:"Outros"};
       const tabs=m.slotFilter?[["all","Tudo"],[m.category,"✕ "+m.slotFilter]]:m.categories.map(id=>[id,tabNames[id]]);
       let tx=left;
@@ -1114,9 +1115,26 @@ export class MenuCanvas {
         "↑ ↓ · selecionar     Enter · confirmar     ESC · voltar";
     // A footer wider than the panel drops its first hints and keeps the last ones, such as ESC.
     ctx.font="14px system-ui, sans-serif";
-    let hints=footer.split(/ {5}/);
-    while (hints.length>1 && ctx.measureText(hints.join("     ")).width>right-left) hints=hints.slice(1);
-    text(hints.join("     "),left,y+h-19,dim,14);
+    if (m.page==="inventory" && !m.contextMenu && !this.drag?.moved) {
+      // Wrap whole shortcuts, keeping each key beside its action.
+      const keys=[...m.keys];
+      const line=list=>list.join("    ");
+      const fits=list=>ctx.measureText(line(list)).width<=right-left;
+      // A temporary item message occupies the first line.
+      if (m.notice) while (keys.length>1 && !fits(keys)) keys.shift();
+      if (fits(keys)) text(line(keys),left,y+h-19,dim,14);
+      else {
+        let split=Math.ceil(keys.length/2);
+        while (split>1 && !fits(keys.slice(0,split))) split--;
+        while (split<keys.length-1 && !fits(keys.slice(split))) split++;
+        text(line(keys.slice(0,split)),left,y+h-32,dim,14);
+        text(line(keys.slice(split)),left,y+h-15,dim,14);
+      }
+    } else {
+      let hints=footer.split(/ {5}/);
+      while (hints.length>1 && ctx.measureText(hints.join("     ")).width>right-left) hints=hints.slice(1);
+      text(hints.join("     "),left,y+h-19,dim,14);
+    }
     if (m.contextMenu && m.page==="inventory") {
       // Item menu: a title and one line per action, kept inside the panel.
       const lineH=26, mw=Math.max(200,...[m.contextMenu.title,...m.contextMenu.actions.map((a,i)=>`${i+1}  ${a}`)].map(str=>{
@@ -1129,7 +1147,7 @@ export class MenuCanvas {
         d.source.id===source.id && d.source.slot===source.slot && d.source.index===source.index);
       const pointer=this.contextAt?.menu===this.menus.contextMenu?this.contextAt:null;
       const at=pointer??(cell?{x:cell.x+cell.w,y:cell.y}:{x:x+w/2,y:y+h/2});
-      const mx=Math.max(x+4,Math.min(x+w-mw-4,at.x+4)), my=Math.max(y+4,Math.min(y+h-mh-4,at.y+4));
+      const mx=Math.max(x+4,Math.min(x+w-mw-4,at.x+4)), my=Math.max(y+4,Math.min(limit-mh,at.y+4));
       ctx.fillStyle="rgba(8,13,15,.96)";ctx.fillRect(mx,my,mw,mh);
       ctx.strokeStyle=gold;ctx.strokeRect(mx+.5,my+.5,mw-1,mh-1);
       text(m.contextMenu.title,mx+12,my+20,gold,14);

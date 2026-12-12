@@ -105,7 +105,7 @@ function nearby(id) {
       walk({x,y}); g.interact("wait_morning","wait");
       continue;
     }
-    if (!target.inside && distance(g.player,target) < 30) return;
+    if (!target.inside && distance(g.player,target) < 30 && g.canReach(target)) return;
     const hurt = g.campaign.civic?.injuries?.[id];
     if (hurt && id!=="elsbeth" && g.zone==="village" && hurt.cared!==1+Math.floor(g.seconds/420) && g.campaign.coins>=8+hurt.severity*4) {
       stats.injuredBlock = [...(stats.injuredBlock??[]), {id, day:1+Math.floor(g.seconds/420), hour:+g.hour.toFixed(1), cost:8+hurt.severity*4}];
@@ -118,7 +118,7 @@ function nearby(id) {
     if (!open.length) throw new Error(id+" inacessível");
     walk(open[0]);
   }
-  throw new Error("não achou "+id);
+  throw new Error("não achou "+id+" em "+g.zone+" (alvo atual: "+g.nearestInteraction()+")");
 }
 function talk(id, choice) { nearby(id); const r = g.interact(id, choice); if (!r) throw new Error("sem conversa "+id); return r; }
 
@@ -399,6 +399,7 @@ const chapterFive = () => {
 
 const t0 = Date.now();
 try {
+  if (!P || !Number.isInteger(seed)) throw new Error("Perfil ou semente inválidos");
   if (cryptFirst) { mark("início"); crypt(); village(); } else { village(); crypt(); }
   spendPoints();
   talk("otto","pelts"); nearby("brunna"); upgrade("brunna"); stockTonics(3);
@@ -421,7 +422,12 @@ try {
   walkAcross("x",272,133,1); talk("nicasia");
   mark("final");
   if (!skipChapterFour) { chapterFour(); chapterFive(); }
-} catch (e) { mark("ERRO: "+e.message); }
+  if (skipChapterFour ? g.campaign.quests.ending!=="done" : g.campaign.quests.after_crown!=="done")
+    throw new Error("Campanha incompleta");
+} catch (e) {
+  mark("ERRO: "+e.message);
+  process.exitCode=1;
+}
 
 const ending = g.journal().ending;
 stats.injuriesEnd = g.campaign.civic?.injuries; stats.civic = g.campaign.civic?.metrics;

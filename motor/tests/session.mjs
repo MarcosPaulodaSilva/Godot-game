@@ -231,6 +231,9 @@ test("ao voltar à vila depois do recolhimento o rastreio orienta a esperar Nica
   assert.match(questMarkers(g).note,/passagem para Grünwald/);
   assert.ok(walkOutdoor(g,"city"));
   assert.ok(residentsAway(g.hour) && g.residents.nicasia.inside);
+  g.save();
+  assert.ok(g.load());
+  assert.ok(g.residents.nicasia.inside);
   const [x,y]=regions.village.sites.wait_morning;
   const objective=g.worldView().objective;
   assert.equal(objective.id,"field_review");

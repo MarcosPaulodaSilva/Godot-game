@@ -16,7 +16,7 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, levelIn
 import { Laboratory } from "./laboratory.js";
 import { isPile, mapEdition, pileLimit, pilePrefix, readJourney, stashSites, validateJourney } from "./journey-format.js";
 import { houseFollowup, houses } from "./houses.js";
-import { journeyObjective, questMarkers } from "./objectives.js";
+import { atMarkedStone, journeyObjective, questMarkers, stoneMeeting } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
 import { SceneBook, isDoor, isScenePile, protectedPoints, sceneDoors, sceneEnemies, scenePileKey, sceneSize, sceneSolids, workshopZone } from "./scenes.js";
@@ -362,6 +362,10 @@ export class Session {
     for (const [id,actor] of Object.entries(this.residents)) check(id,actor);
     for (const pile of this.piles()) check(pile.key,pile);
     for (const door of this.doorsHere()) check(door.id,door);
+    // At the meeting the inscription and Elara can share the same interaction radius.
+    if (nearest==="old_stone" && this.campaign.quests.escort==="done" &&
+        this.campaign.quests.old_marks!=="done" && this.canReach(this.residents.elara) &&
+        stoneMeeting(this).id==="elara") return "elara";
     return nearest;
   }
 
@@ -708,7 +712,7 @@ export class Session {
       && distance(where,point(fieldNicasia.work))>82)
       return {text:"Nicasia prefere conversar na margem. Procure-a junto ao ancoradouro durante o dia.",choices:[]};
     if (id==="elara" && this.zone==="village" && choice==null && this.campaign.quests.escort==="done"
-      && this.campaign.quests.old_marks!=="done" && distance(where,point(regions.village.sites.old_stone))>55)
+      && this.campaign.quests.old_marks!=="done" && !atMarkedStone(where))
       return {text:"Elara guarda o carvão. «Mostre-me a inscrição quando chegarmos à Pedra Marcada, perto do ancoradouro.»",choices:[]};
     if (id==="crypt_inscription") {
       return {text:"Ninguém sabe ler os sinais gravados. Ao lado deles, alguém que voltou daqui riscou avisos a carvão: «Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.»",choices:[]};
@@ -735,7 +739,11 @@ export class Session {
       recordCampaignEvent(this.campaign,"silverleaf");
       return {text:"Folha-prata recolhida.",choices:[]};
     }
-    if (id==="old_stone") recordDiscovery(this,"oldstone");
+    if (id==="old_stone") {
+      recordDiscovery(this,"oldstone");
+      if (this.campaign.quests.escort==="done" && this.campaign.quests.old_marks!=="done")
+        return {text:stoneMeeting(this).instruction,choices:[]};
+    }
     advanceSocial(this);
     const pledgeNews=actor?houseFollowup(this.campaign,id):null;
     const result=actor && choice==="topics"?{text:"O que gostaria de conversar?",choices:[]}:

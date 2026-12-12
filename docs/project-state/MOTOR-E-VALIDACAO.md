@@ -35,6 +35,8 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+No inventário compacto, a mensagem de sobrecarga ocupa a largura da mochila e desloca os filtros e a grade. O rodapé divide os atalhos entre duas linhas quando necessário. Avisos temporários têm prioridade na primeira linha. O menu de ações fica acima dessa faixa.
+
 O ponto de entrada JavaScript recebe um Canvas do aplicativo. O mesmo ciclo coordena controles, simulação, câmera, áudio e painéis. A simulação avança em passos de 1/60 de segundo, independentemente da frequência de desenho. Cada quadro processa até seis passos de recuperação. Perder o foco pausa a simulação e o áudio, cancela ataques carregados e limpa a entrada. Na retomada, o controle precisa voltar à posição neutra antes de mover ou atacar. Os comandos de combate pressionados no menu não chegam ao jogo quando o painel fecha entre quadros.
 
 ```js
@@ -134,9 +136,9 @@ npm --prefix motor run bench:frame
 npm --prefix motor test
 ```
 
-`bench:frame` desenha 600 quadros por mapa num Canvas real e informa a média e o percentil 95 de cada quadro. A opção `-- --sem-cache` desliga o cache de superfícies para comparação. Os tempos de parede do Canvas em Node variam entre execuções e têm pausas internas da biblioteca. Por isso, as contagens acima são a referência principal. Na 0.10.40, `art:preview` voltou a gerar as capturas. A ferramenta abria o mapa contando quatro Tabs no menu de pausa, e o menu ganhou opções desde então. Agora ela procura a opção `map` pelo nome. O teste de rotas do `bench` passou a usar os pontos reais da vila e falha se nenhuma rota for encontrada. Antes, as coordenadas antigas caíam fora do mapa e a medição registrava zero passos.
+`bench:frame` desenha 600 quadros por mapa num Canvas real e informa a média, os percentis 95 e 99 e o máximo após descartar os 20 quadros de aquecimento. A opção `-- --sem-cache` desliga o cache de superfícies para comparação. Os tempos de parede do Canvas em Node variam entre execuções e têm pausas internas da biblioteca. Por isso, as contagens acima são a referência principal. Na 0.10.40, `art:preview` voltou a gerar as capturas. A ferramenta abria o mapa contando quatro Tabs no menu de pausa, e o menu ganhou opções desde então. Agora ela procura a opção `map` pelo nome. O teste de rotas do `bench` passou a usar os pontos reais da vila e falha se nenhuma rota for encontrada. Antes, as coordenadas antigas caíam fora do mapa e a medição registrava zero passos.
 
-`npm --prefix motor run playtest -- <perfil> <semente>` joga a campanha inteira com um jogador simulado de reação, mira e esquiva imperfeitas (`habil`, `medio`, `iniciante` ou `ruim`) e imprime um JSON com vida, nível, coroas e cada luta. Desde 06/12/2026 ela joga os capítulos 1 a 4; `SEM_CAP4=1` para no fim do 3, e o teste `playtest.mjs` confere que uma partida termina o Capítulo 4. [Relatório de equilíbrio da 0.10.41](../reports/equilibrio-partida-0.10.41/RELATORIO.md). · [Capítulo 4](../reports/equilibrio-capitulo-4/RELATORIO.md).
+`npm --prefix motor run playtest -- <perfil> <semente>` joga a campanha inteira com um jogador simulado de reação, mira e esquiva imperfeitas (`habil`, `medio`, `iniciante` ou `ruim`) e imprime um JSON com vida, nível, coroas e cada luta. A simulação cobre os capítulos 1 a 5. Com `SEM_CAP4=1`, termina no capítulo 3. A aproximação exige alcance e linha livre. Falhas deixam o erro no JSON e devolvem código 1 ao terminal. O teste inclui a rota `medio 1 noshop cripta sempontos` pela forja. [Relatório de equilíbrio da 0.10.41](../reports/equilibrio-partida-0.10.41/RELATORIO.md). · [Capítulo 4](../reports/equilibrio-capitulo-4/RELATORIO.md).
 
 ## Saves e cobertura dos testes
 

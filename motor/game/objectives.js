@@ -1,4 +1,4 @@
-import { residentsAway } from "./clock.js";
+import { isNight, residentsAway } from "./clock.js";
 import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage, realmVoiceIds } from "./campaign.js";
 import { ambushSpawns, cryptChamberOf, cryptEnemies, cryptWay, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
@@ -15,6 +15,22 @@ const gateOrder=["crypt-sentry","crypt-captain","crypt-guardian"];
 const herbage=["herb_north","herb_east","herb_south"];
 const delegates=["falkenberg","eichenwald","silberhain"];
 
+export function atMarkedStone(actor) {
+  const [x,y]=regions.village.sites.old_stone;
+  return !!actor && !actor.inside && Math.hypot(actor.x-x,actor.y-y)<=55;
+}
+
+export function stoneMeeting(s) {
+  const stone=site("village","old_stone");
+  if (s.zone!=="village") return stone;
+  if (s.campaign.civic?.injuries?.elara)
+    return {zone:"village",instruction:"Elara está em recuperação. Consulte a situação dela em Vida da vila."};
+  if (residentsAway(s.hour)) return {...site("village","wait_morning"),instruction:waitForResident("elara")};
+  if (atMarkedStone(s.residents.elara))
+    return {...site("village","elara"),instruction:"Fale com Elara junto à Pedra Marcada."};
+  return {...stone,instruction:"Aguarde Elara na Pedra Marcada, perto do ancoradouro."};
+}
+
 function questDestinations(s,quest) {
   const {quests,flags,talked,kills}=s.campaign;
   if (quest.id==="guardian") {
@@ -29,7 +45,7 @@ function questDestinations(s,quest) {
     const open=ambushSpawns.filter(([id])=>!s.cleared[id]);
     return open.length && quests.escort==="active" ? open.map(([id])=>site("village",id)) : [site("village","julian")];
   }
-  if (quest.id==="old_marks") return [site("village","old_stone")];
+  if (quest.id==="old_marks") return [stoneMeeting(s)];
   if (quest.id==="shard_door") {
     const stage=gateOrder.find(id=>!s.cleared[id]);
     return [site("crypt",s.zone==="crypt" && stage ? stage : "crypt_reliquary")];
@@ -40,8 +56,14 @@ function questDestinations(s,quest) {
     return [site(zone,quest.target)];
   }
   if (quest.id==="field_review") return [site("village","nicasia")];
-  if (quest.id==="brothers_trial" && quests.brothers_trial==="active" && !quest.progress.every(p=>p.have>=p.need))
-    return [site("village",flags.trialBrother==="henry"?"otto":"konrad")];
+  if (quest.id==="brothers_trial" && quests.brothers_trial==="active" && !quest.progress.every(p=>p.have>=p.need)) {
+    if (flags.trialBrother==="henry") return [site("village","otto")];
+    if (s.zone!=="village") return [{...site("village","konrad"),instruction:"Faça a ronda em Grünwald a partir das 20h."}];
+    const live=s.enemies.filter(e=>e.kind==="shadow" && e.hp>0 && !e.fading);
+    if (isNight(s.hour) && live.length)
+      return live.map(e=>({zone:"village",id:e.id,instruction:"Derrote as sombras na ronda de Grünwald."}));
+    return [{zone:"village",instruction:"Volte à ronda em Grünwald às 20h para enfrentar as sombras."}];
+  }
   if (quest.id==="realm_voices" && quests.realm_voices==="active" && !quest.progress.every(p=>p.have>=p.need))
     return realmVoiceIds.filter(id=>!flags.realmVoices?.[id]).map(id=>site(zoneOf[id],id));
   if (quest.status==="em andamento" && quests[quest.id]==="active") {
@@ -89,7 +111,8 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   else if (quest.status==="disponível" && name && quest.target!=="nicasia") instruction="Fale com "+name+".";
   const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
   const destinations=questDestinations(s,quest);
-  if (destinations.length===1 && destinations[0].zone===s.zone) {
+  if (destinations[0]?.instruction) instruction=destinations[0].instruction;
+  else if (destinations.length===1 && destinations[0].zone===s.zone) {
     const {id}=destinations[0];
     if (residentWaitPoint(s,id)) instruction=waitForResident(id);
   }
@@ -130,6 +153,8 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
       }
       continue;
     }
+    if (destination.instruction) note=destination.instruction;
+    if (!id) continue;
     const resident=s.residents[id];
     const coords=regions[zone].sites[id];
     if (resident && !resident.inside) {points.push({x:resident.x,y:resident.y});continue;}

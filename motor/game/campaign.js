@@ -165,7 +165,7 @@ const lines = {
   flour:"Perdemos duas cargas de farinha. Com uma rota confiável, posso reabrir o segundo forno.",
   caravan:"Quero um horário certo e alguém que perceba se uma carroça não voltar.",
   dispatch:"Anotei os relatos e separei as hipóteses sobre a ruína. Juntei ao despacho o relato da cheia e a planta de Kian, com a margem alta marcada. Leve o despacho a Rikard. Depois eu encontro você junto ao ancoradouro para conferir o terreno.",
-  release:"O selo confere. A remessa sai amanhã cedo. Brunna recebe a carga e os documentos da cheia em Grünwald.",
+  release:"O selo confere. A remessa está liberada. Fale com Brunna em Grünwald para registrar a carga e os documentos da cheia.",
   delivery:"Registrei a remessa. O relato de Nicasia e a planta de Kian apontam a margem alta. Fale com Gerda e Elsbeth sobre o que viram e encontre Nicasia no ancoradouro.",
   survey:"Depois da cheia, os relatos da travessia deixaram de coincidir. Quero ouvir quem depende dela. Encontre Kian, Gerda e Elsbeth.",
   plans:"O desenho antigo põe a passagem em terreno baixo. Leve este mapa com a margem alta demarcada.",

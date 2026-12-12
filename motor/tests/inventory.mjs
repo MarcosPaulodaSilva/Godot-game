@@ -217,3 +217,27 @@ test("cada peça de equipamento tem ícone próprio, e descrições e nomes não
   assert.equal(new Set(items.map(item=>item.desc)).size,items.length);
   assert.equal(new Set(items.map(item=>item.name)).size,items.length);
 });
+
+test("a penalidade de carga e os atalhos cabem na mochila compacta",()=>{
+  const s=new Session(),menu=new Menus(s),panel=new MenuCanvas(menu),ctx=mockCanvas();
+  s.campaign.bag.echo_knives=40;
+  menu.key("KeyI");
+  menu.action("select","echo_knives");
+  for (const [w,h] of [[960,540],[640,360],[960,540]]) {
+    const labels=[];
+    ctx.fillText=(str,x,y)=>labels.push({str,x,y,end:x+ctx.measureText(str).width});
+    panel.draw(ctx,w,h);
+    const bag=panel.regions.find(r=>r.key==="inventory:bag");
+    const warning=labels.filter(l=>/Sobrecarga|cansa|lento/.test(l.str));
+    assert.match(warning.map(l=>l.str).join(" "),/Sobrecarga.*lento.*cansa/);
+    assert.ok(warning.every(l=>l.end<=bag.x+bag.w && l.y<bag.y));
+    const keys=labels.filter(l=>l.x===bag.x && l.y>panel.panelRect.y+panel.panelRect.h-40);
+    assert.ok(keys.every(l=>l.end<=w-32),JSON.stringify(keys));
+    for (const hint of menu.model().keys) assert.ok(keys.some(l=>l.str.includes(hint)),hint);
+    menu.key("KeyF");
+    panel.draw(ctx,w,h);
+    assert.ok(panel.contextHits.length>0);
+    assert.ok(panel.contextHits.every(r=>r.y+r.h<=panel.panelRect.y+panel.panelRect.h-52));
+    menu.key("Escape");
+  }
+});

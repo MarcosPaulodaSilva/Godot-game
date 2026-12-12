@@ -10,7 +10,9 @@ test("a primeira remessa reúne os documentos da cheia e abre o trabalho em Grü
   assert.equal(s.quests.survey,undefined);
   const pending=structuredClone(s);
   const {xp,coins}=pending;
-  interactCampaign(pending,"rikard",null,"city");
+  const release=interactCampaign(pending,"rikard",null,"city");
+  assert.match(release.text,/liberada.*Brunna/);
+  assert.doesNotMatch(release.text,/amanhã/);
   assert.equal(chapterNumber(pending),2);
   assert.equal(guidedMission(pending).id,"delivery");
   assert.deepEqual(["survey","plans"].map(id=>pending.quests[id]),["done","done"]);

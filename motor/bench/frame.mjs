@@ -24,7 +24,8 @@ for (const zone of ["village","city","hall","crypt"]) {
   for (const k of keys) game.controls.key(k,false);
   const kept=times.slice(20).sort((a,b)=>a-b);
   const mean=kept.reduce((a,b)=>a+b,0)/kept.length;
-  results.push({zone,meanMs:round(mean),p95Ms:round(kept[Math.floor(kept.length*.95)])});
+  results.push({zone,meanMs:round(mean),p95Ms:round(kept[Math.floor(kept.length*.95)]),
+    p99Ms:round(kept[Math.floor(kept.length*.99)]),maxMs:round(kept.at(-1))});
 }
 console.log(JSON.stringify({node:process.version,frames,results},null,2));
 game.dispose();

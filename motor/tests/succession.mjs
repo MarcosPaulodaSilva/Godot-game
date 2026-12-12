@@ -198,3 +198,27 @@ test("o Diário do Capítulo 5 mostra o herdeiro e o título em 960 × 540 e 640
     assert.match(all,/Julian Morigan, herdeiro/);
   }
 });
+
+test("a ronda aponta só sombras presentes e termina com Beatrice",()=>{
+  const s=afterVoices();
+  interactCampaign(s.campaign,"beatrice","julian");
+  s.campaign.trackedQuest="brothers_trial";
+  s.lab.visit("village");
+  for (const hour of [12,19.7,5.99]) {
+    s.lab.setHour(hour);
+    s.step();
+    assert.match(s.worldView().objective.instruction,/20h/);
+    assert.deepEqual(questMarkers(s).points,[]);
+  }
+  s.lab.setHour(21);
+  s.step();
+  const enemies=s.enemies.filter(e=>e.kind==="shadow");
+  assert.equal(enemies.length,2);
+  for (const e of enemies) {
+    assert.ok(questMarkers(s).points.some(p=>p.x===e.x && p.y===e.y));
+    e.hp=0;
+    s.defeated(e,"player");
+    assert.ok(!questMarkers(s).points.some(p=>p.x===e.x && p.y===e.y));
+  }
+  assert.match(s.worldView().objective.instruction,/Beatrice/);
+});
