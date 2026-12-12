@@ -41,7 +41,7 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
     Promise.all(extras.map(async ([key,path])=>[key,await asset(path)]))
   ]);
   for (const [key,image] of loaded) itemIcons.set(key,image);
-  const drawHud=(ctx,view,w,h)=>drawMapHud(ctx,view,w,h,itemIcons);
+  const drawHud=(ctx,view,w,h,camera)=>drawMapHud(ctx,view,w,h,itemIcons,camera);
   const drawItems=(ctx,view,frame)=>drawWorld(ctx,view,{...frame,itemIcons});
   // The full game opens with the film before the title (prologue.js); a host can pass prologue:false.
   return createGameRuntime(canvas,{prologue:true,...options,drawWorld:drawItems,drawHud,itemIcons});
@@ -50,7 +50,7 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
 /**
  * Ponto de entrada para um host que já tem um Canvas. Desenhar o mundo é opcional.
  * `drawWorld(ctx, view, {camera, alpha, atmosphere, surfaces, scale})` trabalha
- * em coordenadas do mundo; `drawHud(ctx, view, w, h)` na tela lógica e pode devolver a
+ * em coordenadas do mundo; `drawHud(ctx, view, w, h, camera)` na tela lógica e pode devolver a
  * área clicável da carta.
  */
 export function createGameRuntime(canvas,{
@@ -281,7 +281,7 @@ export function createGameRuntime(canvas,{
         ctx.fillRect(0,0,w,h);
       }
     }
-    letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h);
+    letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h,camera);
     if (!controls.panelOpen) {fx.drawPlace(ctx,w,h);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
     controls.drawPanel(ctx,w,h);
     if (showDebug) drawDebug(ctx,view);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNodeGame } from "../art-tools/node-host.mjs";
-import { drawMapHud } from "../game/map-art.js";
+import { drawMapHud, edgeGuidePoint } from "../game/map-art.js";
 import { regions } from "../game/regions.js";
 
 // What the screen has to say without the player reading the manual: where the objective
@@ -29,6 +29,35 @@ test("o objetivo rastreado e o alvo da tecla E chegam à tela",()=>{
   assert.equal(game.controls.worldView().panel,true,"com um painel aberto o mundo é só fundo");
   game.controls.key("Escape",true);game.controls.key("Escape",false);
   game.advance(0);
+});
+
+test("a seta mantém a direção quando a borda ocupada pelo HUD cobre o destino",()=>{
+  for (const [w,h] of [[960,540],[640,360]]) {
+    const prompt={x:w/2-90,y:h-52,w:180,h:30};
+    const south=edgeGuidePoint({x:w/2,y:h+300},w,h,[prompt]);
+    assert.equal(south.x,w/2);
+    assert.ok(south.y+18<prompt.y);
+    assert.equal(south.angle,Math.PI/2);
+    const objective={x:17,y:17,w:240,h:92};
+    const northwest=edgeGuidePoint({x:-w/2,y:-h/2},w,h,[objective]);
+    assert.ok(northwest.y-18>objective.y+objective.h || northwest.x-18>objective.x+objective.w);
+    assert.ok(northwest.angle< -Math.PI/2);
+    assert.equal(edgeGuidePoint({x:w/2,y:h/2},w,h,[prompt]),null);
+  }
+});
+
+test("a moldura de vida acomoda o texto completo dos valores maiores",()=>{
+  const view=host.game.controls.worldView();
+  view.player={...view.player,hp:192,maxHp:204};
+  const hud=textCanvas();
+  let lastHP;
+  const plates=[];
+  hud.fillText=(label,x)=>{if (label==="192/204") lastHP=x+hud.measureText(label).width;};
+  hud.fillRect=(x,y,w,h)=>plates.push({x,y,w,h});
+  drawMapHud(hud,view,960,540,new Map());
+  const status=plates.find(box=>box.x===17 && box.y===17 && box.h===34);
+  assert.ok(status);
+  assert.ok(lastHP<=status.x+status.w-6);
 });
 
 test("os inimigos da cripta têm nome e o Guardião ganha barra própria no HUD",()=>{

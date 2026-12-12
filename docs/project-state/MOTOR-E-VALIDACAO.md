@@ -68,7 +68,7 @@ Desde a 0.10.60, o que o jogador precisa ver sem ler o manual é desenhado por `
 - **Objetivo.** `view.guide` traz os pontos de `questMarkers` na região atual (o morador, o lugar, o inimigo ou a próxima passagem). O mais perto vira um losango sobre o lugar, ou uma seta na borda da tela quando está fora dela. Moradores-alvo já têm o losango próprio.
 - **Tecla E.** `view.interactionPoint` é a posição do alvo de `nearestInteraction`; a tecla de interação escolhida em Opções (E por padrão, B no controle) flutua sobre ele.
 - **Painel aberto.** `controls.worldView()` marca `panel`; com título, diálogo ou menu aberto, seta, losangos e E não aparecem.
-- **HUD.** Vida até 30% pulsa a borda do painel; fôlego abaixo de 25% fica âmbar; a habilidade do R mostra o nome ao lado do espaço quando cabe antes do aviso do E.
+- **HUD.** A moldura de vida cresce para acomodar os números. A seta do objetivo fora da câmera mantém a direção e aparece no ponto livre mais próximo da borda, evitando o painel da missão, a interação, o cinto, as cartas e os avisos. Vida até 30% pulsa a borda do painel; fôlego abaixo de 25% fica âmbar; a habilidade do R mostra o nome ao lado do espaço quando cabe antes do aviso do E.
 - **Painéis longos.** A figura do inventário, o cinto e o resumo formam uma coluna com rolagem própria (`inventory:doll`). Toda coluna ou página com conteúdo abaixo mostra "▼ mais abaixo".
 
 Teste: [legibility.mjs](../../motor/tests/legibility.mjs). [Antes e depois](../arte/novos-mapas/legibilidade-0.10.60.jpg).

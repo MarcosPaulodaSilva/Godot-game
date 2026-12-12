@@ -797,39 +797,64 @@ function foeBar(ctx,e,height,near,time=0) {
   }
   return {x,y,w};
 }
-// The tracked objective: a bobbing marker over the place when it is on screen (people
-// already carry their own), or an arrow at the edge of the screen pointing toward it.
-function drawGuide(ctx,view,camera,atmosphere) {
-  const points=view.guide;
-  if (!points?.length || !camera?.screenToWorld) return;
+const guideMargin=26;
+function trackedPoint(view) {
   const p=view.player;
-  const target=points.reduce((best,q)=>Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best);
-  const z=camera.zoom||1;
-  const a=camera.screenToWorld(0,0),b=camera.screenToWorld(camera.screenW,camera.screenH);
-  const margin=26/z;
-  const bob=atmosphere?Math.sin(view.environment.seconds*3.2)*2:0;
+  return view.guide?.reduce((best,q)=>!best ||
+    Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best,null);
+}
+function guideOnScreen(point,w,h) {
+  return point.x>guideMargin && point.x<w-guideMargin && point.y>guideMargin && point.y<h-guideMargin;
+}
+function projectGuide(point,camera) {
+  const {x,y}=camera.offset();
+  return {x:(point.x+x)*camera.zoom,y:(point.y+y)*camera.zoom};
+}
+
+// The objective over a location stays in the world. Named residents carry a marker already.
+function drawGuide(ctx,view,camera,atmosphere) {
+  const target=trackedPoint(view);
+  if (!target || !camera || !guideOnScreen(projectGuide(target,camera),camera.screenW,camera.screenH)) return;
+  const p=view.player;
   const person=view.objective?.resident && view.residents.some(r=>r.id===view.objective.resident &&
     Math.abs(r.x-target.x)<2 && Math.abs(r.y-target.y)<2);
-  const inside=target.x>a.x+margin && target.x<b.x-margin && target.y>a.y+margin && target.y<b.y-margin;
+  if (person || Math.hypot(target.x-p.x,target.y-p.y)<=28) return;
+  const bob=atmosphere?Math.sin(view.environment.seconds*3.2)*2:0;
   ctx.save();
-  if (inside) {
-    if (!person && Math.hypot(target.x-p.x,target.y-p.y)>28) {
-      ctx.translate(target.x,target.y-30+bob);ctx.scale(1/z,1/z);
-      diamond(ctx,0,0,7);
-    }
-  } else {
-    // Clamp the direction from the hero to the screen edge, inside the HUD margins.
-    const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,dx=target.x-cx,dy=target.y-cy;
-    const hw=(b.x-a.x)/2-margin,hh=(b.y-a.y)/2-margin*1.6;
-    const k=Math.min(hw/Math.abs(dx||1e-6),hh/Math.abs(dy||1e-6));
-    ctx.translate(cx+dx*k,cy+dy*k);ctx.scale(1/z,1/z);ctx.rotate(Math.atan2(dy,dx));
-    ctx.translate(bob,0);
-    ctx.fillStyle="rgba(20,24,26,.8)";ctx.strokeStyle="#dcb77c";ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle="#f2d198";ctx.strokeStyle="#20262c";ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-5,-7);ctx.lineTo(-2,0);ctx.lineTo(-5,7);ctx.closePath();
-    ctx.fill();ctx.stroke();
+  ctx.translate(target.x,target.y-30+bob);
+  ctx.scale(1/camera.zoom,1/camera.zoom);
+  diamond(ctx,0,0,7);
+  ctx.restore();
+}
+
+/** Walk inward along the bearing until the whole marker fits clear of the visible HUD. */
+export function edgeGuidePoint(target,w,h,occupied) {
+  if (guideOnScreen(target,w,h)) return null;
+  const cx=w/2,cy=h/2,dx=target.x-cx,dy=target.y-cy;
+  const length=Math.hypot(dx,dy);
+  if (length===0) return null;
+  const edge=Math.min((cx-guideMargin)/(Math.abs(dx)||1e-6),(cy-guideMargin)/(Math.abs(dy)||1e-6));
+  const clearance=18;
+  for (let distance=edge*length;distance>0;distance-=4) {
+    const x=Math.round(cx+dx*distance/length),y=Math.round(cy+dy*distance/length);
+    if (occupied.some(box=>x+clearance>=box.x && x-clearance<=box.x+box.w &&
+      y+clearance>=box.y && y-clearance<=box.y+box.h)) continue;
+    return {x,y,angle:Math.atan2(target.y-y,target.x-x)};
   }
+  return null;
+}
+function drawEdgeGuide(ctx,view,camera,w,h,occupied) {
+  const target=trackedPoint(view);
+  if (!target || !camera) return;
+  const pin=edgeGuidePoint(projectGuide(target,camera),w,h,occupied);
+  if (!pin) return;
+  ctx.save();
+  ctx.translate(pin.x,pin.y);ctx.rotate(pin.angle);
+  ctx.fillStyle="#202524";ctx.strokeStyle="#e2be7d";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#f2d198";ctx.strokeStyle="#3c3126";
+  ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-5,-6);ctx.lineTo(-2,0);ctx.lineTo(-5,6);ctx.closePath();
+  ctx.fill();ctx.stroke();
   ctx.restore();
 }
 // A great foe engaged in a fight gets its name and a wide life bar above the prompt line.
@@ -849,6 +874,7 @@ function drawFoeBanner(ctx,view,w,h) {
   ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#cdbf98";ctx.fillText(hp,x+width-ctx.measureText(hp).width,y-5);
   ctx.fillStyle="#3a2023";ctx.fillRect(x,y+1,width,8);
   ctx.fillStyle=boss.windup>0?"#e9a25a":"#c9433b";ctx.fillRect(x,y+1,width*Math.max(0,boss.hp)/boss.maxHp,8);
+  return {x:x-8,y:y-20,w:width+16,h:36};
 }
 // The E key floats over what it would use, so with a crate, a chest and a person side by
 // side the hero knows which one answers.
@@ -863,6 +889,8 @@ function drawInteractionKey(ctx,view,camera) {
   ctx.font="bold 12px system-ui, sans-serif";
   const half=Math.max(9,ctx.measureText(key).width/2+5);
   ctx.beginPath();if (ctx.roundRect) ctx.roundRect(-half,-9,half*2,18,4);else ctx.rect(-half,-9,half*2,18);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-4,9);ctx.lineTo(0,14);ctx.lineTo(4,9);
+  ctx.fill();ctx.stroke();
   ctx.textAlign="center";ctx.fillStyle="#f4e9cd";ctx.fillText(key,0,4.5);
   ctx.restore();
 }
@@ -872,12 +900,16 @@ function diamond(ctx,x,y,r) {
   ctx.fill();ctx.stroke();
 }
 
-export function drawMapHud(ctx,view,w,h,icons) {
+export function drawMapHud(ctx,view,w,h,icons,camera) {
   const p=view.player;
   // Level, life with its numbers, breath and the experience toward the next level. The old
   // 6-point bar had no number, so a hit of 12 out of 110 was hard to read in a fight.
   const bar=150,bx=64;
-  drawHudPlate(ctx,17,17,bx-17+bar+46,34);
+  const hp=`${Math.ceil(p.hp)}/${p.maxHp}`,stamina=String(Math.floor(p.stamina));
+  ctx.font="11px system-ui, sans-serif";
+  const statsWidth=bx-17+bar+Math.max(46,Math.ceil(Math.max(ctx.measureText(hp).width,ctx.measureText(stamina).width))+14);
+  const occupied=[{x:16,y:14,w:statsWidth+2,h:38}];
+  drawHudPlate(ctx,17,17,statsWidth,34);
   ctx.fillStyle="rgba(232,191,120,.14)";ctx.fillRect(21,21,36,26);
   ctx.strokeStyle="rgba(217,184,108,.6)";ctx.strokeRect(21.5,21.5,35,25);
   ctx.font="600 12px system-ui, sans-serif";ctx.fillStyle="#f4dfad";
@@ -901,13 +933,13 @@ export function drawMapHud(ctx,view,w,h,icons) {
   ctx.fillStyle="#26302e";ctx.fillRect(bx,44,bar,2);
   ctx.fillStyle="#8fb7a0";ctx.fillRect(bx,44,bar*Math.min(1,p.xp??0),2);
   ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#f1ead7";
-  ctx.fillText(`${Math.ceil(p.hp)}/${p.maxHp}`,bx+bar+6,30);
-  ctx.fillStyle=winded?"#efb27c":"#cdbf98";ctx.fillText(`${Math.floor(p.stamina)}`,bx+bar+6,42);
+  ctx.fillText(hp,bx+bar+6,30);
+  ctx.fillStyle=winded?"#efb27c":"#cdbf98";ctx.fillText(stamina,bx+bar+6,42);
   // Low life: the frame of the panel pulses red, readable without looking at the number.
   if (p.hp>0 && p.hp<=p.maxHp*.3) {
     const pulse=.55+.45*Math.sin((view.environment?.seconds??0)*6);
     ctx.strokeStyle=`rgba(226,84,70,${pulse.toFixed(2)})`;ctx.lineWidth=2;
-    ctx.strokeRect(16,16,bx-15+bar+46,36);ctx.lineWidth=1;
+    ctx.strokeRect(16,16,statsWidth+2,36);ctx.lineWidth=1;
   }
   let noticeY=58,letterHit=null;
   if (view.objective) {
@@ -923,6 +955,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const width=Math.min(wide,Math.max(180,Math.ceil(longest)+26));
     const height=30+17*lines.length;
     drawHudPlate(ctx,17,noticeY,width,height);
+    occupied.push({x:17,y:noticeY,w:width,h:height});
     ctx.fillStyle="#dcb77c";ctx.fillRect(17,noticeY,2,height);
     ctx.font="600 14px system-ui, sans-serif";ctx.fillText(title,28,noticeY+19,width-20);
     ctx.font="13px system-ui, sans-serif";ctx.fillStyle="#f1ead7";
@@ -938,6 +971,7 @@ export function drawMapHud(ctx,view,w,h,icons) {
     ctx.strokeStyle="#dcb77c";ctx.strokeRect(x+.5,y+.5,width-1,height-1);
     ctx.fillStyle="#f4dfad";ctx.fillText(label,x+12,y+21);
     letterHit={id:view.letter.id,x,y,w:width,h:height};
+    occupied.push(letterHit);
     if (!inline) noticeY+=height+7;
   }
   // An empty belt space is hidden, but each space keeps its place (1 left, 2 middle, 3 right,
@@ -947,7 +981,8 @@ export function drawMapHud(ctx,view,w,h,icons) {
     if (!(slot.count>0)) continue;
     const x0=17+(slot.key-1)*(size+6);
     drawHudPlate(ctx,x0,y0,size,size);
-    const icon=icons?.get(slot.id);
+    occupied.push({x:x0,y:y0,w:size,h:size});
+    const icon=icons?.get?.(slot.id);
     if (icon) {
       const scale=(size-8)/Math.max(icon.width,icon.height);
       ctx.drawImage(icon,x0+(size-icon.width*scale)/2,y0+(size-icon.height*scale)/2,icon.width*scale,icon.height*scale);
@@ -958,28 +993,38 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const count=String(slot.count);
     ctx.fillStyle="#f4e9cd";ctx.fillText(count,x0+size-3-ctx.measureText(count).width,y0+size-3);
   }
+  let interaction=null;
+  if (view.interaction) {
+    const key=view.keys?.interact??"E",label=view.interactionAction??view.interaction;
+    ctx.font="bold 13px sans-serif";
+    const cap=Math.max(20,ctx.measureText(key).width+12);
+    ctx.font="15px sans-serif";
+    const width=Math.min(w-34,cap+ctx.measureText(label).width+34);
+    interaction={key,label,cap,width,x:Math.round((w-width)/2),y:h-52};
+  }
   // The skill on R sits after the belt, darkened while its interval runs, like the tonics.
   if (p.skill) {
     const x0=17+3*(size+6)+8;
+    occupied.push({x:x0,y:y0,w:size,h:size});
     drawHudPlate(ctx,x0,y0,size,size);
     ctx.strokeStyle=p.skill.ready>=1?"#c4a0e6":"#5c5370";ctx.strokeRect(x0+2.5,y0+2.5,size-5,size-5);
     drawSkillIcon(ctx,p.skill.id,x0+4,y0+5,size-8,p.skill.ready<1);
     if (p.skill.ready<1) {ctx.fillStyle="rgba(9,12,13,.6)";ctx.fillRect(x0+1,y0+1,size-2,(size-2)*(1-p.skill.ready));}
     ctx.font="11px sans-serif";ctx.fillStyle="#d9cfae";ctx.fillText(view.keys?.pulse??"R",x0+3,y0+11,size-6);
     // The icon alone does not say the name; the full name sits beside the box.
-    ctx.font="15px sans-serif";
-    const prompt=view.interaction?(w-ctx.measureText((view.keys?.interact??"E")+"  ·  "+(view.interactionAction??view.interaction)).width-26)/2:w;
+    const prompt=interaction?.x??w;
     ctx.font="12px system-ui, sans-serif";
     const label=p.skill.ready>=1?p.skill.name:`${p.skill.name} · recarregando`;
     const lw=ctx.measureText(label).width+10;
     if (x0+size+4+lw+8<=prompt) {
+      occupied.push({x:x0+size+4,y:y0+size/2-10,w:lw,h:19});
       ctx.fillStyle="rgba(22,26,27,.7)";ctx.fillRect(x0+size+4,y0+size/2-10,lw,19);
       ctx.fillStyle=p.skill.ready>=1?"#e6d6f6":"#a59cb5";ctx.fillText(label,x0+size+9,y0+size/2+4);
     }
   }
-  drawFoeBanner(ctx,view,w,h);
+  const foeBanner=drawFoeBanner(ctx,view,w,h);
+  if (foeBanner) occupied.push(foeBanner);
   // Keep one short notification in view, giving priority to quest changes.
-  ctx.font="14px sans-serif";
   // Named places (crypt chambers included) are announced by the place card (impact.js drawPlace);
   // their "title" notices stay out of the notice line.
   ctx.font="14px sans-serif";
@@ -992,23 +1037,21 @@ export function drawMapHud(ctx,view,w,h,icons) {
     const slide=Math.round(Math.max(0,1-(notice.age??1)/.18)*-14);
     ctx.globalAlpha=fade;
     drawHudPlate(ctx,17+slide,noticeY,width,23);
+    if (fade>.1) occupied.push({x:17+slide,y:noticeY,w:width,h:23});
     ctx.fillStyle=tone;ctx.fillRect(17+slide,noticeY+3,2,17);
     ctx.fillText(notice.text,28+slide,noticeY+16,width-20);
     ctx.globalAlpha=1;
   }
-  if (view.interaction) {
-    // The key in a keycap, then what it does, on a HUD plate centered over the belt line.
-    const key=view.keys?.interact??"E",label=view.interactionAction??view.interaction;
-    ctx.font="bold 13px sans-serif";
-    const cap=Math.max(20,ctx.measureText(key).width+12);
-    ctx.font="15px sans-serif";
-    const width=cap+ctx.measureText(label).width+34,x=Math.round((w-width)/2),y=h-52;
+  if (interaction) {
+    const {key,label,cap,width,x,y}=interaction;
+    occupied.push({x,y,w:width,h:30});
     drawHudPlate(ctx,x,y,width,30);
     ctx.fillStyle="#2b2a24";ctx.fillRect(x+8,y+5,cap,20);
     ctx.fillStyle="#d9b86c";ctx.fillRect(x+8,y+5,cap,1);ctx.fillRect(x+8,y+24,cap,1);ctx.fillRect(x+8,y+5,1,20);ctx.fillRect(x+7+cap,y+5,1,20);
     ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(x+9,y+22,cap-2,2);
     ctx.textAlign="center";ctx.font="bold 13px sans-serif";ctx.fillStyle="#ffe7b0";ctx.fillText(key,x+8+cap/2,y+19.5);
-    ctx.textAlign="left";ctx.font="15px sans-serif";ctx.fillStyle="#f4e9cd";ctx.fillText(label,x+cap+20,y+20);
+    ctx.textAlign="left";ctx.font="15px sans-serif";ctx.fillStyle="#f4e9cd";ctx.fillText(label,x+cap+20,y+20,width-cap-31);
   }
+  drawEdgeGuide(ctx,view,camera,w,h,occupied);
   return letterHit;
 }
