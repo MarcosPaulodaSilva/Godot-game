@@ -23,6 +23,14 @@ export const paintedAmbient={
   }
 };
 
+// West-to-east routes in painting coordinates, over the lake, the roofs, and
+// between the southern pastures and the forest. Start and end beyond the map edge.
+export const villageFlights=[
+  [[-56,245],[1728,162]],
+  [[-56,406],[1728,302]],
+  [[-56,613],[1728,449]]
+];
+
 // Peças do editor que soltam fumaça, faíscas ou atraem borboletas. Chaminés em frações do
 // sprite (x a partir da esquerda, y a partir do topo); `ratio` = altura/largura do PNG.
 export const pieceAmbient={

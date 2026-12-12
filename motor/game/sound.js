@@ -4,6 +4,11 @@
 // vozes silenciosas em memória. Os efeitos sintetizados são gerados por
 // art-tools/sound-effects.mjs (`npm --prefix motor run audio:prepare`).
 
+import { paintedAmbient } from "./data/ambient.js";
+import { castleRugs } from "./data/castle-interiors.js";
+import { toPainting, villageAt } from "./data/districts.js";
+import { groundGrid } from "./scenes.js";
+
 // volume: mixagem relativa do efeito; pitch: variação aleatória da velocidade (±);
 // voices: quantas cópias podem soar juntas; gap: intervalo mínimo entre dois disparos.
 export const effectSounds={
@@ -21,6 +26,7 @@ export const effectSounds={
   dash:{file:"dash.wav",volume:.4,pitch:.08},
   stepEarth:{file:"step-earth.wav",volume:.2,pitch:.14,voices:2,gap:.12},
   stepStone:{file:"step-stone.wav",volume:.18,pitch:.14,voices:2,gap:.12},
+  stepWood:{file:"step-wood.wav",volume:.2,pitch:.12,voices:2,gap:.12},
   telegraph:{file:"telegraph.wav",volume:.55,pitch:.04,voices:2,gap:.2},
   shot:{file:"arrow.wav",volume:.3,pitch:.1,voices:2,gap:.08},
   orb:{file:"orb.wav",volume:.35,pitch:.08,voices:2,gap:.08},
@@ -55,12 +61,44 @@ const ambienceBeds={
   crypt:{file:"amb-crypt.wav",gain:.5}
 };
 const drums={file:"combat-drums.wav",gain:.55};
+const stream={file:"amb-stream.wav",gain:.33,near:26,far:132};
+const streamPoints=paintedAmbient.village.creek.map(([x,y])=>villageAt(x,y));
 const musicLevel=.8;
 const musicFade=1.8;
 const mixRamp=.25;
 // Hearing range in world units: full volume up to near, silent past far.
 const near=90,far=420;
 const combatRange=230,combatHold=2.2;
+
+const paintedPlaza=[[598,383],[795,374],[899,455],[958,520],[958,574],[849,617],
+  [748,690],[683,688],[623,627],[514,569],[596,537],[617,457]];
+const stoneGround=new Set(["calcada","lajes","musgo","cripta","cripta-umida"]);
+const stoneZones=new Set(["hall","crypt","city"]);
+function onPlaza(x,y) {
+  let inside=false;
+  for (let i=0,j=paintedPlaza.length-1;i<paintedPlaza.length;j=i++) {
+    const [ax,ay]=paintedPlaza[i],[bx,by]=paintedPlaza[j];
+    if ((ay>y)!==(by>y) && x<ax+(bx-ax)*(y-ay)/(by-ay)) inside=!inside;
+  }
+  return inside;
+}
+
+export function footstepFor(session) {
+  const {zone,player:{x,y}}=session;
+  const scene=session.sceneHere();
+  if (scene) {
+    const {at,cell,left,top}=groundGrid(scene);
+    const ground=at(Math.floor((x-left)/cell),Math.floor((y-top)/cell));
+    if (ground) return ground==="assoalho"?"stepWood":stoneGround.has(ground)?"stepStone":"stepEarth";
+  }
+  if (zone==="village") {
+    const [px,py]=toPainting(zone,[x,y]);
+    if (px>=750 && px<=843 && py>=166 && py<=190) return "stepWood";
+    if (onPlaza(px,py)) return "stepStone";
+  }
+  if (castleRugs[zone]?.some(([left,top,w,h])=>x>=left && x<left+w && y>=top && y<top+h)) return "stepEarth";
+  return zone==="archives"?"stepWood":stoneZones.has(zone)?"stepStone":"stepEarth";
+}
 
 export function guardianBattle(session) {
   return session.zone==="crypt" && session.player.y< -120 && session.enemies.some(e=>e.kind==="guardian"&&e.hp>0);
@@ -79,6 +117,15 @@ export function ambienceFor(session,atTitle) {
   const {night,period}=session.environment;
   if (night || period==="madrugada") return "night";
   return "birds";
+}
+
+function streamProximity(session,atTitle) {
+  if (atTitle || !session.outdoors || session.zone!=="village") return 0;
+  const {x,y}=session.player;
+  let nearest=stream.far;
+  for (const [px,py] of streamPoints) nearest=Math.min(nearest,Math.hypot(px-x,py-y));
+  const t=Math.min(1,(stream.far-nearest)/(stream.far-stream.near));
+  return t*t*(3-2*t);
 }
 
 // A paused voice keeps its playhead. Keep one per file so a returning track
@@ -160,6 +207,7 @@ export class GameSound {
     this.base=base;
     this.music=new Layer(this,musicFade);
     this.ambience=new Layer(this,1.4);
+    this.water=new Layer(this,.65);
     this.drums=new Layer(this,1.2);
     this.combatHold=0;
     this.pools=new Map();
@@ -198,6 +246,9 @@ export class GameSound {
     this.music.update(track?.file??null,musicLevel*(track?.gain??0)*duck,dt,{volume:music});
     const bed=ambienceBeds[ambienceFor(session,atTitle)];
     this.ambience.update(bed?.file??null,(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt,{volume:sfx});
+    const water=streamProximity(session,atTitle);
+    const waterGain=water*stream.gain*(session.localWeather==="chuva"?.55:1)*(paused?.5:1);
+    this.water.update(water?stream.file:null,waterGain,dt,{volume:sfx});
     this.drums.update(combat?drums.file:null,drums.gain,dt,{volume:music,fadeOut:2.5});
     if (!sfx) return;
     const heard=new Set();
@@ -249,11 +300,13 @@ export class GameSound {
   unlock() {
     this.music.unlock();
     this.ambience.unlock();
+    this.water.unlock();
     this.drums.unlock();
   }
   stop({dispose=false}={}) {
     this.music.stop(dispose);
     this.ambience.stop(dispose);
+    this.water.stop(dispose);
     this.drums.stop(dispose);
     for (const pool of this.pools.values()) for (const v of pool.voices) v.pause();
     if (dispose) {

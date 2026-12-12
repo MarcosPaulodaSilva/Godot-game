@@ -4,7 +4,7 @@
 // congela, a captura é repetível e nada pesa no save. Os pontos de Grünwald estão em
 // data/ambient.js; as peças do editor (casas, braseiros, canteiros, lanternas) trazem
 // os seus, então qualquer cenário montado pelo Marcos ganha a mesma vida.
-import { paintedAmbient, pieceAmbient } from "./data/ambient.js";
+import { paintedAmbient, pieceAmbient, villageFlights } from "./data/ambient.js";
 import { villageAt } from "./data/districts.js";
 import { scenePieces } from "./data/scene-pieces.js";
 import { nightLevel } from "./atmosphere.js";
@@ -146,44 +146,60 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
   ctx.restore();
 }
 
-/** Folhas soltas no vento e, de dia, um bando de pássaros que cruza a tela de vez em quando. */
-export function drawAmbientSky(ctx,{zone,environment},camera,effects=true) {
-  if (!effects || !environment || !camera || zone!=="village") return;
-  const t=environment.seconds??0,hour=environment.hour??12,rain=environment.weather==="chuva";
-  const night=nightLevel(hour);
-  const left=camera.x-camera.viewW/2,top=camera.y-camera.viewH/2,w=camera.viewW,h=camera.viewH;
-  ctx.save();
-  // Folhas: poucas por quadro de 180 unidades, descendo em diagonal e balançando.
-  if (!rain) {
-    const step=180,leaf=["#8fae4a","#c9a43e","#b5772f","#6f9a3c"];
-    ctx.globalAlpha=1-night*.6;
-    for (let ty=Math.floor(top/step)*step;ty<top+h;ty+=step) for (let tx=Math.floor(left/step)*step;tx<left+w;tx+=step) {
+const flights=villageFlights.map(route=>route.map(([x,y])=>villageAt(x,y)));
+const leafColors=["#8fae4a","#c9a43e","#b5772f","#6f9a3c"];
+
+function drawLeaves(ctx,t,night,camera) {
+  const step=180,drift=step*.35;
+  const left=camera.x-camera.viewW/2,top=camera.y-camera.viewH/2;
+  const right=left+camera.viewW,bottom=top+camera.viewH;
+  // Include neighbouring cells whose leaves drift into the viewport. Their seeds and
+  // lifetime remain tied to the source cell even if the camera crosses its border.
+  const seen=viewOf(camera,8);
+  for (let ty=Math.floor((top-8)/step)*step;ty<bottom+8;ty+=step) {
+    for (let tx=Math.floor((left-drift-12)/step)*step;tx<right+12;tx+=step) {
       for (let i=0;i<2;i++) {
-        const s=seedOf(tx+i*7,ty);
-        const k=frac(t/(9+s*5)+s);
-        const x=tx+frac(s*3.7+k*.35)*step+Math.sin(t*1.3+s*tau)*6;
+        const s=seedOf(tx+i*7,ty),k=frac(t/(9+s*5)+s);
+        const x=tx+frac(s*3.7)*step+k*drift+Math.sin(t*1.3+s*tau)*6;
         const y=ty+k*step;
+        if (!seen([x,y])) continue;
+        ctx.globalAlpha=(1-night*.6)*Math.min(1,k*8,(1-k)*8);
         const flip=Math.abs(Math.sin(t*3+s*tau));
-        ctx.fillStyle=leaf[Math.floor(s*4)];
+        ctx.fillStyle=leafColors[Math.floor(s*4)];
         ctx.fillRect(Math.round(x),Math.round(y),4*flip+1,2.4);
       }
     }
-    ctx.globalAlpha=1;
   }
-  // Pássaros: um bando a cada 45 s, só de dia e sem chuva, de oeste para leste.
-  if (night<.3 && !rain) {
-    const period=45,k=frac(t/period),flock=Math.floor(t/period);
-    if (k<.35) {
-      const u=k/.35,s=seedOf(flock,11);
-      const cx=left-40+(w+80)*u,cy=top+h*(.15+.5*s)-u*h*.12;
-      ctx.strokeStyle="rgba(244,240,230,.95)";ctx.lineWidth=1.6;
-      for (let i=0;i<5;i++) {
-        const bx=cx-Math.abs(i-2)*12,by=cy+(i-2)*9,f=Math.sin(t*12+i)*3;
-        ctx.fillStyle="rgba(20,24,18,.2)";ctx.fillRect(bx-4,by+40,8,2);
-        ctx.beginPath();ctx.moveTo(bx-6,by-f);ctx.lineTo(bx,by+1);ctx.lineTo(bx+6,by-f);ctx.stroke();
-      }
-    }
+  ctx.globalAlpha=1;
+}
+
+function drawBirds(ctx,t,camera) {
+  const period=45,flightTime=22;
+  const elapsed=frac(t/period)*period;
+  if (elapsed>=flightTime) return;
+  const flock=Math.floor(t/period),[[fromX,fromY],[toX,toY]]=flights[flock%flights.length];
+  const progress=elapsed/flightTime;
+  const cx=fromX+(toX-fromX)*progress;
+  const cy=fromY+(toY-fromY)*progress+Math.sin(progress*Math.PI)*8;
+  const seen=viewOf(camera,48);
+  ctx.strokeStyle="rgba(244,240,230,.95)";ctx.lineWidth=1.6;
+  for (let i=0;i<5;i++) {
+    const x=cx-Math.abs(i-2)*12,y=cy+(i-2)*9,flap=Math.sin(t*12+i)*3;
+    if (!seen([x,y])) continue;
+    ctx.fillStyle="rgba(20,24,18,.2)";ctx.fillRect(x-4,y+40,8,2);
+    ctx.beginPath();ctx.moveTo(x-6,y-flap);ctx.lineTo(x,y+1);ctx.lineTo(x+6,y-flap);ctx.stroke();
   }
+}
+
+/** Entidades do céu em coordenadas do mapa, com visibilidade por clima e turno. */
+export function drawAmbientSky(ctx,{zone,environment},camera,effects=true) {
+  if (!effects || !environment || environment.outdoors===false || !camera || zone!=="village") return;
+  const t=environment.seconds??0,hour=environment.hour??12,rain=environment.weather==="chuva";
+  if (rain) return;
+  const night=nightLevel(hour);
+  ctx.save();
+  drawLeaves(ctx,t,night,camera);
+  if (night<.3) drawBirds(ctx,t,camera);
   ctx.restore();
 }
 

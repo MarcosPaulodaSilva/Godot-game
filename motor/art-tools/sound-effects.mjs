@@ -148,6 +148,13 @@ const sounds={
     noise(s,72,{length:.07,decay:.02,gain:.8,filter:lowpass(420)});
     return finish(s,.5);
   },
+  "step-wood.wav"() {
+    const s=buffer(.105);
+    tone(s,{length:.075,from:166,to:106,curve:.02,decay:.022,gain:.67});
+    tone(s,{length:.05,from:440,to:385,curve:.018,decay:.012,gain:.14});
+    noise(s,73,{length:.05,attack:.002,decay:.013,gain:.44,filter:lowpass(1300)});
+    return finish(s,.5);
+  },
   "ui-move.wav"() {
     const s=buffer(.05);
     tone(s,{length:.05,from:1480,decay:.012,gain:1,shape:"triangle"});
@@ -268,6 +275,15 @@ const sounds={
         tone(s,{at:at+n*.09,length:.08,from:base*(1+.25*(n%2)),to:base*(n%2?1.05:1.3),curve:.03,decay:.03,attack:.006,gain:.16});
     }
     return finish(loop(s),.3);
+  },
+  "amb-stream.wav"() {
+    const s=buffer(4.8),rnd=random(163),body=lowpass2(850),ripple=bandpass(1.4);
+    for (let i=0;i<s.length;i++) {
+      const t=i/rate,x=rnd();
+      const current=.76+.14*Math.sin(2*Math.PI*t/1.9)+.1*Math.sin(2*Math.PI*t/.67);
+      s[i]=(body(x)*1.4+ripple(x,1450+Math.sin(t*3)*260)*.45)*current;
+    }
+    return finish(loop(s,.55),.47);
   },
   "amb-crypt.wav"() {
     const s=buffer(8.4),rnd=random(171),draft=lowpass2(140);

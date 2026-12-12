@@ -11,6 +11,13 @@ export const castleStations={
   archives:{clerk:{x:castleEntrance.x,y:-10,seatY:-36},
     study:{deskY:108,deskXs:archiveDesks,seatY:82,lecternY:45}}
 };
+const runnerEnd=castleEntrance.y-6;
+const {deskXs,seatY,deskY}=castleStations.archives.study;
+export const castleRugs={
+  hall:[[castleEntrance.x-51,-99,102,runnerEnd+99]],
+  archives:[[castleEntrance.x-44,47,88,runnerEnd-47],
+    ...deskXs.map(x=>[x-52,seatY-11,104,deskY-seatY+34])]
+};
 export const palaceFurnishings=["royalThrone","councilTable","archiveCase","stoneHearth",
   "wineBanner","leafBanner","floorCandles","archiveLectern"];
 // The back wall is 54 units deep since 0.10.97: the Grünwald-style rooms show its face
