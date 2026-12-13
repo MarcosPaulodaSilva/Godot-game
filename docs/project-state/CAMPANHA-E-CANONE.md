@@ -12,6 +12,12 @@ A campanha segue o mundo e os personagens do Super Master Prompt. Os capítulos 
 | Expedição | A versão atual permite recuar pela entrada e retomar a mesma incursão. É uma regra da continuação local. O prompt original descreve vitória ou derrota como saídas normais. |
 | Mistérios e outros reinos | A aflição de Heinrich, a origem das ruínas e a ameaça noturna continuam sem solução. O diário de Heinrich traz um desenho parecido com o sinal do Fragmento, sem ligação confirmada com a doença. Leif Haldren, de Migriard, e Elara Nachtwald, de Vitehria, visitam Vadronia no Capítulo 4. Os reinos ainda não têm mapa próprio. |
 
+## Espera e rotina na 0.10.124
+
+Quem chega após o recolhimento pode esperar até as 7h nos bancos da estalagem, da feira, do salão e do Arquivo. Em Grünwald também é possível aguardar a reunião das 18h. A missão acompanhada pode oferecer a ronda das 20h ou a próxima manhã quando faltam plantas ou encontros na estrada. A espera é gratuita, não cura e mantém os prazos. Otto informa o horário de despertar antes de cobrar oito coroas por sete horas de descanso completo.
+
+A travessia indica o estado da obra. As entregas identificam quem separou o material e a quem levá-lo. Henning deixa as tenazes junto à bigorna. A cripta identifica o guardião de cada passagem e informa o efeito do altar antes de gastar seu único uso na expedição. Os capítulos e as condições de conclusão permanecem iguais.
+
 ## Orientação das missões na 0.10.123
 
 Se o contato único de uma missão em Grünwald estiver em recuperação, o guia indica Elsbeth quando disponível. À noite, aponta para a espera até as 7h. Se a curandeira estiver ferida, consulte Vida da vila.

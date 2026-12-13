@@ -2,7 +2,7 @@ import { campaignLetters, chapterNumber, chapters, guidedMission, readCampaignLe
 import { journeyObjective, questMarkers, residentMarker } from "./objectives.js";
 import { itemContext } from "./item-context.js";
 import { beltable, beltSize, buyerAccepts, droppable, catalog, compare, equippedCopies, isDagger, itemFor, itemStats, kindRank, offHandFits, rarityOrder, refineLevel, refineMax, sellValue, slots, targetSlot, withEquipped } from "./equipment.js";
-import { cryptChamberRect, mapPassages, regionNames, regions } from "./regions.js";
+import { waitingPlaces, cryptChamberRect, mapPassages, regionNames, regions } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats, levelInfo } from "./progression.js";
@@ -193,6 +193,7 @@ export class Menus {
       if (mission && status==="done") this.session.cue("questDone",{title:mission.title});
       this.autosave();
     }
+    if (dialogue.timePassed && !change) this.autosave();
     if (dialogue.moved) {this.autosave();return true;}
     if (id.startsWith("herb_") || dialogue.pickedUp) return true;
     this.dialogue=dialogue;
@@ -739,8 +740,8 @@ export class Menus {
       if (offer?.allowed && offer.hours) {
         const arrival=hoursLater(s.seconds,offer.hours);
         trip.schedule=clockLabel(s.hour)+" → "+clockLabel(hourAt(arrival))+"   ·   "+offer.hours+" h de viagem";
-        if (residentsAway(hourAt(arrival)))
-          trip.curfew="Na chegada, os moradores estarão recolhidos. Você pode esperar até as 7h.";
+        if (waitingPlaces[offer.to] && residentsAway(hourAt(arrival)))
+          trip.curfew="Na chegada, os moradores estarão recolhidos. Espere até as 7h "+waitingPlaces[offer.to].where+".";
       }
       return trip;
     }
@@ -823,7 +824,7 @@ export class Menus {
     if (page==="stash") {
       const stash=s.availableStash()??{};
       const order=(a,b)=>kindRank(a.item)-kindRank(b.item)||a.item.name.localeCompare(b.item.name,"pt-BR");
-      return {page,weight:state.weight,capacity:state.capacity,bag:state.bag.filter(row=>row.item.type!=="quest")
+      return {page,location:regionNames[s.zone],weight:state.weight,capacity:state.capacity,bag:state.bag.filter(row=>row.item.type!=="quest")
         .map(row=>({...row,free:row.count-equippedCopies(state.equipped,row.id)})).sort(order),
         stored:Object.entries(stash).filter(([id,count])=>count>0&&itemFor(id))
           .map(([id,count])=>({id,count,name:itemFor(id).name,item:itemFor(id)})).sort(order)};

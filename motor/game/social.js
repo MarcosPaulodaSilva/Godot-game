@@ -13,21 +13,21 @@ const cases={
   market_crate:{owner:"mathilde",region:"city",item:"red_tonic",label:"Reserva dos carregadores",cost:14}
 };
 const jobs={
-  village_delivery:{giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
+  village_delivery:{scene:"Na caixa há um cesto de caldo coberto com um pano. Fale com Eliza antes de levá-lo a Otto.",giver:"eliza",site:"supply_crate",receiver:"otto",label:"Cesto para a estalagem",
     pickupLocation:"perto do poço da praça de Grünwald",
     offer:"O cesto de caldo ficou perto do poço. Leve ao Otto antes que esfrie. Ele sabe quem ainda não comeu.",
     pickup:"Um pano dobrado protege os potes no cesto.",
     followup:"Otto separou uma tigela para quem voltava tarde da lavoura. Depois me trouxe o cesto vazio.",
     lateFollowup:"Otto teve de aquecer o caldo de novo. Na próxima, me dê um toque cedo se o caminho atrasar.",
     delivered:"Otto põe o cesto sobre o balcão e cobre os potes até a próxima refeição.",pay:8},
-  village_tools:{giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
-    pickupLocation:"no banco ao sul da forja de Grünwald",
-    offer:"As tenazes estão no banco ao sul da forja. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
-    pickup:"Você encontra as tenazes pesadas sobre o banco.",
+  village_tools:{scene:"Henning separou estas tenazes para a forja de Brunna. Pergunte a ele se precisa de ajuda com a entrega.",giver:"henning",site:"forge_tools",receiver:"brunna",label:"Tenazes para a forja",
+    pickupLocation:"junto à bigorna da forja de Grünwald",
+    offer:"Deixei as tenazes ao pé da bigorna. Brunna ficou esperando a ferramenta boa para fechar uma ferradura.",
+    pickup:"Você encontra as tenazes pesadas junto à bigorna.",
     followup:"A Brunna fechou a ferradura e guardou as tenazes no cavalete. Agora já sei onde buscar quando ela pedir.",
     lateFollowup:"A ferradura teve de esperar a forja esquentar outra vez. Pelo menos a ferramenta voltou inteira.",
     delivered:"Brunna testa a folga da tenaz e volta para a bancada. Agora consegue fechar a ferradura.",pay:9},
-  city_slip:{giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
+  city_slip:{scene:"O comprovante da feira está em nome de Signe. Fale com Rikard antes de retirar o papel.",giver:"rikard",site:"market_manifest",receiver:"signe",label:"Comprovante da feira",
     pickupLocation:"em frente ao armazém de Vadronia, junto ao pátio de cargas",
     offer:"Deixei um comprovante em frente ao armazém, junto ao pátio de cargas. A Signe precisa do papel para conferir os pesos.",
     pickup:"Você recolhe o comprovante. Os números a lápis ainda estão legíveis.",
@@ -217,9 +217,12 @@ export function socialAction(s,id,choice) {
   const site=Object.entries(jobs).find(([,job])=>job.site===id);
   if (site) {
     const [key,job]=site,record=t.jobs[key];
-    if (!record || !["promised","late"].includes(record.status)) return dialog("O material fica aqui até quem assumiu a entrega vir buscar.");
-    if (!record.carrying && choice==="collect") {record.carrying=true;return dialog(job.pickup);}
-    return dialog(record.carrying?"Você já está levando o material.":job.pickup,record.carrying?[]:[["collect","Recolher para a entrega"]]);
+    if (record?.status==="done") return dialog(personName(job.receiver)+" já recebeu a entrega.");
+    if (!record || !["promised","late"].includes(record.status)) return dialog(job.scene);
+    const destination="Entregue a "+personName(job.receiver)+(record.status==="late"?". Mesmo com o atraso, a entrega ainda é útil.":" antes do amanhecer.");
+    if (choice==="collect") record.carrying=true;
+    return dialog((record.carrying?job.label+" em mãos. ":job.pickup+" ")+destination,
+      record.carrying?[]:[["collect","Recolher para a entrega"]]);
   }
   const profile=people[id];
   if (!profile || typeof choice!=="string" || !choice.startsWith("social:")) return null;

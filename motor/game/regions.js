@@ -13,9 +13,34 @@ const paintedMasks={village:villageMask,city:cityMask};
 // they occupy, and each interaction point sits just in front of its prop.
 const fixtureAspect={stone:100/83,chest:.75,crate:100/97,ledger:40/48};
 export const paintedFixtures={
-  village:[["chest",[262,557],16],["crate",[758,530],15]],
-  city:[["ledger",[608,452],18],["ledger",[1360,860],17],["chest",[870,790],17],["crate",[870,662],17]]
+  village:[["chest",[262,557],16,"village_stash"],["crate",[758,530],15,"supply_crate"],["crate",[342,552],15,"village_crate"]],
+  city:[["ledger",[608,452],18],["ledger",[1360,860],17,"market_manifest"],["chest",[870,790],17,"city_stash"],["crate",[870,662],17,"market_crate"]]
 };
+// The seat is the visual anchor. Its approach is on the walkable side of the wall or bench.
+const castleSeats=zone=>castleFurniture[zone].filter(p=>p.sprite==="bench" && p.y>100)
+  .map(({x,y})=>({base:[x,y],approach:[x,y+13]}));
+export const waitingPlaces={
+  village:{name:"Banco da estalagem",where:"no banco da estalagem",
+    night:"Otto deixa o banco do lado de fora para os viajantes que chegam depois de fechar a estalagem.",
+    morning:"O cheiro do primeiro caldo chega ao banco. Já são sete da manhã.",
+    seats:[{base:villageAt(219,555),approach:villageAt(219,574)}]},
+  city:{name:"Banco da feira",where:"no banco da feira",
+    night:"Os feirantes já cobriram as bancas. Os carregadores costumam esperar aqui pelas primeiras carroças.",
+    morning:"São sete da manhã. As primeiras carroças chegam à feira.",
+    seats:[{base:cityAt(1088,695),approach:cityAt(1046,710)}]},
+  hall:{name:"Banco de audiências",where:"no banco de audiências",
+    night:"As audiências terminaram. Os bancos da entrada ficam à disposição de quem precisa falar com a corte pela manhã.",
+    morning:"São sete da manhã. A guarda abre o salão para as audiências.",seats:castleSeats("hall")},
+  archives:{name:"Banco de leitura",where:"no banco de leitura",
+    night:"Os escribas guardaram as penas. Há um banco junto à entrada para quem aguarda a abertura do Arquivo.",
+    morning:"São sete da manhã. O Arquivo volta a receber leitores.",seats:castleSeats("archives")}
+};
+export const isSeat=id=>id==="wait_morning" || id==="wait_right";
+export const fixturePoints={forge_tools:villageAt(524,501)};
+for (const [zone,fixtures] of Object.entries(paintedFixtures)) {
+  const at=zone==="village"?villageAt:cityAt;
+  for (const [,position,,id] of fixtures) if (id) fixturePoints[id]=at(...position);
+}
 export function fixtureRects(zone) {
   const at=zone==="village"?villageAt:cityAt;
   const rects=(paintedFixtures[zone]??[]).map(([sprite,point,w])=>{
@@ -46,7 +71,7 @@ const clerkDeskFront=clerk.y+16;
 export const regions = {
   village: {
     size:districts.village.size, spawn:[0,90],
-    sites:{ village_stash:[-268,-18],village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], wait_morning:[-270,-33], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
+    sites:{ village_stash:[-268,-18],village_crate:[-250,-6],supply_crate:[31,94],forge_tools:[-159,29], wedding:[-14,70], old_stone:[-510,-25], crossing:[crossingSite.x,crossingSite.y], herb_north:[285,-92], herb_east:[380,22], herb_south:[262,165] },
     residents:{
       konrad:{ home:[-355,77], work:[58,45], errands:[{from:9,to:11,point:[152,38],activity:"conferindo a estrada"}], meet:[84,52], rainMeet:[-211,5], job:"observando a praça", offset:2, stops:[[110,62,"conferindo as cercas da estrada"],[151,34,"procurando rastros na estrada"]] },
       elsbeth:{ home:[218,-67], work:[260,-49], shelter:[224,-38], errands:[{from:8,to:9.5,point:[237,-20],activity:"separando ervas no posto"}], meet:[62,40], rainMeet:[-224,-2], job:"preparando remédios", offset:9, stops:[[236,-28,"arejando os panos do posto"],[295,-58,"conferindo as ervas da margem"]] },
@@ -64,7 +89,7 @@ export const regions = {
     ]
   },
   city:{
-    size:districts.city.size,spawn:[0,275],sites:{wait_morning:[-274,190],city_stash:[-258,181],market_crate:[-232,139],market_manifest:[201,160]},
+    size:districts.city.size,spawn:[0,275],sites:{city_stash:[-258,181],market_crate:[-232,139],market_manifest:[201,160]},
     residents:{
       signe:{home:[-295,-146],work:[-301,-87],shelter:[-295,-112],job:"conferindo o livro da Guilda",offset:3,stops:[[-284,-65,"checando o quadro de despachos"],[-255,-53,"organizando os comprovantes"]],errands:[{from:10,to:11.5,point:[-188,109],activity:"conferindo as contas no mercado"}]},
       mathilde:{home:[-412,188],work:[-216,118],shelter:[-239,75],job:"pesando farinha",offset:8,errands:[{from:12,to:14,point:[-173,146],activity:"atendendo a banca da feira"},{from:18,to:20,point:[-252,135],activity:"recolhendo os sacos da banca"}],stops:[[-238,114,"conferindo o peso dos sacos"],[-210,152,"arrumando a mercadoria"]]},
@@ -72,7 +97,7 @@ export const regions = {
     },enemies:[]
   },
   hall:{
-    size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
+    size:[600,420],spawn:[0,155],sites:{},
     residents:{
       beatrice:{home:[0,-72],work:[0,-63],job:"recebendo os relatos",offset:4,stops:[[-78,-53,"revisando os pedidos da Coroa"],[51,-64,"conferindo a lista da audiência"]],errands:[{from:13,to:15,point:[recordsDesk+48,hallDeskFront],activity:"conferindo o despacho"}]},
       kian:{home:[119,-70],work:[mapsDesk,hallDeskFront],job:"checando as plantas",offset:10,
@@ -86,7 +111,7 @@ export const regions = {
     },enemies:[]
   },
   archives:{
-    size:[600,420],spawn:[0,155],sites:{wait_morning:[-61,148]},
+    size:[600,420],spawn:[0,155],sites:{},
     residents:{nicasia:{home:[57,-91],work:[clerk.x,clerkDeskFront],job:"organizando os relatos",offset:6,
       stops:[[clerk.x+24,clerkDeskFront,"comparando testemunhos na mesa"],[clerk.x-24,clerkDeskFront,"separando os depoimentos reservados"]],
       errands:[{from:15,to:16.5,point:[study.deskXs[0],study.lecternY+14],activity:"consultando a planta antiga da travessia"}]}},enemies:[]
@@ -160,14 +185,19 @@ function placeResident(zone,id,at,points) {
 regions.village.spawn=villageAt(727,531);
 regions.village.sites=Object.fromEntries(Object.entries({
   village_stash:[262,570],village_crate:[342,570],supply_crate:[758,543],forge_tools:[520,522],
-  wedding:[688,521],wait_morning:[230,572],crossing:[731,210],
+  wedding:[688,521],crossing:[731,210],
   herb_north:[650,219],herb_east:[1239,183],herb_south:[1205,686]
 }).map(([id,xy])=>[id,villageAt(...xy)]));
 regions.village.sites.old_stone=markedStone.approach;
 regions.city.spawn=outdoorPassages.city.arrival;
 regions.city.sites=Object.fromEntries(Object.entries({
-  wait_morning:[905,720],city_stash:[905,775],market_crate:[905,650],market_manifest:[1360,882]
+  city_stash:[905,775],market_crate:[905,650],market_manifest:[1360,882]
 }).map(([id,xy])=>[id,cityAt(...xy)]));
+
+for (const [zone,place] of Object.entries(waitingPlaces)) {
+  regions[zone].sites.wait_morning=place.seats[0].approach;
+  if (place.seats[1]) regions[zone].sites.wait_right=place.seats[1].approach;
+}
 
 placeResident("village","konrad",villageAt,{home:[715,394],work:[781,546],
   meet:[782,522],rainMeet:[270,580],stops:[[973,549],[1126,558]],errands:[[927,550]]});

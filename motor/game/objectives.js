@@ -1,6 +1,6 @@
 import { isNight, residentsAway } from "./clock.js";
 import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage, realmVoiceIds } from "./campaign.js";
-import { ambushSpawns, cryptChamberOf, cryptEnemies, cryptWay, nextPassageAccess, regionNames, regions } from "./regions.js";
+import { ambushSpawns, cryptChamberOf, cryptEnemies, cryptWay, nextPassageAccess, regionNames, regions, waitingPlaces } from "./regions.js";
 import { personName } from "./social.js";
 import succession from "./data/succession.js";
 import { cryptChambers, cryptStages } from "./data/crypt-chambers.js";
@@ -25,7 +25,7 @@ export function stoneMeeting(s) {
   if (s.zone!=="village") return stone;
   if (s.campaign.civic?.injuries?.elara)
     return {zone:"village",instruction:"Elara está em recuperação. Consulte a situação dela em Vida da vila."};
-  if (residentsAway(s.hour)) return {...site("village","wait_morning"),instruction:waitForResident("elara")};
+  if (residentsAway(s.hour)) return {...site("village","wait_morning"),instruction:waitForResident(s,"elara")};
   if (atMarkedStone(s.residents.elara))
     return {...site("village","elara"),instruction:"Fale com Elara junto à Pedra Marcada."};
   return {...stone,instruction:"Aguarde Elara na Pedra Marcada, perto do ancoradouro."};
@@ -49,7 +49,7 @@ function questDestinations(s,quest) {
   if (id==="elsbeth" || injuries.elsbeth)
     return [{zone,instruction:name+" está em recuperação. Consulte Vida da vila no Diário."}];
   if (s.zone===zone && residentsAway(s.hour))
-    return [{...site(zone,"wait_morning"),instruction:name+" está em recuperação. Espere até as 7h para falar com Elsbeth."}];
+    return [{...site(zone,"wait_morning"),instruction:name+" está em recuperação. Espere até as 7h "+waitingPlaces.village.where+" para falar com Elsbeth."}];
   return [{...site(zone,"elsbeth"),instruction:name+" está em recuperação. Pergunte a Elsbeth pelo ferimento."}];
 }
 
@@ -84,7 +84,8 @@ function missionTargets(s,quest) {
     const live=s.enemies.filter(e=>e.kind==="shadow" && e.hp>0 && !e.fading);
     if (isNight(s.hour) && live.length)
       return live.map(e=>({zone:"village",id:e.id,instruction:"Derrote as sombras na ronda de Grünwald."}));
-    return [{zone:"village",instruction:"Volte à ronda em Grünwald às 20h para enfrentar as sombras."}];
+    return [{...site("village","wait_morning"),patrol:true,
+      instruction:"Espere pela ronda das 20h no banco da estalagem de Grünwald."}];
   }
   if (quest.id==="realm_voices" && quests.realm_voices==="active" && !quest.progress.every(p=>p.have>=p.need))
     return realmVoiceIds.filter(id=>!flags.realmVoices?.[id]).map(id=>site(zoneOf[id],id));
@@ -122,7 +123,21 @@ function residentWaitPoint(s,id) {
   return regions[s.zone].sites.wait_morning;
 }
 
-const waitForResident=id=>`${personName(id)} já se recolheu. Veja no mapa onde esperar até as 7h.`;
+const waitForResident=(s,id)=>personName(id)+" já se recolheu. Espere até as 7h "+waitingPlaces[s.zone].where+".";
+
+export function benchTask(s) {
+  if (s.zone!=="village") return null;
+  const quest=guidedMission(s.campaign);
+  if (!quest) return null;
+  const [target]=missionTargets(s,quest);
+  if (target?.patrol) return "patrol";
+  if (target?.restock) return quest.id==="herbs"?"herbs":"road";
+  return null;
+}
+
+const restockHint=id=>id==="herbs"
+  ?"Os canteiros já foram colhidos. Espere até a próxima manhã no banco da estalagem."
+  :"A estrada está livre por hoje. Espere até a próxima manhã no banco da estalagem.";
 
 export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   if (!quest) return campaignResting(s.campaign) ? {...(s.campaign.flags.heir?campaignCrowned:campaignRest),progress:[]} : null;
@@ -136,7 +151,8 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   if (destinations[0]?.instruction) instruction=destinations[0].instruction;
   else if (destinations.length===1 && destinations[0].zone===s.zone) {
     const {id}=destinations[0];
-    if (residentWaitPoint(s,id)) instruction=waitForResident(id);
+    if (destinations[0].restock) instruction=restockHint(quest.id);
+    else if (residentWaitPoint(s,id)) instruction=waitForResident(s,id);
   }
   const actor=s.residents[quest.target];
   const resident=actor && !actor.inside && destinations.some(dest=>dest.id===quest.target && dest.zone===s.zone)
@@ -184,7 +200,7 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     if (resident && !resident.inside) {points.push({x:resident.x,y:resident.y});continue;}
     if (coords) {
       points.push({x:coords[0],y:coords[1]});
-      if (destination.restock) note="Aguarde o próximo amanhecer para retomar a busca.";
+      if (destination.restock) note=restockHint(quest.id);
       continue;
     }
     const enemy=s.enemies.find(e=>e.id===id && e.hp>0);
@@ -193,7 +209,7 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
     const rest=residentWaitPoint(s,id);
     if (rest && !points.some(p=>p.x===rest[0] && p.y===rest[1])) {
       points.push({x:rest[0],y:rest[1]});
-      note=destinations.length===1?waitForResident(id):"No ponto de espera do mapa, aguarde os moradores até as 7h.";
+      note=destinations.length===1?waitForResident(s,id):"Espere os moradores até as 7h "+waitingPlaces[s.zone].where+".";
     }
   }
   return {title:destinations[0]?.detour?"Saída da cripta":quest.title,points,note};
@@ -232,5 +248,5 @@ export function residentMarker(s) {
     return {name,point:null,note:"Em recuperação. Volte quando retomar as atividades."};
   const rest=resident?.inside && residentsAway(s.environment.hour)?regions[s.zone].sites.wait_morning:null;
   return {name,point:rest?{x:rest[0],y:rest[1]}:null,
-    note:rest?"Já se recolheu. Espere o amanhecer no ponto indicado.":"Indisponível no momento."};
+    note:rest?"Já se recolheu. Espere o amanhecer "+waitingPlaces[s.zone].where+".":"Indisponível no momento."};
 }

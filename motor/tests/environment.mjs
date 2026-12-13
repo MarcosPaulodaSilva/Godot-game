@@ -231,3 +231,85 @@ test("um contato ferido indica Elsbeth de dia e a espera durante o recolhimento"
   const [wx,wy]=regions.village.sites.wait_morning;
   assert.deepEqual(s.worldView().guide,[{x:wx,y:wy}]);
 });
+
+test("a espera é oferecida nos bancos, exige confirmação e respeita o horário local",()=>{
+  for (const zone of ["village","city","hall","archives"]) {
+    const s=new Session({slot:"laboratorio"});
+    for (const id of Object.keys(regions[zone].sites).filter(key=>key.startsWith("wait_"))) {
+      s.lab.setHour(12);
+      s.lab.visit(zone,id);
+      const before=s.seconds;
+      s.interact(id,"wait");
+      assert.equal(s.seconds,before);
+      assert.equal(s.siteVisible(id),zone==="village");
+      if (zone==="village") {
+        assert.match(s.interact(id).text,/18h/);
+        s.interact(id,"meeting");
+        assert.equal(s.hour,18);
+      }
+      s.lab.setHour(22);
+      s.lab.visit(zone,id);
+      const m=new Menus(s);
+      const hp=--s.player.hp;
+      assert.equal(s.nearestInteraction(),id);
+      assert.match(s.worldView().interactionAction,/Sentar no banco/);
+      const anchor=s.interactionPoint(id);
+      assert.ok(Math.hypot(anchor.x-s.player.x,anchor.y-s.player.y)<=35);
+      m.key("KeyE");
+      assert.equal(s.hour,22);
+      assert.match(m.dialogue.text,/não cura/);
+      assert.ok(m.action("choose","wait"));
+      assert.equal(s.player.hp,hp);
+      assert.ok(Math.abs(s.hour-7)<1e-8);
+      assert.ok(m.dialogue.timePassed);
+    }
+  }
+});
+
+test("Otto informa o despertar e só cobra ao confirmar o quarto",()=>{
+  const s=new Session({slot:"laboratorio"});
+  moveTo(s,"otto");
+  const coins=s.campaign.coins;
+  s.player.hp=5;
+  const offer=s.interact("otto","room");
+  assert.match(offer.text,/15:00/);
+  assert.ok(offer.choices.some(o=>o.id==="rest"));
+  assert.equal(s.campaign.coins,coins);
+  assert.equal(s.hour,8);
+  assert.ok(s.interact("otto","rest").timePassed);
+  assert.equal(s.campaign.coins,coins-8);
+  assert.equal(s.hour,15);
+  assert.equal(s.player.hp,s.player.maxHp);
+});
+
+test("a travessia e o altar explicam a situação e o efeito disponível",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.lab.visit("village","crossing");
+  assert.match(s.interact("crossing").text,/rio/);
+  s.campaign.flags.work="abrigo";
+  s.campaign.quests.inspect="done";
+  assert.match(s.interact("crossing").text,/fôlego/);
+  s.lab.visit("crypt","crypt_altar");
+  assert.match(s.interact("crypt_altar").text,/Colosso/);
+  s.cleared["crypt-captain"]=true;
+  s.player.hp-=6;
+  assert.match(s.interact("crypt_altar").choices[0].label,/6 de vida/);
+  s.interact("crypt_altar","claim");
+  assert.equal(s.player.hp,s.player.maxHp);
+  assert.match(s.interact("crypt_altar").text,/apagou/);
+});
+
+test("os canteiros esgotados exigem outra manhã mesmo quando a colheita foi às 6h",()=>{
+  for (const hour of [6.5,13,23]) {
+    const s=new Session({slot:"laboratorio"});
+    s.lab.setHour(hour);
+    s.campaign.quests.herbs="active";
+    s.campaign.trackedQuest="herbs";
+    s.harvested={herb_north:true,herb_east:true,herb_south:true};
+    s.lab.visit("village","wait_morning");
+    assert.match(s.interact("wait_morning").text,/canteiros/);
+    s.interact("wait_morning","wait");
+    assert.equal(dayAt(s.seconds),2);
+    assert.deepEqual(s.harvested,{});
+  }
+});

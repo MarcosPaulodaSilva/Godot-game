@@ -839,7 +839,7 @@ export class MenuCanvas {
         if (row.free>0) rowWithAll(bag,left,split-10,row.item.name,`Guardar · ${row.free}${row.free<row.count?" livres":""}`,"deposit",row.id,row.free,row.item);
         else bag.label(row.item.name+" · equipado",dim);
       }
-      stored.label("Guardado neste local",gold);
+      stored.label("Baú de "+m.location,gold);
       if (!m.stored.length) stored.label("O baú está vazio.",dim);
       for (const row of m.stored) rowWithAll(stored,left+split+10,right-left-split-10,row.name,`Retirar · ${row.count}`,"withdraw",row.id,row.count,row.item);
       size=Math.max(bag.height,stored.height);

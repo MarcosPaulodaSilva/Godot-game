@@ -502,3 +502,16 @@ test("cinco moradores têm reações próprias à primeira vitória na cripta",(
   });
   assert.equal(new Set(responses).size,ids.length);
 });
+
+test("cada entrega tem um responsável e um destino identificáveis antes da retirada",()=>{
+  const s=new Session({slot:"laboratorio"});
+  assert.match(talk(s,"supply_crate").text,/Eliza.*Otto/);
+  assert.match(talk(s,"forge_tools").text,/Henning.*Brunna/);
+  talk(s,"eliza","social:promise:village_delivery");
+  assert.match(talk(s,"supply_crate","collect").text,/Otto antes do amanhecer/);
+  assert.match(talk(s,"supply_crate").text,/em mãos/);
+  talk(s,"otto","social:deliver:village_delivery");
+  assert.match(talk(s,"supply_crate").text,/Otto já recebeu/);
+  s.lab.visit("city");
+  assert.match(talk(s,"market_manifest").text,/Signe.*Rikard/);
+});

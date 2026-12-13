@@ -35,6 +35,12 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Interações na 0.10.124
+
+A posição para caminhar até um banco fica separada do ponto onde a tecla aparece. `waitingPlaces` em `regions.js` associa os dois ao mesmo móvel. O mapa usa o acesso livre e a interação exige proximidade do banco. Os baús, as caixas, a bigorna e o comprovante têm referências visuais próprias. A tecla sobe quando encobriria o rosto do herói.
+
+A espera consulta o objetivo acompanhado e só avança após confirmação. O menu salva após a passagem do tempo. O formato da jornada permanece igual. Validação local em armazenamento de teste com 400 testes, sete simulações até o capítulo 5, rejeição de perfil inválido, capturas em 640 × 360 e caminhada automatizada em Grünwald e Vadronia sem travamentos nos cantos. Sem partida manual integral.
+
 ### Exploração na 0.10.123
 
 - M abre o mapa e L abre o Diário. Repita a tecla para voltar ao mundo ou alterne entre os dois painéis. ESC mantém o caminho pela pausa. Um atalho atribuído a outra ação nas opções continua pertencendo àquela ação.

@@ -191,7 +191,7 @@ export function nicasiaVisitsVillage(s) {
   return finished(s,"survey") && !finished(s,"inspect") || s.flags.ending==="casamento";
 }
 
-export function interactCampaign(s, target, choice, zone=null) {
+export function interactCampaign(s, target, choice, zone=null, greeting=null) {
   if (chapterNumber(s)===4) {
     const reply=chapterFour(s,target,choice,zone);
     if (reply) {s.talked[target]=true;return reply;}
@@ -341,7 +341,7 @@ export function interactCampaign(s, target, choice, zone=null) {
     return answer("Beatrice passa o dedo pelo termo de "+houses[s.flags.housePledge.id].name+". «Peça que a vila me diga se o acordo chegou à estrada.»");
   if (target === "nicasia" && s.flags.ending) return answer(s.flags.ending === "casamento" ? "Nicasia sorri ao ver você entrar. «Ainda tem gente na vila falando dos votos na praça.»" : "Nicasia recebe você como um velho amigo. «Sente. Tem chá, e tem relato novo.»");
   if (Object.hasOwn(reference.chat,target)) return answer(reference.chat[target][0],[["chat","Conversar"]]);
-  return answer("Ainda há trabalho adiante. Consulte o diário.");
+  return answer(greeting??"Por enquanto, não há mais nada a fazer aqui.");
 }
 
 function missionStatus(s,m,number,current) {

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { campaignLetters, chapterNumber, chapters, interactCampaign, realmVoiceIds } from "../game/campaign.js";
+import { regions } from "../game/regions.js";
 import { questMarkers } from "../game/objectives.js";
 
 const done=ids=>Object.fromEntries(ids.map(id=>[id,"done"]));
@@ -208,9 +209,13 @@ test("a ronda aponta só sombras presentes e termina com Beatrice",()=>{
     s.lab.setHour(hour);
     s.step();
     assert.match(s.worldView().objective.instruction,/20h/);
-    assert.deepEqual(questMarkers(s).points,[]);
+    const [x,y]=regions.village.sites.wait_morning;
+    assert.ok(questMarkers(s).points.some(p=>p.x===x && p.y===y));
+    assert.match(s.worldView().objective.instruction,/banco/);
   }
-  s.lab.setHour(21);
+  s.lab.visit("village","wait_morning");
+  assert.ok(s.interact("wait_morning","patrol").timePassed);
+  assert.equal(s.hour,20);
   s.step();
   const enemies=s.enemies.filter(e=>e.kind==="shadow");
   assert.equal(enemies.length,2);

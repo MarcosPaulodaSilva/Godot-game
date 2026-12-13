@@ -12,7 +12,7 @@ import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
 import { clockLabel } from "./clock.js";
 import { drawGauge, drawHudPlate } from "./panel-art.js";
-import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions } from "./regions.js";
+import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions, waitingPlaces } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
 import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
@@ -406,6 +406,7 @@ function fixtures(view,atmosphere=true) {
   const anchored=(sprite,point,w,height)=>{
     props.push({sprite,x:point[0],y:point[1],w,height});
   };
+  if (zone==="village" || zone==="city") anchored("bench",waitingPlaces[zone].seats[0].base,34);
   if (zone==="village") {
     const [x,y]=markedStone.base;
     props.push({sprite:"stone",x,y,w:markedStone.width,clue:progress.markedStone && view.objective?.id==="oldstone"});
@@ -884,7 +885,10 @@ function drawInteractionKey(ctx,view,camera) {
   if (!at) return;
   const z=camera?.zoom||1, lift=at.person?residentHeight+16:22;
   ctx.save();
-  ctx.translate(Math.round(at.x),Math.round(at.y-lift));ctx.scale(1/z,1/z);
+  // Keep the key above the hero's head when standing directly in front of a small prop.
+  const aligned=Math.abs(at.x-view.player.x)<10+10/z;
+  const y=aligned?Math.min(at.y-lift,view.player.y-residentHeight-15/z):at.y-lift;
+  ctx.translate(Math.round(at.x),Math.round(y));ctx.scale(1/z,1/z);
   ctx.fillStyle="rgba(20,24,26,.88)";ctx.strokeStyle="#f2d198";ctx.lineWidth=1.5;
   const key=view.keys?.interact??"E";
   ctx.font="bold 12px system-ui, sans-serif";

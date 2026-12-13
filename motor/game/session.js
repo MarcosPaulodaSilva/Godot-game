@@ -3,9 +3,9 @@ import { villageAt } from "./data/districts.js";
 import { bondAction, bondOptions, bondView } from "./bonds.js";
 import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, shardCalling, trackableStatuses } from "./campaign.js";
-import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, residentsAway, secondsAt, skyAt } from "./clock.js";
+import { clockLabel, curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
-import { ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
+import { fixturePoints, isSeat, waitingPlaces, ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
 import { cryptChambers, cryptStages } from "./data/crypt-chambers.js";
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -16,7 +16,7 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, levelIn
 import { Laboratory } from "./laboratory.js";
 import { isPile, mapEdition, pileLimit, pilePrefix, readJourney, stashSites, validateJourney } from "./journey-format.js";
 import { houseFollowup, houses } from "./houses.js";
-import { atMarkedStone, journeyObjective, questMarkers, stoneMeeting } from "./objectives.js";
+import { benchTask, atMarkedStone, journeyObjective, questMarkers, stoneMeeting } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
 import { SceneBook, isDoor, isScenePile, protectedPoints, sceneDoors, sceneEnemies, scenePileKey, sceneSize, sceneSolids, workshopZone } from "./scenes.js";
@@ -48,9 +48,9 @@ const cryptSites={
 const siteNames={
   ...cryptSites,
   old_stone:"Pedra Marcada",crossing:"Travessia",village_stash:"Baú da jornada",city_stash:"Baú da jornada",
-  village_crate:"Reserva da estalagem",supply_crate:"Caixote da praça",forge_tools:"Ferramentas da forja",
-  market_crate:"Sacos de farinha",market_manifest:"Comprovante da feira",
-  wait_morning:"Esperar até de manhã",wedding:"Praça da vila",herb_north:"Ervas da margem",
+  village_crate:"Reserva da estalagem",supply_crate:"Caixa de provisões",forge_tools:"Tenazes de Henning",
+  market_crate:"Reserva dos carregadores",market_manifest:"Comprovante da feira",
+  wedding:"Praça da vila",herb_north:"Ervas da margem",
   herb_south:"Ervas da horta",herb_east:"Ervas da estrada"
 };
 function encounterScope(zone,day,expedition) {
@@ -149,6 +149,7 @@ export class Session {
   journal(number) { return getChapterJournal(this.campaign,number); }
 
   interactionName(id) {
+    if (isSeat(id)) return waitingPlaces[this.zone]?.name;
     if (isPile(id)) {
       const pile=this.pile(id);
       return pile?itemFor(pile.id).name+(pile.count>1?` ×${pile.count}`:""):null;
@@ -193,7 +194,14 @@ export class Session {
     const interaction=this.interactionName(id);
     return {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
-      interaction,interactionAction:this.residents[id]?"Falar com "+interaction:
+      interaction,interactionAction:isSeat(id)?"Sentar "+waitingPlaces[this.zone].where:
+        id===stashSites[this.zone]?"Abrir baú da jornada":
+        id==="crossing" && this.campaign.flags.work && this.campaign.quests.inspect!=="done"?"Inspecionar a obra":
+        id==="crossing"?"Examinar a travessia":
+        id==="crypt_inscription"?"Ler inscrições":
+        id==="market_manifest"?"Ler comprovante":
+        ["supply_crate","forge_tools","market_crate","village_crate"].includes(id)?"Examinar "+interaction[0].toLowerCase()+interaction.slice(1):
+        this.residents[id]?"Falar com "+interaction:
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       interactionPoint:this.interactionPoint(id),
       objective:this.zone===workshopZone?null:journeyObjective(this),guide:this.zone===workshopZone?[]:questMarkers(this)?.points??[],letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
@@ -234,8 +242,8 @@ export class Session {
     const targets=[];
     for (const [id,[x,y]] of Object.entries(region.sites)) {
       if (!this.siteVisible(id)) continue;
-      const name=id===stashSites[this.zone] ? "Baú da jornada" : cryptSites[id];
-      targets.push({id,x,y,near:this.canReach({x,y}),
+      const name=this.interactionName(id);
+      targets.push({id,x,y,near:this.canReach({x,y},id),
         ...(name?{name}:{}),
         ...(id==="crossing" ? {work:this.campaign.flags.work??null} : {}),
         objective:tasks.jobs.some(j=>j.target===id && j.status!=="done")});
@@ -314,13 +322,16 @@ export class Session {
     return {...point(plan.point),r:6,frame:0,inside:!!plan.inside,covered:!!plan.covered,activity:plan.activity};
   }
 
-  canReach(target) {
+  canReach(target,id) {
+    if (isSeat(id) && distance(this.player,this.interactionPoint(id))>35) return false;
     return !!target && !target.inside && distance(this.player,target)<=35 &&
       clearSegment(this.collision,this.player,target,1);
   }
 
   siteVisible(id) {
     const flags=this.campaign.flags;
+    if (isSeat(id)) return this.hour<7 || this.hour>=curfewHour ||
+      this.zone==="village" && (this.hour<18 || !!benchTask(this));
     if (id.startsWith("herb_")) return !this.harvested[id];
     return id!=="wedding" || flags.ending==="casamento";
   }
@@ -332,7 +343,11 @@ export class Session {
     if (!id) return null;
     const actor=this.residents[id];
     if (actor) return {x:actor.x,y:actor.y,person:true};
-    const site=regions[this.zone].sites[id];
+    if (isSeat(id)) {
+      const [x,y]=waitingPlaces[this.zone].seats[id==="wait_right"?1:0].base;
+      return {x,y};
+    }
+    const site=fixturePoints[id]??regions[this.zone].sites[id];
     if (site) return {x:site[0],y:site[1]};
     const door=isDoor(id) && this.doorsHere().find(d=>d.id===id);
     if (door) return {x:door.x,y:door.y-6};
@@ -345,7 +360,7 @@ export class Session {
     const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];
     const check=(id,target)=>{
       const d=distance(p,target);
-      if (!this.canReach(target)) return;
+      if (!this.canReach(target,id)) return;
       const facing=d>.5?((target.x-p.x)*fx+(target.y-p.y)*fy)/d:0;
       const score=d-14*facing;
       if (score<best) {nearest=id;best=score;}
@@ -685,8 +700,8 @@ export class Session {
     if (!Object.hasOwn(regions[this.zone].sites,id) && !Object.hasOwn(this.residents,id)) return null;
     const actor=this.residents[id];
     const where=actor ?? point(regions[this.zone].sites[id]);
-    if (!this.canReach(where)) return null;
-    if (id==="wait_morning") return this.waitForMorning(choice);
+    if (!this.canReach(where,id)) return null;
+    if (isSeat(id)) return this.waitForMorning(choice);
     if (id===stashSites[this.zone]) return {text:"Este baú guarda o equipamento desta jornada.",choices:[],stash:true};
     if (id==="konrad" && choice==="treat_guard") {
       const hp=this.campaign.flags.konradHp??konradMaxHp;
@@ -719,12 +734,20 @@ export class Session {
       }
     }
     if (id.startsWith("crypt_") && this.zone==="crypt") return this.cryptObject(id,choice);
-    if (id==="crossing" && this.campaign.quests.inspect==="done" && this.campaign.flags.work==="abrigo") {
+    if (id==="crossing" && !this.campaign.flags.work) {
+      const seen=this.campaign.quests.field_review==="done";
+      return {text:seen?"A marca da cheia chega à tábua mais baixa. Leve as medidas a Brunna para escolher a obra.":
+        "Há limo nas tábuas mais baixas. Quem vem do ancoradouro precisa passar por aqui, mesmo quando o rio sobe.",choices:[]};
+    }
+    if (id==="crossing" && this.campaign.quests.inspect==="done") {
+      if (this.campaign.flags.work==="lanterna")
+        return {text:isNight(this.hour)?"A lanterna ilumina as tábuas. As sombras perdem velocidade ao entrar no círculo de luz.":
+          "O vidro da lanterna está limpo. À noite, a luz atrasa as sombras que tentam cruzar a ponte.",choices:[]};
       if (choice==="rest") {
         this.player.stamina=this.maxStamina();
         return {text:"Você recuperou o fôlego no abrigo da travessia.",choices:[]};
       }
-      return {text:"O banco do abrigo está seco e fora do vento.",choices:[{id:"rest",label:"Descansar"}]};
+      return {text:"O banco do abrigo está seco e fora do vento. Uma pausa aqui basta para recuperar o fôlego.",choices:[{id:"rest",label:"Recuperar o fôlego"}]};
     }
     if (id.startsWith("herb_")) {
       if (this.harvested[id]) return {text:"O canteiro já foi colhido.",choices:[]};
@@ -738,14 +761,15 @@ export class Session {
         return {text:stoneMeeting(this).instruction,choices:[]};
     }
     advanceSocial(this);
+    const greeting=actor?socialGreeting(this,id,actor):null;
     const pledgeNews=actor?houseFollowup(this.campaign,id):null;
-    const result=actor && choice==="topics"?{text:"O que gostaria de conversar?",choices:[]}:
+    const result=actor && choice==="topics"?{text:greeting?.text??"Sobre o que quer conversar?",choices:[]}:
       choice==="house_followup" && pledgeNews?{text:pledgeNews,choices:[]}:
-      bondAction(this.campaign,id,choice) ?? socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice,this.zone);
+      bondAction(this.campaign,id,choice) ?? socialAction(this,id,choice) ?? this.service(id,choice) ?? communityAction(this,id,choice) ?? interactCampaign(this.campaign,id,choice,this.zone,greeting?.text);
     if (result.housePledge) recordHouseSupport(this,result.housePledge);
-    if (actor) {
+    if (actor && !result.timePassed) {
       faceTowards(actor,this.player);
-      result.context??=socialGreeting(this,id,actor);
+      result.context??=greeting;
       const primary=result.choices;
       const privateDecision=id==="nicasia" && primary.some(o=>o.id==="casamento");
       const secondary=[...bondOptions(this.campaign,id),...this.serviceOptions(id),...socialOptions(this,id),...communityOptions(this,id)];
@@ -756,7 +780,6 @@ export class Session {
       if (privateDecision) choices=primary;
       else if (choice==="topics") choices=secondary;
       else choices=[...primary,...(secondary.length?[{id:"topics",label:"Outros assuntos"}]:[])];
-      if (choice==="topics") result.text="O que gostaria de conversar?";
       const personalQuests={konrad:"road",brunna:"forge",elsbeth:"herbs",otto:"voices",gerda:"oldstone"};
       if (Object.hasOwn(personalQuests,id) && this.campaign.quests[personalQuests[id]]==="done" && !choices.some(c=>c.id==="chat"))
         choices.push({id:"chat",label:"Conversar"});
@@ -783,17 +806,55 @@ export class Session {
     }
   }
 
+  dawnWarning() {
+    if (this.campaign.civic?.urgent?.status==="active" ||
+        Object.values(this.campaign.social?.jobs??{}).some(j=>j.status==="promised"))
+      return " Há compromissos que vencem ao amanhecer.";
+    return this.zone==="village"?" A noite passa sem sua ajuda na ronda.":"";
+  }
+
   waitForMorning(choice) {
-    if (this.hour>=7 && this.hour<curfewHour)
-      return {text:"Os moradores já estão em atividade.",choices:[]};
-    if (choice!=="wait")
-      return {text:"Você pode se abrigar aqui e esperar os moradores começarem o trabalho.",choices:[{id:"wait",label:"Aguardar até as 7h"}]};
-    const day=dayAt(this.seconds)-1;
-    this.skipTo((day+Number(residentsAway(this.hour)))*dayLength+secondsAt(7));
+    const place=waitingPlaces[this.zone];
+    if (!place) return null;
+    const hour=this.hour, day=dayAt(this.seconds)-1;
+    const task=benchTask(this);
+    const restock=task==="herbs" || task==="road";
+    const nextTime=until=>{
+      const at=day*dayLength+secondsAt(until);
+      return at<=this.seconds || restock?at+dayLength:at;
+    };
+    const morning=hour<7 || hour>=curfewHour;
+    const choices=[];
+    let text;
+    if (task==="patrol") {
+      text="A ronda de Julian começa às 20h. Deste banco dá para ver a estrada por onde chegam as sombras.";
+      choices.push({id:"patrol",label:"Esperar a ronda das 20h"});
+    } else if (restock) {
+      text=task==="herbs"?"Os canteiros estão vazios. As folhas novas só estarão prontas pela manhã.":
+        "A estrada está livre. Da estalagem você pode ver quem passa pelo portão ao amanhecer.";
+    } else if (morning) {
+      text=hour<7 && hour>=6?"O dia clareou. Faltam poucos minutos para o início do trabalho.":place.night;
+    } else if (this.zone==="village" && hour<18) {
+      text="Às 18h os moradores se reúnem na praça. Se chover, vêm para a frente da estalagem.";
+      choices.push({id:"meeting",label:"Esperar a reunião das 18h"});
+    } else {
+      text="O banco está livre. Você pode voltar aqui depois das 19h30 para esperar até a manhã seguinte.";
+    }
+    if (morning || restock)
+      choices.push({id:"wait",label:restock?"Esperar até as 7h da próxima manhã":"Esperar até as 7h"});
+    const until={meeting:18,patrol:20,wait:7};
+    if (!choices.some(o=>o.id===choice)) {
+      if (choices.length) text+=" Esperar é grátis e não cura ferimentos.";
+      if (choices.some(o=>dayAt(nextTime(until[o.id]))>day+1)) text+=this.dawnWarning();
+      return {text,choices,context:{role:clockLabel(hour)}};
+    }
+    this.skipTo(nextTime(until[choice]));
     this.place(this.zone,[this.player.x,this.player.y]);
     advanceSocial(this);
     advanceCivic(this);
-    return {text:"Agora são sete da manhã.",choices:[]};
+    const result=choice==="meeting"?(this.localWeather==="chuva"?"São 18h. A reunião é aqui, sob a cobertura da estalagem.":"São 18h. Os moradores se reúnem na praça."):
+      choice==="patrol"?"São 20h. A ronda começou. Procure as sombras na estrada.":place.morning;
+    return {text:result,choices:[],timePassed:true};
   }
 
   resetVillageEncounters() {
@@ -954,16 +1015,22 @@ export class Session {
   cryptObject(id,choice) {
     const state=this.campaign.expedition??={number:1,seed:1038,opened:{},finished:false,entry:{...this.campaign.bag}};
     const gate={crypt_chest:"crypt-sentry",crypt_altar:"crypt-captain",crypt_reliquary:"crypt-guardian",crypt_branch:"crypt-branch"}[id];
-    if (!this.cleared[gate]) return {text:"O encontro nesta sala ainda está ativo.",choices:[]};
-    if (state.opened[id]) return {text:"Já usado nesta expedição.",choices:[]};
-    const altar=id==="crypt_altar";
-    if (choice!=="claim") return {text:altar?"Um altar oferece um breve descanso.":"Você encontrou um baú nas ruínas.",choices:[{id:"claim",label:altar?"Descansar":"Abrir baú"}]};
+    if (!this.cleared[gate]) return {text:cryptStages.find(([key])=>key===gate)?.[2]??
+      "Uma criatura rúnica guarda o baú desta galeria. Derrote-a para abrir o baú.",choices:[]};
+    const altar=id==="crypt_altar",relic=id==="crypt_reliquary";
+    if (state.opened[id]) return {text:altar?"A luz do altar se apagou. Só voltará na próxima expedição.":
+      relic?"Você já recolheu o tesouro do relicário.":"O baú está vazio. Você já recolheu o conteúdo.",choices:[]};
+    const healing=Math.min(this.player.maxHp-this.player.hp,Math.ceil(this.player.maxHp*.35));
+    if (choice!=="claim") return {text:altar?
+      "A luz do altar restaura até 35% da vida e todo o fôlego. Só pode ser usada uma vez por expedição.":
+      relic?"O selo do Guardião se rompeu. O relicário pode ser aberto.":"Sem a criatura de guarda, você pode abrir o baú.",
+      choices:[{id:"claim",label:altar?"Recuperar "+healing+" de vida e o fôlego":relic?"Abrir relicário":"Abrir baú"}]};
     state.opened[id]=true;
     this.cue(altar?"rest":"treasure",{x:this.player.x,y:this.player.y});
     if (altar) {
-      this.player.hp=Math.min(this.player.maxHp,this.player.hp+Math.ceil(this.player.maxHp*.35));
+      this.player.hp+=healing;
       this.player.stamina=this.maxStamina();
-      return {text:"O altar recuperou parte da sua vida e todo o fôlego.",choices:[]};
+      return {text:"Você recuperou "+healing+" de vida e todo o fôlego. A luz do altar se apagou.",choices:[]};
     }
     const owned={...this.campaign.bag};
     for (const stash of Object.values(this.campaign.stashes??{}))
@@ -1008,7 +1075,7 @@ export class Session {
   }
 
   serviceOptions(id) {
-    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"],["refine","Aprimorar peças na forja"]],otto:[["shop","Ver mercadorias"],["rest","Descansar por 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment",`Tratamento por ${this.treatmentPrice()} coroas`]]};
+    const actions={mathilde:[["shop","Ver mercadorias da feira"]],brunna:[["shop","Ver mercadorias"],["refine","Aprimorar peças na forja"]],otto:[["shop","Ver mercadorias"],["room","Perguntar pelo quarto · 8 coroas"],["pelts","Vender peles por 7 coroas cada"]],elsbeth:[["treatment",`Tratamento por ${this.treatmentPrice()} coroas`]]};
     return (actions[id]??[]).map(([id,label])=>({id,label}));
   }
 
@@ -1070,13 +1137,19 @@ export class Session {
       this.acknowledgeBag();
       return {text:`Otto comprou ${count} peles.`,choices:[]};
     }
+    if (id==="otto" && choice==="room") {
+      const end=hoursLater(this.seconds,7),wake=clockLabel(hourAt(end));
+      const warning=dayAt(end)>dayAt(this.seconds)?this.dawnWarning():"";
+      return {text:"Otto pega uma chave. «O quarto é seu por sete horas. Custa oito coroas.» Você acorda às "+wake+" com a vida e o fôlego completos."+warning,
+        choices:[{id:"rest",label:"Pagar 8 coroas e dormir"}]};
+    }
     if (id==="otto" && choice==="rest") {
       if (this.campaign.coins<8) return {text:"O descanso custa 8 coroas.",choices:[]};
       this.campaign.coins-=8;
       this.skipTo(hoursLater(this.seconds,7));
       p.hp=p.maxHp;p.stamina=this.maxStamina();
       this.place(this.zone,[p.x,p.y]);
-      return {text:"Você descansou sete horas na estalagem.",choices:[]};
+      return {text:"Você descansou sete horas na estalagem. São "+clockLabel(this.hour)+". Vida e fôlego recuperados.",choices:[],timePassed:true};
     }
     return null;
   }
