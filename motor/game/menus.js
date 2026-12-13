@@ -6,12 +6,16 @@ import { cryptChamberRect, mapPassages, regionNames, regions } from "./regions.j
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { districts, villageArrival } from "./data/districts.js";
 import { combatStats, levelInfo } from "./progression.js";
-import { dayAt } from "./clock.js";
+import { clockLabel, dayAt, hourAt, hoursLater, residentsAway } from "./clock.js";
 import { KeyBindings, bindable, validBindings, keyName } from "./keybindings.js";
 import { gameVersion } from "./version.js";
 import { prologueLength } from "./prologue.js";
 import { sceneSize, workshopZone } from "./scenes.js";
 
+// Keep older customized controls, including a dodge bound to L or M.
+const quickPages={KeyM:"map",KeyL:"journal"};
+const shortcuts=keys=>Object.fromEntries(Object.entries(quickPages)
+  .filter(([code])=>keys.play(code)===code).map(([code,page])=>[page,keyName(code)]));
 const pauseOptions=["resume","journal","map","slots","settings"];
 const settingsKey="projeto-r-js-preferences-v1";
 const slotsList=["jornada-1","jornada-2","jornada-3","laboratorio"];
@@ -49,7 +53,7 @@ function controlLines(keys) {
     dodge:`Esquivar · ${n("dodge")}`,swap:`Trocar espada e arco · ${n("swap")}`,pulse:`Habilidade escolhida · ${n("pulse")}`,
     belt:`Beber do cinto · ${n("belt1")}, ${n("belt2")} e ${n("belt3")}`,
     interact:`Falar, abrir ou recolher · ${n("interact")}`,inventory:`Inventário e personagem · ${n("inventory")}`,
-    pause:"Pausa, Diário, mapa e saves · ESC",
+    pause:["Pausa · ESC",...Object.entries(shortcuts(keys)).map(([id,key])=>(id==="map"?"Mapa":"Diário")+" · "+key)].join("     "),
     drag:"Inventário · arraste peças, tônicos e pilhas",drop:"Inventário · Delete larga, − e + mudam a quantidade",
     gamepad:"Controle · RB ataca, LT ação da arma, A esquiva, B fala, X troca de arma, Y habilidade, LB corre, direcional bebe do cinto",
     gamepadMenu:"Controle nos menus · A confirma, B volta, X equipa ou usa, Y abre as ações do item",
@@ -138,6 +142,12 @@ export class Menus {
         this.page==="settings" && this.returnSettings==="title")) return true;
     if (this.page==="travel" && code==="Escape") return this.action("travel",false);
     if (this.page==="travel" && code==="KeyI") return true;
+    const quick=Object.hasOwn(quickPages,code)?quickPages[code]:null;
+    if (quick && this.keys.play(code)===code && !this.session.pendingTravel &&
+        [null,"pause","map","journal"].includes(this.page)) {
+      if (this.page===quick) {this.page=null;return true;}
+      return this.openPage(quick);
+    }
     if (code==="Escape" && this.page==="title") return true;
     if (code==="Escape" && this.page==="slots") {this.page=this.returnSlots;return true;}
     if (code==="Escape" && this.page==="settings") {this.page=this.returnSettings;this.notice=null;return true;}
@@ -235,6 +245,15 @@ export class Menus {
     this.shop=id;this.page="shop";return true;
   }
 
+  openPage(page) {
+    this.page=page;
+    if (page==="journal") {
+      this.chapter=this.session.journal().currentChapter;
+      this.journalHistory=false;
+    }
+    return true;
+  }
+
   action(name,value) {
     const s=this.session;
     if (this.page==="prologue" && name==="skipPrologue") {this.endPrologue();return true;}
@@ -250,11 +269,9 @@ export class Menus {
     // The scene editor is its own page (motor/editor); the host decides how to open it.
     if (this.page==="title" && name==="editor") return !!this.openEditor?.();
     if (this.page==="pause" && (pauseOptions.includes(name) || name==="laboratory" && s.slot==="laboratorio")) {
-      this.page=name==="resume"?null:name;
       if (name==="settings") this.returnSettings="pause";
       if (name==="slots") this.returnSlots="pause";
-      if (name==="journal") {this.chapter=s.journal().currentChapter;this.journalHistory=false;}
-      return true;
+      return this.openPage(name==="resume"?null:name);
     }
     if (name==="back") {
       if (this.page==="letter") this.page=this.returnLetter;
@@ -714,13 +731,20 @@ export class Menus {
     if (page==="prologue") return {page,time:this.prologueTime};
     if (page==="title") return {page,editor:!!this.openEditor,version:gameVersion,fade:this.titleFade/titleFadeTime};
     if (page==="intro") return {page,paragraphs:[...introduction]};
-    if (page==="dialogue") return {page,speaker:this.speaker,speakerName:s.interactionName(this.speaker),...this.dialogue};
+    if (page==="dialogue") return {page,interactKey:this.keys.name("interact"),speaker:this.speaker,speakerName:s.interactionName(this.speaker),...this.dialogue};
     if (page==="letter") return {page,...campaignLetters(s.campaign).find(letter=>letter.id===this.letter)};
     if (page==="travel") {
       const offer=s.pendingTravel;
-      return {page,allowed:!!offer?.allowed,message:offer?.message};
+      const trip={page,allowed:!!offer?.allowed,message:offer?.message};
+      if (offer?.allowed && offer.hours) {
+        const arrival=hoursLater(s.seconds,offer.hours);
+        trip.schedule=clockLabel(s.hour)+" → "+clockLabel(hourAt(arrival))+"   ·   "+offer.hours+" h de viagem";
+        if (residentsAway(hourAt(arrival)))
+          trip.curfew="Na chegada, os moradores estarão recolhidos. Você pode esperar até as 7h.";
+      }
+      return trip;
     }
-    if (page==="pause") return {page,options:s.slot==="laboratorio"?[...pauseOptions,"laboratory"]:[...pauseOptions],
+    if (page==="pause") return {page,shortcuts:shortcuts(this.keys),inventoryKey:this.keys.name("inventory"),options:s.slot==="laboratorio"?[...pauseOptions,"laboratory"]:[...pauseOptions],
       letter:campaignLetters(s.campaign).some(letter=>letter.unread),version:gameVersion};
     if (page==="settings") return {page,prefs:{...this.prefs},controls:controlLines(this.keys),
       bindings:bindable.map(entry=>({id:entry.id,label:entry.label,key:this.keys.name(entry.id),changed:this.keys.code(entry.id)!==entry.code})),
@@ -807,7 +831,7 @@ export class Menus {
     if (page==="journal") {
       const journal=s.journal(this.chapter),guide=guidedMission(s.campaign);
       const visible=this.journalHistory?journal.missions:journal.missions.filter(m=>trackableStatuses.includes(m.status));
-      return {page,...journal,social:state.social,expedition:state.expedition,tracked:guide?.id??null,
+      return {page,...journal,shortcuts:shortcuts(this.keys),social:state.social,expedition:state.expedition,tracked:guide?.id??null,
         guide:journeyObjective(s,guide),visible,history:this.journalHistory,letters:campaignLetters(s.campaign)};
     }
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};
@@ -823,11 +847,11 @@ export class Menus {
       const area=room?cryptChambers[here.chamber].name:workshop?.nome;
       const zone=area?`${regionNames[s.zone]} · ${area}`:regionNames[s.zone];
       const size=room?[room.w,room.h]:workshop?sceneSize(workshop):[...regions[s.zone].size];
-      return {page,zone,zoneId:s.zone,
+      return {page,zone,zoneId:s.zone,shortcuts:shortcuts(this.keys),instruction:journeyObjective(s)?.instruction,
         painted:district?district.size:null,environment:state.environment,
         tracked:tracked&&{...tracked,points:tracked.points.map(shift)},
         resident:resident&&{...resident,point:shift(resident.point)},
-        size,player:shift({x:s.player.x,y:s.player.y}),targets:state.targets.map(shift),
+        size,player:shift({x:s.player.x,y:s.player.y}),targets:state.targets.map(t=>shift({...t,name:t.name??s.interactionName(t.id)})),
         obstacles:s.collision.rects.map(shift),passages:mapPassages(s.zone,s.campaign,s.cleared,here).map(shift),
         terrain:district?{paths:district.paths,water:district.water}:null};
     }

@@ -6,7 +6,7 @@ import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampai
 import { curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, residentsAway, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
 import { ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
-import { cryptChambers } from "./data/crypt-chambers.js";
+import { cryptChambers, cryptStages } from "./data/crypt-chambers.js";
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
@@ -59,17 +59,10 @@ function encounterScope(zone,day,expedition) {
   return null;
 }
 const atRisk=item=>item && !item.unique && ["material","consumable"].includes(item.type);
-const cryptStages=[
-  ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
-  ["crypt-captain","Colosso de Basalto","O Colosso de Basalto guarda a passagem para o altar."],
-  ["crypt-guardian","Guardião Sem Nome","O Guardião Sem Nome protege o relicário e a saída ao norte."]
-];
-
-
 // The skill on R as the HUD shows it: its initial and how far the interval has run.
 function hudSkill(s) {
   const skill=activeSkill(s), left=s.player.skillCooldown??0;
-  return {id:skill.id,name:skill.name,cost:skill.cost,ready:left>0?1-left/skill.cooldown:1};
+  return {id:skill.id,name:skill.name,cost:skill.cost,remaining:left,ready:left>0?1-left/skill.cooldown:1};
 }
 
 export class Session {

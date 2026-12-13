@@ -146,7 +146,7 @@ export function createGameRuntime(canvas,{
       event.preventDefault();
       return;
     }
-    if ((!event.repeat && controls.key(event.code,true)) || navigationKeys.has(event.code))
+    if ((!event.repeat && controls.key(event.code,true,event.shiftKey)) || navigationKeys.has(event.code))
       event.preventDefault();
   });
   watch(inputTarget,"keyup",event=>controls.key(event.code,false));
@@ -281,6 +281,8 @@ export function createGameRuntime(canvas,{
         ctx.fillRect(0,0,w,h);
       }
     }
+    // The title and its gold rule occupy the same space as the quest on narrow screens.
+    if (view && !controls.panelOpen) view.announcing=!!fx.banner || !!fx.place && w<900;
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h,camera);
     if (!controls.panelOpen) {fx.drawPlace(ctx,w,h);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
     controls.drawPanel(ctx,w,h);

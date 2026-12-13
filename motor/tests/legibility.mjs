@@ -109,3 +109,37 @@ test("pontos de atributo ou habilidade por gastar ficam marcados no nível do HU
   assert.ok(!draw({...fresh,player:{...fresh.player,unspent:0}}).some(t=>/^\+\d+$/.test(t)),"sem pontos, sem marca");
   assert.ok(draw({...fresh,player:{...fresh.player,unspent:3}}).includes("+3"));
 });
+
+test("o HUD informa o relógio e a recarga sem encobrir uma carta",()=>{
+  const v=host.game.controls.worldView(),ctx=textCanvas();
+  v.environment={...v.environment,day:3,hour:20.5,night:true};
+  v.player.skill={...v.player.skill,ready:.3,remaining:2.3};
+  v.letter=null;v.panel=false;v.interaction=null;
+  drawMapHud(ctx,v,640,360,new Map());
+  assert.ok(ctx.drawn.some(l=>l.includes("20:30")));
+  assert.ok(ctx.drawn.some(l=>l.includes("3 s")));
+  ctx.drawn.length=0;v.letter={id:"crown",from:"Beatrice"};
+  drawMapHud(ctx,v,640,360,new Map());
+  assert.ok(!ctx.drawn.some(l=>l.includes("20:30")));
+  assert.ok(ctx.drawn.some(l=>l.includes("Beatrice")));
+});
+
+test("mapa compacto mantém a legenda e explica o caminho bloqueado ao passar o mouse",async()=>{
+  const {game}=await createNodeGame({width:640,height:360});
+  try {
+    const controls=game.controls,ctx=textCanvas();
+    const draw=()=>controls.drawPanel(ctx,640,360);
+    controls.key("KeyM",true);controls.key("KeyM",false);
+    draw();
+    assert.ok(!controls.panel.scrollable);
+    assert.ok(ctx.drawn.some(l=>l.includes("Passagem bloqueada")));
+    const m=controls.view(),exit=m.passages.find(p=>!p.allowed);
+    assert.match(exit.restriction,/convite/);
+    const [ww,wh]=m.size,scale=Math.min((576-Math.round(576*.36)-22-18)/ww,165/wh);
+    const x=32+(576-Math.round(576*.36)-22)/2+exit.x*scale;
+    controls.hover({x,y:73+9+165/2+exit.y*scale});
+    ctx.drawn.length=0;
+    draw();
+    assert.match(ctx.drawn.join(" "),/convite dos Morigan/);
+  } finally {game.dispose();}
+});

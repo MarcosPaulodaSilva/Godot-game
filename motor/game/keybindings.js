@@ -94,7 +94,7 @@ export class KeyBindings {
   // the interaction key answers in a conversation, as they do in play.
   panel(code,page) {
     const id=this.actionOf.get(code);
-    if (id==="inventory" && (page==="inventory" || !page)) return "KeyI";
+    if (id==="inventory" && (page==="inventory" || page==="pause" || !page)) return "KeyI";
     if (id==="interact" && page==="dialogue") return "KeyE";
     return code;
   }

@@ -116,13 +116,14 @@ export function createGameControls(options={}) {
     set fullscreen(host){menus.fullscreen=host;},
     // Physical key codes are read through the player's bindings (Opções > Teclas): `play` is the
     // code the game knows for that key, the same one used by the menus and the simulation.
-    key(code,down) {
+    key(code,down,shift=false) {
       const play=menus.keys.play(code),id=play??"unbound:"+code;
       if (!down) {held.delete(id);return false;}
       if (held.has(id)) return false;
       sound?.unlock();
       device="keyboard";
-      const forPanel=menus.page?menus.keys.panel(code,menus.page):play;
+      const forPanel=menus.page && shift && code==="Tab"?"FocusPrevious":
+        menus.page?menus.keys.panel(code,menus.page):play;
       if (forPanel && panelKey(forPanel)) {held.add(id);return true;}
       if (!menus.page && play) {
         edge(play,true);

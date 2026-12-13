@@ -35,6 +35,14 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Exploração na 0.10.123
+
+- M abre o mapa e L abre o Diário. Repita a tecla para voltar ao mundo ou alterne entre os dois painéis. ESC mantém o caminho pela pausa. Um atalho atribuído a outra ação nas opções continua pertencendo àquela ação.
+- Tab e Shift+Tab percorrem os botões do Diário e rolam a lista até a seleção. No controle, use o direcional para cima e para baixo. Confirmar uma missão traz a orientação atualizada de volta ao topo.
+- O mapa mantém a legenda junto à região e mostra os passos da missão em uma coluna separada a partir de 640 × 360. Passe o mouse pelos marcadores para ler nomes, atividades e condições de acesso. A lista adicional das passagens aparece quando há altura suficiente.
+- O relógio usa a mesma hora do mapa e dá lugar à carta ou à barra de chefe. A habilidade mostra os segundos restantes e o custo quando falta fôlego. Durante a pausa, a percussão do combate baixa de volume sem esgotar o tempo de combate.
+- A travessia de três horas prevê a chegada com o mesmo cálculo usado na viagem. A previsão avisa quando os moradores estarão recolhidos. Cancelar preserva a hora.
+
 No inventário compacto, a mensagem de sobrecarga ocupa a largura da mochila e desloca os filtros e a grade. O rodapé divide os atalhos entre duas linhas quando necessário. Avisos temporários têm prioridade na primeira linha. O menu de ações fica acima dessa faixa.
 
 O ponto de entrada JavaScript recebe um Canvas do aplicativo. O mesmo ciclo coordena controles, simulação, câmera, áudio e painéis. A simulação avança em passos de 1/60 de segundo, independentemente da frequência de desenho. Cada quadro processa até seis passos de recuperação. Perder o foco pausa a simulação e o áudio, cancela ataques carregados e limpa a entrada. Na retomada, o controle precisa voltar à posição neutra antes de mover ou atacar. Os comandos de combate pressionados no menu não chegam ao jogo quando o painel fecha entre quadros.

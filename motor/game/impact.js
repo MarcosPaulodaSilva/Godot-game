@@ -290,7 +290,7 @@ export class ImpactFeedback {
     if (t<=0) return;
     const alpha=t<.5?t/.5:t>p.life-1.15?Math.max(0,(p.life-.25-t)/.9):1;
     const open=Math.min(1,t/.7),ease=1-(1-open)**3;
-    const size=Math.round(Math.max(26,Math.min(44,h*.075))),y=Math.round(h*.22);
+    const size=Math.round(Math.max(24,Math.min(40,h*.07))),y=Math.round(h*.22);
     ctx.save();ctx.globalAlpha=alpha;ctx.textAlign="center";
     const glow=ctx.createRadialGradient?.(w/2,y,0,w/2,y,size*5);
     if (glow) {
@@ -298,9 +298,9 @@ export class ImpactFeedback {
       ctx.fillStyle=glow;ctx.fillRect(w/2-size*5,y-size*2.2,size*10,size*4);
     }
     ctx.font=`600 ${size}px Georgia, 'Times New Roman', serif`;
-    const tw=ctx.measureText?.(p.title)?.width??p.title.length*size*.5;
-    ctx.fillStyle="rgba(0,0,0,.65)";ctx.fillText(p.title,w/2+2,y+2);
-    ctx.fillStyle="#f1d595";ctx.fillText(p.title,w/2,y);
+    const tw=Math.min(w-64,ctx.measureText?.(p.title)?.width??p.title.length*size*.5);
+    ctx.fillStyle="rgba(0,0,0,.65)";ctx.fillText(p.title,w/2+2,y+2,tw);
+    ctx.fillStyle="#f1d595";ctx.fillText(p.title,w/2,y,tw);
     const half=(tw/2+28)*ease;
     ctx.fillStyle="rgba(217,184,108,.85)";ctx.fillRect(w/2-half,y+12,half*2,1.5);
     ctx.fillRect(w/2-2.5,y+10.25,5,5);

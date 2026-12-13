@@ -12,6 +12,12 @@ A campanha segue o mundo e os personagens do Super Master Prompt. Os capítulos 
 | Expedição | A versão atual permite recuar pela entrada e retomar a mesma incursão. É uma regra da continuação local. O prompt original descreve vitória ou derrota como saídas normais. |
 | Mistérios e outros reinos | A aflição de Heinrich, a origem das ruínas e a ameaça noturna continuam sem solução. O diário de Heinrich traz um desenho parecido com o sinal do Fragmento, sem ligação confirmada com a doença. Leif Haldren, de Migriard, e Elara Nachtwald, de Vitehria, visitam Vadronia no Capítulo 4. Os reinos ainda não têm mapa próprio. |
 
+## Orientação das missões na 0.10.123
+
+Se o contato único de uma missão em Grünwald estiver em recuperação, o guia indica Elsbeth quando disponível. À noite, aponta para a espera até as 7h. Se a curandeira estiver ferida, consulte Vida da vila.
+
+Ao entrar na cripta com uma missão externa marcada, a orientação temporária mostra o caminho da Sentinela, do Colosso e do Guardião até liberar a saída. A missão escolhida continua registrada e volta ao guia quando a passagem está livre. A ordem das grades e o avanço das missões permanecem os mesmos.
+
 ## Orientação das missões na 0.10.122
 
 - A autorização de Rikard permite registrar a remessa com Brunna no mesmo dia. Os documentos continuam incluídos.

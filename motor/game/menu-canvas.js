@@ -1,3 +1,4 @@
+import { clockLabel } from "./clock.js";
 import { drawGauge, drawListButton, drawPanelFrame } from "./panel-art.js";
 import { drawSkillIcon } from "./skill-icons.js";
 import { trackableStatuses } from "./campaign.js";
@@ -91,6 +92,7 @@ export class MenuCanvas {
     this.offsets=new Map();
     this.hit=[];
     this.dialogueChoices=[];
+    this.journalRows=[];
     this.lastPage=null;
     this.focus=0;
     this.regions=[];
@@ -186,7 +188,7 @@ export class MenuCanvas {
     const handled=this.menus.action(action,value);
     if (handled && (action==="select" || action==="slot")) this.offsets.set("inventory:detail",0);
     // A new set of answers starts at the first one, for keyboard and gamepad alike.
-    if (handled && ["choose","history","chapter"].includes(action)) {
+    if (handled && ["choose","history","chapter","track"].includes(action)) {
       this.focus=0;
       this.offsets.set(this.menus.page,0);
     }
@@ -214,6 +216,18 @@ export class MenuCanvas {
       const count=this.dialogueChoices.length;
       const next=code==="Tab" && !visible?this.focus:(this.focus+count+(code==="Tab"?1:-1))%count;
       return this.revealDialogueChoice(next);
+    }
+    // Journal entries can be below the fold. Navigate the complete list and reveal the selection.
+    if (this.lastPage==="journal" && this.journalRows.length && (code==="Tab" || code==="FocusPrevious")) {
+      const count=this.journalRows.length;
+      const index=this.pendingRow??this.hit[this.focus]?.journalIndex;
+      const next=index==null?(code==="Tab"?0:count-1):(index+count+(code==="Tab"?1:-1))%count;
+      const row=this.journalRows[next],offset=this.offsets.get("journal")??0;
+      if (row.y-offset<row.top) this.scroll("journal",row.y-offset-row.top-5);
+      else if (row.y-offset+row.h>row.limit-18) this.scroll("journal",row.y-offset+row.h-row.limit+20);
+      this.focus=-1;
+      this.pendingRow=next;
+      return true;
     }
     if ((code==="Tab" || code==="FocusPrevious") && this.hit.length) {
       const increment=code==="Tab"?1:-1;
@@ -261,8 +275,10 @@ export class MenuCanvas {
 
   draw(ctx,width,height) {
     const m=this.menus.model();
+    if (m.page!=="journal") this.pendingRow=null;
     this.hit=[];
     this.dialogueChoices=[];
+    this.journalRows=[];
     this.regions=[];
     this.drags=[];
     this.drops=[];
@@ -270,8 +286,8 @@ export class MenuCanvas {
     if (m.page!=="inventory") this.drag=null;
     if (!m.page) {this.lastPage=null;return false;}
     if (this.lastPage!==m.page) {
-      this.focus=0;this.lastPage=m.page;
-      if (["pause","dialogue","journal","letter"].includes(m.page)) this.offsets.set(m.page,0);
+      this.focus=0;this.lastPage=m.page;this.pointer=null;
+      if (["pause","dialogue","journal","letter","map"].includes(m.page)) this.offsets.set(m.page,0);
     }
     if (m.page==="intro") return this.drawIntro(ctx,m,width,height);
     if (m.page==="prologue") {
@@ -310,16 +326,17 @@ export class MenuCanvas {
     const portrait=dialogue && width>=420 && this.icons?.get("portrait:"+m.speaker);
     const portraitGap=10,portraitWidth=portrait?Math.min(120,Math.floor(width/8)):0;
     const portraitSpace=portrait?portraitWidth+portraitGap:0;
-    const w=Math.min(dialogue || letter?690:pause?408:title?320:860,width-28-portraitSpace);
+    const w=Math.min(dialogue || letter?690:pause?408:m.page==="travel"?520:title?320:860,width-28-portraitSpace);
     ctx.font="16px system-ui, sans-serif";
     const paired=dialogue && m.choices.length===2 && m.choices.every(choice=>ctx.measureText(choice.label).width<(w-70)/2);
     const desiredHeight=dialogue?Math.min(354,98+wrap(ctx,m.text,w-36).length*23+(paired?1:m.choices.length)*39):
+      m.page==="travel"?132+wrap(ctx,m.message,484).length*23+(m.schedule?28:0)+(m.curfew?wrap(ctx,m.curfew,484).length*23+5:0)+(m.allowed?78:39):
       pause?123+m.options.length*39:title?(m.editor?229:190):
         letter?Math.max(235,212+(m.after?5:0)+23*(wrap(ctx,m.text,w-36).length+wrap(ctx,m.after??"",w-36).length)):650;
     const centeredX=(width-w)/2;
     const x=title?Math.min(58,centeredX):Math.max(centeredX,14+portraitSpace);
     const h=Math.min(desiredHeight,height-28),y=dialogue?height-h-14:title?Math.min(Math.max(230,height-h-44),height-h-14):(height-h)/2;
-    if (w<250 || h<(dialogue?120:title?160:210)) {ctx.restore();return false;}
+    if (w<250 || h<(dialogue?120:title?160:m.page==="travel"?175:210)) {ctx.restore();return false;}
     if (title) {
       // The name sits above the choices; on a short window (640 × 360) it moves up with them.
       const base=Math.min(148,y-82);
@@ -368,7 +385,13 @@ export class MenuCanvas {
       const bh=opt.h??33;
       const index=dialogue?this.dialogueChoices.length:this.hit.length;
       if (dialogue && action==="choose") this.dialogueChoices.push({value,y:yPos+offset,h:bh,top,limit});
+      const journalIndex=this.journalRows.length;
+      if (m.page==="journal") this.journalRows.push({y:yPos+offset,h:bh,top,limit});
       if (yPos<(opt.top??top) || yPos+bh>(opt.limit??limit)) return;
+      if (m.page==="journal" && journalIndex===this.pendingRow) {
+        this.focus=this.hit.length;
+        this.pendingRow=null;
+      }
       const selected=action==="select" && m.selected?.id===value;
       const shift=drawListButton(ctx,at,yPos,space,bh,{focused:index===this.focus || selected,
         accent:selected?rarityColor[item?.rarity]??gold:null});
@@ -381,7 +404,7 @@ export class MenuCanvas {
       } else text(str,at+10+inset,yPos+bh/2+6,opt.color??light);
       if (opt.note) text(opt.note,at+space-noteWidth,yPos+bh/2+5,opt.noteColor??gold,14);
       ctx.restore();
-      this.hit.push({x:at,y:yPos,w:space,h:bh,action,value});
+      this.hit.push({x:at,y:yPos,w:space,h:bh,action,value,...(m.page==="journal"?{journalIndex}:{})});
     };
     // Square item cell: icon, rarity frame, stack count and selection.
     // A belt space passes stock:true, so it always shows how many are left, even 1 or 0,
@@ -720,7 +743,11 @@ export class MenuCanvas {
       for (const [id,label] of [[8,"Manhã"],[18.5,"Entardecer"],[21,"Noite"]]) full.btn(label,"hour",id);
       for (const [id,label] of [["village","Grünwald"],["city","Vadronia"],["hall","Salão"],["archives","Arquivo"],["crypt","Cripta"],["oficina","Oficina (cenário do editor)"]]) full.btn("Visitar "+label,"visit",id);
     } else if (m.page==="pause") {
-      for (const id of m.options) full.btn(labels[id],id,undefined,null,id==="journal" && m.letter?{note:"Carta nova"}:{});
+      const rowHeight=Math.min(33,Math.floor((limit-top)/m.options.length)-6);
+      for (const id of m.options) {
+        const note=[id==="journal" && m.letter?"Carta nova":null,m.shortcuts[id]].filter(Boolean).join(" · ");
+        full.btn(labels[id],id,undefined,null,{note,h:Math.max(26,rowHeight)});
+      }
     } else if (m.page==="character") {
       // Level and experience as a gauge, life and breath beside it; then one row per attribute
       // with its value, a bar of 25 marks and +1 when there are points to spend.
@@ -892,6 +919,8 @@ export class MenuCanvas {
       } else for (const c of m.choices) full.btn(c.label,"choose",c.id);
     } else if (m.page==="travel") {
       full.label(m.message);
+      if (m.schedule) full.label(m.schedule,gold);
+      if (m.curfew) full.label(m.curfew,dim);
       if (m.allowed) full.btn("Continuar viagem","travel",true);
       full.btn("Ficar aqui","travel",false);
     } else if (m.page==="slots") {
@@ -958,24 +987,36 @@ export class MenuCanvas {
         if (["attack","secondary","pause","drag","drop","gamepad","gamepadMenu","fullscreen"].includes(key)) below.label(value,dim);
       size=below.height;
     } else if (m.page==="map") {
-      full.label(m.zone,gold);
-      const env=m.environment, minutes=Math.floor(env.hour*60+1e-7);
-      const time=`${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}`;
-      full.label(`Dia ${env.day} · ${time} · ${env.period} · ${env.weather??"interior"}`,dim);
+      const env=m.environment, space=right-left;
+      const split=space>=550, side=split?Math.round(space*.36):space;
+      const mapWidth=split?space-side-22:space;
+      const info=split?column(right-side,side):full;
+      info.label(m.zone,gold);
+      info.label("Dia "+env.day+" · "+clockLabel(env.hour)+" · "+(env.weather??"interior"),dim);
       if (m.tracked) {
-        full.label("Rastreando · "+m.tracked.title,gold);
-        if (m.tracked.note) full.label(m.tracked.note,dim);
+        info.label(m.tracked.title,gold);
+        if (m.tracked.note || m.instruction) info.label(m.tracked.note || m.instruction);
+        if (m.tracked.note && m.instruction && m.tracked.note!==m.instruction && m.zoneId==="crypt")
+          info.label(m.instruction,dim);
       }
       if (m.resident) {
-        const removeWidth=136;
-        button("Remover marca",right-removeWidth,top+full.height-offset,removeWidth,"clear_resident",null,null,{h:24});
-        const label=`○ ${m.resident.name}${m.resident.note?` · ${m.resident.note}`:""}`;
-        full.label(label,light,right-left-removeWidth-12);
+        info.label("○ "+m.resident.name,light);
+        if (m.resident.note) info.label(m.resident.note,dim);
+        info.btn("Remover marca","clear_resident",null,null,{h:28});
+      }
+      if (m.passages.length && limit-top>=315) {
+        info.label("Passagens",gold);
+        for (const exit of m.passages) {
+          const duration=exit.allowed && exit.hours?" · "+exit.hours+" h":"";
+          info.label((exit.allowed?"◇ ":"× ")+exit.name+duration,exit.allowed?light:dim);
+          if (exit.restriction && exit.restriction!==m.tracked?.note) info.label(exit.restriction,dim);
+        }
       }
       const [ww,wh]=m.size;
-      const mapHeight=Math.max(130,Math.min(300,limit-top-full.height-39));
-      const scale=Math.min(.61,(right-left-16)/ww,mapHeight/wh);
-      const mw=ww*scale,mh=wh*scale,ox=left+Math.max(8,(right-left-mw)/2),oy=top+full.height+12-offset;
+      const mapTop=split?top:top+info.height-offset;
+      const mapHeight=Math.max(110,limit-top-56);
+      const scale=Math.min((mapWidth-18)/ww,mapHeight/wh);
+      const mw=ww*scale,mh=wh*scale,ox=left+(mapWidth-mw)/2,oy=mapTop+9+(mapHeight-mh)/2;
       const project=(x,y)=>[ox+(.5+x/ww)*mw,oy+(.5+y/wh)*mh];
       const line=(points)=>{
         ctx.beginPath();
@@ -1006,6 +1047,7 @@ export class MenuCanvas {
       }
       ctx.fillStyle="#637065";
       // Whole device pixels with a pixel of overlap, so adjacent mask rows join without seams.
+      ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
       if (!painting) for(const block of m.obstacles) {
         const x0=Math.floor(ox+(.5+block.x/ww)*mw),y0=Math.floor(oy+(.5+block.y/wh)*mh);
         ctx.fillRect(x0,y0,Math.ceil(block.w*mw/ww)+1,Math.ceil(block.h*mh/wh)+1);
@@ -1013,6 +1055,7 @@ export class MenuCanvas {
       if (!painting) for (const polygon of m.terrain?.water??[]) {
         line(polygon);ctx.closePath();ctx.fillStyle="#396474";ctx.fill();
       }
+      ctx.restore();
       // Marks are drawn as centred shapes with a dark edge, so they stay readable over the
       // painting (the old text glyphs sat off their point and vanished on light roofs).
       const mark=(px,py,shape,fill,r)=>{
@@ -1022,9 +1065,25 @@ export class MenuCanvas {
         ctx.lineWidth=2;ctx.strokeStyle="rgba(9,15,18,.9)";ctx.stroke();
         if (fill) {ctx.fillStyle=fill;ctx.fill();}
       };
-      for (const target of m.targets) mark(...project(target.x,target.y),"dot",target.objective?gold:light,3);
+      let hover=null,nearest=10;
+      const inspect=(target,px,py,label)=>{
+        if (!this.pointer || !label) return;
+        const distance=Math.hypot(this.pointer.x-px,this.pointer.y-py);
+        if (distance<nearest) {
+          nearest=distance;
+          hover={px,py,label:target.activity?label+" · "+target.activity:label};
+        }
+      };
+      for (const target of m.targets) {
+        const [px,py]=project(target.x,target.y);
+        if (px<ox || px>ox+mw || py<oy || py>oy+mh) continue;
+        mark(px,py,"dot",target.objective?gold:light,3);
+        inspect(target,px,py,target.name);
+      }
       for (const passage of m.passages) {
         const [px,py]=project(passage.x,passage.y);
+        const detail=passage.restriction || (passage.hours?passage.hours+" h de viagem":"");
+        inspect(passage,px,py,passage.name+(detail?" · "+detail:""));
         if (passage.allowed) {mark(px,py,"diamond",null,6);ctx.lineWidth=1.5;ctx.strokeStyle=gold;ctx.stroke();}
         else {
           ctx.lineWidth=4;ctx.strokeStyle="rgba(9,15,18,.9)";
@@ -1045,9 +1104,19 @@ export class MenuCanvas {
         ctx.fillStyle="#b0412f";ctx.fillRect(px-2,py-2,4,4);
       }
       ctx.lineWidth=1;
-      size=full.height+mh+12;
-      text("■ Você     ◆ Objetivo     • Pessoas e lugares     ◇ Passagem aberta     × Passagem bloqueada",left,size+top-offset+19,dim,13);
-      size+=27;
+      const base=mapTop+mapHeight+30;
+      text("■ Você     ◆ Objetivo     • Pessoas e lugares",left+6,base,light,13);
+      text("◇ Passagem aberta     × Passagem bloqueada",left+6,base+19,dim,13);
+      if (hover) {
+        const lines=wrap(ctx,hover.label,mapWidth-36,14);
+        const tw=Math.max(...lines.map(l=>ctx.measureText(l).width))+20,th=lines.length*18+10;
+        const tx=Math.max(left,Math.min(left+mapWidth-tw,hover.px-tw/2));
+        const ty=hover.py-th-12<top?hover.py+12:hover.py-th-12;
+        ctx.fillStyle="rgba(10,19,20,.96)";ctx.fillRect(tx,ty,tw,th);
+        ctx.strokeStyle=gold;ctx.strokeRect(tx+.5,ty+.5,tw-1,th-1);
+        lines.forEach((line,i)=>text(line,tx+10,ty+18+i*18,i?dim:light,14));
+      }
+      size=split?info.height:info.height+mapHeight+56;
     } else if (m.page==="community") {
       for (const bond of m.bonds) {
         full.label(`${bond.name} · ${bond.status}`,gold);
@@ -1088,6 +1157,7 @@ export class MenuCanvas {
     size=Math.max(size,full.height);
     const maxOffset=Math.max(0,size-(limit-top));
     this.scrollable=maxOffset>0;
+    this.limits.set(m.page,maxOffset);
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();
     // A page longer than the panel (the Diário at 640 × 360 hid every mission) says so.
@@ -1102,14 +1172,19 @@ export class MenuCanvas {
       ctx.font="14px system-ui, sans-serif";
       text(m.notice.text,Math.max(left,right-ctx.measureText(m.notice.text).width),y+h-34,m.notice.tone==="warn"?bad:good,14);
     }
-    const footer=dialogue?(!m.choices.length?"E · encerrar":
-      ["accept","turn_in","invite"].includes(m.choices[0].id)?"E · "+m.choices[0].label.toLowerCase()+"     ESC · encerrar":
+    const footer=dialogue?(!m.choices.length?m.interactKey+" · encerrar":
+      ["accept","turn_in","invite"].includes(m.choices[0].id)?m.interactKey+" · "+m.choices[0].label.toLowerCase()+"     ESC · encerrar":
         `${size>limit-top?"↑ ↓ · rolar     Tab · selecionar":"↑ ↓ · selecionar"}     Enter · confirmar     ESC · encerrar`):
-      pause?"↑ ↓ e Enter · escolher     I · inventário     ESC · voltar ao jogo":
+      pause?"↑ ↓ · escolher     "+m.inventoryKey+" · itens     ESC · voltar":
       title?"↑ ↓ · selecionar     Enter · confirmar":
       m.page==="intro"?`${size>limit-top?"↑ ↓ · rolar     ":""}Enter · começar     ESC · pular`:
       m.page==="inventory"?(m.contextMenu?"Clique, aperte o número ou use as setas e Enter     ESC · fechar":this.drag?.moved?"Solte numa peça, no cinto, na mochila ou fora do painel para largar":
         m.keys.join("    ")):
+      m.page==="map" || m.page==="journal"?[
+        size>limit-top?"↑ ↓ · rolar":null,
+        this.hit.length || this.journalRows.length?"Tab · escolher     Enter · abrir":null,
+        ...Object.entries(m.shortcuts).map(([id,key])=>key+" · "+(id===m.page?"jogar":labels[id])),
+        "ESC · voltar"].filter(Boolean).join("   "):
       m.page==="settings"?(m.rebinding?"Aperte a tecla nova     ESC · cancelar":"↑ ↓ · rolar     Tab · selecionar     ← → · ajustar     Enter · mudar     ESC · voltar"):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     Enter · confirmar     ESC · voltar":
         "↑ ↓ · selecionar     Enter · confirmar     ESC · voltar";

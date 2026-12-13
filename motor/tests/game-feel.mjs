@@ -324,6 +324,12 @@ test("tambores entram quando um inimigo próximo caça o herói e saem depois",(
   sound.apply(s,prefs,[],false,{dt:.1});
   const drums=made.find(v=>v.path.endsWith("combat-drums.wav"));
   assert.ok(drums && !drums.paused);
+  for (let i=0;i<20;i++) sound.apply(s,prefs,[],false,{dt:.1});
+  const loud=drums.volume;
+  for (let i=0;i<70;i++) sound.apply(s,prefs,[],false,{dt:.1,paused:true});
+  assert.ok(drums.volume>0 && drums.volume<loud);
+  sound.apply(s,prefs,[],false,{dt:.1});
+  assert.equal(drums.plays,1);
   s.enemies=[];
   for (let i=0;i<60;i++) sound.apply(s,prefs,[],false,{dt:.1});
   assert.equal(drums.paused,true);

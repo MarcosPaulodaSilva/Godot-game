@@ -257,9 +257,10 @@ export function nextPassageAccess(from,to,campaign,cleared,here) {
 }
 
 export function mapPassages(zone,campaign,cleared,here) {
-  return exitsHere(zone,here).map(exit=>({
-    ...passagePoint(exit),id:exit.id,allowed:travelOffer(exit,campaign,cleared).allowed
-  }));
+  return exitsHere(zone,here).map(exit=>{
+    const {allowed,message}=travelOffer(exit,campaign,cleared);
+    return {...passagePoint(exit),id:exit.id,allowed,restriction:allowed?null:message,hours:exit.hours??0};
+  });
 }
 
 // ---- Cripta em câmaras (0.10.96) ----

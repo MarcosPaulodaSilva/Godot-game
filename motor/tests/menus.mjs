@@ -367,3 +367,53 @@ test("um save com erro preserva o slot, e outra jornada abre pelo mesmo menu",()
   assert.ok(menu.key("Enter"));
   assert.equal(menu.page,null);
 });
+
+test("M e L alternam mapa e diário sem avançar o relógio nem cancelar uma conversa",()=>{
+  const s=new Session({slot:"laboratorio"}),m=new Menus(s);
+  const time=s.seconds;
+  assert.ok(m.key("KeyM"));
+  assert.equal(m.model().page,"map");
+  m.step(1,{});
+  m.key("KeyL");
+  assert.equal(m.page,"journal");
+  assert.equal(s.seconds,time);
+  m.key("KeyL");assert.equal(m.page,null);
+  dock(s,"konrad");m.key("KeyE");
+  m.key("KeyM");m.key("KeyL");
+  assert.equal(m.page,"dialogue");
+  m.key("Escape");
+  m.keys.bind("dodge","KeyL");
+  assert.equal(m.key("KeyL"),false);
+  m.key("Escape");
+  assert.equal(m.model().shortcuts.journal,undefined);
+});
+
+test("Tab alcança as missões fora da janela e a escolha volta ao cabeçalho",()=>{
+  const s=new Session({slot:"laboratorio"}),m=new Menus(s),p=new MenuCanvas(m),ctx=mockCanvas();
+  m.key("KeyL");
+  const draw=()=>p.draw(ctx,640,360);
+  draw();
+  assert.ok(p.scrollable);
+  const count=p.journalRows.length;
+  for (let i=1;i<count;i++) {
+    p.key("Tab");draw();
+    assert.equal(p.hit[p.focus]?.journalIndex,i);
+  }
+  const last=p.hit[p.focus];
+  assert.equal(last.action,"track");
+  assert.ok(p.offsets.get("journal")>0);
+  p.key("Enter");draw();
+  assert.equal(m.model().tracked,last.value);
+  assert.equal(p.offsets.get("journal"),0);
+});
+
+test("Shift+Tab vai à última missão e soltar Shift antes de Tab não prende a seleção",()=>{
+  const controls=createGameControls({slot:"laboratorio"}),ctx=mockCanvas();
+  const draw=()=>controls.drawPanel(ctx,640,360);
+  controls.key("KeyL",true);controls.key("KeyL",false);draw();
+  const panel=controls.panel;
+  controls.key("Tab",true,true);controls.key("Tab",false);draw();
+  assert.equal(panel.hit[panel.focus].journalIndex,panel.journalRows.length-1);
+  controls.key("Tab",true);controls.key("Tab",false);draw();
+  assert.equal(panel.hit[panel.focus].journalIndex,0);
+});

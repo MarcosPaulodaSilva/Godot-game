@@ -201,3 +201,33 @@ test("moradores sadios vão à porta ao escurecer e voltam ao trabalho ao clarea
   s.lab.advance(6);
   assert.ok(Math.hypot(brunna.x-home[0],brunna.y-home[1])>20);
 });
+
+test("a previsão da viagem respeita recolhimento, meia-noite, cancelamento e chegada",()=>{
+  for (const [from,arrival,afterHours] of [[16,"19:00",false],[16.5,"19:30",true],[23,"02:00",true],[4,"07:00",false]]) {
+    const s=new Session({slot:"laboratorio"}),menu=new Menus(s);
+    s.lab.setHour(from);
+    const time=s.seconds;
+    const trip={allowed:true,to:"city",arrival:regions.city.spawn,hours:3};
+    s.pendingTravel=trip;menu.page="travel";
+    assert.ok(menu.model().schedule.includes(arrival));
+    assert.equal(!!menu.model().curfew,afterHours);
+    menu.key("KeyM");assert.equal(menu.page,"travel");
+    menu.key("Escape");assert.equal(s.seconds,time);
+    s.pendingTravel=trip;menu.page="travel";menu.action("travel",true);
+    assert.equal(s.zone,"city");
+    assert.equal(s.seconds,hoursLater(time,3));
+  }
+});
+
+test("um contato ferido indica Elsbeth de dia e a espera durante o recolhimento",()=>{
+  const s=new Session({slot:"laboratorio"});
+  civicState(s).injuries.konrad={severity:2,day:1,cause:"Ronda noturna"};
+  s.lab.setHour(12);
+  assert.match(s.worldView().objective.instruction,/Konrad.*Elsbeth/);
+  const {x,y}=s.residents.elsbeth;
+  assert.deepEqual(s.worldView().guide,[{x,y}]);
+  s.lab.setHour(22);
+  assert.match(s.worldView().objective.instruction,/7h/);
+  const [wx,wy]=regions.village.sites.wait_morning;
+  assert.deepEqual(s.worldView().guide,[{x:wx,y:wy}]);
+});

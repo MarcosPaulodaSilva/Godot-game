@@ -8,6 +8,11 @@ export function hourAt(seconds) {
   const cycle = seconds % dayLength;
   return cycle < daylightLength ? 6 + cycle * 14 / daylightLength : (20 + (cycle - daylightLength) * 10 / (dayLength-daylightLength)) % 24;
 }
+export function clockLabel(hour) {
+  const minutes=Math.floor(hour*60+1e-7)%1440;
+  return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
+}
+
 export function secondsAt(hour) {
   if (!Number.isFinite(hour) || hour < 0 || hour >= 24) throw new RangeError("Hora inválida");
   return hour >= 6 && hour < 20 ? (hour - 6) * daylightLength / 14 : daylightLength + ((hour + 4) % 24) * 12;

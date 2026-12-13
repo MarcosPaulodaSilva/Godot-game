@@ -1,9 +1,9 @@
 import { isNight, residentsAway } from "./clock.js";
 import { chapterFourCast, chapterNumber, chapters, guidedMission, nicasiaVisitsVillage, realmVoiceIds } from "./campaign.js";
-import { ambushSpawns, cryptChamberOf, cryptEnemies, cryptWay, nextPassage, nextPassageAccess, regionNames, regions } from "./regions.js";
+import { ambushSpawns, cryptChamberOf, cryptEnemies, cryptWay, nextPassageAccess, regionNames, regions } from "./regions.js";
 import { personName } from "./social.js";
 import succession from "./data/succession.js";
-import { cryptChambers } from "./data/crypt-chambers.js";
+import { cryptChambers, cryptStages } from "./data/crypt-chambers.js";
 
 const site=(zone,id)=>({zone,id});
 const cryptChambersName=index=>cryptChambers[index].name;
@@ -11,7 +11,7 @@ const zoneOf={
   konrad:"village",elsbeth:"village",brunna:"village",gerda:"village",otto:"village",crossing:"village",
   signe:"city",mathilde:"city",rikard:"city",beatrice:"hall",kian:"hall",henry:"hall",leif:"city"
 };
-const gateOrder=["crypt-sentry","crypt-captain","crypt-guardian"];
+const gateOrder=cryptStages.map(([id])=>id);
 const herbage=["herb_north","herb_east","herb_south"];
 const delegates=["falkenberg","eichenwald","silberhain"];
 
@@ -32,6 +32,28 @@ export function stoneMeeting(s) {
 }
 
 function questDestinations(s,quest) {
+  const destinations=missionTargets(s,quest);
+  // A tracked errand outside the crypt must not send the player back to a sealed stair.
+  if (s.zone==="crypt" && s.campaign.expedition && !s.campaign.expedition.finished) {
+    const stage=cryptStages.find(([id])=>!s.cleared[id]);
+    if (stage && (quest.id==="guardian" || quest.id==="shard_door" ||
+        destinations.length && destinations.every(d=>d.zone!=="crypt")))
+      return [{...site("crypt",stage[0]),instruction:stage[2],detour:quest.id!=="guardian"}];
+  }
+  // When the only contact is recovering, give the same next step on the map and in the journal.
+  if (destinations.length!==1) return destinations;
+  const [{id,zone}]=destinations;
+  const injuries=s.campaign.civic?.injuries;
+  if (zone!=="village" || !id || !injuries?.[id]) return destinations;
+  const name=personName(id);
+  if (id==="elsbeth" || injuries.elsbeth)
+    return [{zone,instruction:name+" está em recuperação. Consulte Vida da vila no Diário."}];
+  if (s.zone===zone && residentsAway(s.hour))
+    return [{...site(zone,"wait_morning"),instruction:name+" está em recuperação. Espere até as 7h para falar com Elsbeth."}];
+  return [{...site(zone,"elsbeth"),instruction:name+" está em recuperação. Pergunte a Elsbeth pelo ferimento."}];
+}
+
+function missionTargets(s,quest) {
   const {quests,flags,talked,kills}=s.campaign;
   if (quest.id==="guardian") {
     const stage=gateOrder.find(id=>!s.cleared[id]);
@@ -119,7 +141,9 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   const actor=s.residents[quest.target];
   const resident=actor && !actor.inside && destinations.some(dest=>dest.id===quest.target && dest.zone===s.zone)
     ? quest.target : null;
-  return {id:quest.id,title:quest.title,instruction,progress,status:quest.status,resident};
+  const detour=destinations[0]?.detour;
+  return {id:quest.id,title:detour?"Saída da cripta":quest.title,instruction,
+    progress:detour?[]:progress,status:quest.status,resident};
 }
 
 export function questMarkers(s,quest=guidedMission(s.campaign)) {
@@ -146,10 +170,10 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
       }
     }
     if (zone!==s.zone) {
-      const passage=nextPassage(s.zone,zone,here);
-      if (passage && !points.length) {
-        points.push(passage);
-        note="Próxima passagem para "+passage.name;
+      const exit=nextPassageAccess(s.zone,zone,s.campaign,s.cleared,here);
+      if (exit && !points.length) {
+        points.push(exit.point);
+        note=exit.restriction??"Próxima passagem para "+exit.point.name;
       }
       continue;
     }
@@ -172,7 +196,7 @@ export function questMarkers(s,quest=guidedMission(s.campaign)) {
       note=destinations.length===1?waitForResident(id):"No ponto de espera do mapa, aguarde os moradores até as 7h.";
     }
   }
-  return {title:quest.title,points,note};
+  return {title:destinations[0]?.detour?"Saída da cripta":quest.title,points,note};
 }
 
 export function residentMarker(s) {

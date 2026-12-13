@@ -10,6 +10,7 @@ import { cryptSconces, drawCryptColumn, drawCryptDecor, drawCryptFloorMarks, dra
 import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
+import { clockLabel } from "./clock.js";
 import { drawGauge, drawHudPlate } from "./panel-art.js";
 import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
@@ -942,7 +943,7 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     ctx.strokeRect(16,16,statsWidth+2,36);ctx.lineWidth=1;
   }
   let noticeY=58,letterHit=null;
-  if (view.objective) {
+  if (view.objective && !view.announcing) {
     const {title,instruction,progress}=view.objective;
     ctx.font="13px system-ui, sans-serif";
     const wide=Math.min(345,w-34);
@@ -1014,16 +1015,48 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     // The icon alone does not say the name; the full name sits beside the box.
     const prompt=interaction?.x??w;
     ctx.font="12px system-ui, sans-serif";
-    const label=p.skill.ready>=1?p.skill.name:`${p.skill.name} · recarregando`;
+    const waiting=p.skill.remaining>0;
+    const tired=!waiting && p.stamina<p.skill.cost;
+    const label=waiting?p.skill.name+" · "+Math.ceil(p.skill.remaining)+" s":
+      tired?"Fôlego necessário · "+p.skill.cost:p.skill.name;
+    if (waiting) {
+      ctx.font="bold 13px system-ui, sans-serif";
+      const n=String(Math.ceil(p.skill.remaining));
+      const digits=ctx.measureText(n).width,tx=x0+(size-digits)/2;
+      ctx.fillStyle="#100e1a";ctx.fillRect(tx-3,y0+12,digits+6,17);
+      ctx.fillStyle="#f1eaff";ctx.fillText(n,tx,y0+25);
+      ctx.font="12px system-ui, sans-serif";
+    }
     const lw=ctx.measureText(label).width+10;
     if (x0+size+4+lw+8<=prompt) {
       occupied.push({x:x0+size+4,y:y0+size/2-10,w:lw,h:19});
       ctx.fillStyle="rgba(22,26,27,.7)";ctx.fillRect(x0+size+4,y0+size/2-10,lw,19);
-      ctx.fillStyle=p.skill.ready>=1?"#e6d6f6":"#a59cb5";ctx.fillText(label,x0+size+9,y0+size/2+4);
+      ctx.fillStyle=tired?"#ffd19a":waiting?"#d8cce9":"#e6d6f6";ctx.fillText(label,x0+size+9,y0+size/2+4);
     }
   }
   const foeBanner=drawFoeBanner(ctx,view,w,h);
   if (foeBanner) occupied.push(foeBanner);
+  // Leave the corner to urgent information during a boss fight or when mail arrives.
+  if (!foeBanner && !view.letter && !view.panel && view.environment && w>=480) {
+    const {day,hour,night}=view.environment;
+    const label="Dia "+day+"  ·  "+clockLabel(hour);
+    ctx.font="600 13px system-ui, sans-serif";
+    const width=Math.ceil(ctx.measureText(label).width)+40,x=w-width-17;
+    if (x>statsWidth+29) {
+      drawHudPlate(ctx,x,17,width,30);
+      occupied.push({x,y:17,w:width,h:30});
+      ctx.fillStyle=night?"#c5def4":"#f5ce83";
+      ctx.fillText(label,x+28,37);
+      // Pixel sun and crescent, drawn at HUD scale.
+      ctx.fillRect(x+11,27,8,10);ctx.fillRect(x+10,28,10,8);
+      if (night) {
+        ctx.fillStyle="#171d21";ctx.fillRect(x+14,26,7,8);ctx.fillRect(x+13,27,6,6);
+      } else {
+        ctx.fillRect(x+14,24,2,2);ctx.fillRect(x+14,38,2,2);
+        ctx.fillRect(x+7,31,2,2);ctx.fillRect(x+21,31,2,2);
+      }
+    }
+  }
   // Keep one short notification in view, giving priority to quest changes.
   // Named places (crypt chambers included) are announced by the place card (impact.js drawPlace);
   // their "title" notices stay out of the notice line.

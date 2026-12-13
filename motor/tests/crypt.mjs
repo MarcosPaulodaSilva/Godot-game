@@ -291,3 +291,19 @@ test("dentro da expedição a escada só abre depois do Guardião, e a saída no
   assert.equal(g.zone,"village");
   assert.equal(g.campaign.expedition.finished,true);
 });
+
+test("a cripta orienta até os três guardiões sem apagar a missão escolhida na vila",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.trackQuest("road");
+  s.beginExpedition();s.lab.visit("crypt");
+  for (const [id,name] of [["crypt-sentry","Sentinela"],["crypt-captain","Colosso"],["crypt-guardian","Guardião"]]) {
+    const v=s.worldView();
+    assert.equal(v.objective.title,"Saída da cripta");
+    assert.ok(v.objective.instruction.includes(name));
+    assert.ok(v.guide.length);
+    assert.equal(s.campaign.trackedQuest,"road");
+    s.cleared[id]=true;
+  }
+  assert.equal(s.worldView().objective.id,"road");
+  assert.match(s.worldView().objective.instruction,/Konrad/);
+});

@@ -1,3 +1,9 @@
+export const cryptStages=[
+  ["crypt-sentry","Sentinela dos Glifos","Derrote a Sentinela dos Glifos para abrir o primeiro portão."],
+  ["crypt-captain","Colosso de Basalto","O Colosso de Basalto guarda a passagem para o altar."],
+  ["crypt-guardian","Guardião Sem Nome","O Guardião Sem Nome protege o relicário e a saída ao norte."]
+];
+
 // Câmaras da Cripta do Marco Partido (desde a 0.10.96). Cada câmara é um mapa pequeno com
 // muralhas próprias: a câmera fica presa nela e a próxima só aparece depois de atravessar a
 // porta. As câmaras ficam afastadas no plano da cripta (rocha maciça entre elas), por isso

@@ -238,7 +238,7 @@ export class GameSound {
     const battle=!atTitle && guardianBattle(session);
     const track=musicTracks[atTitle?"title":battle?"guardian":session.zone];
     const fighting=!atTitle && !battle && !paused && inCombat(session);
-    this.combatHold=atTitle || battle?0:fighting?combatHold:Math.max(0,this.combatHold-dt);
+    this.combatHold=atTitle || battle?0:fighting?combatHold:paused?this.combatHold:Math.max(0,this.combatHold-dt);
     const combat=this.combatHold>0;
     const night=!atTitle && session.outdoors && session.environment.night;
     // The regional theme steps back for the pause menu, the night and the war drums.
@@ -249,7 +249,7 @@ export class GameSound {
     const water=streamProximity(session,atTitle);
     const waterGain=water*stream.gain*(session.localWeather==="chuva"?.55:1)*(paused?.5:1);
     this.water.update(water?stream.file:null,waterGain,dt,{volume:sfx});
-    this.drums.update(combat?drums.file:null,drums.gain,dt,{volume:music,fadeOut:2.5});
+    this.drums.update(combat?drums.file:null,drums.gain*(paused?.35:1),dt,{volume:music,fadeOut:2.5});
     if (!sfx) return;
     const heard=new Set();
     for (const event of events) {

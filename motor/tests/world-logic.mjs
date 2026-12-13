@@ -242,6 +242,14 @@ test("rastreio aponta missão, alvos e próximas passagens pelo mapa",()=>{
   s.campaign.quests.caravan="done";
   assert.ok(s.trackQuest("audience"));
   // The crypt map is drawn around the hero's chamber (the entrance, centred at 0,110).
+  const map=menu.model();
+  const north=map.passages.find(p=>p.id==="crypt_door_1");
+  assert.ok(north.allowed);
+  assert.deepEqual(map.tracked.points,[{x:north.x,y:north.y}]);
+  assert.match(map.tracked.note,/Sentinela/);
+  assert.equal(s.campaign.trackedQuest,"audience");
+  // Only an open stair can take the hero back to the audience.
+  for (const id of ["crypt-sentry","crypt-captain","crypt-guardian"]) s.cleared[id]=true;
   const way=nextPassage("crypt","hall",s.cryptHere());
   assert.deepEqual(menu.model().tracked.points,[{...way,y:way.y-110}]);
   assert.match(menu.model().tracked.points[0].name,/Grünwald/);
