@@ -1,3 +1,4 @@
+import { drawCaseContents, wallLamp } from "./interior-detail.js";
 import { actorArt, pixelArt } from "./pixel-art.js";
 import { drawDistrict } from "./data/district-props.js";
 import { drawArchiveThreshold, drawCastleFloor } from "./castle-floor.js";
@@ -87,6 +88,7 @@ function sprite(ctx,img,x,y,w,h){
 const paintedStandIns={stoneAltar:"stone",ledger:"archiveLectern"};
 
 function drawProp(ctx,images,p,surfaces) {
+  if (p.sprite==="palaceSconce") return wallLamp(ctx,p.x,p.y+p.lightOffset);
   if (p.sprite==="awning") {
     const roof=images.get("prop/awning");
     if (!roof) return;
@@ -120,9 +122,13 @@ function drawProp(ctx,images,p,surfaces) {
     ctx.restore();
   }
   const h=(!standIn && p.height)||p.w*image.height/image.width;
-  if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
+  if (p.sprite==="archiveCase" || p.sprite==="bench" || p.sprite==="councilTable") {
+    ctx.fillStyle="rgba(36,20,15,.34)";
+    ctx.fillRect(Math.round(p.x-p.w*.45),p.y-2,Math.round(p.w*.94),4);
+  } else if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
   sprite(ctx,pixelArt(image,p.w,h,surfaces),p.x,p.y,p.w,h);
+  if (p.sprite==="archiveCase") drawCaseContents(ctx,p,surfaces);
   if (p.clue) {
     const x=p.x,y=Math.round(p.y-h)-9;
     ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();

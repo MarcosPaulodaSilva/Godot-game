@@ -2,6 +2,9 @@ import { MemoryStorage } from "../engine/save.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNodeGame } from "../art-tools/node-host.mjs";
+import { createCanvas } from "@napi-rs/canvas";
+import { castleFurniture } from "../game/data/castle-interiors.js";
+import { drawCaseContents } from "../game/interior-detail.js";
 import { regions } from "../game/regions.js";
 
 // Draws every region with the real paintings, at day and at night, through the same runtime
@@ -77,4 +80,17 @@ test("o piso conserva pixels inteiros e o herói tem detalhes mais finos em tela
         assert.equal(pixels[y*size+x],pixels[(y-y%step)*size+x-x%step]);
     } finally {game.dispose();}
   }
+});
+
+test("cada estante mantém sua própria disposição de livros ao revisitar o arquivo",()=>{
+  const shelves=castleFurniture.archives.filter(p=>p.sprite==="archiveCase");
+  function render(p) {
+    const canvas=createCanvas(p.w,p.w),g=canvas.getContext("2d");
+    g.translate(p.w/2-p.x,p.w-p.y);
+    drawCaseContents(g,p);
+    return canvas.encodeSync("png").toString("base64");
+  }
+  const order=shelves.map(render);
+  assert.equal(new Set(order).size,shelves.length);
+  assert.deepEqual(shelves.map(render),order);
 });

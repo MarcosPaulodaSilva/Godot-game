@@ -1,6 +1,7 @@
 // Desenho dos cenários do editor (scenes.js): o chão em células e os objetos da paleta.
 // O jogo (map-art.js) e o editor (motor/editor) usam as mesmas funções, então o que se vê
 // no editor é o que aparece na partida.
+import { drawUrn } from "./interior-detail.js";
 import { groundTexture, groundTypes, scenePieces } from "./data/scene-pieces.js";
 import { groundGrid, pieceById, sceneSize } from "./scenes.js";
 
@@ -98,7 +99,7 @@ export function sceneProps(scene) {
 }
 
 /** Desenha um objeto: sombra no pé e o sprite com a base em (x, y). */
-export function drawSceneObject(ctx,image,{x,y,w,mirror=false,depth},{shadow=true}={}) {
+export function drawSceneObject(ctx,image,{x,y,w,mirror=false,depth,sprite},{shadow=true}={}) {
   if (!image) return;
   const h=w*image.height/image.width;
   if (shadow && depth!==0) {
@@ -108,6 +109,7 @@ export function drawSceneObject(ctx,image,{x,y,w,mirror=false,depth},{shadow=tru
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
   if (mirror) ctx.scale(-1,1);
-  ctx.drawImage(image,-w/2,-h,w,h);
+  if (sprite==="urn") drawUrn(ctx,w);
+  else ctx.drawImage(image,-w/2,-h,w,h);
   ctx.restore();
 }

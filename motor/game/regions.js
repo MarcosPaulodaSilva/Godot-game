@@ -14,7 +14,7 @@ const paintedMasks={village:villageMask,city:cityMask};
 const fixtureAspect={stone:100/83,chest:.75,crate:100/97,ledger:40/48};
 export const paintedFixtures={
   village:[["chest",[262,557],16,"village_stash"],["crate",[758,530],15,"supply_crate"],["crate",[342,552],15,"village_crate"]],
-  city:[["ledger",[608,452],18],["ledger",[1360,860],17,"market_manifest"],["chest",[870,790],17,"city_stash"],["crate",[870,662],17,"market_crate"]]
+  city:[["ledger",[1360,860],17,"market_manifest"],["chest",[870,790],17,"city_stash"],["crate",[870,662],17,"market_crate"]]
 };
 // The seat is the visual anchor. Its approach is on the walkable side of the wall or bench.
 const castleSeats=zone=>castleFurniture[zone].filter(p=>p.sprite==="bench" && p.y>100)

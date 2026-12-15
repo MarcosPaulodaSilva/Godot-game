@@ -48,7 +48,7 @@ export const castleFurniture={
     furniture("royalThrone",axis,-106,43,15),
     ...bilateral(94).map(x=>furniture("wineBanner",x,-149,24)),
     ...bilateral(228).map(x=>furniture("stoneHearth",x,-118,46,14,48,-22)),
-    ...bilateral(152).map(x=>furniture("palaceSconce",x,-146,17,0,46,-16)),
+    ...bilateral(174).map(x=>furniture("palaceSconce",x,-146,17,0,46,-16)),
     ...hallDesks.flatMap(x=>[chair(x,hallSeatY),council(x,hallDeskY),furniture("bench",x,-1,34,8)]),
     ...bilateral(235).map(x=>candle(x,hallDeskY)),
     ...bilateral(140).map(x=>furniture("bench",x,141,35,8)),

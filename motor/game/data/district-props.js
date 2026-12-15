@@ -1,3 +1,4 @@
+import { drawFacades } from "./facades.js";
 import { districts } from "./districts.js";
 
 // Keep the painted houses visible. Only add small objects on existing solid ground.
@@ -93,6 +94,10 @@ export function drawDistrict(ctx,zone,art,village,ground,camera,prepare=image=>i
     }
     ctx.restore();
   }
+  ctx.save();
+  ctx.translate(-width/2,-height/2);
+  drawFacades(ctx,zone,(x,y,w)=>visible(x-width/2,y-height/2,w));
+  ctx.restore();
   for (const {sprite,x,y,w} of districtProps[zone]) {
     if (!visible(x,y,w*1.25)) continue;
     const image=art.get("prop/"+sprite);

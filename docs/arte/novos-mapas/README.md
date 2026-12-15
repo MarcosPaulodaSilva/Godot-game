@@ -1,5 +1,11 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Detalhes desenhados na 0.10.130
+
+As esquadrias e placas de Grünwald e Vadronia estão em `motor/game/data/facades.js`. Os centros usam a grade do distrito a partir do canto superior esquerdo. As luzes noturnas em `lights.js` usam os pixels da pintura de origem. Ao mover uma janela, confira a posição nas duas escalas. A caneca identifica a estalagem, a balança marca o comércio e a bigorna distingue a forja de Vadronia.
+
+O módulo `motor/game/interior-detail.js` desenha arandelas, urnas e os livros dentro da moldura original de cada estante. A disposição depende da posição da estante e permanece estável entre visitas. Os fundos pintados e sprites originais continuam no projeto.
+
 ## Fachadas na 0.10.129
 
 As duas localidades voltam a usar as casas pintadas no terreno. As oito fachadas avulsas da 0.10.125 saíram dos mapas de campanha. Os sprites seguem disponíveis no editor.

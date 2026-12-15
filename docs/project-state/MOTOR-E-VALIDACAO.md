@@ -35,6 +35,12 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Detalhes dos cenários na 0.10.130
+
+O percurso de arte registrou 92.672 movimentos em Grünwald e 64.040 em Vadronia sem travamentos em quinas. A retirada do pedestal sem interação em Vadronia também libera sua colisão. O manifesto do pátio de cargas permanece em [1360, 860] na pintura.
+
+Os 408 testes passaram. A verificação das estantes compara o conteúdo de cada uma e a repetibilidade da disposição. A revisão visual usou posições preparadas de dia e à noite e uma campanha automatizada de perfil médio com semente 1. O comparativo local seleciona oito vistas preparadas e treze pontos equivalentes da campanha.
+
 ### Fachadas na 0.10.129
 
 Revisão de Grünwald e Vadronia com duas vistas gerais preparadas, cinco posições de câmera no laboratório e repetição automatizada da campanha de perfil médio, semente 1. Os 407 testes passaram. O percurso de arte verificou 92.672 movimentos na vila e 63.608 na cidade sem travamentos em quinas.
