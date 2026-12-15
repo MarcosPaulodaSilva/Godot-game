@@ -36,7 +36,8 @@ export const waitingPlaces={
     morning:"São sete da manhã. O Arquivo volta a receber leitores.",seats:castleSeats("archives")}
 };
 export const isSeat=id=>id==="wait_morning" || id==="wait_right";
-export const fixturePoints={forge_tools:villageAt(524,501)};
+export const crossingArt={bridge:villageAt(765,191),shelter:villageAt(689,188),lamp:villageAt(703,188)};
+export const fixturePoints={crossing:crossingArt.bridge,old_stone:markedStone.base,forge_tools:villageAt(524,501)};
 for (const [zone,fixtures] of Object.entries(paintedFixtures)) {
   const at=zone==="village"?villageAt:cityAt;
   for (const [,position,,id] of fixtures) if (id) fixturePoints[id]=at(...position);
@@ -377,6 +378,7 @@ export const cryptScenery=[
   const [x,y]=regions.crypt.sites[id];
   return {id,x:x+shiftX,y:y-offset,w,depth};
 });
+for (const {id,x,y} of cryptScenery) fixturePoints[id]=[x,y];
 export const cryptBraziers=cryptChambers.flatMap((chamber,i)=>chamber.braziers.map(point=>{
   const [x,y]=chamberAt(i,point);
   return {x,y,w:i===4?23:21,depth:8};

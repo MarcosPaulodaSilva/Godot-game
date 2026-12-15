@@ -12,7 +12,7 @@
 // Quanto escuro fica fora da luz em cada estilo de câmara (0 entrada, 1 galerias, 2 nave).
 export const cryptDarkness=[.56,.62,.66];
 // Raio de cada tipo de luz, em unidades do mundo.
-export const cryptLightRadius={hero:128,brazier:132,candles:62,altar:70,gate:78,gateShut:50,rune:58,boss:86,orb:34,pile:26,site:40,sconce:96};
+export const cryptLightRadius={hero:128,brazier:132,candles:62,altar:70,gate:100,gateShut:50,rune:58,boss:86,orb:34,pile:26,site:40,sconce:96};
 
 const scratch=new WeakMap();
 const lightResolution=.5;
@@ -51,7 +51,7 @@ export function cryptLights(view,props,sceneLights=[],{seconds=0,flicker=true}={
   for (const prop of props) {
     if (prop.sconce) lights.push({x:prop.x,y:prop.y-14,r:cryptLightRadius.sconce*wave(prop.x*.05,8.2),warm:true});
     else if (prop.sprite==="brazier") lights.push({x:prop.x,y:prop.y-14,r:cryptLightRadius.brazier*wave(prop.x*.07),warm:true});
-    else if (prop.sprite==="stoneAltar") lights.push({x:prop.x,y:prop.y-8,r:cryptLightRadius.altar,warm:false});
+    else if (prop.sprite==="stoneAltar" && !view.progress?.opened?.crypt_altar) lights.push({x:prop.x,y:prop.y-8,r:cryptLightRadius.altar,warm:false});
     else if (prop.sprite==="chest" || prop.sprite==="chestOpen" || prop.sprite==="stone")
       lights.push({x:prop.x,y:prop.y-6,r:cryptLightRadius.site,warm:false});
   }

@@ -5,7 +5,7 @@ import { SaveSlots, MemoryStorage } from "../engine/save.js";
 import { ambushCleared, campaignLetters, chapters, chapterFourCast, createCampaign, nicasiaVisitsVillage, getChapterJournal, interactCampaign, recordCampaignEvent, shardAtReliquary, shardCalling, trackableStatuses } from "./campaign.js";
 import { clockLabel, curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, nearSunrise, periodAt, secondsAt, skyAt } from "./clock.js";
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
-import { fixturePoints, isSeat, waitingPlaces, ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
+import { crossingArt, fixturePoints, isSeat, waitingPlaces, ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
 import { cryptChambers, cryptStages } from "./data/crypt-chambers.js";
 import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
@@ -197,6 +197,8 @@ export class Session {
       interaction,interactionAction:isSeat(id)?"Sentar "+waitingPlaces[this.zone].where:
         id===stashSites[this.zone]?"Abrir baú da jornada":
         id==="crossing" && this.campaign.flags.work && this.campaign.quests.inspect!=="done"?"Inspecionar a obra":
+        id==="crossing" && this.campaign.flags.work==="abrigo"?"Descansar no abrigo":
+        id==="crossing" && this.campaign.flags.work==="lanterna"?"Examinar a lanterna":
         id==="crossing"?"Examinar a travessia":
         id==="crypt_inscription"?"Ler inscrições":
         id==="market_manifest"?"Ler comprovante":
@@ -346,6 +348,10 @@ export class Session {
     if (isSeat(id)) {
       const [x,y]=waitingPlaces[this.zone].seats[id==="wait_right"?1:0].base;
       return {x,y};
+    }
+    if (id==="crossing" && this.campaign.flags.work) {
+      const [x,y]=this.campaign.flags.work==="lanterna"?crossingArt.lamp:crossingArt.shelter;
+      return {x,y,lift:this.campaign.flags.work==="lanterna"?41:50};
     }
     const site=fixturePoints[id]??regions[this.zone].sites[id];
     if (site) return {x:site[0],y:site[1]};

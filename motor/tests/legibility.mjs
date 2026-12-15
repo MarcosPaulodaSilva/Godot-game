@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createNodeGame } from "../art-tools/node-host.mjs";
 import { drawMapHud, edgeGuidePoint } from "../game/map-art.js";
-import { regions } from "../game/regions.js";
+import { crossingArt, cryptScenery, regions } from "../game/regions.js";
 
 // What the screen has to say without the player reading the manual: where the objective
 // is, what E would use, which figures are foes, and that a column continues below.
@@ -17,6 +17,53 @@ function textCanvas() {
     save(){},restore(){},fillRect(){},strokeRect(){},beginPath(){},rect(){},clip(){},drawImage(){},
     moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},arc(){}};
 }
+
+test("a câmera preenche as salas e recupera o zoom da estrada na saída",async()=>{
+  const {game,session:s}=await createNodeGame({width:960,height:540});
+  try {
+    const camera=game.engine.camera,initial=camera.zoom;
+    for (const zone of ["hall","archives","city","village"]) {
+      s.lab.visit(zone);game.advance(1/60);
+      assert.ok(camera.viewW<=s.collision.bounds.w+.001);
+      assert.ok(camera.viewH<=s.collision.bounds.h+.001);
+      if (zone==="city" || zone==="village") assert.equal(camera.zoom,initial);
+    }
+  } finally {game.dispose();}
+});
+
+test("os avisos deixam a faixa do título livre e o objetivo reaparece após a entrada",()=>{
+  const {game,session:s}=host;
+  s.lab.visit("city");
+  game.advance(1/60);
+  assert.ok(game.impact.place);
+  const view=game.controls.worldView(),hud=textCanvas(),lines=[];
+  hud.fillText=(label,x,y)=>lines.push({label,y});
+  view.announcing=true;
+  view.notices=[{text:"A passagem está aberta para viajantes.",tone:"warn",age:.3,life:3}];
+  drawMapHud(hud,view,960,540,new Map());
+  assert.ok(lines.some(l=>l.label===view.notices[0].text && l.y>400));
+  assert.ok(!lines.some(l=>l.label===view.objective.title));
+  for(let i=0;i<200;i++) game.engine.onUpdate(1/60);
+  assert.ok(!game.impact.place);
+  drawMapHud(hud,game.controls.worldView(),960,540,new Map());
+  assert.ok(lines.some(l=>l.label===view.objective.title));
+  s.lab.visit("village");
+});
+
+test("a tecla de interação acompanha a obra e os objetos da cripta",()=>{
+  const {session:s}=host;
+  s.lab.visit("village","crossing");
+  for (const [work,point] of [["abrigo",crossingArt.shelter],["lanterna",crossingArt.lamp]]) {
+    s.campaign.flags.work=work;
+    const {x,y,lift}=s.interactionPoint("crossing");
+    assert.deepEqual([x,y],point);
+    assert.ok(lift>38);
+  }
+  delete s.campaign.flags.work;
+  s.lab.visit("crypt");
+  for (const {id,x,y} of cryptScenery) assert.deepEqual(s.interactionPoint(id),{x,y});
+  s.lab.visit("village");
+});
 
 test("o objetivo rastreado e o alvo da tecla E chegam à tela",()=>{
   const {game,session:s}=host;

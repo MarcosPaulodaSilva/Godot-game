@@ -1,5 +1,12 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Revisão pela câmera do jogador na 0.10.126
+
+- Em Grunwald, o abrigo deixa o banco visível e a luz noturna acompanha a lanterna da margem. Confira a ponte também sob chuva.
+- Ao se aproximar do portão sul de Vadronia, o jogador vê o caminho de pedra liberado sob a grade. Confira a passagem nos dois sentidos.
+- Nos interiores pequenos, a câmera ajusta o enquadramento. Verifique os cantos do salão e a leitura junto às estantes.
+- Na cripta, degraus iluminados indicam as passagens abertas. O altar usado perde o brilho. Os avisos devem deixar visíveis o herói e os chefes, incluindo o rosto do Colosso.
+
 ## Composição dos cenários na 0.10.125
 
 As pinturas de base continuam intactas. A versão jogável combina as pinturas com as fachadas, copas e objetos de [district-props.js](../../../motor/game/data/district-props.js). O jogo, a miniatura no mapa e o editor usam a mesma composição. Para revisar casas cortadas, confira o conjunto renderizado. Abrir só o PNG de terreno mostra o desenho anterior.

@@ -13,9 +13,9 @@ import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
 import { clockLabel } from "./clock.js";
 import { drawGauge, drawHudPlate } from "./panel-art.js";
-import { crossingSite, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions, waitingPlaces } from "./regions.js";
+import { crossingArt, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions, waitingPlaces } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
-import { drawGlow, drawOutdoorAtmosphere } from "./atmosphere.js";
+import { drawGlow, drawOutdoorAtmosphere, nightLevel } from "./atmosphere.js";
 import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
 import { ambientFolk } from "./ambient-folk.js";
 import { blowReach } from "./combat.js";
@@ -84,9 +84,25 @@ function sprite(ctx,img,x,y,w,h){
 
 // The flat 48 px stand-ins drawn by prepare-maps were replaced by painted props of the
 // same family. The opened chest has its own cut of the painted chest (prepare-maps).
-const paintedStandIns={stoneAltar:"stone",awning:"tent",ledger:"archiveLectern"};
+const paintedStandIns={stoneAltar:"stone",ledger:"archiveLectern"};
 
 function drawProp(ctx,images,p) {
+  if (p.sprite==="awning") {
+    const roof=images.get("prop/awning");
+    if (!roof) return;
+    shadow(ctx,p.x,p.y,19,4);
+    for (const side of [-16,14]) {
+      ctx.fillStyle="#453121";ctx.fillRect(p.x+side,p.y-30,3,30);
+      ctx.fillStyle="#b78148";ctx.fillRect(p.x+side+1,p.y-30,1,29);
+    }
+    sprite(ctx,roof,p.x,p.y-22,p.w,15);
+    // Fit the same clay tiles as the town shop under a timber ridge.
+    const tiles=images.get("prop/marketHouse");
+    if (tiles) ctx.drawImage(tiles,56,24,124,20,p.x-p.w/2,p.y-36,p.w,10);
+    ctx.fillStyle="#4d3020";ctx.fillRect(p.x-21,p.y-27,42,2);
+    ctx.fillStyle="#97633d";ctx.fillRect(p.x-19,p.y-38,38,2);
+    return;
+  }
   const standIn=paintedStandIns[p.sprite];
   const image=images.get(p.key??"prop/"+(standIn??p.sprite));
   if (!image) return;
@@ -351,7 +367,7 @@ export async function loadMapArt(loadImage) {
   const names=new Set(["terrain/village","terrain/city","terrain/hall","terrain/archives","terrain/crypt-wall",
     ...cryptChambers.map((c,i)=>"terrain/crypt-"+i),
     "prop/chest","prop/chestOpen","prop/stone","prop/brazier","prop/bench","prop/lantern",
-    "prop/crate","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
+    "prop/crate","prop/awning","prop/tent","prop/flowers","prop/archiveLectern","icon/silverleaf"]);
   for (const name of palaceFurnishings) names.add("prop/"+name);
   for (const n of [...Object.values(faces),...Object.values(foes),...Object.values(sideFoes).map(s=>s[0])]) names.add("actor/"+n);
   for (const f of sceneFolk) names.add("actor/"+f.id);
@@ -412,10 +428,11 @@ function fixtures(view,atmosphere=true) {
     const [x,y]=markedStone.base;
     props.push({sprite:"stone",x,y,w:markedStone.width,clue:progress.markedStone && view.objective?.id==="oldstone"});
     for (const [sprite,point,w] of paintedFixtures.village) anchored(sprite,villageAt(...point),w);
-    if (progress.bridgeWork==="lanterna") anchored("lantern",villageAt(716,203),16);
+    if (progress.bridgeWork==="lanterna") anchored("lantern",crossingArt.lamp,16);
     if (progress.bridgeWork==="abrigo") {
-      anchored("awning",villageAt(695,209),36,27);
-      anchored("bench",villageAt(692,202),21);
+      const [x,y]=crossingArt.shelter;
+      anchored("awning",[x,y],40);
+      anchored("bench",[x,y+3],27);
     }
     const pulse=.5+.5*Math.sin((view.environment?.seconds??0)*3.2);
     const trackingHerbs=view.objective?.id==="herbs" && view.objective.status==="em andamento";
@@ -431,7 +448,7 @@ function fixtures(view,atmosphere=true) {
     for (const {id,...placement} of cryptScenery) {
       const sprite=id==="crypt_inscription"?"stone":id==="crypt_altar"?"stoneAltar":
         progress.opened?.[id]?"chestOpen":"chest";
-      props.push({sprite,...placement,light:id==="crypt_altar"?26:0});
+      props.push({sprite,...placement,light:id==="crypt_altar" && !progress.opened?.[id]?26:0});
     }
     for (const placement of cryptBraziers) props.push({sprite:"brazier",...placement,light:39});
   }
@@ -520,6 +537,29 @@ function sceneryLights(scene) {
   });
 }
 
+// The south arch is baked into the city painting. Reveal the passage under
+// the raised grille as the player steps between the two towers.
+function drawGatePassage(ctx,ground,player) {
+  const [cx,cy]=outdoorPassages.city.position;
+  const distance=Math.hypot(player.x-cx,Math.min(0,player.y-cy));
+  if (distance>=117) return;
+  ctx.save();
+  ctx.globalAlpha=Math.min(1,(117-distance)/44);
+  ctx.translate(cx,cy);
+  const shade=ctx.createLinearGradient(0,-69,0,22);
+  shade.addColorStop(0,"rgba(19,13,8,0)");
+  shade.addColorStop(.38,"rgba(19,13,8,.56)");
+  shade.addColorStop(.68,"rgba(19,13,8,.68)");
+  shade.addColorStop(1,"rgba(19,13,8,.1)");
+  ctx.drawImage(ground,918,721,88,146,-26,-68,52,88);
+  ctx.fillStyle=shade;ctx.fillRect(-26,-68,52,88);
+  for (const edge of [-26,23]) {
+    ctx.fillStyle="rgba(24,17,12,.63)";ctx.fillRect(edge,-63,3,82);
+    ctx.fillStyle="rgba(237,190,115,.7)";ctx.fillRect(edge+1,-63,1,82);
+  }
+  ctx.restore();
+}
+
 function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
   const paint={surfaces,scale,time};
@@ -542,6 +582,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   // Sprites are cut larger than they appear, so they are reduced with filtering.
   ctx.imageSmoothingEnabled=true;
   drawDistrict(ctx,view.zone,images,images.get("terrain/village"),ground,camera);
+  if (view.zone==="city" && ground) drawGatePassage(ctx,ground,view.player);
   if (scene) drawSceneGround(ctx,scene,images,{surfaces,scale,
     view:camera?{x:camera.x-camera.viewW/2,y:camera.y-camera.viewH/2,w:camera.viewW,h:camera.viewH}:null});
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
@@ -693,7 +734,12 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   drawAmbientFront(ctx,view,camera,atmosphere);
   if (!view.panel) {drawGuide(ctx,view,camera,atmosphere);drawInteractionKey(ctx,view,camera);}
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
-    drawGlow(ctx,crossingSite.x-10,crossingSite.y-16,44,"245,197,103",.31,paint);
+    const [x,y]=crossingArt.lamp;
+    const intensity=nightLevel(view.environment.hour);
+    if (intensity) {
+      drawGlow(ctx,x+5,y-14,44,"245,197,103",.38*intensity,paint);
+      drawGlow(ctx,x+5,y-14,7,"255,207,110",.84*intensity,paint);
+    }
   }
 }
 
@@ -825,7 +871,12 @@ function drawGuide(ctx,view,camera,atmosphere) {
   if (person || Math.hypot(target.x-p.x,target.y-p.y)<=28) return;
   const bob=atmosphere?Math.sin(view.environment.seconds*3.2)*2:0;
   ctx.save();
-  ctx.translate(target.x,target.y-30+bob);
+  // Mark a hunted creature next to its feet, clear of the face and attack cues.
+  const enemy=view.enemies.find(e=>!e.fading && Math.hypot(e.x-target.x,e.y-target.y)<2);
+  if (enemy) {
+    const side=target.x>camera.x?-1:1;
+    ctx.translate(target.x+side*(largeEnemies[enemy.kind]??enemyHeight)*.65,target.y-9+bob);
+  } else ctx.translate(target.x,target.y-30+bob);
   ctx.scale(1/camera.zoom,1/camera.zoom);
   diamond(ctx,0,0,7);
   ctx.restore();
@@ -867,14 +918,16 @@ function drawFoeBanner(ctx,view,w,h) {
   const boss=view.enemies?.filter(e=>e.name && largeEnemies[e.kind]>=46 && !e.fading &&
     Math.hypot(e.x-p.x,e.y-p.y)<foeSight).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
   if (!boss) return;
-  // Top of the screen, right of the life and objective panels and below a letter, if any.
-  const from=Math.max(380,Math.round((w-360)/2)),width=Math.min(360,w-from-17);
+  // In the crypt the gauges sit above the belt. Keep the central approach clear.
+  const crypt=view.zone==="crypt" && h>=320;
+  const x=crypt?25:Math.max(380,Math.round((w-360)/2));
+  const width=crypt?Math.min(275,w-50):Math.min(360,w-x-17);
   if (width<150) return;
-  const x=from,y=view.letter?92:41;
+  const y=!crypt && view.letter?92:41;
   ctx.fillStyle="rgba(16,14,16,.86)";ctx.fillRect(x-8,y-20,width+16,36);
   ctx.font="600 13px system-ui, sans-serif";ctx.fillStyle="#f0d7b0";
-  ctx.fillText(boss.name,x,y-5);
   const hp=`${Math.ceil(boss.hp)}/${boss.maxHp}`;
+  ctx.fillText(boss.name,x,y-5,width-ctx.measureText(hp).width-8);
   ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#cdbf98";ctx.fillText(hp,x+width-ctx.measureText(hp).width,y-5);
   ctx.fillStyle="#3a2023";ctx.fillRect(x,y+1,width,8);
   ctx.fillStyle=boss.windup>0?"#e9a25a":"#c9433b";ctx.fillRect(x,y+1,width*Math.max(0,boss.hp)/boss.maxHp,8);
@@ -885,7 +938,7 @@ function drawFoeBanner(ctx,view,w,h) {
 function drawInteractionKey(ctx,view,camera) {
   const at=view.interactionPoint;
   if (!at) return;
-  const z=camera?.zoom||1, lift=at.person?residentHeight+16:22;
+  const z=camera?.zoom||1, lift=at.person?residentHeight+16:at.lift??22;
   ctx.save();
   // Keep the key above the hero's head when standing directly in front of a small prop.
   const aligned=Math.abs(at.x-view.player.x)<10+10/z;
@@ -915,7 +968,10 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
   const hp=`${Math.ceil(p.hp)}/${p.maxHp}`,stamina=String(Math.floor(p.stamina));
   ctx.font="11px system-ui, sans-serif";
   const statsWidth=bx-17+bar+Math.max(46,Math.ceil(Math.max(ctx.measureText(hp).width,ctx.measureText(stamina).width))+14);
-  const occupied=[{x:16,y:14,w:statsWidth+2,h:38}];
+  // Keep the north gates visible and the gauges stationary throughout a fight.
+  const statsOffset=view.zone==="crypt" && h>=320?h-116:0;
+  const occupied=[{x:16,y:14+statsOffset,w:statsWidth+2,h:38}];
+  if (statsOffset) {ctx.save();ctx.translate(0,statsOffset);}
   drawHudPlate(ctx,17,17,statsWidth,34);
   ctx.fillStyle="rgba(232,191,120,.14)";ctx.fillRect(21,21,36,26);
   ctx.strokeStyle="rgba(217,184,108,.6)";ctx.strokeRect(21.5,21.5,35,25);
@@ -948,7 +1004,10 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     ctx.strokeStyle=`rgba(226,84,70,${pulse.toFixed(2)})`;ctx.lineWidth=2;
     ctx.strokeRect(16,16,statsWidth+2,36);ctx.lineWidth=1;
   }
-  let noticeY=58,letterHit=null;
+  if (statsOffset) ctx.restore();
+  const heroScreen=camera?projectGuide(p,camera):null;
+  const nearCorner=heroScreen && heroScreen.x<390 && heroScreen.y<Math.min(220,h*.47);
+  let noticeY=statsOffset?65:58,letterHit=null;
   if (view.objective && !view.announcing) {
     const {title,instruction,progress}=view.objective;
     ctx.font="13px system-ui, sans-serif";
@@ -961,6 +1020,7 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     ctx.font="13px system-ui, sans-serif";
     const width=Math.min(wide,Math.max(180,Math.ceil(longest)+26));
     const height=30+17*lines.length;
+    if (nearCorner) noticeY=Math.max(58,h-height-(statsOffset?171:119));
     drawHudPlate(ctx,17,noticeY,width,height);
     occupied.push({x:17,y:noticeY,w:width,h:height});
     ctx.fillStyle="#dcb77c";ctx.fillRect(17,noticeY,2,height);
@@ -1070,15 +1130,18 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
   const notice=view.notices?.filter(n=>n.tone!=="title").findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.filter(n=>n.tone!=="title").at(-1);
   if (notice) {
     const fade=Math.max(0,Math.min(1,(notice.life-notice.age)/.6));
-    const width=Math.min(w-34,ctx.measureText(notice.text).width+22);
+    const lines=wrapText(ctx,notice.text,Math.min(w-56,490));
+    const width=Math.min(w-34,Math.max(...lines.map(line=>ctx.measureText(line).width))+22);
+    const height=23+16*(lines.length-1);
+    if (view.announcing || nearCorner) noticeY=Math.max(58,h-(statsOffset?109:61)-height);
     const tone={warn:"#efaa8b",use:"#9fd49a",coins:"#e8bf78",quest:"#e8bf78",item:"#cfe0b4"}[notice.tone]??"#f4e9cd";
     // Slides in from the left as it appears, on the same gold-cornered plate as the rest of the HUD.
     const slide=Math.round(Math.max(0,1-(notice.age??1)/.18)*-14);
     ctx.globalAlpha=fade;
-    drawHudPlate(ctx,17+slide,noticeY,width,23);
-    if (fade>.1) occupied.push({x:17+slide,y:noticeY,w:width,h:23});
-    ctx.fillStyle=tone;ctx.fillRect(17+slide,noticeY+3,2,17);
-    ctx.fillText(notice.text,28+slide,noticeY+16,width-20);
+    drawHudPlate(ctx,17+slide,noticeY,width,height);
+    if (fade>.1) occupied.push({x:17+slide,y:noticeY,w:width,h:height});
+    ctx.fillStyle=tone;ctx.fillRect(17+slide,noticeY+3,2,height-6);
+    lines.forEach((line,i)=>ctx.fillText(line,28+slide,noticeY+16+i*16,width-20));
     ctx.globalAlpha=1;
   }
   if (interaction) {

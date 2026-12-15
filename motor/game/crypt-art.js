@@ -159,7 +159,14 @@ function paintGate(ctx,[x,y,w,h],open,level) {
       ctx.beginPath();ctx.moveTo(px,y+3);ctx.lineTo(px+3,y+3);ctx.lineTo(px+1.5,y+6);ctx.closePath();
       ctx.fillStyle=iron.mid;ctx.fill();
     }
-    ctx.strokeStyle="rgba(201,189,168,.35)";ctx.lineWidth=1;
+    // Lit step edges make an open passage readable even without a quest marker.
+    const stepCount=h>=22?4:2;
+    for (let n=0;n<stepCount;n++) {
+      const sy=y+6+Math.round(n*(h-6)/stepCount);
+      ctx.fillStyle="rgba(17,13,15,.6)";ctx.fillRect(inner,sy,innerW,2);
+      ctx.fillStyle="rgba(229,198,148,.56)";ctx.fillRect(inner,sy+2,innerW,1);
+    }
+    ctx.strokeStyle=runeColors[level];ctx.lineWidth=1;
     for (const inset of [10,innerW-10]) rune(ctx,inner+inset,y+h*.62,3,4);
   } else {
     // Dark recess behind the bars.

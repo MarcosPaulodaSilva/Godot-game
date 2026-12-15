@@ -103,7 +103,11 @@ export function createGameRuntime(canvas,{
         if (!fallen) fx.announcePlace(...placeTitle(controls.session));
       }
     }
-    camera.bounds=collision.bounds;
+    // A small chamber should fill the viewport without changing the outdoor zoom.
+    const b=collision.bounds;
+    const fit=b && controls.session.zone!=="oficina"?Math.max(zoom,camera.screenW/b.w,camera.screenH/b.h):zoom;
+    if (camera.zoom!==fit) camera.setZoom(fit);
+    camera.bounds=b;
     camera.follow(player,dt,collision!==lastCollision);
     lastCollision=collision;
   }
@@ -263,6 +267,15 @@ export function createGameRuntime(canvas,{
     fx.gentle=controls.flashes===false;
     fx.update(dt);
     syncCamera(dt);
+    // Clear the title before it obscures the player or an approaching boss.
+    if (fx.place && !controls.panelOpen) {
+      const {player,zone,enemies}=controls.session;
+      const head=(player.y+camera.offset().y-36)*camera.zoom;
+      const combat=zone==="crypt" && enemies.some(e=>e.hp>0 && !e.fading &&
+        (e.kind==="guardian" || e.kind==="captain" || e.kind==="sentry") &&
+        Math.hypot(e.x-player.x,e.y-player.y)<250);
+      if (combat || head<camera.screenH*.22+38) fx.place.time=Math.max(fx.place.time,fx.place.life-.22);
+    }
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
     syncCamera(0);
@@ -284,8 +297,8 @@ export function createGameRuntime(canvas,{
         ctx.fillRect(0,0,w,h);
       }
     }
-    // The title and its gold rule occupy the same space as the quest on narrow screens.
-    if (view && !controls.panelOpen) view.announcing=!!fx.banner || !!fx.place && w<900;
+    // Reserve the upper band for the whole entrance, including the fade.
+    if (view && !controls.panelOpen) view.announcing=!!(fx.banner || fx.place);
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h,camera);
     if (!controls.panelOpen) {fx.drawPlace(ctx,w,h);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
     controls.drawPanel(ctx,w,h);

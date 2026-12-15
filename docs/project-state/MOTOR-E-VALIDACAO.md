@@ -35,6 +35,12 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Câmera e exploração na 0.10.126
+
+A campanha automatizada de perfil médio e semente 1 completou o capítulo 5 sem resgates. A comparação usou 110 pares de capturas do jogo a 960 × 540 em Grunwald, Vadronia, salão, arquivo e cinco salas da cripta, incluindo o desvio opcional. Percursos adicionais com comandos de teclado simulados e estados preparados conferiram as entradas, a ponte e os interiores sem usar saves pessoais.
+
+Os 406 testes passaram. O percurso de arte registrou 156.280 movimentos sem travamentos em quinas. A suíte de legibilidade cobre câmera, marcadores de interação e interface.
+
 ### Cenários na 0.10.125
 
 A [composição dos mapas](../arte/novos-mapas/README.md) preserva o formato de jornada e as máscaras externas. Os testes verificam as bases das peças sobre as áreas sólidas, os tapetes em relação às mesas e à entrada e os efeitos de Vadronia.
