@@ -33,6 +33,8 @@ function restoreFloor(ctx,ground,zone,width,height) {
 const wine={field:"#743d34",edge:"#462923",brass:"#b88644",trim:"#d5a65d"};
 const green={field:"#345447",edge:"#263e35",brass:"#927548",trim:"#b59860"};
 function runner(ctx,ground,x,y,w,h,colors,sample,diamonds=true) {
+  ctx.fillStyle="rgba(32,17,11,.28)";
+  ctx.fillRect(x-2,y+1,w+4,h+2);
   ctx.fillStyle=colors.edge;
   ctx.fillRect(x-1,y-1,w+2,h+2);
   ctx.fillStyle=colors.field;
@@ -49,15 +51,36 @@ function runner(ctx,ground,x,y,w,h,colors,sample,diamonds=true) {
   ctx.lineWidth=1;
   ctx.strokeStyle=colors.brass;ctx.strokeRect(x+2.5,y+2.5,w-5,h-5);
   ctx.strokeStyle=colors.trim;ctx.strokeRect(x+6.5,y+6.5,w-13,h-13);
+  // Woven guard stripes and corner knots, composed in rug coordinates.
+  ctx.fillStyle="rgba(24,10,5,.075)";
+  for(let row=y+1;row<y+h;row+=2) ctx.fillRect(x,row,w,1);
+  ctx.fillStyle=colors.brass;
+  for (const edge of [x+4,x+w-5]) {
+    for(let row=y+10;row<=y+h-10;row+=5) ctx.fillRect(edge,row,1,2);
+  }
+  for(const left of [x+4,x+w-12]) for(const top of [y+4,y+h-12]){
+    ctx.fillStyle=colors.field;ctx.fillRect(left,top,8,8);
+    ctx.strokeStyle=colors.trim;ctx.strokeRect(left+.5,top+.5,7,7);
+    ctx.fillStyle=colors.brass;ctx.fillRect(left+3,top+3,2,2);
+  }
   if (!diamonds) return;
   const cx=x+w/2;
-  const count=Math.floor((h-28)/27);
-  const first=y+(h-(count-1)*27)/2;
-  ctx.lineWidth=1.5;
+  const count=Math.max(1,Math.floor((h-20)/54)),step=(h-20)/count;
   for (let i=0;i<count;i++) {
-    const cy=first+i*27;
-    ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+9,cy);
-    ctx.lineTo(cx,cy+6);ctx.lineTo(cx-9,cy);ctx.closePath();ctx.stroke();
+    const cy=y+10+(i+.5)*step;
+    ctx.save();ctx.translate(cx,cy);ctx.scale((w-22)/80,step/54);
+    ctx.fillStyle="rgba(30,17,12,.22)";ctx.strokeStyle=colors.brass;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-37,0);ctx.lineTo(-13,-10);ctx.lineTo(0,-23);
+    ctx.lineTo(13,-10);ctx.lineTo(37,0);ctx.lineTo(13,10);ctx.lineTo(0,23);ctx.lineTo(-13,10);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=colors.trim;
+    for(let j=0;j<8;j++){
+      ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(2,-8);
+      ctx.lineTo(0,-14);ctx.lineTo(-2,-8);ctx.closePath();ctx.fill();
+    }
+    ctx.fillRect(-2,-2,4,4);
+    for(const side of [-1,1]) ctx.fillRect(side*22-1.5,-1.5,3,3);
+    ctx.restore();
   }
 }
 

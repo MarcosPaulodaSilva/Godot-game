@@ -1,5 +1,6 @@
 // Liga o motor (engine/) ao jogo: entrada do navegador, câmera, tremor de impacto,
 // desenho do mundo, HUD, painéis e o painel de depuração (F1).
+import { districtProps } from "./data/district-props.js";
 import { Engine } from "../engine/engine.js";
 import { createGameControls } from "./controls.js";
 import { drawMapHud, loadMapArt, portraitIds, residentSprite } from "./map-art.js";
@@ -27,7 +28,9 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
     return images.get(url.href);
   };
   const asset=path=>load(new URL("../assets/new-world/"+path,import.meta.url));
+  const districtSprites=new Set(Object.values(districtProps).flat().map(p=>"prop/"+p.sprite));
   const extras=[
+    ...Array.from(districtSprites,key=>[key,key+".png"]),
     // The pause map shows the outdoor paintings in miniature; the loader cache shares them with the scene.
     ...["village","city"].map(zone=>["terrain:"+zone,`terrain/${zone}.png`]),
     // Conversation portraits: each resident's face, enlarged from the original sheet (tools/arte/ampliar.py).

@@ -5,7 +5,8 @@
 // data/ambient.js; as peças do editor (casas, braseiros, canteiros, lanternas) trazem
 // os seus, então qualquer cenário montado pelo Marcos ganha a mesma vida.
 import { paintedAmbient, pieceAmbient, villageFlights } from "./data/ambient.js";
-import { villageAt } from "./data/districts.js";
+import { districtProps } from "./data/district-props.js";
+import { cityAt, villageAt } from "./data/districts.js";
 import { scenePieces } from "./data/scene-pieces.js";
 import { nightLevel } from "./atmosphere.js";
 
@@ -13,7 +14,7 @@ const tau=Math.PI*2;
 const frac=v=>v-Math.floor(v);
 const seedOf=(x,y)=>frac(Math.sin(x*12.9898+y*78.233)*43758.5453);
 const pieceWidth=new Map(scenePieces.map(p=>[p.id,p.w]));
-const painted={village:villageAt};
+const painted={village:villageAt,city:cityAt};
 
 const cache=new WeakMap();
 const zoneCache=new Map();
@@ -29,22 +30,26 @@ export function ambientSources(zone,scene) {
       for (const [x,y] of marks[kind]??[]) sources[kind].push(at(x,y));
     }
   }
-  for (const o of scene?.objetos??[]) {
-    const info=pieceAmbient[o.peca];
-    if (!info) continue;
-    const scale=o.escala??1,w=(pieceWidth.get(o.peca)??0)*scale,side=o.espelhar?-1:1;
+  const addPiece=(o,id,w,scale,side)=>{
+    const info=pieceAmbient[id];
+    if (!info) return;
     if (info.ratio) {
       const h=w*info.ratio;
       const top=([fx,fy])=>[Math.round(o.x+(fx-.5)*w*side),Math.round(o.y-h*(1-fy))];
       for (const c of info.smoke??[]) sources.smoke.push(top(c));
       for (const c of info.sparks??[]) sources.sparks.push(top(c));
-      continue;
+      return;
     }
     const tip=[o.x,Math.round(o.y-(info.rise??0)*scale)];
     if (info.smoke) sources.smoke.push(tip);
     if (info.sparks) sources.sparks.push(tip);
     if (info.moths) sources.moths.push(tip);
     if (info.butterflies) sources.flowers.push([o.x,o.y-4]);
+  };
+  for (const p of districtProps[zone]??[]) addPiece(p,p.sprite,p.w,1,1);
+  for (const o of scene?.objetos??[]) {
+    const scale=o.escala??1;
+    addPiece(o,o.peca,(pieceWidth.get(o.peca)??0)*scale,scale,o.espelhar?-1:1);
   }
   cache.set(key,{zone,sources});
   return sources;

@@ -13,6 +13,7 @@ test.after(()=>host?.game.dispose());
 function textCanvas() {
   const drawn=[];
   return {drawn,fillText(text){drawn.push(String(text));},measureText:text=>({width:String(text).length*7}),
+    translate(){},scale(){},ellipse(){},createLinearGradient(){return {addColorStop(){}};},
     save(){},restore(){},fillRect(){},strokeRect(){},beginPath(){},rect(){},clip(){},drawImage(){},
     moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},arc(){}};
 }

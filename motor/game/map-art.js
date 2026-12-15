@@ -1,3 +1,4 @@
+import { drawDistrict } from "./data/district-props.js";
 import { drawArchiveThreshold, drawCastleFloor } from "./castle-floor.js";
 import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
 import { sceneFolk } from "./data/scene-pieces.js";
@@ -6,7 +7,7 @@ import { itemFor } from "./equipment.js";
 import { itemIcon } from "./item-art.js";
 import { cityAt, cryptArch, districts, markedStone, outdoorPassages, villageAt } from "./data/districts.js";
 import { archiveDoor, castleFurniture, palaceFurnishings } from "./data/castle-interiors.js";
-import { cryptSconces, drawCryptColumn, drawCryptDecor, drawCryptFloorMarks, drawCryptGate, drawCryptMasonry, drawCryptTomb, drawSconce, obstacleShape } from "./crypt-art.js";
+import { cryptSconces, drawCryptDecor, drawCryptFloorMarks, drawCryptGate, drawCryptObstacle, drawSconce } from "./crypt-art.js";
 import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
@@ -540,6 +541,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   else {ctx.fillStyle=crypt?"#2a2630":"#2f3d2a";ctx.fillRect(gx,gy,gw,gh);}
   // Sprites are cut larger than they appear, so they are reduced with filtering.
   ctx.imageSmoothingEnabled=true;
+  drawDistrict(ctx,view.zone,images,images.get("terrain/village"),ground,camera);
   if (scene) drawSceneGround(ctx,scene,images,{surfaces,scale,
     view:camera?{x:camera.x-camera.viewW/2,y:camera.y-camera.viewH/2,w:camera.viewW,h:camera.viewH}:null});
   if (view.zone==="village") drawPortalLight(ctx,camera,atmosphere?view.environment.seconds%4/4:0);
@@ -549,7 +551,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     drawCryptDecor(ctx,paint,crypt,chamber,style);
     drawCryptFloorMarks(ctx,paint,cryptChambers[chamber].center,style,chamber);
     for (const [i,[x,y,w,h]] of view.progress.masonry.entries())
-      props.push({wall:true,shape:obstacleShape({w,h}),seed:i+chamber,x:x+w/2,y:y+h,w,h,style,origin:crypt.x+crypt.w/2});
+      props.push({wall:true,seed:i+chamber,x:x+w/2,y:y+h,w,h,style,origin:crypt.x+crypt.w/2});
     for (const [x,y] of cryptSconces(crypt,(view.progress.gates??[]).filter(g=>g.side==="north").map(g=>[g.span[0],g.span[2]])))
       props.push({sconce:true,x,y,w:10,light:0});
   }
@@ -572,7 +574,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?(p.shape==="column"?drawCryptColumn(ctx,paint,p,p.style):p.shape==="tomb"?drawCryptTomb(ctx,paint,p,p.style,p.seed):drawCryptMasonry(ctx,p,paint,images.get("terrain/crypt-wall"),p.style,p.origin)):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?drawCryptObstacle(ctx,paint,p,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
   for (const {span,open} of view.progress.gates??[]) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }

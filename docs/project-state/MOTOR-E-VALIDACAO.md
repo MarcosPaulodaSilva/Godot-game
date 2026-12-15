@@ -35,6 +35,12 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Cenários na 0.10.125
+
+A [composição dos mapas](../arte/novos-mapas/README.md) preserva o formato de jornada e as máscaras externas. Os testes verificam as bases das peças sobre as áreas sólidas, os tapetes em relação às mesas e à entrada e os efeitos de Vadronia.
+
+Validação local com 403 testes aprovados, 92.672 movimentos em Grünwald e 63.608 em Vadronia sem travamentos nos cantos, sete simulações até o fim do capítulo 5 e abertura das cinco regiões no editor em perfil isolado do Edge. Revisão visual de nove vistas preparadas do Laboratório, incluindo as cinco câmaras da cripta, mais capturas em escala de jogo. Sem partida manual integral.
+
 ### Interações na 0.10.124
 
 A posição para caminhar até um banco fica separada do ponto onde a tecla aparece. `waitingPlaces` em `regions.js` associa os dois ao mesmo móvel. O mapa usa o acesso livre e a interação exige proximidade do banco. Os baús, as caixas, a bigorna e o comprovante têm referências visuais próprias. A tecla sobe quando encobriria o rosto do herói.

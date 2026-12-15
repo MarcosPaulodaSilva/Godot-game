@@ -28,6 +28,15 @@ export function drawCryptFloorMarks(ctx,cache,[cx,cy],style=0,chamber=0) {
 function paintFloorMarks(ctx,cx,cy,r,color) {
   ctx.save();ctx.lineWidth=2;
   ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(cx,cy,r,r*.47,0,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(cx,cy,r*.82,r*.38,0,0,Math.PI*2);ctx.stroke();
+  for(let i=0;i<24;i++) {
+    const a=i*Math.PI/12,dx=Math.cos(a),dy=Math.sin(a)*.47;
+    if(i%12===0) continue;
+    ctx.beginPath();ctx.moveTo(cx+dx*r*.84,cy+dy*r*.84);
+    ctx.lineTo(cx+dx*r*.97,cy+dy*r*.97);ctx.stroke();
+  }
+  ctx.lineWidth=1.5;
   rune(ctx,cx,cy,r*.58,r*.255);
   for (const x of [-r+10,r-10]) rune(ctx,cx+x,cy,4,3);
   ctx.restore();
@@ -326,10 +335,41 @@ export function obstacleShape({w,h}) {
 }
 
 const columnStone=[["#8a7c70","#b3a493","#5a4f48"],["#76848a","#a3b0b4","#4a555a"],["#7e7590","#a69cbc","#504860"]];
-export function drawCryptColumn(ctx,cache,{x,y,w,h},style=0) {
+// Render the same obstacle silhouettes in the editor and in play.
+export function drawCryptObstacle(ctx,cache,p,texture) {
+  const shape=obstacleShape(p);
+  if (shape==="column") drawCryptColumn(ctx,cache,p,p.style,texture);
+  else if (shape==="tomb") drawCryptTomb(ctx,cache,p,p.style,p.seed,texture);
+  else drawCryptMasonry(ctx,p,cache,texture,p.style,p.origin);
+}
+
+function stoneGrain(ctx,texture,style,x,y,w,h) {
+  if (!texture) return;
+  ctx.save();
+  ctx.globalAlpha=.43;
+  ctx.drawImage(texture,Math.floor(Math.abs(x*3))%1000,style*(capStrip+faceStrip)*wallScale,
+    w*2,Math.min(h,capStrip)*2,x,y,w,h);
+  ctx.restore();
+}
+
+export function drawCryptColumn(ctx,cache,{x,y,w,h},style=0,texture=null) {
   const tall=Math.round(h+46),left=x-w/2;
   cached(ctx,cache,`crypt:column:${x}:${y}:${w}:${h}:${style}`,left-6,y-tall-4,w+12,tall+12,g=>{
     paintColumn(g,x,y,w,tall,columnStone[style]??columnStone[0]);
+    const left=x-w/2,top=y-tall,shaft=w*.62;
+    stoneGrain(g,texture,style,x-shaft/2,top+10,shaft,tall-22);
+    stoneGrain(g,texture,style,left-2,top,w+4,11);
+    stoneGrain(g,texture,style,left,y-12,w,12);
+    for (const band of [top+11,y-17]) {
+      g.fillStyle="#29242a";g.fillRect(left+2,band,w-4,6);
+      g.fillStyle="#7f6547";g.fillRect(left+3,band+1,w-6,3);
+      g.fillStyle="#d3b37d";g.fillRect(left+3,band+1,w-6,1);
+      for (const dx of [-5,0,5]) g.fillRect(x+dx-1,band+3,2,1);
+    }
+    const cy=top+tall*.47;
+    g.fillStyle="rgba(24,19,26,.6)";g.fillRect(x-5,cy-10,10,20);
+    g.strokeStyle=runeColors[style];g.lineWidth=1;
+    rune(g,x,cy,3,6);
   });
 }
 
@@ -361,10 +401,18 @@ function paintColumn(ctx,x,y,w,tall,[mid,light,dark]) {
 }
 
 const tombStone=[["#7a6e66","#978a7f","#4d4541"],["#66727a","#8794a0","#414b52"],["#6c6479","#8a80a0","#463f52"]];
-export function drawCryptTomb(ctx,cache,{x,y,w,h},style=0,seed=0) {
+export function drawCryptTomb(ctx,cache,{x,y,w,h},style=0,seed=0,texture=null) {
   const left=x-w/2,rise=12;
   cached(ctx,cache,`crypt:tomb:${x}:${y}:${w}:${h}:${style}:${seed%3}`,left-4,y-h-rise-4,w+10,h+rise+12,g=>
-    paintTomb(g,x,y,w,h,rise,tombStone[style]??tombStone[0],seed%3));
+    {
+      paintTomb(g,x,y,w,h,rise,tombStone[style]??tombStone[0],seed%3);
+      const top=y-h-rise;
+      stoneGrain(g,texture,style,left,top,w,h+rise);
+      g.strokeStyle="#423737";g.lineWidth=1;g.strokeRect(left+3,top+3,w-6,h-6);
+      for (const dx of [4,w-7]) for (const dy of [4,h-7]) {
+        g.fillStyle="#b89b66";g.fillRect(left+dx,top+dy,3,3);
+      }
+    });
 }
 
 function paintTomb(ctx,x,y,w,h,rise,[mid,light,dark],variant) {

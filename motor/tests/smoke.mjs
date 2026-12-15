@@ -2,10 +2,33 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Session } from "../game/session.js";
 import { cityAt, crossingSite, districts, markedStone, outdoorPassages, villageArrival, villageAt } from "../game/data/districts.js";
-import { archiveDoor, castleEntrance, castleFurniture, castleStations } from "../game/data/castle-interiors.js";
+import { districtProps } from "../game/data/district-props.js";
+import { archiveDoor, castleRugs, castleEntrance, castleFurniture, castleStations } from "../game/data/castle-interiors.js";
 import { buildCollision, detectExit, mapPassages, regions } from "../game/regions.js";
 import { clearSegment, route } from "../game/routes.js";
 import { makeRandom } from "../game/map-art.js";
+
+test("as novas fachadas e os objetos de rua ficam em terrenos sólidos",()=>{
+  for (const [zone,props] of Object.entries(districtProps)) {
+    const collision=buildCollision(zone);
+    for (const {x,y,w,sprite} of props) {
+      for (const offset of [-.3,0,.3])
+        assert.ok(collision.blocked(x+offset*w,y-4,1),zone+" "+sprite+" "+x+","+y);
+    }
+  }
+});
+
+test("passadeiras e tapetes acompanham a porta e o centro das mesas",()=>{
+  for (const [zone,[runner,...rugs]] of Object.entries(castleRugs)) {
+    assert.equal(runner[0]+runner[2]/2,castleEntrance.x);
+    assert.equal(runner[1]+runner[3],castleEntrance.y-6);
+    const desks=castleFurniture[zone].filter(p=>p.sprite==="councilTable");
+    assert.equal(desks.length,rugs.length);
+    for (const desk of desks) {
+      assert.ok(rugs.some(([x,y,w,h])=>x+w/2===desk.x && w>=desk.w && y<desk.y-desk.depth && y+h>desk.y));
+    }
+  }
+});
 
 test("os mapas novos cobrem 36 mil passos de movimento sem atravessar seus obstáculos",()=>{
   const session=new Session({slot:"laboratorio"}),random=makeRandom(42031);

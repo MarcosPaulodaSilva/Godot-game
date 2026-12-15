@@ -12,10 +12,13 @@ export const castleStations={
     study:{deskY:108,deskXs:archiveDesks,seatY:82,lecternY:45}}
 };
 const runnerEnd=castleEntrance.y-6;
-const {deskXs,seatY,deskY}=castleStations.archives.study;
+const {clerk,study}=castleStations.archives;
+const {deskXs,seatY,deskY}=study;
 export const castleRugs={
-  hall:[[castleEntrance.x-51,-99,102,runnerEnd+99]],
+  hall:[[castleEntrance.x-51,-99,102,runnerEnd+99],
+    ...hallDesks.map(x=>[x-54,-99,108,66])],
   archives:[[castleEntrance.x-44,47,88,runnerEnd-47],
+    [clerk.x-66,clerk.seatY-10,132,64],
     ...deskXs.map(x=>[x-52,seatY-11,104,deskY-seatY+34])]
 };
 export const palaceFurnishings=["royalThrone","councilTable","archiveCase","stoneHearth",
@@ -37,7 +40,6 @@ const chair=(x,y)=>furniture("palaceChair",x,y,18,8);
 const candle=(x,y)=>furniture("floorCandles",x,y,12,5,32,-31);
 
 const {deskY:hallDeskY,seatY:hallSeatY}=castleStations.hall;
-const {clerk,study}=castleStations.archives;
 const archiveColumns=[112,172,232];
 const archiveRow=(y,columns)=>columns.flatMap(x=>bilateral(x).map(at=>shelf(at,y,52)));
 
@@ -49,10 +51,11 @@ export const castleFurniture={
     ...bilateral(152).map(x=>furniture("palaceSconce",x,-146,17,0,46,-16)),
     ...hallDesks.flatMap(x=>[chair(x,hallSeatY),council(x,hallDeskY),furniture("bench",x,-1,34,8)]),
     ...bilateral(235).map(x=>candle(x,hallDeskY)),
-    ...bilateral(140).map(x=>furniture("bench",x,141,35,8))
+    ...bilateral(140).map(x=>furniture("bench",x,141,35,8)),
+    ...bilateral(219).map(x=>furniture("archiveLectern",x,-1,23,10))
   ],
   archives:[
-    ...archiveRow(-117,archiveColumns),...archiveRow(-26,archiveColumns.slice(1)),
+    ...archiveRow(-117,archiveColumns),...archiveRow(-26,archiveColumns),
     ...bilateral(48).map(x=>furniture("leafBanner",x,-150,19)),
     furniture("stoneHearth",axis,-126,42,14,58,-21),
     ...bilateral(82).map(x=>furniture("palaceSconce",x,-147,16,0,54,-15)),
@@ -60,7 +63,7 @@ export const castleFurniture={
     ...bilateral(54).map(x=>candle(x,clerk.y)),
     ...study.deskXs.flatMap(x=>[chair(x,study.seatY),council(x,study.deskY,73),
       furniture("archiveLectern",x,study.lecternY,24,10)]),
-    ...bilateral(226).map(x=>candle(x,study.lecternY)),
+    ...bilateral(204).map(x=>candle(x,study.lecternY)),
     ...bilateral(236).map(x=>furniture("bench",x,150,35,8))
   ]
 };

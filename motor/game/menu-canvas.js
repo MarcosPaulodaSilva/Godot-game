@@ -1,3 +1,4 @@
+import { drawDistrict } from "./data/district-props.js";
 import { clockLabel } from "./clock.js";
 import { drawGauge, drawListButton, drawPanelFrame } from "./panel-art.js";
 import { drawSkillIcon } from "./skill-icons.js";
@@ -1033,6 +1034,9 @@ export class MenuCanvas {
         ctx.save();ctx.beginPath();ctx.rect(ox,oy,mw,mh);ctx.clip();
         ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
         ctx.drawImage(painting,px0,py0,pw*mw/ww,ph*mh/wh);
+        ctx.save();ctx.translate(...project(0,0));ctx.scale(mw/ww,mh/wh);
+        drawDistrict(ctx,m.zoneId,this.icons,this.icons.get("terrain:village"),painting);
+        ctx.restore();
         ctx.fillStyle="rgba(12,18,20,.18)";ctx.fillRect(ox,oy,mw,mh);
         ctx.restore();
       } else if (m.terrain) {

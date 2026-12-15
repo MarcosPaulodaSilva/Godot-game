@@ -1,5 +1,13 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Composição dos cenários na 0.10.125
+
+As pinturas de base continuam intactas. A versão jogável combina as pinturas com as fachadas, copas e objetos de [district-props.js](../../../motor/game/data/district-props.js). O jogo, a miniatura no mapa e o editor usam a mesma composição. Para revisar casas cortadas, confira o conjunto renderizado. Abrir só o PNG de terreno mostra o desenho anterior.
+
+Em Vadronia, a Guilda fica a oeste da avenida do castelo. As lojas ficam ao sul da praça, o sobrado fica junto à muralha e o armazém acompanha o pátio de cargas de Rikard. Em Grünwald, a casa diante da forja tem fachada completa. O cais, a feira e a fazenda receberam provisões. As bases ficam sobre áreas sólidas existentes. As chaminés das peças usam a mesma proporção dos sprites no editor. As demais fontes de luz e fumaça usam os pontos das pinturas em `lights.js` e `ambient.js`.
+
+No castelo, as passadeiras acompanham a soleira e os tapetes menores seguem os centros das mesas. O Arquivo tem doze estantes em duas fileiras, com um corredor central. Os obstáculos das cinco câmaras da cripta usam a textura da alvenaria e o mesmo desenho no jogo e na prévia do editor. A prévia exibe uma planta fixa.
+
 ## Grünwald
 
 A jornada nova começa na estrada sul, de onde se chega à praça. O caminho principal se divide entre a horta e a trilha da ruína. Estalagem, forja e casa da guarda ficam a oeste. Ao leste, a curandeira tem um jardim e a fazenda tem canteiros, cercas e entradas próprias. A pedra marcada fica no caminho da margem aberta. A vistoria de Nicasia segue esse caminho até o ponto diante da ponte. O abrigo ou a lanterna aparece junto à cabeceira após a decisão do terceiro capítulo. A estrada leste termina no acampamento.

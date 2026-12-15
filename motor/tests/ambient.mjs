@@ -25,8 +25,16 @@ const view=(hour,weather="limpo",scenery=null,zone="village")=>({zone,scenery,
 test("Grünwald tem fumaça, fogueiras, lago, córrego, canteiros e mata marcados",()=>{
   const s=ambientSources("village",null);
   for (const kind of ["smoke","sparks","lake","creek","flowers","fireflies"]) assert.ok(s[kind].length>0,kind);
-  assert.equal(s.smoke.length,paintedAmbient.village.smoke.length);
+  assert.equal(s.smoke.length,paintedAmbient.village.smoke.length+1,"inclui a casa ao sul da vila");
   assert.deepEqual(ambientSources("crypt",null).smoke,[],"a cripta fica de fora");
+});
+
+test("a fumaça de Vadronia sai das chaminés e a iluminação acompanha a avenida",()=>{
+  const city=ambientSources("city",null);
+  assert.equal(city.smoke.length,paintedAmbient.city.smoke.length+3);
+  assert.ok(city.sparks.length>=3);
+  for (const [x,y] of city.moths)
+    assert.ok(city.moths.some(([other,row])=>row===y && Math.abs(x+other)<=2));
 });
 
 test("peças do editor soltam fumaça na chaminé, faíscas no braseiro e atraem borboletas",()=>{

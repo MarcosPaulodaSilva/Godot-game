@@ -1,11 +1,17 @@
 // Vida ambiente (game/ambient-life.js). Pontos marcados à mão na pintura de Grünwald
 // (pixels do quadro 1672 × 941): topo das chaminés, fogueiras, água do lago, o córrego
 // que desce para a ponte, canteiros onde voam borboletas e bordas de mata onde acendem
-// vaga-lumes à noite. Cidade e cripta ficam de fora (estão sendo refeitas à parte).
+// vaga-lumes à noite. Vadronia usa o quadro 1920 × 1080.
 export const paintedAmbient={
+  city:{
+    smoke:[[335,130],[464,176],[595,171],[1203,109],[1650,198],[281,719],[485,718],[1734,718]],
+    sparks:[[1213,311],[869,98],[1048,98]],
+    moths:[[836,331],[835,598],[1087,598],[835,797],[1087,797],[1086,331]],
+    flowers:[[493,379],[1450,625]]
+  },
   village:{
     smoke:[[265,300],[440,300],[549,289],[676,232],[776,232],[947,200],[993,205],[866,273],[1143,300],
-      [402,578],[549,632],[982,575],[1540,432]],
+      [549,632],[982,575],[1540,432]],
     sparks:[[440,454],[1540,436]],
     // Pontos sorteados onde a pintura é água funda (Python sobre village.png, semente 7).
     lake:[[37,134],[91,145],[108,91],[108,133],[111,226],[153,226],[155,70],[156,255],[158,210],[175,201],
