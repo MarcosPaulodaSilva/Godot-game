@@ -296,18 +296,22 @@ export function createGameRuntime(canvas,{
           raster.clearRect(0,0,pixels.width,pixels.height);
           raster.scale(.5,.5);
         }
+        // Switch to the device canvas before depth sorting, so actors still pass behind furniture.
+        const beginForeground=()=>{
+          ctx.imageSmoothingEnabled=false;
+          ctx.drawImage(pixels,0,0,pixels.width*2,pixels.height*2);
+          camera.apply(ctx);
+          return ctx;
+        };
         let overlay;
         target.save();
         try {
           camera.apply(target);
           overlay=drawWorld(target,view,{camera,alpha,atmosphere:controls.atmosphere,surfaces,
+            beginForeground:raster ? beginForeground : null,
             scale:camera.zoom*(raster ? .5 : engine.pixelRatio),flash:id=>fx.flash(id),alert:id=>fx.alerted(id)});
         } finally {target.restore();}
-        if (raster) {
-          ctx.imageSmoothingEnabled=false;
-          ctx.drawImage(pixels,0,0,pixels.width*2,pixels.height*2);
-        }
-        camera.apply(ctx);
+        if (!raster) camera.apply(ctx);
         if (typeof overlay==="function") overlay(ctx);
         fx.drawWorld(ctx);
       } finally {ctx.restore();}

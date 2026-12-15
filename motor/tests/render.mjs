@@ -1,3 +1,4 @@
+import { MemoryStorage } from "../engine/save.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNodeGame } from "../art-tools/node-host.mjs";
@@ -49,9 +50,12 @@ test("a noite escurece os mapas externos",()=>{
   assert.ok(brightness[0]<brightness[12]*.85,JSON.stringify(brightness));
 });
 
-test("a câmera amplia cada pixel do mundo sem misturar cores em telas 1x e 2x",async()=>{
+test("o piso conserva pixels inteiros e o herói tem detalhes mais finos em telas 1x e 2x",async()=>{
   for (const pixelRatio of [1,2]) {
-    const {game,surface}=await createNodeGame({pixelRatio});
+    // Keep moving mist, birds and shadows out of the paving sample.
+    const storage=new MemoryStorage();
+    storage.setItem("projeto-r-js-preferences-v1",JSON.stringify({atmosphere:false}));
+    const {game,surface}=await createNodeGame({pixelRatio,storage});
     try {
       for(let i=0;i<20;i++) game.engine.onUpdate(1/60);
       game.advance(0);
@@ -62,6 +66,13 @@ test("a câmera amplia cada pixel do mundo sem misturar cores em telas 1x e 2x",
       const {data}=surface.getContext("2d").getImageData(320*pixelRatio,200*pixelRatio,size,size);
       const pixels=new Uint32Array(data.buffer,data.byteOffset,data.byteLength/4);
       assert.ok(new Set(pixels).size>10);
+      const side=64*pixelRatio;
+      const hero=surface.getContext("2d").getImageData(448*pixelRatio,208*pixelRatio,side,side);
+      const body=new Uint32Array(hero.data.buffer);
+      let fine=0;
+      for(let y=0;y<side;y+=step) for(let x=0;x<side;x+=step)
+        if(body[y*side+x]!==body[y*side+x+pixelRatio]) fine++;
+      assert.ok(fine>60,"o corpo voltou a usar a grade do piso");
       for(let y=0;y<size;y++) for(let x=0;x<size;x++)
         assert.equal(pixels[y*size+x],pixels[(y-y%step)*size+x-x%step]);
     } finally {game.dispose();}

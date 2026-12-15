@@ -28,17 +28,21 @@ function nearest(key) {
 
 const cache=new WeakMap();
 export function pixelArt(image,width,height,surfaces) {
+  return prepare(image,width,height,surfaces,cache,mapPalette);
+}
+
+function prepare(image,width,height,surfaces,sizesByImage,finish) {
   if (!surfaces?.create || !image) return image;
   const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height));
-  let sizes=cache.get(image);
-  if (!sizes) cache.set(image,sizes=new Map());
+  let sizes=sizesByImage.get(image);
+  if (!sizes) sizesByImage.set(image,sizes=new Map());
   const key=w+"x"+h;
   if (sizes.has(key)) return sizes.get(key);
   const canvas=surfaces.create(w,h),g=canvas.getContext("2d");
   g.imageSmoothingEnabled=true;
   g.imageSmoothingQuality="high";
   g.drawImage(image,0,0,w,h);
-  mapPalette(g,w,h);
+  finish(g,w,h);
   sizes.set(key,canvas);
   return canvas;
 }
@@ -50,6 +54,34 @@ export function mapPalette(g,w,h) {
     const k=((p[i]>>3)<<10)|((p[i+1]>>3)<<5)|(p[i+2]>>3);
     const rgb=lookup[k]||nearest(k);
     p[i]=rgb>>16;p[i+1]=(rgb>>8)&255;p[i+2]=rgb&255;p[i+3]=255;
+  }
+  g.putImageData(frame,0,0);
+}
+
+// Keep original skin, hair and fabric tones. At 2x zoom a face has twice
+// the linear resolution of the floor. Cache by pose, independent of screen DPI.
+const actors=new WeakMap();
+export function actorArt(image,width,height,paint) {
+  const scale=paint?.detail??1;
+  return prepare(image,width*scale,height*scale,paint?.surfaces,actors,defineSilhouette);
+}
+
+function defineSilhouette(g,w,h) {
+  const frame=g.getImageData(0,0,w,h),p=frame.data;
+  const alpha=new Uint8Array(w*h);
+  for (let i=0;i<alpha.length;i++) alpha[i]=p[4*i+3];
+  for (let i=0;i<alpha.length;i++) {
+    const j=i*4;
+    if (alpha[i]<96) {
+      // One dark contour against bright paving, without a glowing halo.
+      const neighbor=Math.max(i%w?alpha[i-1]:0,(i+1)%w?alpha[i+1]:0,alpha[i-w]??0,alpha[i+w]??0);
+      p[j]=26;p[j+1]=19;p[j+2]=27;p[j+3]=neighbor>155?210:0;
+      continue;
+    }
+    const luma=.30*p[j]+.59*p[j+1]+.11*p[j+2];
+    const rim=(alpha[i-w]??0)<96 ? 24 : 0;
+    for (let c=j;c<j+3;c++) p[c]=(p[c]-luma)*1.32+luma*1.13+rim-3;
+    p[j+3]=255;
   }
   g.putImageData(frame,0,0);
 }

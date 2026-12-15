@@ -1,4 +1,4 @@
-import { pixelArt } from "./pixel-art.js";
+import { actorArt, pixelArt } from "./pixel-art.js";
 import { drawDistrict } from "./data/district-props.js";
 import { drawArchiveThreshold, drawCastleFloor } from "./castle-floor.js";
 import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
@@ -136,7 +136,7 @@ function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint
   const source=images.get("actor/"+name);
   if (!source) return;
   const w=height*source.width/source.height;
-  const img=pixelArt(source,w,height,paint?.surfaces);
+  const img=actorArt(source,w,height,paint);
   const x=Math.round(entity.x),y=Math.round(entity.y);
   if (!pose) {
     shadow(ctx,x,y,w*.43,Math.max(2,w*.13));
@@ -168,7 +168,7 @@ function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint
       g.drawImage(img,0,0,w,height);
       g.globalCompositeOperation="source-atop";
       g.fillStyle="#ff5a3c";g.fillRect(0,0,w,height);
-    },paint.scale);
+    },paint.detail);
   }
   if (glow>0) {
     ctx.globalCompositeOperation="lighter";
@@ -303,7 +303,7 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0,paint) {
   const regrip=at=>{
     if (!frame) return;
     ctx.save();ctx.beginPath();ctx.arc(at.x,at.y,2.1*scale,0,Math.PI*2);ctx.clip();
-    ctx.drawImage(pixelArt(frame,fw,bodyHeight,paint?.surfaces),left,top,Math.round(fw),Math.round(bodyHeight));
+    ctx.drawImage(actorArt(frame,fw,bodyHeight,paint),left,top,Math.round(fw),Math.round(bodyHeight));
     ctx.restore();
   };
   const hand=(held,off)=>{
@@ -561,9 +561,9 @@ function drawGatePassage(ctx,ground,player) {
   ctx.restore();
 }
 
-function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
+function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
-  const paint={surfaces,scale,time};
+  const paint={surfaces,scale,time,detail:camera?.zoom??1};
   // Bodies always move: the wind-up and the fall are combat signals, not decoration.
   const animate=true;
   motion.frame(view.zone,time);
@@ -596,6 +596,7 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   }
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
   if (view.zone==="crypt") drawDanger(ctx,view.enemies);
+  if (beginForeground) ctx=beginForeground();
   const depth=[];
   for (const {outline,y,left,top,w,h} of map?.roofs??[]) {
     if (!insideCamera(camera,left+w/2,top+h/2,Math.max(w,h))) continue;

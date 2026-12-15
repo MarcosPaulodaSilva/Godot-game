@@ -35,6 +35,10 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Personagens na 0.10.128
+
+A câmera amplia o fundo antes de desenhar os personagens e os objetos que podem encobri-los. O teste em 1× e 2× isola o piso dos efeitos atmosféricos e verifica que o herói mantém detalhes menores que os blocos do chão. Os 407 testes passaram. A campanha automatizada de perfil médio e semente 1 permitiu comparar 110 pares de PNGs com enquadramento idêntico.
+
 ### Grade de pixels na 0.10.127
 
 O jogo compõe o mundo em meia resolução lógica e amplia sem interpolação. O teste de renderização valida blocos uniformes de 2 × 2 e 4 × 4 em duas densidades de tela. A interface, os comandos e os balões de fala usam a resolução do dispositivo.

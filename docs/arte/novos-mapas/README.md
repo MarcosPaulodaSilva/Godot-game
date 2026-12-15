@@ -1,5 +1,11 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Personagens na 0.10.128
+
+A grade de 480 × 270 continua no fundo. Herói, moradores e inimigos usam os sprites de origem na resolução lógica da câmera, sem a redução de paleta do terreno. Um contorno escuro de um pixel e luz nas bordas superiores ajudam a distinguir as silhuetas. A escala física e o enquadramento permanecem os da 0.10.127.
+
+Ao revisar uma pose, confira também a mão sobre o equipamento e a passagem atrás dos móveis. A composição por profundidade ocorre depois da ampliação do chão e antes da iluminação ambiente.
+
 ## Escala e cor na 0.10.127
 
 Em 960 × 540 o mundo usa uma grade de 480 × 270. A câmera usa zoom 2 na vila, cidade e castelo. A cripta mantém a visão de combate com zoom base 1,5. O movimento da câmera acompanha a grade. Para comparar a arte, use PNG na resolução original.
