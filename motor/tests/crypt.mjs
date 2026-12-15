@@ -307,3 +307,12 @@ test("a cripta orienta até os três guardiões sem apagar a missão escolhida n
   assert.equal(s.worldView().objective.id,"road");
   assert.match(s.worldView().objective.instruction,/Konrad/);
 });
+
+test("só as esferas iluminam o chão em voo e inimigos dissipados apagam",async()=>{
+  const {cryptLights}=await import("../game/crypt-light.js");
+  const lights=cryptLights({
+    enemies:[{kind:"rune_wisp",x:10,y:30,hp:0},{kind:"rune_shard",x:20,y:40,fading:true}],
+    projectiles:[{type:"arrow",x:30,y:50},{type:"orb",x:40,y:60}]
+  },[]);
+  assert.deepEqual(lights.map(l=>[l.x,l.y]),[[40,60]]);
+});

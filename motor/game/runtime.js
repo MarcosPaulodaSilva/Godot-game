@@ -113,7 +113,21 @@ export function createGameRuntime(canvas,{
     if (camera.zoom!==fit) camera.setZoom(fit);
     camera.bounds=b;
     if (raster) camera.pixelRatio=.5;
-    camera.follow(player,dt,collision!==lastCollision);
+    let focus=player;
+    if (pixelWorld && controls.session.zone==="crypt") {
+      // Look just far enough north to include the boss's head and wind-up,
+      // without pushing the hero into the belt or following distant enemies.
+      const boss=controls.session.enemies.find(e=>e.hp>0 && !e.fading &&
+        ["guardian","captain","sentry"].includes(e.kind) && e.y<player.y &&
+        Math.abs(e.x-player.x)<camera.viewW*.45);
+      if (boss) {
+        const gap=player.y-boss.y;
+        const reach=Math.max(0,Math.min(1,(camera.viewH*.78-gap)/60));
+        const lift=Math.min(camera.viewH*.21,Math.max(0,gap+78-camera.viewH/2))*reach;
+        focus={x:player.x,y:player.y-lift};
+      }
+    }
+    camera.follow(focus,dt,collision!==lastCollision);
     lastCollision=collision;
   }
 
@@ -279,7 +293,7 @@ export function createGameRuntime(canvas,{
       const combat=zone==="crypt" && enemies.some(e=>e.hp>0 && !e.fading &&
         (e.kind==="guardian" || e.kind==="captain" || e.kind==="sentry") &&
         Math.hypot(e.x-player.x,e.y-player.y)<250);
-      if (combat || head<camera.screenH*.22+38) fx.place.time=Math.max(fx.place.time,fx.place.life-.22);
+      if (combat || fx.place.band===0 || head<camera.screenH*(fx.place.band??.22)+48) fx.place.time=Math.max(fx.place.time,fx.place.life-.22);
     }
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
@@ -325,7 +339,7 @@ export function createGameRuntime(canvas,{
     // Reserve the upper band for the whole entrance, including the fade.
     if (view && !controls.panelOpen) view.announcing=!!(fx.banner || fx.place);
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h,camera);
-    if (!controls.panelOpen) {fx.drawPlace(ctx,w,h);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
+    if (!controls.panelOpen) {fx.drawPlace(ctx,w,h,view,camera);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
     controls.drawPanel(ctx,w,h);
     if (showDebug) drawDebug(ctx,view);
   };

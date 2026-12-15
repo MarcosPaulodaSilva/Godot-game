@@ -629,7 +629,12 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   const hero=view.player;
   for (const a of view.residents) {
     const directional=directionalResidents.has(a.id);
-    const facing=Object.hasOwn(facings,a.facing)?a.facing:"down";
+    const selected=view.interactionPoint?.person && view.interactionPoint.x===a.x && view.interactionPoint.y===a.y;
+    let facing=Object.hasOwn(facings,a.facing)?a.facing:"down";
+    if (selected && !a.frame && !hero.attack && !view.panel) {
+      const dx=hero.x-a.x,dy=hero.y-a.y;
+      if (Math.hypot(dx,dy)>3) facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
+    }
     const key=directional?`${a.id}-${facing}`:faces[a.id]??"worker";
     const state=motion.track("r:"+a.id,{x:a.x,y:a.y,facing,kind:"resident"});
     if (!insideCamera(camera,a.x,a.y,45)) continue;
@@ -637,7 +642,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
       const height=residentHeight*(residentBuild[a.id]??1)*actorScale;
       const pose=animate?actorPose(state,time,gaitOf("resident")):null;
       actor(ctx,images,a,key,height,!directional && facing==="left",0,pose,paint);
-      if (view.panel || view.objective?.resident!==a.id) return;
+      if (view.panel || selected || view.objective?.resident!==a.id) return;
       ctx.fillStyle="#f2d198";
       ctx.strokeStyle="#20262c";
       const x=Math.round(a.x),y=Math.round(a.y-height-8);
@@ -875,7 +880,8 @@ function drawGuide(ctx,view,camera,atmosphere) {
   const p=view.player;
   const person=view.objective?.resident && view.residents.some(r=>r.id===view.objective.resident &&
     Math.abs(r.x-target.x)<2 && Math.abs(r.y-target.y)<2);
-  if (person || Math.hypot(target.x-p.x,target.y-p.y)<=28) return;
+  if (person || Math.hypot(target.x-p.x,target.y-p.y)<=28 ||
+      view.interactionPoint && Math.hypot(target.x-view.interactionPoint.x,target.y-view.interactionPoint.y)<2) return;
   const bob=atmosphere?Math.sin(view.environment.seconds*3.2)*2:0;
   ctx.save();
   // Mark a hunted creature next to its feet, clear of the face and attack cues.

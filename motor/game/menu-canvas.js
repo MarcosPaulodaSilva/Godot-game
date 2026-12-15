@@ -851,6 +851,7 @@ export class MenuCanvas {
         full.label(m.guide.instruction,dim);
         if (m.guide.progress.length) full.label(m.guide.progress.map(p=>`${p.label} ${p.have}/${p.need}`).join(" · "),dim);
       }
+      if (m.mapped) full.btn("Ver objetivo no mapa","quest_map",null,null,{note:m.shortcuts.map});
       if (!m.history && !m.guide) full.label("Capítulo concluído.");
       const jobs=m.social.jobs.filter(job=>m.history || job.status!=="done");
       if (jobs.length) {

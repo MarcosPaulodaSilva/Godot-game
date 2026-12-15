@@ -94,3 +94,17 @@ test("cada estante mantém sua própria disposição de livros ao revisitar o ar
   assert.equal(new Set(order).size,shelves.length);
   assert.deepEqual(shelves.map(render),order);
 });
+
+test("a câmera inclui o Guardião inteiro e deixa o herói acima do cinto",async()=>{
+  const {game,session:s}=await createNodeGame();
+  try {
+    s.beginExpedition();
+    s.place("crypt",[0,-1590]);
+    game.advance(0);
+    const boss=s.enemies.find(e=>e.kind==="guardian");
+    const camera=game.engine.camera;
+    const screenY=y=>(y+camera.offset().y)*camera.zoom;
+    assert.ok(screenY(boss.y-60)>12);
+    assert.ok(screenY(s.player.y)<camera.screenH-116);
+  } finally {game.dispose();}
+});

@@ -661,9 +661,16 @@ export class Session {
       const offset=this.player.x>=guard.x?-22:22;
       const goal={x:this.player.x+offset,y:this.player.y+9};
       guard.activity=konradCoveringRetreat(this)?"cobrindo seu recuo":"acompanhando";
-      if (distance(guard,this.player)>29 && !this.collision.blocked(goal.x,goal.y,6)) {
-        approach(guard,goal,this.collision,dt,166);
-      } else guard.frame=0;
+      // At a corner the usual shoulder position can be inside a wall. Follow the
+      // player's trail until both are on the same side, then leave room to turn.
+      const nearby=distance(guard,this.player)<=29;
+      if (nearby && clearSegment(this.collision,guard,this.player,guard.r)) {
+        guard.frame=0;
+      } else {
+        const free=clearSegment(this.collision,this.player,goal,guard.r);
+        const target=free && !nearby ? goal : {x:this.player.x,y:this.player.y};
+        approach(guard,target,this.collision,dt,166);
+      }
       return;
     }
     if (night) {

@@ -16,7 +16,7 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
 export function approach(actor, destination, collision, dt, speed) {
   const key=`${Math.round(destination.x/12)},${Math.round(destination.y/12)}@${collision.revision}`;
-  if (actor.marchKey!==key) {
+  if (actor.marchKey!==key || !actor.march || (!actor.march.length && distance(actor,destination)>=1.2 && clearSegment(collision,actor,destination,actor.r))) {
     actor.marchKey=key;
     actor.march=clearSegment(collision,actor,destination,actor.r) ? [{...destination}] : route(collision,actor,destination,actor.r);
   }
@@ -25,7 +25,9 @@ export function approach(actor, destination, collision, dt, speed) {
   if (!point) {actor.frame=0;return;}
   const dx=point.x-actor.x,dy=point.y-actor.y;
   const d=Math.hypot(dx,dy);
+  const x=actor.x,y=actor.y;
   collision.move(actor,dx/d*Math.min(d,dt*speed),dy/d*Math.min(d,dt*speed));
+  if (actor.x===x && actor.y===y) {actor.frame=0;actor.marchKey=null;return;}
   actor.facing=facingToward(actor.facing,dx,dy);
   actor.frame=1+Math.floor((actor.travelClock=(actor.travelClock??0)+dt)*9)%4;
 }

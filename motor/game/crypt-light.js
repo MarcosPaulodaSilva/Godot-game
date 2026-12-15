@@ -61,10 +61,11 @@ export function cryptLights(view,props,sceneLights=[],{seconds=0,flicker=true}={
     lights.push({x:x+w/2,y:y+h,r:gate.open?cryptLightRadius.gate:cryptLightRadius.gateShut,warm:false});
   }
   for (const e of view.enemies??[]) {
+    if (e.fading || e.hp<=0) continue;
     if (e.kind==="rune_wisp" || e.kind==="rune_shard") lights.push({x:e.x,y:e.y-12,r:cryptLightRadius.rune*wave(e.x*.11,4.1),warm:false});
     else if (e.kind==="guardian" || e.kind==="captain" || e.kind==="sentry") lights.push({x:e.x,y:e.y-20,r:cryptLightRadius.boss,warm:false});
   }
-  for (const shot of view.projectiles??[]) lights.push({x:shot.x,y:shot.y,r:cryptLightRadius.orb,warm:false});
+  for (const shot of view.projectiles??[]) if (shot.type==="orb") lights.push({x:shot.x,y:shot.y,r:cryptLightRadius.orb,warm:false});
   for (const pile of view.ground??[]) lights.push({x:pile.x,y:pile.y,r:cryptLightRadius.pile,warm:false});
   return lights;
 }
@@ -109,7 +110,7 @@ export function drawCryptDarkness(ctx,camera,lights,{style=0,surfaces,seconds=0,
   // Fire tints the floor around it orange; the rest of the light stays the stone's colour.
   ctx.globalCompositeOperation="lighter";
   for (const {x,y,r,warm} of lights) {
-    if (!warm) continue;
+    if (!warm || x+r<left || x-r>left+viewW || y+r<top || y-r>top+viewH) continue;
     const g=ctx.createRadialGradient(x,y,0,x,y,r*.7);
     g.addColorStop(0,"rgba(255,150,60,.16)");
     g.addColorStop(1,"rgba(255,120,40,0)");

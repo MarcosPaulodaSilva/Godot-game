@@ -159,3 +159,23 @@ test("a fama ganha nome no Diário e a Vida da vila mostra tendência e defesa n
   assert.ok(model.targets && model.night);
   assert.equal(model.night.guard,true);
 });
+
+test("Konrad contorna a parede se o espaço ao lado do herói estiver ocupado",async()=>{
+  const {CollisionWorld}=await import("../engine/collision.js");
+  const {clearSegment}=await import("../game/routes.js");
+  const s=new Session({slot:"laboratorio"});
+  s.collision=new CollisionWorld();
+  s.collision.bounds={x:-120,y:-100,w:240,h:200};
+  s.collision.addRect(-28,-35,12,70);
+  s.campaign.flags.konradDuty="follow";
+  s.enemies=[];
+  Object.assign(s.player,{x:0,y:0});
+  const guard=s.residents.konrad;
+  Object.assign(guard,{x:-70,y:0});
+  for (let i=0;i<150;i++) {
+    s.moveKonrad(guard,null,1/60,false);
+    assert.ok(!s.collision.blocked(guard.x,guard.y,guard.r));
+  }
+  assert.ok(Math.hypot(guard.x,guard.y)<=29);
+  assert.ok(clearSegment(s.collision,guard,s.player,guard.r));
+});

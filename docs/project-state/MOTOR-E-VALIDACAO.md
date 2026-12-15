@@ -35,6 +35,15 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Exploração, combate e interface na 0.10.131
+
+- O Diário abre o mapa quando há um destino marcado. Esc retorna à missão. Moradores parados olham para o jogador ao serem selecionados, e a tecla de interação substitui o losango sobre o mesmo morador.
+- Quando o espaço de formação fica dentro de uma parede, Konrad procura um caminho até o herói e para quando há passagem livre entre os dois.
+- Na cripta, apenas os projéteis mágicos iluminam o chão. A câmera antecipa a chegada aos chefes ao norte. O título de entrada procura uma faixa livre e desaparece se faltar espaço.
+- O áudio escolhe a instância mais audível de um mesmo efeito no quadro após considerar a distância e o volume individual.
+
+Os 414 testes passaram. As campanhas automatizadas com semente 2 nos perfis iniciante, médio e hábil concluíram o capítulo 5 sem resgates. Uma execução adicional de perfil médio com semente 1 produziu 109 capturas da câmera. O percurso de arte registrou 156.712 movimentos sem travamentos em quinas. As verificações de áudio usaram vozes simuladas.
+
 ### Detalhes dos cenários na 0.10.130
 
 O percurso de arte registrou 92.672 movimentos em Grünwald e 64.040 em Vadronia sem travamentos em quinas. A retirada do pedestal sem interação em Vadronia também libera sua colisão. O manifesto do pátio de cargas permanece em [1360, 860] na pintura.

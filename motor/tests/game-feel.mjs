@@ -445,3 +445,31 @@ test("missão concluída e nível novo tocam uma faixa depois da outra", () => {
   fx.update(2.7);
   assert.equal(fx.banner,null);
 });
+
+test("um efeito distante não abafa o mesmo som ao lado do herói",()=>{
+  const s=new Session({slot:"laboratorio"});
+  const near={sound:"hit",x:s.player.x,y:s.player.y};
+  const far={...near,x:s.player.x+380};
+  for (const events of [[far,near],[near,far]]) {
+    const {createVoice,played}=voices(),sound=new GameSound(createVoice);
+    sound.apply(s,{master:1,sfx:1},events);
+    const hits=played(effectSounds.hit.file);
+    assert.equal(hits.length,1);
+    assert.equal(hits[0].volume,effectSounds.hit.volume);
+    sound.stop({dispose:true});
+  }
+});
+
+test("o título de chegada deixa a pessoa no centro do salão visível",async()=>{
+  const {createCanvas}=await import("@napi-rs/canvas");
+  const ctx=createCanvas(960,540).getContext("2d"),fx=new ImpactFeedback();
+  fx.announcePlace("Arquivo","Castelo real");fx.update(1);
+  const view={player:{x:240,y:220},residents:[{x:240,y:70}],enemies:[]};
+  const camera={offset:()=>({x:0,y:0}),zoom:2};
+  fx.drawPlace(ctx,960,540,view,camera);
+  const band=fx.place.band;
+  assert.ok(band*540-40>140);
+  view.residents=[];
+  fx.drawPlace(ctx,960,540,view,camera);
+  assert.equal(fx.place.band,band);
+});

@@ -417,3 +417,18 @@ test("Shift+Tab vai à última missão e soltar Shift antes de Tab não prende a
   controls.key("Tab",true);controls.key("Tab",false);draw();
   assert.equal(panel.hit[panel.focus].journalIndex,0);
 });
+
+test("o Diário abre o mapa no objetivo e permite voltar sem perder a missão",()=>{
+  const s=new Session({slot:"laboratorio"}),m=new Menus(s);
+  m.key("KeyL");
+  const {mapped,tracked}=m.model();
+  assert.ok(mapped);
+  assert.ok(m.action("quest_map"));
+  assert.equal(m.page,"map");
+  assert.ok(m.model().tracked.points.length);
+  m.key("Escape");
+  assert.equal(m.page,"journal");
+  assert.equal(m.model().tracked,tracked);
+  m.action("history");
+  assert.equal(m.action("quest_map"),false);
+});

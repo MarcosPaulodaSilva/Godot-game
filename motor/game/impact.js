@@ -283,14 +283,26 @@ export class ImpactFeedback {
   announcePlace(title,sub="") {this.place=title?{title,sub,time:0,life:3.2}:null;}
   // The place card: the name in large serif letters in the upper third, a thin gold rule that
   // opens from the middle and the region beneath it in small spaced capitals, as old maps do.
-  drawPlace(ctx,w,h) {
+  drawPlace(ctx,w,h,view,camera) {
     const p=this.place;
     if (!p || this.fallen || this.banner) return;
     const t=p.time-.25;
     if (t<=0) return;
     const alpha=t<.5?t/.5:t>p.life-1.15?Math.max(0,(p.life-.25-t)/.9):1;
     const open=Math.min(1,t/.7),ease=1-(1-open)**3;
-    const size=Math.round(Math.max(24,Math.min(40,h*.07))),y=Math.round(h*.22);
+    const size=Math.round(Math.max(24,Math.min(40,h*.07)));
+    // Pick a clear band once on entry. A walking resident must not drag the title along.
+    if (p.band==null && view && camera) {
+      const {x,y}=camera.offset(),z=camera.zoom;
+      const bodies=[view.player,...view.residents,...view.enemies].filter(a=>Math.abs((a.x+x)*z-w/2)<size*5);
+      const free=f=>bodies.every(a=>{
+        const feet=(a.y+y)*z;
+        return feet<h*f-size-8 || feet-42*z>h*f+40;
+      });
+      p.band=[.22,.39,.55].find(free)??0;
+    }
+    if (p.band===0) return;
+    const y=Math.round(h*(p.band??.22));
     ctx.save();ctx.globalAlpha=alpha;ctx.textAlign="center";
     const glow=ctx.createRadialGradient?.(w/2,y,0,w/2,y,size*5);
     if (glow) {

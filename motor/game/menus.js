@@ -151,7 +151,7 @@ export class Menus {
     if (code==="Escape" && this.page==="title") return true;
     if (code==="Escape" && this.page==="slots") {this.page=this.returnSlots;return true;}
     if (code==="Escape" && this.page==="settings") {this.page=this.returnSettings;this.notice=null;return true;}
-    if (code==="Escape" && ["dialogue","letter","community"].includes(this.page)) return this.action("back");
+    if (code==="Escape" && (["dialogue","letter","community"].includes(this.page) || this.page==="map" && this.mapFromJournal)) return this.action("back");
     if (code==="Escape") {this.page=this.page===null?"pause":this.page==="pause"?null:"pause";return true;}
     if (code==="KeyI") {this.page=this.page==="inventory"?null:"inventory";this.notice=null;return true;}
     if (this.page==="dialogue" && (code==="KeyE" || code==="Enter") && !this.dialogue.choices.length) return this.action("back");
@@ -247,6 +247,7 @@ export class Menus {
   }
 
   openPage(page) {
+    this.mapFromJournal=page==="map" && this.page==="journal" && !this.journalHistory;
     this.page=page;
     if (page==="journal") {
       this.chapter=this.session.journal().currentChapter;
@@ -275,6 +276,7 @@ export class Menus {
       return this.openPage(name==="resume"?null:name);
     }
     if (name==="back") {
+      if (this.page==="map" && this.mapFromJournal) return this.openPage("journal");
       if (this.page==="letter") this.page=this.returnLetter;
       else if (this.page==="community") this.page="journal";
       else if (["shop","stash"].includes(this.page)) this.page="dialogue";
@@ -423,6 +425,7 @@ export class Menus {
       return true;
     }
     if (this.page==="journal") {
+      if (name==="quest_map" && !this.journalHistory && questMarkers(s)?.points.length) return this.openPage("map");
       if (name==="letter") return this.openLetter(value);
       if (name==="community") {this.page="community";return true;}
       if (name==="history") {
@@ -833,6 +836,7 @@ export class Menus {
       const journal=s.journal(this.chapter),guide=guidedMission(s.campaign);
       const visible=this.journalHistory?journal.missions:journal.missions.filter(m=>trackableStatuses.includes(m.status));
       return {page,...journal,shortcuts:shortcuts(this.keys),social:state.social,expedition:state.expedition,tracked:guide?.id??null,
+        mapped:!this.journalHistory && !!questMarkers(s,guide)?.points.length,
         guide:journeyObjective(s,guide),visible,history:this.journalHistory,letters:campaignLetters(s.campaign)};
     }
     if (page==="community") return {page,...state.community,social:state.social,bonds:state.bonds};

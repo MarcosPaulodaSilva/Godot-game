@@ -251,7 +251,8 @@ export class GameSound {
     this.water.update(water?stream.file:null,waterGain,dt,{volume:sfx});
     this.drums.update(combat?drums.file:null,drums.gain*(paused?.35:1),dt,{volume:music,fadeOut:2.5});
     if (!sfx) return;
-    const heard=new Set();
+    if (!events.length) return;
+    const heard=new Map();
     for (const event of events) {
       const name=typeof event==="string"?event:event?.sound;
       const spec=effectSounds[name];
@@ -259,13 +260,16 @@ export class GameSound {
       const placed=typeof event==="object" && Number.isFinite(event.x) && Number.isFinite(event.y);
       const distance=placed?Math.hypot(event.x-session.player.x,event.y-session.player.y):0;
       const reach=distance<=near?1:Math.max(0,1-(distance-near)/(far-near));
-      // One copy per frame: five arrows landing together read as one louder hit.
-      if (!reach || heard.has(name)) continue;
+      // Keep the loudest instance after distance attenuation, regardless of event order.
+      const gain=reach*(event.volume??1);
+      if (gain>(heard.get(name)??0)) heard.set(name,gain);
+    }
+    for (const [name,gain] of heard) {
+      const spec=effectSounds[name];
       if (spec.gap && this.clock-(this.lastPlayed.get(name)??-Infinity)<spec.gap) continue;
-      heard.add(name);
       this.lastPlayed.set(name,this.clock);
       const voice=this.voiceFor(name,spec);
-      voice.volume=Math.min(1,sfx*spec.volume*reach*(event.volume??1));
+      voice.volume=Math.min(1,sfx*spec.volume*gain);
       if (spec.pitch) {
         voice.preservesPitch=false;
         voice.playbackRate=1+(this.random()*2-1)*spec.pitch;
