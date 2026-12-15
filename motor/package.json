@@ -1,7 +1,7 @@
 {
   "name": "projeto-r-motor",
   "private": true,
-  "version": "0.10.126",
+  "version": "0.10.127",
   "type": "module",
   "engines": {
     "node": ">=22"

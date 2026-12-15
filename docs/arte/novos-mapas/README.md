@@ -1,5 +1,13 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Escala e cor na 0.10.127
+
+Em 960 × 540 o mundo usa uma grade de 480 × 270. A câmera usa zoom 2 na vila, cidade e castelo. A cripta mantém a visão de combate com zoom base 1,5. O movimento da câmera acompanha a grade. Para comparar a arte, use PNG na resolução original.
+
+O módulo `pixel-art.js` reduz as pinturas e sprites por tamanho, escolhe as cores da paleta comum e guarda o resultado antes da iluminação. Os originais continuam disponíveis para retratos e para o mapa de pausa. Os tapetes recebem a trama depois da conversão do piso para manter as linhas contínuas.
+
+No exterior a altura dos adultos fica próxima à das portas. As mesas do salão têm largura 66 e as do arquivo 64 em unidades do mundo. As cadeiras ficam 22 unidades atrás das mesas.
+
 ## Revisão pela câmera do jogador na 0.10.126
 
 - Em Grunwald, o abrigo deixa o banco visível e a luz noturna acompanha a lanterna da margem. Confira a ponte também sob chuva.

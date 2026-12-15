@@ -42,7 +42,7 @@ export const outdoorPassages={
 };
 
 const village={
-  scale:villageScale,
+  scale:villageScale,actorScale:.8,
   water:[
     [[0,91],[99,57],[183,36],[256,14],[448,6],[513,40],[587,48],[644,83],[684,100],[712,126],
       [743,158],[747,176],[685,191],[625,208],[579,220],[543,229],[507,206],[485,242],
@@ -148,7 +148,7 @@ const village={
 
 const city={
   // Characters keep the Grünwald size: the town was painted at their scale.
-  scale:cityScale,actorScale:1,source:sources.city,water:[],solids:[],trees:[],roofs:[],
+  scale:cityScale,actorScale:.8,source:sources.city,water:[],solids:[],trees:[],roofs:[],
   paths:[{width:200,stone:true,points:[[962,1000],[962,540],[962,180]]},
     {width:130,stone:true,points:[[110,462],[962,462],[1820,462]]},
     {width:110,stone:true,points:[[160,462],[160,700]]},

@@ -49,7 +49,7 @@ const foliage=Object.fromEntries(Object.entries(groves).map(([zone,trees])=>[zon
   x:x-r-3,y:y-r-3,w:2*r+6,u:652+(i*23)%67,v:3+i%5,edge:crown(x,y,r)
 }))]));
 
-export function drawDistrict(ctx,zone,art,village,ground,camera) {
+export function drawDistrict(ctx,zone,art,village,ground,camera,prepare=image=>image) {
   if (!districtProps[zone]) return;
   const [width,height]=districts[zone].size;
   ctx.save();
@@ -77,7 +77,7 @@ export function drawDistrict(ctx,zone,art,village,ground,camera) {
     const h=Math.round(w*image.height/image.width);
     ctx.fillStyle="rgba(28,22,15,.32)";
     ctx.beginPath();ctx.ellipse(x,y-1,w*.47,Math.min(6,h*.16),0,0,Math.PI*2);ctx.fill();
-    ctx.drawImage(image,Math.round(x-w/2),Math.round(y-h),w,h);
+    ctx.drawImage(prepare(image,w,h),Math.round(x-w/2),Math.round(y-h),w,h);
   }
   // Match the iron lamp across the avenue. Its twin is on the guild's corner.
   if (zone==="city" && ground) {

@@ -7,9 +7,9 @@ export const archiveDoor={at:272,span:[109,161]};
 const bilateral=x=>[castleEntrance.x-x,castleEntrance.x+x];
 const hallDesks=bilateral(184),archiveDesks=bilateral(173);
 export const castleStations={
-  hall:{deskY:-62,deskXs:hallDesks,seatY:-88},
-  archives:{clerk:{x:castleEntrance.x,y:-10,seatY:-36},
-    study:{deskY:108,deskXs:archiveDesks,seatY:82,lecternY:45}}
+  hall:{deskY:-62,deskXs:hallDesks,seatY:-84},
+  archives:{clerk:{x:castleEntrance.x,y:-10,seatY:-32},
+    study:{deskY:108,deskXs:archiveDesks,seatY:86,lecternY:45}}
 };
 const runnerEnd=castleEntrance.y-6;
 const {clerk,study}=castleStations.archives;
@@ -34,7 +34,7 @@ export const castleWalls={
   hall:[...rim,[east,-150,wallWidth,archiveDoor.span[0]+150],[east,archiveDoor.span[1],wallWidth,204-archiveDoor.span[1]]],
   archives:[...rim,[east,-150,wallWidth,354]]
 };
-const council=(x,y,w=76)=>furniture("councilTable",x,y,w,Math.round(w*.23));
+const council=(x,y,w=66)=>furniture("councilTable",x,y,w,Math.round(w*.23));
 const shelf=(x,y,w=58)=>furniture("archiveCase",x,y,w,Math.round(w*.30));
 const chair=(x,y)=>furniture("palaceChair",x,y,18,8);
 const candle=(x,y)=>furniture("floorCandles",x,y,12,5,32,-31);
@@ -59,9 +59,9 @@ export const castleFurniture={
     ...bilateral(48).map(x=>furniture("leafBanner",x,-150,19)),
     furniture("stoneHearth",axis,-126,42,14,58,-21),
     ...bilateral(82).map(x=>furniture("palaceSconce",x,-147,16,0,54,-15)),
-    chair(clerk.x,clerk.seatY),council(clerk.x,clerk.y,73),
+    chair(clerk.x,clerk.seatY),council(clerk.x,clerk.y,64),
     ...bilateral(54).map(x=>candle(x,clerk.y)),
-    ...study.deskXs.flatMap(x=>[chair(x,study.seatY),council(x,study.deskY,73),
+    ...study.deskXs.flatMap(x=>[chair(x,study.seatY),council(x,study.deskY,64),
       furniture("archiveLectern",x,study.lecternY,24,10)]),
     ...bilateral(204).map(x=>candle(x,study.lecternY)),
     ...bilateral(236).map(x=>furniture("bench",x,150,35,8))

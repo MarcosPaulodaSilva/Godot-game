@@ -35,6 +35,12 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Grade de pixels na 0.10.127
+
+O jogo compõe o mundo em meia resolução lógica e amplia sem interpolação. O teste de renderização valida blocos uniformes de 2 × 2 e 4 × 4 em duas densidades de tela. A interface, os comandos e os balões de fala usam a resolução do dispositivo.
+
+A campanha automatizada de perfil médio e semente 1 gerou 110 pares de PNGs nos mesmos instantes da versão anterior. Os 407 testes passaram e o percurso de arte registrou 156.280 movimentos sem travamentos nas quinas.
+
 ### Câmera e exploração na 0.10.126
 
 A campanha automatizada de perfil médio e semente 1 completou o capítulo 5 sem resgates. A comparação usou 110 pares de capturas do jogo a 960 × 540 em Grunwald, Vadronia, salão, arquivo e cinco salas da cripta, incluindo o desvio opcional. Percursos adicionais com comandos de teclado simulados e estados preparados conferiram as entradas, a ponte e os interiores sem usar saves pessoais.

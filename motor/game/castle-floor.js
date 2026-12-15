@@ -1,3 +1,4 @@
+import { mapPalette } from "./pixel-art.js";
 import { archiveDoor, castleEastWall, castleEntrance, castleRugs } from "./data/castle-interiors.js";
 
 // The room painting has crooked runners baked into it. Continue the stone/plank
@@ -141,6 +142,7 @@ export function drawCastleFloor(ctx,ground,zone,width,height,surfaces,scale) {
     g.save();
     g.drawImage(ground,-width/2,-height/2,width,height);
     restoreFloor(g,ground,zone,width,height);
+    if (surfaces?.create) mapPalette(g,g.canvas.width,g.canvas.height);
     const [colors,sample]=zone==="hall"?[wine,[650,534,58,64]]:[green,[674,568,50,74]];
     castleRugs[zone].forEach((bounds,i)=>runner(g,ground,...bounds,colors,sample,i===0));
     sill(g,ground);

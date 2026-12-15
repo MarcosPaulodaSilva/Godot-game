@@ -1,3 +1,4 @@
+import { pixelArt } from "./pixel-art.js";
 import { drawDistrict } from "./data/district-props.js";
 import { drawArchiveThreshold, drawCastleFloor } from "./castle-floor.js";
 import { drawSceneGround, drawSceneObject, loadSceneArt, sceneProps } from "./scene-art.js";
@@ -54,8 +55,7 @@ export function residentSprite(id) {
   return faces[id]??null;
 }
 
-// Drawn heights in world units. A village door is about 25 units tall, so people stay
-// near 34 units: still readable at the 1.5 zoom, no longer twice the size of a doorway.
+// Outside, the district scale brings adult sprites to 26–29 units at the doorways.
 const heroHeight=36,residentHeight=34,enemyHeight=36;
 const largeEnemies={guardian:60,captain:46,sentry:42,hound:27,wolf:26,rune_shard:24,rune_wisp:26};
 // Four-legged foes turned left or right show their side view (SpriteCook, 0.10.94) at a lower
@@ -86,7 +86,7 @@ function sprite(ctx,img,x,y,w,h){
 // same family. The opened chest has its own cut of the painted chest (prepare-maps).
 const paintedStandIns={stoneAltar:"stone",ledger:"archiveLectern"};
 
-function drawProp(ctx,images,p) {
+function drawProp(ctx,images,p,surfaces) {
   if (p.sprite==="awning") {
     const roof=images.get("prop/awning");
     if (!roof) return;
@@ -122,7 +122,7 @@ function drawProp(ctx,images,p) {
   const h=(!standIn && p.height)||p.w*image.height/image.width;
   if (p.depth!==0 && p.sprite!=="pier" && p.sprite!=="bridge")
     shadow(ctx,p.x,p.y,p.base?.[0]?p.base[0]*.53:p.w*.29,Math.min(9,h/7));
-  sprite(ctx,image,p.x,p.y,p.w,h);
+  sprite(ctx,pixelArt(image,p.w,h,surfaces),p.x,p.y,p.w,h);
   if (p.clue) {
     const x=p.x,y=Math.round(p.y-h)-9;
     ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();
@@ -133,9 +133,10 @@ function drawProp(ctx,images,p) {
 // glow (0 to 1): a body that was just struck flashes bright for a moment (impact.js).
 // pose: procedural motion from actor-motion.js (step, breath, wind-up, recoil, fall).
 function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint=null) {
-  const img=images.get("actor/"+name);
-  if (!img) return;
-  const w=height*img.width/img.height;
+  const source=images.get("actor/"+name);
+  if (!source) return;
+  const w=height*source.width/source.height;
+  const img=pixelArt(source,w,height,paint?.surfaces);
   const x=Math.round(entity.x),y=Math.round(entity.y);
   if (!pose) {
     shadow(ctx,x,y,w*.43,Math.max(2,w*.13));
@@ -216,11 +217,11 @@ function heroPose(p,time,glow,recoil) {
   return pose;
 }
 
-function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0) {
+function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0,paint) {
   const pose=heroPose(p,time,glow,recoil);
   ctx.save();
   ctx.translate(p.x+pose.dx,p.y+pose.dy);ctx.scale(pose.sx,pose.sy);ctx.translate(-p.x,-p.y);
-  drawHeroBody(ctx,images,p,height,scale,icons,glow);
+  drawHeroBody(ctx,images,p,height,scale,icons,glow,paint);
   ctx.restore();
 }
 
@@ -277,7 +278,7 @@ function heroFrame(images,p,height) {
   return {sprite,direction,height:height*(frame?frame.height/168:1)*motionScale};
 }
 
-function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
+function drawHeroBody(ctx,images,p,height,scale,icons,glow=0,paint) {
   const {sprite:spriteKey,direction,height:bodyHeight}=heroFrame(images,p,height);
   const aim=p.attack?.aim;
   const angle=aim?Math.atan2(aim.y,aim.x):facingAngles[direction];
@@ -302,7 +303,7 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
   const regrip=at=>{
     if (!frame) return;
     ctx.save();ctx.beginPath();ctx.arc(at.x,at.y,2.1*scale,0,Math.PI*2);ctx.clip();
-    ctx.drawImage(frame,left,top,Math.round(fw),Math.round(bodyHeight));
+    ctx.drawImage(pixelArt(frame,fw,bodyHeight,paint?.surfaces),left,top,Math.round(fw),Math.round(bodyHeight));
     ctx.restore();
   };
   const hand=(held,off)=>{
@@ -359,7 +360,7 @@ function drawHeroBody(ctx,images,p,height,scale,icons,glow=0) {
   const blocking=p.animation==="block";
   const layers=[[p.main,false],[p.off,true]].filter(([held])=>held);
   for (const [held,off] of layers) if (!front(off) && !(blocking && held==="shield")) hand(held,off);
-  actor(ctx,images,p,spriteKey,bodyHeight,false,glow);
+  actor(ctx,images,p,spriteKey,bodyHeight,false,glow,null,paint);
   for (const [held,off] of layers) if (front(off) || (blocking && held==="shield")) hand(held,off);
 }
 
@@ -572,16 +573,13 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   const ground=images.get(crypt?"terrain/crypt-"+(view.progress?.chamber??0):"terrain/"+view.zone);
   const [width,height]=map?.size??(scene?.base==="vazio"?sceneSize(scene):[600,420]);
   const actorScale=map?.actorScale??1;
-  ctx.imageSmoothingEnabled=!!map;
-  ctx.imageSmoothingQuality="high";
+  ctx.imageSmoothingEnabled=false;
   // The crypt draws only the chamber where the hero stands: each one is its own small map.
   const [gx,gy,gw,gh]=crypt?[crypt.x,crypt.y,crypt.w,crypt.h]:[-width/2,-height/2,width,height];
   if (ground && castleFurniture[view.zone]) drawCastleFloor(ctx,ground,view.zone,width,height,surfaces,scale);
-  else if (ground) ctx.drawImage(ground,gx,gy,gw,gh);
+  else if (ground) ctx.drawImage(pixelArt(ground,gw,gh,surfaces),gx,gy,gw,gh);
   else {ctx.fillStyle=crypt?"#2a2630":"#2f3d2a";ctx.fillRect(gx,gy,gw,gh);}
-  // Sprites are cut larger than they appear, so they are reduced with filtering.
-  ctx.imageSmoothingEnabled=true;
-  drawDistrict(ctx,view.zone,images,images.get("terrain/village"),ground,camera);
+  drawDistrict(ctx,view.zone,images,images.get("terrain/village"),ground,camera,(img,w,h)=>pixelArt(img,w,h,surfaces));
   if (view.zone==="city" && ground) drawGatePassage(ctx,ground,view.player);
   if (scene) drawSceneGround(ctx,scene,images,{surfaces,scale,
     view:camera?{x:camera.x-camera.viewW/2,y:camera.y-camera.viewH/2,w:camera.viewW,h:camera.viewH}:null});
@@ -602,20 +600,19 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   for (const {outline,y,left,top,w,h} of map?.roofs??[]) {
     if (!insideCamera(camera,left+w/2,top+h/2,Math.max(w,h))) continue;
     depth.push({y,draw:()=>{
-      const sx=ground.width/width,sy=ground.height/height;
+      const roof=pixelArt(ground,width,height,surfaces);
       ctx.save();ctx.beginPath();
       for (const [i,[x,y]] of outline.entries()) {
         if (i===0) ctx.moveTo(x,y);
         else ctx.lineTo(x,y);
       }
       ctx.closePath();ctx.clip();
-      ctx.imageSmoothingEnabled=true;
-      ctx.drawImage(ground,(left+width/2)*sx,(top+height/2)*sy,w*sx,h*sy,left,top,w,h);
+      ctx.drawImage(roof,-width/2,-height/2,width,height);
       ctx.restore();
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?drawCryptObstacle(ctx,paint,p,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p)});
+    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?drawCryptObstacle(ctx,paint,p,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p,surfaces)});
   for (const {span,open} of view.progress.gates??[]) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }
@@ -711,10 +708,9 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   if (trail.ghosts.length) depth.push({y:p.y-.1,draw:()=>drawDodgeGhosts(ctx,trail,images,paint)});
   const heroGlow=flash("player"),heroState=motion.track("hero",{x:p.x,y:p.y,hit:heroGlow,kind:"hero"});
   depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,heroGlow,
-    animate?time:0,animate?heroState.recoil:0)});
+    animate?time:0,animate?heroState.recoil:0,paint)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
-  for (const b of bubbles) drawSpeech(ctx,b);
   for (const shot of view.projectiles) {
     drawShotTrail(ctx,shot,time);
     if (shot.type!=="orb") {
@@ -732,7 +728,6 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
   drawAmbientSky(ctx,view,camera,atmosphere);
   drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
   drawAmbientFront(ctx,view,camera,atmosphere);
-  if (!view.panel) {drawGuide(ctx,view,camera,atmosphere);drawInteractionKey(ctx,view,camera);}
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     const [x,y]=crossingArt.lamp;
     const intensity=nightLevel(view.environment.hour);
@@ -741,6 +736,11 @@ function drawMapArt(ctx,view,images,{camera,atmosphere=true,itemIcons,surfaces,s
       drawGlow(ctx,x+5,y-14,7,"255,207,110",.84*intensity,paint);
     }
   }
+  if (!view.panel) return overlay=>{
+    for (const b of bubbles) drawSpeech(overlay,b);
+    drawGuide(overlay,view,camera,atmosphere);
+    drawInteractionKey(overlay,view,camera);
+  };
 }
 
 // Balão de fala de um morador do editor, acima da cabeça, em unidades do mundo.
@@ -938,11 +938,12 @@ function drawFoeBanner(ctx,view,w,h) {
 function drawInteractionKey(ctx,view,camera) {
   const at=view.interactionPoint;
   if (!at) return;
-  const z=camera?.zoom||1, lift=at.person?residentHeight+16:at.lift??22;
+  const z=camera?.zoom||1, body=residentHeight*(districts[view.zone]?.actorScale??1);
+  const lift=at.person?body+16:at.lift??22;
   ctx.save();
   // Keep the key above the hero's head when standing directly in front of a small prop.
   const aligned=Math.abs(at.x-view.player.x)<10+10/z;
-  const y=aligned?Math.min(at.y-lift,view.player.y-residentHeight-15/z):at.y-lift;
+  const y=aligned?Math.min(at.y-lift,view.player.y-body-15/z):at.y-lift;
   ctx.translate(Math.round(at.x),Math.round(y));ctx.scale(1/z,1/z);
   ctx.fillStyle="rgba(20,24,26,.88)";ctx.strokeStyle="#f2d198";ctx.lineWidth=1.5;
   const key=view.keys?.interact??"E";

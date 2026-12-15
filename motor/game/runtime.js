@@ -13,15 +13,15 @@ const navigationKeys=new Set(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRi
 const debugKey="F1";
 const fullscreenKey="F11";
 const maximumAutoPixelRatio=3;
-// The camera shows 640 x 360 world units on the 960 x 540 logical screen, so the
-// characters read at about twice the old height and the window holds one district block.
-export const worldZoom=1.5;
+// At 960 × 540 each world unit occupies a 2 × 2 block.
+export const worldZoom=2;
 
 /**
  * Carrega a arte dos mapas, ícones e retratos e devolve o jogo pronto para `start()`.
  * `loadImage(url)` é fornecido pelo host (navegador ou @napi-rs/canvas).
  */
 export async function createMapRuntime(canvas,{loadImage,...options}={}) {
+  if (canvas.style) canvas.style.imageRendering="pixelated";
   const images=new Map();
   const load=url=>{
     if (!images.has(url.href)) images.set(url.href,loadImage(url));
@@ -47,7 +47,7 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
   const drawHud=(ctx,view,w,h,camera)=>drawMapHud(ctx,view,w,h,itemIcons,camera);
   const drawItems=(ctx,view,frame)=>drawWorld(ctx,view,{...frame,itemIcons});
   // The full game opens with the film before the title (prologue.js); a host can pass prologue:false.
-  return createGameRuntime(canvas,{prologue:true,...options,drawWorld:drawItems,drawHud,itemIcons});
+  return createGameRuntime(canvas,{prologue:true,...options,pixelWorld:true,drawWorld:drawItems,drawHud,itemIcons});
 }
 
 /**
@@ -58,11 +58,14 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
  */
 export function createGameRuntime(canvas,{
   width,height,pixelRatio,zoom=worldZoom,inputTarget=globalThis.window,scheduler,createSurface,
-  drawWorld,drawHud,getGamepad,title=true,debug=false,...sessionOptions
+  pixelWorld=false,drawWorld,drawHud,getGamepad,title=true,debug=false,...sessionOptions
 }={}) {
   const engine=new Engine(canvas,{width,height,pixelRatio,zoom,scheduler,createSurface});
   const controls=createGameControls({...sessionOptions,title});
   const {camera,surfaces}=engine;
+  // One reusable raster for scenery and actors. Keep text and interface at device resolution.
+  const pixels=pixelWorld ? surfaces.create?.(Math.ceil(engine.width/2),Math.ceil(engine.height/2)) : null;
+  const raster=pixels?.getContext("2d");
   // Everything the runtime attaches to the host, undone by dispose().
   const cleanups=[];
   const fx=new ImpactFeedback();
@@ -105,9 +108,11 @@ export function createGameRuntime(canvas,{
     }
     // A small chamber should fill the viewport without changing the outdoor zoom.
     const b=collision.bounds;
-    const fit=b && controls.session.zone!=="oficina"?Math.max(zoom,camera.screenW/b.w,camera.screenH/b.h):zoom;
+    const base=pixelWorld && controls.session.zone==="crypt" ? zoom*.75 : zoom;
+    const fit=b && controls.session.zone!=="oficina"?Math.max(base,camera.screenW/b.w,camera.screenH/b.h):base;
     if (camera.zoom!==fit) camera.setZoom(fit);
     camera.bounds=b;
+    if (raster) camera.pixelRatio=.5;
     camera.follow(player,dt,collision!==lastCollision);
     lastCollision=collision;
   }
@@ -285,9 +290,25 @@ export function createGameRuntime(canvas,{
       try {
         const offset=impactOffset();
         if (offset.x || offset.y) ctx.translate(offset.x,offset.y);
+        const target=raster??ctx;
+        if (raster) {
+          raster.setTransform(1,0,0,1,0,0);
+          raster.clearRect(0,0,pixels.width,pixels.height);
+          raster.scale(.5,.5);
+        }
+        let overlay;
+        target.save();
+        try {
+          camera.apply(target);
+          overlay=drawWorld(target,view,{camera,alpha,atmosphere:controls.atmosphere,surfaces,
+            scale:camera.zoom*(raster ? .5 : engine.pixelRatio),flash:id=>fx.flash(id),alert:id=>fx.alerted(id)});
+        } finally {target.restore();}
+        if (raster) {
+          ctx.imageSmoothingEnabled=false;
+          ctx.drawImage(pixels,0,0,pixels.width*2,pixels.height*2);
+        }
         camera.apply(ctx);
-        drawWorld(ctx,view,{camera,alpha,atmosphere:controls.atmosphere,surfaces,
-          scale:camera.zoom*engine.pixelRatio,flash:id=>fx.flash(id),alert:id=>fx.alerted(id)});
+        if (typeof overlay==="function") overlay(ctx);
         fx.drawWorld(ctx);
       } finally {ctx.restore();}
       if (!controls.panelOpen) fx.drawScreen(ctx,w,h,view.player);
