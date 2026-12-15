@@ -1,5 +1,11 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Fachadas na 0.10.129
+
+As duas localidades voltam a usar as casas pintadas no terreno. As oito fachadas avulsas da 0.10.125 saíram dos mapas de campanha. Os sprites seguem disponíveis no editor.
+
+Em Vadronia, a loja de palha acompanha a linha da feira e o lote truncado a sudoeste usa uma construção do próprio mercado, espelhada e com janelas voltadas à muralha. Os recortes ficam em `district-props.js` e são compartilhados entre jogo, mapa de pausa e editor. A fumaça e a iluminação usam as coordenadas das pinturas em `ambient.js` e `lights.js`. A máscara de circulação permanece intacta.
+
 ## Personagens na 0.10.128
 
 A grade de 480 × 270 continua no fundo. Herói, moradores e inimigos usam os sprites de origem na resolução lógica da câmera, sem a redução de paleta do terreno. Um contorno escuro de um pixel e luz nas bordas superiores ajudam a distinguir as silhuetas. A escala física e o enquadramento permanecem os da 0.10.127.

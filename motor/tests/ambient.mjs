@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ambientSources, drawAmbientBack, drawAmbientFront, drawAmbientSky } from "../game/ambient-life.js";
 import { paintedAmbient, pieceAmbient } from "../game/data/ambient.js";
+import { cityAt, villageAt } from "../game/data/districts.js";
 import { pieceById } from "../game/scenes.js";
 
 // Contexto de desenho mínimo, sem arc nem gradientes (como os outros mocks dos testes).
@@ -25,13 +26,16 @@ const view=(hour,weather="limpo",scenery=null,zone="village")=>({zone,scenery,
 test("Grünwald tem fumaça, fogueiras, lago, córrego, canteiros e mata marcados",()=>{
   const s=ambientSources("village",null);
   for (const kind of ["smoke","sparks","lake","creek","flowers","fireflies"]) assert.ok(s[kind].length>0,kind);
-  assert.equal(s.smoke.length,paintedAmbient.village.smoke.length+1,"inclui a casa ao sul da vila");
+  assert.deepEqual(s.smoke,paintedAmbient.village.smoke.map(([x,y])=>villageAt(x,y)));
+  assert.ok(s.smoke.some(([x,y])=>x===302-627 && y===434-353),"casa ao sul da forja");
   assert.deepEqual(ambientSources("crypt",null).smoke,[],"a cripta fica de fora");
 });
 
 test("a fumaça de Vadronia sai das chaminés e a iluminação acompanha a avenida",()=>{
   const city=ambientSources("city",null);
-  assert.equal(city.smoke.length,paintedAmbient.city.smoke.length+3);
+  assert.deepEqual(city.smoke,paintedAmbient.city.smoke.map(([x,y])=>cityAt(x,y)));
+  for (const [cx,cy] of [[406,329],[390,436]])
+    assert.ok(city.smoke.some(([x,y])=>x===cx-576 && y===cy-324),"chaminé do mercado ou da muralha");
   assert.ok(city.sparks.length>=3);
   for (const [x,y] of city.moths)
     assert.ok(city.moths.some(([other,row])=>row===y && Math.abs(x+other)<=2));

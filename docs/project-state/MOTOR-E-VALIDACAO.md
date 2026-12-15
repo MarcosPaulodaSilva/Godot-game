@@ -35,6 +35,10 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Fachadas na 0.10.129
+
+Revisão de Grünwald e Vadronia com duas vistas gerais preparadas, cinco posições de câmera no laboratório e repetição automatizada da campanha de perfil médio, semente 1. Os 407 testes passaram. O percurso de arte verificou 92.672 movimentos na vila e 63.608 na cidade sem travamentos em quinas.
+
 ### Personagens na 0.10.128
 
 A câmera amplia o fundo antes de desenhar os personagens e os objetos que podem encobri-los. O teste em 1× e 2× isola o piso dos efeitos atmosféricos e verifica que o herói mantém detalhes menores que os blocos do chão. Os 407 testes passaram. A campanha automatizada de perfil médio e semente 1 permitiu comparar 110 pares de PNGs com enquadramento idêntico.
