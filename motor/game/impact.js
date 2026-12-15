@@ -3,6 +3,8 @@
 // Só apresentação: lê os sinais de Session.cue (via controls.drainFeedback) e nunca altera
 // a simulação ou o save. O runtime congela a lógica durante `hitstop`.
 
+import { drawRelease } from "./crypt-effects.js";
+
 const palettes={
   flesh:["#ffe7b0","#f2b36b","#c9633e"],
   stone:["#e8dcff","#a68bea","#6a54b8"],
@@ -21,7 +23,7 @@ export class ImpactFeedback {
   constructor(seed=0x51f15e) {
     this.seed=seed>>>0;
     this.particles=[];
-    this.rings=[];
+    this.rings=[];this.releases=[];
     this.texts=[];
     this.flashes=new Map();
     this.hitstop=0;
@@ -39,6 +41,10 @@ export class ImpactFeedback {
   // numbers: Opções > Números de dano (the parry and level-up words stay).
   take(cues,{shake=1,numbers=true}={}) {
     for (const c of cues) {
+      if (c.type==="cryptImpact") {
+        this.releases.push({...c,age:0,life:c.shape==="sweep"?.19:.32});
+        continue;
+      }
       if (c.type==="strike") {
         const palette=c.kind==="shadow"?"shadow":c.crypt?"stone":"flesh";
         this.flashes.set(c.id,.11);
@@ -193,6 +199,7 @@ export class ImpactFeedback {
     });
     if (this.particles.length>220) this.particles.splice(0,this.particles.length-220);
     this.texts=this.texts.filter(t=>(t.age+=dt)<t.life);
+    this.releases=this.releases.filter(c=>(c.age+=dt)<c.life);
     this.rings=this.rings.filter(r=>(r.age+=dt)<r.life);
     if (this.cuts) this.cuts=this.cuts.filter(c=>(c.age+=dt)<c.life);
   }
@@ -214,11 +221,12 @@ export class ImpactFeedback {
     return time?Math.min(1,time/.08):0;
   }
   clear() {
-    this.particles=[];this.rings=[];this.texts=[];this.cuts=[];this.flashes.clear();
+    this.particles=[];this.rings=[];this.releases=[];this.texts=[];this.cuts=[];this.flashes.clear();
     this.hitstop=0;this.hurt=0;this.shake.time=0;this.fallen=null;this.banner=null;this.queued=[];this.place=null;this.alerts=new Map();
   }
   // World coordinates, after the scene (the camera transform is already applied).
   drawWorld(ctx) {
+    for (const c of this.releases) drawRelease(ctx,c,this.gentle);
     if (!this.particles.length && !this.texts.length && !this.rings.length && !this.cuts?.length) return;
     ctx.save();
     for (const c of this.cuts??[]) {

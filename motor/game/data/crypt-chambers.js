@@ -25,6 +25,8 @@ export const cryptChambers=[
     north:[{id:"crypt_door_1",x:[0,0,0],to:1,via:"south"}],
     sites:{crypt_inscription:[92,96]},
     enemies:[["crypt-vestige","rune_shard",-150,-50],["crypt-wisp","rune_wisp",170,-96]],
+    // A partir da versão 3, o batedor ocupa o caminho antes da guarda da escada.
+    reinforcements:[["crypt-scout","rune_shard",44,-4],["crypt-vanguard","rune_shard",-48,-96]],
     braziers:[[-334,40],[334,40],[-150,-166],[150,-166]],
     obstacles:[
       [[-236,-70,30,52],[206,-40,30,52]],
@@ -42,6 +44,10 @@ export const cryptChambers=[
     sites:{crypt_chest:[270,150]},
     // A Sentinela guarda a grade principal; o desvio fica livre desde a chegada.
     enemies:[["crypt-sentry","sentry","gate",-92],["crypt-keystone","rune_shard",-170,60]],
+    reinforcements:[
+      ["crypt-watch","rune_shard",168,54],["crypt-post","rune_shard",0,6],
+      ["crypt-beacon","rune_wisp",-64,-148]
+    ],
     braziers:[[-394,30],[394,30],[-394,180],[394,180]],
     obstacles:[
       [[-170,-110,30,60],[140,-110,30,60],[-120,110,46,26],[90,110,46,26]],
@@ -55,6 +61,11 @@ export const cryptChambers=[
     north:[],
     sites:{crypt_branch:[-200,-100]},
     enemies:[],
+    // O vigia central (crypt-branch) muda de forma com a planta.
+    reinforcements:[
+      ["crypt-urn","rune_shard",-196,0],["crypt-bone","rune_shard",190,-20],
+      ["crypt-ember","rune_wisp",-56,-112]
+    ],
     braziers:[[-314,0],[314,0]],
     obstacles:[
       [[-110,-40,26,40],[100,-40,26,40]],
@@ -68,6 +79,10 @@ export const cryptChambers=[
     north:[{id:"crypt_gate_2",x:[0,-200,200],to:4,via:"south",requires:"crypt-captain"}],
     sites:{crypt_altar:[-310,-120]},
     enemies:[["crypt-captain","captain","gate",-30],["crypt-lantern","rune_wisp",230,70]],
+    reinforcements:[
+      ["crypt-brazier","rune_wisp",-230,70],["crypt-flint","rune_shard",-105,20],
+      ["crypt-slate","rune_shard",105,20],["crypt-basalt","rune_shard",0,-118]
+    ],
     braziers:[[-404,20],[404,20],[-404,170],[404,170]],
     obstacles:[
       [[-190,40,30,58],[160,40,30,58],[-60,150,120,22]],
@@ -81,6 +96,10 @@ export const cryptChambers=[
     north:[{id:"crypt_exit",x:[0,0,0],to:"village",requires:"crypt-guardian"}],
     sites:{crypt_reliquary:[112,-200]},
     enemies:[["crypt-guardian","guardian",0,-90],["crypt-shard","rune_shard",-220,-40],["crypt-echo","rune_wisp",230,-150]],
+    reinforcements:[
+      ["crypt-oath","rune_shard",-86,64],["crypt-seal","rune_shard",104,36],
+      ["crypt-chorus","rune_wisp",-100,-144]
+    ],
     braziers:[[-384,40],[384,40],[-84,-236],[84,-236],[-384,200],[384,200]],
     obstacles:[
       [[-260,120,30,60],[230,120,30,60]],

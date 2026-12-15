@@ -30,6 +30,58 @@ const recoilTime=.22;
 
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const easeOut=t=>1-(1-t)*(1-t);
+const cryptMoves={sentry:"cast",rune_wisp:"cast",rune_shard:"dive",hound:"dive",
+  captain:"heavy",guardian:"heavy",husk:"heavy"};
+const recovery={cast:.28,dive:.24,heavy:.36,lane:.4,circle:.46,rune:.33};
+
+// O impacto começa no quadro em que a simulação solta o ataque. O corpo volta
+// ao repouso mais devagar, sem deslocar o centro de colisão ou o alvo do golpe.
+function cryptPose(pose,state) {
+  const release=state.lunge*state.lunge;
+  const ready=easeOut(clamp01(state.charge*1.3))*(1-release);
+  const side=state.side;
+  let advance=0,stretch=0;
+  switch (state.attack) {
+    case "cast": // Suspende o corpo e recua com a saída do orbe.
+      pose.lift+=4*ready+2*release;
+      pose.tilt+=side*(.09*ready-.16*release);
+      advance=2*ready-5*release;
+      stretch=.08*ready-.09*release;
+      break;
+    case "dive":
+      pose.lift+=3*release;
+      advance=6*release-3*ready;
+      stretch=-.16*ready+.05*release;
+      pose.tilt+=side*.17*release;
+      break;
+    case "heavy":
+      pose.tilt+=side*(.19*release-.17*ready);
+      advance=5*release-2*ready;
+      stretch=.06*ready-.12*release;
+      break;
+    case "lane": // O Colosso crava os pés antes da arrancada.
+      pose.tilt+=side*(.14*ready+.24*release);
+      advance=4*release-5*ready;
+      stretch=-.16*ready-.06*release;
+      break;
+    case "circle": // Onda centrada no Guardião, sem avanço na direção do jogador.
+      pose.lift+=7*ready;
+      stretch=.08*ready-.22*release;
+      break;
+    case "rune":
+      pose.lift+=3*ready;
+      pose.tilt+=side*(.16*release-.1*ready);
+      advance=3*release;
+      stretch=.11*ready-.1*release;
+      break;
+  }
+  pose.dx+=state.aimX*advance;
+  pose.dy+=state.aimY*advance*.75;
+  pose.sx-=stretch*.65;
+  pose.sy+=stretch;
+  pose.shadow=Math.min(pose.shadow,1-pose.lift/16);
+  pose.warn=clamp01(state.charge*1.1);
+}
 // Fase própria por personagem, para a vila não respirar em uníssono.
 function seedOf(id) {
   let h=2166136261;
@@ -74,7 +126,8 @@ export function actorPose(state,time,gait=gaits.biped) {
   }
   // Antecipação: agacha, recua o tronco e treme cada vez mais até soltar o golpe.
   const charge=clamp01(state.charge??0);
-  if (charge>0) {
+  if (state.attack) cryptPose(pose,state);
+  else if (charge>0) {
     const k=easeOut(charge);
     pose.sy-=.09*k;pose.sx+=.06*k;
     pose.tilt-=(state.side??1)*.1*k;
@@ -87,7 +140,7 @@ export function actorPose(state,time,gait=gaits.biped) {
   }
   // Golpe solto: avança e se estica na direção do alvo.
   const lunge=clamp01(state.lunge??0);
-  if (lunge>0) {
+  if (!state.attack && lunge>0) {
     const k=Math.sin(lunge*Math.PI);
     pose.dx+=(state.aimX??0)*5*k;pose.dy+=(state.aimY??0)*3*k;
     pose.sx+=.05*k;pose.sy+=.04*k;
@@ -151,7 +204,7 @@ export class MotionTracker {
    * brilho do acerto (impact.js), `toward` o ponto que ele encara num golpe e `look` o que
    * o desenho precisa para repetir o corpo caído (sprite, altura, espelho).
    */
-  track(id,{x,y,windup=0,facing,hit=0,kind,toward,look}) {
+  track(id,{x,y,windup=0,facing,hit=0,kind,toward,look,technique,broken=0}) {
     const dt=this.dt??0;
     let body=this.bodies.get(id);
     if (!body) {
@@ -168,26 +221,42 @@ export class MotionTracker {
     if (Math.abs(x-body.x)>.05) body.side=x>body.x?1:-1;
     else if (facing==="left" || facing==="right") body.side=facing==="right"?1:-1;
     body.x=x;body.y=y;body.kind=kind;
+    const special=this.zone==="crypt" && technique;
+    if (special) windup=special.time;
+    if (broken>0) windup=body.lunge=0;
     if (windup>0) {
-      if (body.windup<=0 || windup>body.windup+.01) body.windupStart=windup;
+      const attack=this.zone==="crypt" ? special?.shape??cryptMoves[kind] : undefined;
+      if (body.windup<=0 || windup>body.windup+.01 || attack!==body.attack) {
+        // A segunda runa começa no mesmo quadro em que explode a primeira.
+        const chained=attack==="rune" && body.attack==="rune" && body.windup>0;
+        body.lunge=chained?recovery.rune:0;
+        body.windupStart=special?.duration??windup;
+        body.attack=attack;
+      }
       body.charge=1-windup/(body.windupStart||windup);
     } else {
       // A preparação terminou sem ser interrompida por um golpe: o ataque sai.
-      if (body.windup>0 && body.windup<.12 && hit<=0) body.lunge=lungeTime;
+      const armored=body.attack==="heavy" || body.attack==="lane" || body.attack==="circle" || body.attack==="rune";
+      if (body.windup>0 && body.windup<.12 && broken<=0 && (hit<=0 || armored))
+        body.lunge=recovery[body.attack]??lungeTime;
       body.charge=0;
     }
     body.windup=windup;
     body.lunge=Math.max(0,body.lunge-dt);
+    if (!body.lunge && windup<=0) body.attack=undefined;
     if (hit>.6 && body.recoil<recoilTime*.5) body.recoil=recoilTime;
     body.recoil=Math.max(0,body.recoil-dt);
-    if (toward) {
+    // A esquiva do jogador não gira a investida nem muda o ponto marcado.
+    if (special?.shape==="lane") toward={x:x+special.dx,y:y+special.dy};
+    if (special?.shape==="rune") toward=special;
+    if (toward && !(body.attack && body.lunge>0)) {
       const d=Math.hypot(toward.x-x,toward.y-y)||1;
       body.aimX=(toward.x-x)/d;body.aimY=(toward.y-y)/d;
-      if (Math.abs(body.aimX)>.2) body.side=body.aimX>0?1:-1;
     }
+    if (Math.abs(body.aimX)>.2) body.side=body.aimX>0?1:-1;
     if (look) Object.assign(body,look);
     return {seed:body.seed,move:clamp01(body.speed/30),stride:body.stride,side:body.side??1,
-      charge:body.charge,lunge:body.lunge/lungeTime,recoil:body.recoil/recoilTime,
+      attack:body.attack,charge:body.charge,lunge:body.lunge/(recovery[body.attack]??lungeTime),recoil:body.recoil/recoilTime,
       aimX:body.aimX??0,aimY:body.aimY??0};
   }
   /**

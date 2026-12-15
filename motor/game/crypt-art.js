@@ -17,16 +17,18 @@ function cached(ctx,{surfaces,scale=1}={},key,x,y,w,h,paint) {
   surfaces.draw(ctx,key,x,y,w,h,g=>{g.translate(-x,-y);paint(g);},scale);
 }
 
-// The carved circle in the middle of each chamber: the larger the chamber's rank, the
-// larger the circle (the Guardian's nave has the widest).
-const markColors=["#655650","#536169","#594e66"];
+// Incrustações foscas. Só os avisos de combate usam bordas luminosas.
+const markColors=["#655650","#536169","#685d56"];
 export function drawCryptFloorMarks(ctx,cache,[cx,cy],style=0,chamber=0) {
   const r=46+chamber*5;
-  cached(ctx,cache,`crypt:floor-marks:${chamber}`,cx-r-2,cy-r*.5-2,r*2+4,r+4,g=>paintFloorMarks(g,cx,cy,r,markColors[style]));
+  cached(ctx,cache,`crypt:floor-marks:${chamber}`,cx-r-2,cy-r*.5-2,r*2+4,r+4,g=>paintFloorMarks(g,cx,cy,r,markColors[style],chamber));
 }
 
-function paintFloorMarks(ctx,cx,cy,r,color) {
+function paintFloorMarks(ctx,cx,cy,r,color,chamber) {
   ctx.save();ctx.lineWidth=2;
+  if (chamber===4) {
+    ctx.beginPath();ctx.rect(cx-r-2,cy-r,r-21,2*r);ctx.rect(cx+23,cy-r,r-21,2*r);ctx.clip();
+  }
   ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(cx,cy,r,r*.47,0,0,Math.PI*2);ctx.stroke();
   ctx.lineWidth=1;
   ctx.beginPath();ctx.ellipse(cx,cy,r*.82,r*.38,0,0,Math.PI*2);ctx.stroke();
@@ -37,7 +39,29 @@ function paintFloorMarks(ctx,cx,cy,r,color) {
     ctx.lineTo(cx+dx*r*.97,cy+dy*r*.97);ctx.stroke();
   }
   ctx.lineWidth=1.5;
-  rune(ctx,cx,cy,r*.58,r*.255);
+  if (chamber===1) {
+    // Três raios partem de uma só pedra na sala da Sentinela.
+    for (const side of [-1,0,1]) {
+      ctx.beginPath();ctx.moveTo(cx,cy-r*.2);ctx.lineTo(cx+side*17,cy+5);ctx.stroke();
+      rune(ctx,cx+side*17,cy+9,4,4);
+    }
+  } else if (chamber===2) {
+    for (const side of [-1,1]) {
+      rune(ctx,cx+side*9,cy,14,10);
+      rune(ctx,cx+side*9,cy,6,4);
+    }
+  } else if (chamber===3) {
+    for (const offset of [-10,0,10]) {
+      ctx.beginPath();ctx.moveTo(cx-18,cy+offset-4);ctx.lineTo(cx,cy+offset+3);
+      ctx.lineTo(cx+18,cy+offset-4);ctx.stroke();
+    }
+  } else if (chamber===4) {
+    // O tapete da nave corre pelo centro. A cantaria termina nas duas bordas.
+    for (const side of [-1,1]) {
+      rune(ctx,cx+side*35,cy,9,14);
+      rune(ctx,cx+side*35,cy,4,7);
+    }
+  } else rune(ctx,cx,cy,r*.58,r*.255);
   for (const x of [-r+10,r-10]) rune(ctx,cx+x,cy,4,3);
   ctx.restore();
 }

@@ -454,6 +454,7 @@ test("campanha percorrida a pé, com combate e aproximação sem casamento",()=>
   defeat(g,"crypt-sentry");
   assert.ok(walkDoor(g,"crypt_gate_1"));
   defeat(g,"crypt-captain");
+  talk(g,"crypt_altar","claim");
   assert.ok(walkDoor(g,"crypt_gate_2"));
   defeat(g,"crypt-guardian");
   assert.ok(talk(g,"crypt_reliquary").choices.some(c=>c.id==="shard"));

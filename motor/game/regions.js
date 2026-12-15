@@ -387,17 +387,22 @@ export const cryptBraziers=cryptChambers.flatMap((chamber,i)=>chamber.braziers.m
 export function cryptMasonry(layout,chamber=null) {
   return chamber==null?layout.obstacles.flat():layout.obstacles[chamber]??[];
 }
-const supportIds=new Set(["crypt-vestige","crypt-wisp","crypt-keystone","crypt-lantern","crypt-shard","crypt-echo"]);
 export function cryptEnemies(expedition) {
   const layout=cryptLayout(expedition?.seed??null);
-  const all=cryptChambers.flatMap((chamber,i)=>chamber.enemies.map(([id,kind,x,y])=>{
-    const gate=chamber.north.find(door=>door.requires===id || door.requires && x==="gate");
-    const lx=x==="gate"?gate.x[layout.variant]:x;
-    return [id,kind,...chamberAt(i,[lx,y])];
-  }));
-  const bosses=all.filter(([id])=>!supportIds.has(id));
-  const support=expedition?.encounterVersion===2?all.filter(([id])=>supportIds.has(id)):[];
-  return [...bosses,...(expedition?layout.branch:[]),...support];
+  // Preserve a guarnição e a ordem de uma expedição já salva, inclusive ao voltar de outra sala.
+  const version=expedition?.encounterVersion??1;
+  const bosses=[],support=[],reinforcements=[];
+  for (const [i,chamber] of cryptChambers.entries()) {
+    for (const [id,kind,x,y] of chamber.enemies) {
+      const gate=chamber.north.find(door=>door.requires===id);
+      if (gate) {
+        bosses.push([id,kind,...chamberAt(i,[x==="gate"?gate.x[layout.variant]:x,y])]);
+      } else if (version>=2) support.push([id,kind,...chamberAt(i,[x,y])]);
+    }
+    if (version>=3) for (const [id,kind,x,y] of chamber.reinforcements)
+      reinforcements.push([id,kind,...chamberAt(i,[x,y])]);
+  }
+  return [...bosses,...(expedition?layout.branch:[]),...support,...reinforcements];
 }
 regions.crypt.enemies=cryptEnemies(null);
 

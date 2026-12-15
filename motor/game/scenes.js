@@ -270,7 +270,7 @@ export function protectedPoints(zone) {
   // The hall also keeps the arrival back from the Archive and the Archive door itself.
   const extra=zone==="village"?[nightSpawns,ambushSpawns]:zone==="hall"?[[238,133],[262,135],[262,150]]:
     zone==="crypt"?cryptVariants.flatMap(seed=>[
-      ...cryptEnemies({seed,layoutVersion:3,encounterVersion:2}),
+      ...cryptEnemies({seed,layoutVersion:3,encounterVersion:3}),
       // Every door of every chamber: the approach, the doorway and the arrival beyond it.
       ...cryptChambers.flatMap((c,i)=>cryptDoors(i,seed).flatMap(d=>{
         const x=(d.span[0]+d.span[1])/2;

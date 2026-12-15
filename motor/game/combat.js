@@ -10,16 +10,18 @@ const defs = {
   bandit:{hp:42, damage:12, speed:65, reach:32, windup:.53},
   veteran:{hp:65, damage:23, speed:66, reach:38, windup:.56, poise:30, combo:2},
   archer:{hp:34, damage:8, speed:56, reach:146, windup:.62, projectile:"arrow"},
-  sentry:{hp:46, damage:12, speed:48, reach:120, windup:.60, projectile:"orb"},
-  captain:{hp:95, damage:21, speed:57, reach:40, windup:.65, poise:48},
+  sentry:{hp:76, poise:32, damage:12, speed:48, reach:120, windup:.90, projectile:"orb"},
+  captain:{hp:135, damage:21, speed:57, reach:40, windup:.65, poise:48},
   guardian:{hp:280, damage:26, speed:54, reach:49, windup:.78, poise:80},
-  rune_shard:{hp:34,damage:8,speed:83,reach:27,windup:.34},
-  rune_wisp:{hp:30,damage:7,speed:38,reach:111,windup:.78,projectile:"orb"},
+  rune_shard:{hp:34,damage:8,speed:83,reach:27,windup:.50},
+  rune_wisp:{hp:30,damage:7,speed:38,reach:111,windup:.82,projectile:"orb"},
   shadow:{hp:28, damage:9, speed:71, reach:28, windup:.37}
 };
 export const isEnemyKind=kind=>Object.hasOwn(defs,kind);
 // What the screen needs to warn of a blow: how far it lands (the same reach + 5 the hit test
 // uses) and whether it flies as a shot instead.
+const fan=[-.24,0,.24],single=[0];
+export const projectileAngles=id=>id==="crypt-sentry"?fan:single;
 export const blowReach=kind=>defs[kind]?{reach:defs[kind].reach+5,ranged:!!defs[kind].projectile}:null;
 // Poise (postura): light foes flinch at every blow, but a husk, a veteran, the Colossus and the
 // Guardian keep their swing until enough force breaks their stance. A broken stance leaves
@@ -188,6 +190,8 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
     const along=(line.x*attack.dx+line.y*attack.dy)*line.d;
     const lateral=Math.abs(line.x*attack.dy-line.y*attack.dx)*line.d;
     const origin=attack.shape==="rune"?{x:attack.x,y:attack.y}:e;
+    cue(session,"cryptImpact",{x:origin.x,y:origin.y,shape:attack.shape,dx:attack.dx,dy:attack.dy,
+      range:attack.range,halfWidth:attack.halfWidth});
     const impact=origin===e?line:direction(origin,p);
     const inZone=rush ? along>=-p.r && along<=attack.range && lateral<=attack.halfWidth : impact.d<=attack.range;
     const inReach=inZone && clearSight(col,origin,impact);
@@ -212,14 +216,15 @@ function cryptTechnique(e,session,dt,line,kit,facing) {
       if (guardLine.d<=attack.range && clearSight(col,origin,guardLine)) woundKonrad(session,guard,14);
     }
     if (attack.shape==="rune" && attack.remaining>0) {
+      cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind,technique:"rune"});
       e.technique={...attack,x:p.x,y:p.y,duration:.84,time:.84,remaining:attack.remaining-1};
     }
     return true;
   }
 
   if (line.d>(rush?120:112) || !clearSight(col,e,line)) return false;
-  e.techniqueWait=Math.max(0,(e.techniqueWait??(rush?1.35:1.7))-dt);
-  if (e.techniqueWait>0) return false;
+  e.techniqueWait=Math.max(0,(e.techniqueWait??(rush?.32:.68))-dt);
+  if (e.techniqueWait>0 || e.windup>0 || e.recovery>0) return false;
   const rune=secondPhase && e.nextRune===true;
   const duration=rush?.82:rune?.95:secondPhase?.72:.98;
   if (secondPhase) e.nextRune=!rune;
@@ -417,7 +422,8 @@ export function stepCombat(session, dt, input) {
     e.retaliates=Math.max(0,(e.retaliates??0)-dt);
     const guard=session.residents.konrad;
     const guardLine=guard && !guard.inside && e.retaliates>0 && e.kind!=="shadow" ? direction(e,guard):null;
-    const targetGuard=guardLine && guardLine.d<=playerLine.d+18 && clearSight(col,e,guardLine);
+    const targetGuard=guardLine && (session.zone==="crypt" && e.windup>0 ? e.windupGuard :
+      guardLine.d<=playerLine.d+18 && clearSight(col,e,guardLine));
     let line=targetGuard?guardLine:playerLine;
     const visible=line.d<=175 && clearSight(col,e,line);
     if (e.kind==="shadow" && (line.d>138 || !visible)) {
@@ -473,7 +479,7 @@ export function stepCombat(session, dt, input) {
           else e.combo=0;
         }
         if (def.projectile && line.d<=def.reach+10 && clearSight(col,e,line)) {
-          const spread=e.id==="crypt-sentry"?[-.24,0,.24]:[0];
+          const spread=projectileAngles(e.id);
           cue(session,"shot",{x:e.x,y:e.y,projectile:def.projectile});
           const speed=def.projectile==="orb"?125:200;
           for (const angle of spread) {
@@ -484,6 +490,8 @@ export function stepCombat(session, dt, input) {
           }
           continue;
         }
+        if (!def.projectile && session.zone==="crypt")
+          cue(session,"cryptImpact",{x:e.x,y:e.y,shape:"sweep",dx:line.x,dy:line.y,range:def.reach+5});
         if (!def.projectile && targetGuard && line.d<=def.reach+5) {
           woundKonrad(session,guard,Math.max(1,Math.floor(power(e,def.damage)*.65)));
           continue;
@@ -519,7 +527,7 @@ export function stepCombat(session, dt, input) {
       e.windupGuard=!!targetGuard;
       e.followUp=false;
       // Heavy blows announce themselves; quick foes would turn the warning into noise.
-      if (heavy || e.kind==="veteran") cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind});
+      if (heavy || e.kind==="veteran" || e.id==="crypt-sentry") cue(session,"telegraph",{x:e.x,y:e.y,kind:e.kind});
     }
     else if (!e.recovery) {
       const speed=def.speed*(e.kind==="shadow"?shadowSpeedFactor(e,session.campaign):1)*(goal.returning?.55:1);

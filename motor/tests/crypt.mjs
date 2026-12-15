@@ -5,7 +5,8 @@ import { Session } from "../game/session.js";
 import { buildCollision, cryptBraziers, cryptChamberOf, cryptChamberRect, cryptDoors, cryptEnemies, cryptScenery, regions, travelOffer } from "../game/regions.js";
 import { cryptChambers, cryptPath } from "../game/data/crypt-chambers.js";
 import { route } from "../game/routes.js";
-import { createEnemy } from "../game/combat.js";
+import { cryptWarning } from "../game/crypt-effects.js";
+import { createEnemy, projectileAngles } from "../game/combat.js";
 
 const dt=1/60;
 const tick=(g,n,input)=>{for (let i=0;i<n;i++) g.step(dt,input);};
@@ -37,14 +38,42 @@ test("a cripta é uma sequência de câmaras separadas, cada uma maior que a tel
       }
       for (const [id,site] of Object.entries(regions.crypt.sites)) if (cryptChamberOf(...site)===i)
         assert.ok(route(collision,start,point(site),7).length,id);
-      for (const [id,,x,y] of cryptEnemies({seed,encounterVersion:2})) if (cryptChamberOf(x,y)===i)
-        assert.equal(collision.blocked(x,y,7),false,id);
+      const roster=cryptEnemies({seed,encounterVersion:3}).filter(([, ,x,y])=>cryptChamberOf(x,y)===i);
+      assert.equal(roster.length,[4,5,4,6,6][i]);
+      assert.ok(roster.some(([,kind])=>kind==="rune_shard"));
+      assert.ok(roster.some(([,kind])=>kind==="rune_wisp"));
+      for (const [index,def] of roster.entries()) {
+        const {id,x,y,r}=createEnemy(def);
+        assert.equal(collision.blocked(x,y,r),false,id);
+        assert.ok(route(collision,start,{x,y},7).length,id);
+        assert.ok(Math.hypot(x-start.x,y-start.y)>150,id);
+        for (const [other,,ox,oy] of roster.slice(index+1))
+          assert.ok(Math.hypot(x-ox,y-oy)>54,`${id} / ${other}`);
+      }
     }
   }
   assert.equal(offsets.size,3,"cada planta muda o lugar das grades");
   // The path: entrance, Sentinel, Colossus, Guardian; the ossuary hangs off the Sentinel's hall.
   assert.deepEqual(cryptPath.map(i=>cryptChambers[i].enemies.map(([id])=>id).find(id=>/sentry|captain|guardian/.test(id))??null),
     [null,"crypt-sentry","crypt-captain","crypt-guardian"]);
+});
+
+test("retomar uma expedição antiga conserva a guarnição até a próxima incursão",()=>{
+  const g=new Session({slot:"laboratorio"});
+  g.beginExpedition();
+  g.campaign.expedition.encounterVersion=2;
+  g.place("crypt",[0,280]);
+  g.enemies[0].hp=7;
+  g.save();
+  assert.ok(g.load());
+  assert.equal(g.enemies[0].hp,7);
+  g.place("crypt",cryptChambers[1].center);
+  assert.deepEqual(g.enemies.map(e=>e.id),["crypt-sentry","crypt-keystone"]);
+  g.campaign.expedition.finished=true;
+  g.place("village");
+  g.beginExpedition();
+  g.place("crypt",[0,280]);
+  assert.equal(g.enemies.length,4);
 });
 
 test("a expedição reabre a mesma planta e um save da cripta antiga continua na câmara certa",()=>{
@@ -112,9 +141,14 @@ test("investida do Colosso mantém a direção do aviso e permite desvio lateral
   g.save();
   tick(g,22,{x:1});
   assert.equal(e.technique.dx,0);
+  assert.match(cryptWarning(g.worldView()).instruction,/faixa/);
+  assert.ok(!g.drainFeedback().some(c=>c.type==="cryptImpact"));
   tick(g,28);
   assert.equal(g.player.hp,g.player.maxHp);
   assert.ok(e.y>236);
+  const impacts=g.drainFeedback().filter(c=>c.type==="cryptImpact");
+  assert.equal(impacts.length,1);
+  assert.deepEqual([impacts[0].shape,impacts[0].y,impacts[0].range],["lane",236,warning.range]);
   assert.equal(g.view().expedition.danger.length,0);
 
   const parry=encounter("captain");
@@ -200,7 +234,8 @@ test("as três plantas abrigam a guarnição rúnica e cada forma tem um sprite"
         group.push(actor);
       }
     }
-    assert.equal(group.length,10);
+    assert.equal(group.length,25);
+    assert.equal(new Set(group.map(actor=>actor.id)).size,25);
     assert.deepEqual([...new Set(group.map(e=>e.sprite))].sort(),
       ["rune_colossus","rune_guardian","rune_sentry","rune_shard","rune_wisp"]);
     for (const sprite of new Set(group.map(e=>e.sprite))) {
@@ -208,6 +243,9 @@ test("as três plantas abrigam a guarnição rúnica e cada forma tem um sprite"
       assert.equal(header.subarray(1,4).toString(),"PNG");
     }
     assert.equal(cryptEnemies({...g.campaign.expedition,encounterVersion:undefined}).length,4);
+    const old=cryptEnemies({...g.campaign.expedition,encounterVersion:2});
+    assert.equal(old.length,10);
+    assert.deepEqual(cryptEnemies(g.campaign.expedition).slice(0,10),old);
   }
 });
 
@@ -220,6 +258,7 @@ test("o Guardião marca duas posições em sequência e Konrad sai da primeira r
   g.step(dt);
   const [first]=g.view().expedition.danger;
   assert.equal(first.shape,"rune");
+  assert.match(cryptWarning(g.worldView()).title,/1\/2/);
   assert.deepEqual([first.x,first.y],[0,280]);
   assert.equal(g.residents.konrad.activity,"afastando-se da runa");
   const hp=g.player.hp;
@@ -228,6 +267,9 @@ test("o Guardião marca duas posições em sequência e Konrad sai da primeira r
   const [second]=g.view().expedition.danger;
   assert.equal(second.shape,"rune");
   assert.equal(second.remaining,0);
+  assert.match(cryptWarning(g.worldView()).title,/2\/2/);
+  const release=g.drainFeedback().find(c=>c.type==="cryptImpact");
+  assert.deepEqual([release.x,release.y,release.range],[first.x,first.y,first.range]);
   assert.ok(second.x>first.x+first.range);
   assert.equal(g.player.hp,hp);
   assert.equal(g.campaign.flags.konradHp,undefined);
@@ -245,10 +287,15 @@ test("Sentinela dos Glifos abre um leque de orbes distinto de uma Fagulha Rúnic
   s.lab.visit("crypt");
   const {x,y}=s.player;
   const sentry=createEnemy(["crypt-sentry","sentry",x,y-80]);
-  sentry.windup=dt;
   s.enemies=[sentry];
   s.step(dt);
+  assert.match(cryptWarning(s.worldView()).title,/Salva tripla/);
+  tick(s,53);
+  assert.equal(s.projectiles.length,0);
+  s.step(dt);
   assert.equal(s.projectiles.length,3);
+  for (const [i,shot] of s.projectiles.entries())
+    assert.ok(Math.abs(Math.atan2(-shot.vx,shot.vy)-projectileAngles(sentry.id)[i])<1e-6);
   assert.ok(s.projectiles.every(p=>p.type==="orb" && p.owner===sentry.id));
   assert.ok(s.projectiles[0].vx>0 && s.projectiles[2].vx<0);
   const wisp=createEnemy(["wisp-test","rune_wisp",x,y-80]);
@@ -305,6 +352,10 @@ test("a cripta orienta até os três guardiões sem apagar a missão escolhida n
     s.cleared[id]=true;
   }
   assert.equal(s.worldView().objective.id,"road");
+  assert.match(s.worldView().objective.instruction,/Konrad/);
+  s.lab.visit("crypt","crypt_reliquary");
+  assert.match(s.worldView().objective.instruction,/relicário/);
+  s.interact("crypt_reliquary","claim");
   assert.match(s.worldView().objective.instruction,/Konrad/);
 });
 

@@ -20,6 +20,7 @@ import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere, nightLevel } from "./atmosphere.js";
 import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
 import { ambientFolk } from "./ambient-folk.js";
+import { drawTechnique, drawAim, drawOrb, cryptWarning } from "./crypt-effects.js";
 import { blowReach } from "./combat.js";
 import { drawAmbientBack, drawAmbientFront, drawAmbientSky } from "./ambient-life.js";
 import { drawSkillIcon } from "./skill-icons.js";
@@ -471,26 +472,6 @@ function drawWarmLights(ctx,camera,props,paint) {
   }
 }
 
-function drawDanger(ctx,enemies) {
-  for (const enemy of enemies) {
-    const attack=enemy.technique;
-    if (!attack || attack.time<=0) continue;
-    const progress=1-attack.time/attack.duration;
-    const rune=attack.shape==="rune";
-    ctx.save();
-    ctx.translate(rune?attack.x:enemy.x,rune?attack.y:enemy.y);
-    ctx.fillStyle=rune?`rgba(150,104,215,${.16+progress*.26})`:
-      `rgba(197,116,91,${.15+progress*.23})`;
-    ctx.strokeStyle=rune?"#c2a8ed":"#e3ac79";ctx.lineWidth=2;
-    ctx.beginPath();
-    if (attack.shape==="lane") {
-      ctx.rotate(Math.atan2(attack.dy,attack.dx));
-      ctx.rect(0,-attack.halfWidth,attack.range,attack.halfWidth*2);
-    } else ctx.arc(0,0,attack.range,0,Math.PI*2);
-    ctx.fill();ctx.stroke();
-    ctx.restore();
-  }
-}
 
 // An item left on the ground: a shadow, its icon at a readable size and a ring when it can be picked up.
 const pileGlow={uncommon:"140,214,140",rare:"120,172,245",epic:"196,150,240",legendary:"245,198,112"};
@@ -601,8 +582,10 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
       props.push({sconce:true,x,y,w:10,light:0});
   }
   if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
-  if (view.zone==="crypt") drawDanger(ctx,view.enemies);
   if (beginForeground) ctx=beginForeground();
+  const charging=[];
+  if (view.zone==="crypt") for (const e of view.enemies)
+    if (e.technique && !e.fading) drawTechnique(ctx,e);
   const depth=[];
   for (const {outline,y,left,top,w,h} of map?.roofs??[]) {
     if (!insideCamera(camera,left+w/2,top+h/2,Math.max(w,h))) continue;
@@ -676,10 +659,16 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     const side=(e.facing==="left" || e.facing==="right") && images.get("actor/"+sideFoes[e.kind]?.[0])?sideFoes[e.kind]:null;
     const height=(side?.[1]??largeEnemies[e.kind]??enemyHeight)*actorScale;
     const name=side?.[0]??foes[e.kind]??"outlaw",mirror=e.facing==="left",hit=flash(e.id);
-    const state=motion.track("e:"+e.id,{x:e.x,y:e.y,windup:e.windup,facing:e.facing,hit,kind:e.kind,
-      toward:hero,look:{sprite:name,height,mirror}});
+    const target=e.windupGuard?view.residents.find(a=>a.id==="konrad")??hero:hero;
+    const state=motion.track("e:"+e.id,{technique:e.technique,broken:e.broken,x:e.x,y:e.y,windup:e.windup,facing:e.facing,hit,kind:e.kind,
+      toward:target,look:{sprite:name,height,mirror}});
     if (!insideCamera(camera,e.x,e.y,82)) continue;
-    if (e.windup>0 && !e.fading) drawBlowWarning(ctx,e,state,hero,time);
+    if (e.windup>0 && !e.fading) {
+      if (view.zone==="crypt" && (e.kind==="sentry" || e.kind==="rune_wisp")) {
+        drawAim(ctx,e,target,state.charge);
+        charging.push({x:e.x,y:e.y-height*.48*Math.min(1,(1-state.charge)*4),charge:state.charge});
+      } else drawBlowWarning(ctx,e,state,target,time);
+    }
     depth.push({y:e.y,draw:()=>{
       const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
       if (!e.fading) foeRing(ctx,e,height,near);
@@ -724,6 +713,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {
+    if (shot.type==="orb" && view.zone==="crypt") continue;
     drawShotTrail(ctx,shot,time);
     if (shot.type!=="orb") {
       gearSprite(ctx,images,"arrow",shot.x-5*actorScale,shot.y-5*actorScale,15*actorScale,Math.atan2(shot.vy,shot.vx));
@@ -736,6 +726,10 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   if (view.zone==="crypt") drawCryptDarkness(ctx,camera,
     cryptLights(view,props,sceneryLights(scene),{seconds:time,flicker:atmosphere}),
     {style:view.progress.style??0,surfaces,seconds:time,effects:atmosphere});
+  if (view.zone==="crypt") {
+    for (const core of charging) drawOrb(ctx,core,time,core.charge);
+    for (const shot of view.projectiles) if (shot.type==="orb") drawOrb(ctx,shot,time);
+  }
   drawAmbientBack(ctx,view,camera,atmosphere);
   drawAmbientSky(ctx,view,camera,atmosphere);
   drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
@@ -928,7 +922,7 @@ function drawEdgeGuide(ctx,view,camera,w,h,occupied) {
 // A great foe engaged in a fight gets its name and a wide life bar above the prompt line.
 function drawFoeBanner(ctx,view,w,h) {
   const p=view.player;
-  const boss=view.enemies?.filter(e=>e.name && largeEnemies[e.kind]>=46 && !e.fading &&
+  const boss=view.enemies?.filter(e=>e.name && largeEnemies[e.kind]>=42 && !e.fading &&
     Math.hypot(e.x-p.x,e.y-p.y)<foeSight).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
   if (!boss) return;
   // In the crypt the gauges sit above the belt. Keep the central approach clear.
@@ -943,7 +937,7 @@ function drawFoeBanner(ctx,view,w,h) {
   ctx.fillText(boss.name,x,y-5,width-ctx.measureText(hp).width-8);
   ctx.font="11px system-ui, sans-serif";ctx.fillStyle="#cdbf98";ctx.fillText(hp,x+width-ctx.measureText(hp).width,y-5);
   ctx.fillStyle="#3a2023";ctx.fillRect(x,y+1,width,8);
-  ctx.fillStyle=boss.windup>0?"#e9a25a":"#c9433b";ctx.fillRect(x,y+1,width*Math.max(0,boss.hp)/boss.maxHp,8);
+  ctx.fillStyle=boss.windup>0 || boss.technique?"#e9a25a":"#c9433b";ctx.fillRect(x,y+1,width*Math.max(0,boss.hp)/boss.maxHp,8);
   return {x:x-8,y:y-20,w:width+16,h:36};
 }
 // The E key floats over what it would use, so with a crate, a chest and a person side by
@@ -1022,8 +1016,9 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
   const heroScreen=camera?projectGuide(p,camera):null;
   const nearCorner=heroScreen && heroScreen.x<390 && heroScreen.y<Math.min(220,h*.47);
   let noticeY=statsOffset?65:58,letterHit=null;
-  if (view.objective && !view.announcing) {
-    const {title,instruction,progress}=view.objective;
+  const objective=(view.zone==="crypt" && cryptWarning(view)) || view.objective;
+  if (objective && !view.announcing) {
+    const {title,instruction,progress}=objective;
     ctx.font="13px system-ui, sans-serif";
     const wide=Math.min(345,w-34);
     const lines=[instruction,progress?.map(q=>`${q.label} ${q.have}/${q.need}`).join(" · ")]
@@ -1043,7 +1038,7 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     lines.forEach((line,i)=>ctx.fillText(line,28,noticeY+37+i*17));
     noticeY+=height+7;
   }
-  if (view.letter) {
+  if (view.letter && !view.enemies?.some(e=>view.zone==="crypt" && e.name && !e.fading && Math.hypot(e.x-p.x,e.y-p.y)<175)) {
     const label="✉  Carta de "+view.letter.from.split(" ")[0];
     ctx.font="600 14px system-ui, sans-serif";
     const width=ctx.measureText(label).width+24,height=32;
@@ -1144,7 +1139,7 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
   const notice=view.notices?.filter(n=>n.tone!=="title").findLast(n=>["quest","use","warn"].includes(n.tone))??view.notices?.filter(n=>n.tone!=="title").at(-1);
   if (notice) {
     const fade=Math.max(0,Math.min(1,(notice.life-notice.age)/.6));
-    const lines=wrapText(ctx,notice.text,Math.min(w-56,490));
+    const lines=wrapText(ctx,notice.text,Math.min(w-56,view.zone==="crypt"?Math.max(200,Math.min(310,w*.38)):490));
     const width=Math.min(w-34,Math.max(...lines.map(line=>ctx.measureText(line).width))+22);
     const height=23+16*(lines.length-1);
     if (view.announcing || nearCorner) noticeY=Math.max(58,h-(statsOffset?109:61)-height);

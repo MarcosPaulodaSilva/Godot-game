@@ -219,7 +219,7 @@ test("a camada da cripta vale nas três plantas e nunca fecha portões nem a sa�
   assert.deepEqual(sceneSolids(scene,protectedPoints("crypt")).skipped,[]);
   for (const seed of [0,1,2]) {
     const s=new Session();
-    s.campaign.expedition={seed,layoutVersion:3,encounterVersion:2};
+    s.campaign.expedition={seed,layoutVersion:3,encounterVersion:3};
     s.place("crypt");
     assert.ok(s.worldView().scenery.objetos.length>10);
     assert.ok(!s.collision.blocked(0,280,7),"chegada livre");

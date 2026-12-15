@@ -220,7 +220,7 @@ export class Session {
         .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
         sprite:this.zone==="crypt"?cryptActor(e).sprite:e.kind,facing:e.facing,frame:e.frame,
-        hp:e.hp,maxHp:e.maxHp,windup:e.windup,fading:!!e.fading,name:this.zone==="crypt"?cryptActor(e).name:null,technique:e.technique?{...e.technique}:null,
+        hp:e.hp,maxHp:e.maxHp,windup:e.windup,windupGuard:!!e.windupGuard,fading:!!e.fading,name:this.zone==="crypt"?cryptActor(e).name:null,technique:e.technique?{...e.technique}:null,
         poise:poiseOf(e)?Math.min(1,(e.poiseHit??0)/poiseOf(e)):null,broken:e.broken??0})),
       projectiles:this.projectiles.map(shot=>({...shot})),
       belt:this.beltSlots().map((id,i)=>({id,key:i+1,count:id?this.campaign.bag[id]??0:0,
@@ -736,7 +736,7 @@ export class Session {
       && this.campaign.quests.old_marks!=="done" && !atMarkedStone(where))
       return {text:"Elara guarda o carvão. «Mostre-me a inscrição quando chegarmos à Pedra Marcada, perto do ancoradouro.»",choices:[]};
     if (id==="crypt_inscription") {
-      return {text:"Ninguém sabe ler os sinais gravados. Ao lado deles, alguém que voltou daqui riscou avisos a carvão: «Saia da linha quando o Colosso firmar os braços no chão. Se a pedra tremer, afaste-se do Guardião. Se um círculo acender sob seus pés, saia dele e espere o segundo sinal.»",choices:[]};
+      return {text:"Ninguém sabe ler os sinais gravados. Ao lado deles, alguém que voltou daqui riscou avisos a carvão: «A Sentinela atira três esferas azuis. Um aparo certeiro as devolve. Quando o Colosso baixar os braços, saia da faixa. Fuja da onda do Guardião. Se o ouro acender sob seus pés, corra. A segunda marca vem logo atrás.»",choices:[]};
     }
     if (id==="crypt_reliquary" && this.zone==="crypt" && this.cleared["crypt-guardian"]) {
       const shard=shardAtReliquary(this.campaign,choice);
@@ -1003,7 +1003,7 @@ export class Session {
       const number=(previous?.number??0)+1;
       let seed=1000+37*number+this.level;
       if (previous?.layoutVersion>=2 && cryptVariant(seed)===cryptVariant(previous.seed)) seed++;
-      this.campaign.expedition={number,seed,layoutVersion:3,encounterVersion:2,opened:{},riskLoot:{},finished:false};
+      this.campaign.expedition={number,seed,layoutVersion:3,encounterVersion:3,opened:{},riskLoot:{},finished:false};
       // A new expedition draws a new crypt; whatever was left on the old floor stays behind.
       delete this.ground.crypt;
       if (previous?.finished) {

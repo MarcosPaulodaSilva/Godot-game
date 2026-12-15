@@ -1,5 +1,11 @@
 # Novas plantas de Grünwald e Vadronia
 
+## Cripta na 0.10.132
+
+As gravuras foscas de `motor/game/crypt-art.js` diferenciam as salas pela pedra central, pelos três raios da Sentinela, pelos losangos do Ossuário, pelas setas do Colosso e pelas duas incrustações laterais da nave. O tapete central fica livre.
+
+As marcas de combate em `motor/game/crypt-effects.js` usam o chão como referência. As esferas azuis deixam uma cauda e mudam para verde após aparo. A faixa de investida tem setas, a onda abre um círculo e a runa dourada tem dois quadrados entrelaçados. O contorno em movimento alcança a borda no instante do golpe.
+
 ## Detalhes desenhados na 0.10.130
 
 As esquadrias e placas de Grünwald e Vadronia estão em `motor/game/data/facades.js`. Os centros usam a grade do distrito a partir do canto superior esquerdo. As luzes noturnas em `lights.js` usam os pixels da pintura de origem. Ao mover uma janela, confira a posição nas duas escalas. A caneca identifica a estalagem, a balança marca o comércio e a bigorna distingue a forja de Vadronia.

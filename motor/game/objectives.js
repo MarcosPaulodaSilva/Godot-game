@@ -36,6 +36,9 @@ function questDestinations(s,quest) {
   // A tracked errand outside the crypt must not send the player back to a sealed stair.
   if (s.zone==="crypt" && s.campaign.expedition && !s.campaign.expedition.finished) {
     const stage=cryptStages.find(([id])=>!s.cleared[id]);
+    if (!stage && !s.campaign.expedition.opened?.crypt_reliquary && s.cryptHere().chamber===4 &&
+        destinations.length && destinations.every(d=>d.zone!=="crypt"))
+      return [{...site("crypt","crypt_reliquary"),instruction:"Recolha o tesouro do relicário antes de sair ao norte.",detour:true}];
     if (stage && (quest.id==="guardian" || quest.id==="shard_door" ||
         destinations.length && destinations.every(d=>d.zone!=="crypt")))
       return [{...site("crypt",stage[0]),instruction:stage[2],detour:quest.id!=="guardian"}];

@@ -37,6 +37,8 @@ function soundEvents(cues) {
     else if (c.type==="dash") out.push("dash");
     else if (c.type==="winded") out.push("uiDeny");
     else if (c.type==="telegraph") out.push({sound:"telegraph",x:c.x,y:c.y});
+    else if (c.type==="cryptImpact" && c.shape!=="sweep")
+      out.push({sound:c.shape==="rune"?"spell":"dash",x:c.x,y:c.y});
     else if (c.type==="shot") out.push({sound:c.projectile==="orb"?"orb":"shot",x:c.x,y:c.y});
     else if (c.type==="treasure") out.push("treasure");
     else if (c.type==="rest") out.push("quest");

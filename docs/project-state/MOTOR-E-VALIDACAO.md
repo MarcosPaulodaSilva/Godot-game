@@ -35,6 +35,13 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Cripta do Marco Partido na 0.10.132
+
+- As novas expedições usam `encounterVersion:3`. Nas três plantas, a Escadaria tem quatro inimigos, a Sentinela cinco, o Ossuário quatro, o Colosso seis e o Guardião seis. A rota lateral continua opcional. Expedições das versões 1 e 2 conservam sua formação. A Sentinela passa a ter 76 PV de base e 32 de postura, o Colosso tem 135 PV de base. O primeiro especial do Colosso e do Guardião chega mais cedo e espera o golpe comum terminar.
+- `combat.js` e `crypt-effects.js` compartilham os ângulos da salva. A marca da investida e a das runas ficam fixas na posição anunciada. `actor-motion.js` acompanha a técnica, a postura e o recuo. `impact.js` segura brevemente a imagem do golpe após sua resolução, inclusive quando erra. Esses efeitos são transitórios.
+- Na nave, o relicário ainda fechado tem prioridade sobre uma missão externa após a vitória. A leitura das inscrições ensina o aparo das esferas. Os avisos de combate indicam a reação e o número da runa.
+- Validação no Laboratório com `npm --prefix motor test`, `npm --prefix motor run art:walk` (exteriores) e `node motor/bench/playtest.mjs medio 1` e `iniciante 1`. Ambos os perfis concluíram o capítulo 5 sem resgate. O teste de percurso a pé passou a usar o altar também na segunda visita. A revisão de câmera usou uma campanha automatizada e encontros preparados em 960 × 540. A dificuldade percebida ainda depende de partida humana.
+
 ### Exploração, combate e interface na 0.10.131
 
 - O Diário abre o mapa quando há um destino marcado. Esc retorna à missão. Moradores parados olham para o jogador ao serem selecionados, e a tecla de interação substitui o losango sobre o mesmo morador.
