@@ -35,6 +35,12 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Caminhada na 0.10.136
+
+O cache de superfícies agora guarda o terreno e as fachadas nas coordenadas fixas de cada distrito. Essa camada substitui a cópia da câmera parada da versão anterior e entra na conta dos 32 MiB (cerca de 3,38 MiB na vila e 2,85 MiB na capital). Portão, telhados que encobrem personagens, iluminação e atores mantêm o desenho dinâmico.
+
+Use `npm --prefix motor run bench:frame -- 480`. Após 20 quadros de aquecimento, `movingFrames` conta os quadros em que a câmera mudou de posição e `movingMedianMs` informa a mediana desse grupo, ou `null` se ficou parada. O teste em `tests/render.mjs` compara os pixels da mesma rua após deslocar a câmera e reconstruir a camada.
+
 ### Desempenho e memória na 0.10.135
 
 - `npm --prefix motor run bench:view` mede 3.000 consultas a `worldView()` por rodada. Na máquina de desenvolvimento, a mediana caiu de 82,29 para 47,01 ms na vila, de 51,14 para 29,89 ms na capital e de 135,84 para 87,62 ms na cripta. A sessão compartilha os objetivos entre os painéis durante a consulta. O leitor de cenas evita normalizações repetidas.

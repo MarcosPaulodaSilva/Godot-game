@@ -1,5 +1,7 @@
 # Cripta do Marco Partido
 
+Na 0.10.136, a indicação de interação mostra quando a guarda bloqueia o acesso, quando é possível saquear e quando o baú está vazio. O relicário continua examinável após o saque. O altar guarda a carga se vida e fôlego estiverem completos, inclusive se o fôlego voltar enquanto a confirmação está aberta. Se faltar apenas fôlego, a opção indica essa recuperação.
+
 O portal fica na ruína ao nordeste de Grünwald. A luz rúnica pulsa dentro do arco e ilumina a soleira. Andar até o vão pela trilha pede confirmação de entrada por toda a largura transitável. Ao cancelar, o jogador fica diante da soleira. A primeira vitória sobre o Guardião Sem Nome entrega o fecho e o fragmento único e encerra a missão que contribui para o convite dos Morigan. O diário acompanha os encontros enquanto a jornada está na cripta. [Portal na câmera de jogo](../arte/novos-mapas/crypt-portal-in-game.png).
 
 ## Câmaras separadas (0.10.96)

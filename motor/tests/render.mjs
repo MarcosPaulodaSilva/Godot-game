@@ -41,11 +41,11 @@ for (const zone of zones) for (const hour of [10,23]) {
   });
 }
 
-test("fachadas são reutilizadas com a câmera parada e renovadas a cada novo enquadramento",async()=>{
+test("fachadas acompanham a caminhada sem repintar a cada passo ou alterar a imagem",async()=>{
   let paints=0;
   const {game,session,surface}=await createNodeGame({createSurface:(w,h)=>{
     const layer=createCanvas(w,h);
-    if (w===480 && h===270) {
+    if (w>=1100 && h>=600) {
       const ctx=layer.getContext("2d"),draw=ctx.drawImage.bind(ctx);
       ctx.drawImage=(image,...args)=>{
         if (args.length===4 && image.width>=1100 && image.height>=600) paints++;
@@ -61,6 +61,7 @@ test("fachadas são reutilizadas com a câmera parada e renovadas a cada novo en
       for (let i=0;i<200;i++) game.engine.onUpdate(1/60);
       for (const x of [-300,0,300]) {
         game.engine.camera.follow({x,y:0},0,true);
+        game.engine.surfaces.clear();
         paints=0;
         game.advance(0);
         assert.ok(paints>0);
@@ -70,6 +71,18 @@ test("fachadas são reutilizadas com a câmera parada e renovadas a cada novo en
         game.advance(0);
         assert.equal(paints,0);
         assert.ok(first.equals(pixels()),zone+" em "+x);
+        game.engine.camera.follow({x:x+12,y:7},0,true);
+        game.advance(0);
+        assert.equal(paints,0);
+        const moved=pixels();
+        assert.ok(!first.equals(moved));
+        game.engine.camera.follow({x:x>0?-250:250,y:0},0,true);
+        game.advance(0);
+        assert.equal(paints,0);
+        game.engine.surfaces.clear();
+        game.engine.camera.follow({x:x+12,y:7},0,true);
+        game.advance(0);
+        assert.ok(moved.equals(pixels()),zone+" após retorno");
       }
     }
   } finally {game.dispose();}

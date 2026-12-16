@@ -367,3 +367,33 @@ test("só as esferas iluminam o chão em voo e inimigos dissipados apagam",async
   },[]);
   assert.deepEqual(lights.map(l=>[l.x,l.y]),[[40,60]]);
 });
+
+test("o altar preserva a luz com vida e fôlego cheios, até em uma confirmação tardia",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.beginExpedition();
+  s.lab.visit("crypt","crypt_altar");
+  assert.match(s.worldView().interactionAction,/bloqueado/);
+  s.cleared["crypt-captain"]=true;
+  s.player.hp=s.player.maxHp;
+  s.player.stamina=s.maxStamina();
+  assert.equal(s.interact("crypt_altar").choices.length,0);
+  assert.match(s.interact("crypt_altar","claim").text,/ficará acesa/);
+  assert.ok(!s.campaign.expedition.opened.crypt_altar);
+  s.player.stamina-=25;
+  assert.equal(s.worldView().interactionAction,"Descansar no altar");
+  assert.equal(s.interact("crypt_altar").choices[0].label,"Recuperar o fôlego");
+  s.interact("crypt_altar","claim");
+  assert.equal(s.player.stamina,s.maxStamina());
+  assert.equal(s.worldView().interactionAction,"Altar apagado");
+});
+
+test("a ação do baú acompanha a guarda e o saque",()=>{
+  const s=new Session({slot:"laboratorio"});
+  s.beginExpedition();
+  s.lab.visit("crypt","crypt_chest");
+  assert.match(s.worldView().interactionAction,/bloqueado/);
+  s.cleared["crypt-sentry"]=true;
+  assert.match(s.worldView().interactionAction,/Abrir Baú/);
+  s.interact("crypt_chest","claim");
+  assert.equal(s.worldView().interactionAction,"Baú vazio");
+});

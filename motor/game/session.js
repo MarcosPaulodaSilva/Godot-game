@@ -41,6 +41,7 @@ const mapFor = zone => Object.hasOwn(regions,zone) ? regions[zone] : null;
 // In the crypt the collision is the chamber around `at` (the hero's position or arrival).
 const chamberAround=at=>Math.max(0,cryptChamberOf(at?.x??0,at?.y??0));
 const collisionFor=(zone,cleared,expedition,at)=>buildCollision(zone,cleared,expedition?.seed??null,zone==="crypt"?chamberAround(at):0);
+const cryptGuards={crypt_chest:"crypt-sentry",crypt_altar:"crypt-captain",crypt_reliquary:"crypt-guardian",crypt_branch:"crypt-branch"};
 const cryptSites={
   crypt_inscription:"Inscrições da cripta",crypt_chest:"Baú da Sentinela",crypt_altar:"Altar de descanso",
   crypt_reliquary:"Relicário do Guardião",crypt_branch:"Baú do desvio"
@@ -203,6 +204,7 @@ export class Session {
         id==="crossing" && this.campaign.flags.work==="lanterna"?"Examinar a lanterna":
         id==="crossing"?"Examinar a travessia":
         id==="crypt_inscription"?"Ler inscrições":
+        cryptGuards[id]?this.cryptAction(id):
         id==="market_manifest"?"Ler comprovante":
         ["supply_crate","forge_tools","market_crate","village_crate"].includes(id)?"Examinar "+interaction[0].toLowerCase()+interaction.slice(1):
         this.residents[id]?"Falar com "+interaction:
@@ -1032,25 +1034,40 @@ export class Session {
       danger:this.enemies.filter(e=>e.hp>0 && e.technique).map(e=>({id:e.id,x:e.x,y:e.y,...e.technique}))};
   }
 
+  needsRest() {
+    return this.player.hp<this.player.maxHp || this.player.stamina<this.maxStamina();
+  }
+
+  cryptAction(id) {
+    if (!this.cleared[cryptGuards[id]]) return cryptSites[id]+" · bloqueado";
+    const used=this.campaign.expedition?.opened[id];
+    if (id==="crypt_altar") return used?"Altar apagado":this.needsRest()?"Descansar no altar":"Altar · descanso disponível";
+    // Mesmo depois do saque, o fragmento pode ter uma interação própria.
+    if (id==="crypt_reliquary") return used?"Examinar relicário":"Abrir relicário";
+    return used?"Baú vazio":"Abrir "+cryptSites[id];
+  }
+
   cryptObject(id,choice) {
     const state=this.campaign.expedition??={number:1,seed:1038,opened:{},finished:false,entry:{...this.campaign.bag}};
-    const gate={crypt_chest:"crypt-sentry",crypt_altar:"crypt-captain",crypt_reliquary:"crypt-guardian",crypt_branch:"crypt-branch"}[id];
+    const gate=cryptGuards[id];
     if (!this.cleared[gate]) return {text:cryptStages.find(([key])=>key===gate)?.[2]??
       "Uma criatura rúnica guarda o baú desta galeria. Derrote-a para abrir o baú.",choices:[]};
     const altar=id==="crypt_altar",relic=id==="crypt_reliquary";
     if (state.opened[id]) return {text:altar?"A luz do altar se apagou. Só voltará na próxima expedição.":
       relic?"Você já recolheu o tesouro do relicário.":"O baú está vazio. Você já recolheu o conteúdo.",choices:[]};
+    if (altar && !this.needsRest()) return {text:"Sua vida e seu fôlego já estão completos. A luz do altar ficará acesa para quando precisar.",choices:[]};
     const healing=Math.min(this.player.maxHp-this.player.hp,Math.ceil(this.player.maxHp*.35));
+    const rest=healing>0?"Recuperar "+healing+" de vida e o fôlego":"Recuperar o fôlego";
     if (choice!=="claim") return {text:altar?
       "A luz do altar restaura até 35% da vida e todo o fôlego. Só pode ser usada uma vez por expedição.":
       relic?"O selo do Guardião se rompeu. O relicário pode ser aberto.":"Sem a criatura de guarda, você pode abrir o baú.",
-      choices:[{id:"claim",label:altar?"Recuperar "+healing+" de vida e o fôlego":relic?"Abrir relicário":"Abrir baú"}]};
+      choices:[{id:"claim",label:altar?rest:relic?"Abrir relicário":"Abrir baú"}]};
     state.opened[id]=true;
     this.cue(altar?"rest":"treasure",{x:this.player.x,y:this.player.y});
     if (altar) {
       this.player.hp+=healing;
       this.player.stamina=this.maxStamina();
-      return {text:"Você recuperou "+healing+" de vida e todo o fôlego. A luz do altar se apagou.",choices:[]};
+      return {text:(healing>0?"Você recuperou "+healing+" de vida e todo o fôlego.":"Você recuperou todo o fôlego.")+" A luz do altar se apagou.",choices:[]};
     }
     const owned={...this.campaign.bag};
     for (const stash of Object.values(this.campaign.stashes??{}))
