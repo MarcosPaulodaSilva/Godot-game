@@ -127,9 +127,15 @@ export function ambienceFor(session,atTitle) {
 function streamProximity(session,atTitle) {
   if (atTitle || !session.outdoors || session.zone!=="village") return 0;
   const {x,y}=session.player;
-  let nearest=stream.far;
-  for (const [px,py] of streamPoints) nearest=Math.min(nearest,Math.hypot(px-x,py-y));
-  const t=Math.min(1,(stream.far-nearest)/(stream.far-stream.near));
+  let nearestSq=stream.far*stream.far;
+  for (const [px,py] of streamPoints) {
+    const dx=px-x,dy=py-y;
+    const distanceSq=dx*dx+dy*dy;
+    if (distanceSq<=stream.near*stream.near) return 1;
+    if (distanceSq<nearestSq) nearestSq=distanceSq;
+  }
+  if (nearestSq>=stream.far*stream.far) return 0;
+  const t=(stream.far-Math.sqrt(nearestSq))/(stream.far-stream.near);
   return t*t*(3-2*t);
 }
 

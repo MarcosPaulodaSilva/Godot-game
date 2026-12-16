@@ -16,7 +16,8 @@ const padMenu=[[0,"Enter"],[1,"Escape"],[2,"KeyE"],[3,"KeyF"],[8,"KeyI"],[9,"Esc
 
 // A press that lands a little before the hero is free (the end of a swing, a dodge) is
 // kept this long and fires as soon as it can, so quick combos are not lost.
-const bufferTime=.16, actionBuffer=.35, stickDeadZone=.2;
+// Cover the sword's .18 s recovery plus one simulation tick after impact.
+const attackBuffer=.20, bufferTime=.16, actionBuffer=.35, stickDeadZone=.2;
 const confirmKeys=new Set(["Enter","KeyE","KeyF","Space","Delete"]);
 // Notices on the HUD and the sound that goes with each tone (Session.notify).
 const noticeSounds={quest:"quest",coins:"coins",item:"pickup",use:"drink",warn:"uiDeny",save:"uiConfirm"};
@@ -226,7 +227,7 @@ export function createGameControls(options={}) {
       const wasPanel=menus.page;
       if (!menus.page) panel.cancelDrag();
       if (pressed.has("mouse0")||pressed.has("pad:mouse0")||pressed.has("key:attack")) {
-        buffered.attack=bufferTime;
+        buffered.attack=attackBuffer;
         buffered.offhand=0;
       }
       const secondary=pressed.has("mouse2")||pressed.has("pad:mouse2")||pressed.has("key:secondary");

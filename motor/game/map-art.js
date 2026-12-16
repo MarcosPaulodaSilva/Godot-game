@@ -208,11 +208,21 @@ function heldIcon(ctx,icon,family,x,y,scale,angle) {
   ctx.restore();
 }
 
-function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0,paint) {
+// Arredonde a posição projetada uma vez, sem separar corpo, mãos e equipamento.
+export function heroAnchor(p,camera) {
+  if (!camera) return p;
+  const origin=camera.offset(),unit=camera.zoom*camera.pixelRatio;
+  return {
+    x:Math.round((p.x-camera.x+camera.viewW/2)*unit)/unit-origin.x,
+    y:Math.round((p.y-camera.y+camera.viewH/2)*unit)/unit-origin.y
+  };
+}
+function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0,paint,camera) {
   const pose=heroPose(p,time,recoil,Math.min(1,(p.bowCharge??0)/bowDrawTime));
   ctx.save();
-  ctx.translate(p.x+pose.dx,p.y+pose.dy);ctx.rotate(pose.tilt);ctx.scale(pose.sx,pose.sy);ctx.translate(-p.x,-p.y);
-  drawHeroBody(ctx,images,p,height,scale,icons,glow,paint);
+  const anchor=heroAnchor(p,camera);
+  ctx.translate(anchor.x+pose.dx,anchor.y+pose.dy);ctx.rotate(pose.tilt);ctx.scale(pose.sx,pose.sy);
+  drawHeroBody(ctx,images,{...p,x:0,y:0},height,scale,icons,glow,paint);
   ctx.restore();
 }
 
@@ -751,7 +761,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   if (trail.ghosts.length) depth.push({y:p.y-.1,draw:()=>drawDodgeGhosts(ctx,trail,images,paint)});
   const heroGlow=flash("player"),heroState=motion.track("hero",{x:p.x,y:p.y,hit:heroGlow,kind:"hero"});
   depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,heroGlow,
-    animate?time:0,animate?heroState.recoil:0,paint)});
+    animate?time:0,animate?heroState.recoil:0,paint,camera)});
   depth.sort((a,b)=>a.y-b.y);
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {

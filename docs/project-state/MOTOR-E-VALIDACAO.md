@@ -35,6 +35,14 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Movimento e resposta na 0.10.139
+
+A câmera usa a densidade física do Canvas. Uma linha e uma coluna extras no terreno permitem ajustar o recorte sem suavizar os pixels. O corpo, as mãos e o equipamento usam a mesma origem na tela. Na cripta, a influência do chefe sobre a câmera diminui perto das laterais. Durante uma travessia, o primeiro quadro prepara o destino e o restante da saída reutiliza a imagem anterior até escurecer.
+
+A janela para registrar o próximo ataque principal passou de 160 para 200 ms. Um toque ainda executa um golpe. Nos painéis com rolagem, Page Up e Page Down preservam uma linha de contexto. O inventário mantém a rolagem dos detalhes. A correnteza reutiliza o percurso da espuma, o áudio compara distâncias ao quadrado e os painéis reutilizam o cálculo de nível durante cada leitura.
+
+Para conferir a caminhada, rode `node r.mjs teste render passages`. O teste de alinhamento percorre uma reta após contornar o obstáculo da vila nas densidades 1×, 1,5× e 2×. A velocidade, as colisões e a frequência de simulação permanecem inalteradas. Como a câmera detecta movimentos menores, compare também a contagem de quadros em movimento ao interpretar `bench:frame`.
+
 ### Polimento da jornada na 0.10.138
 
 - **Mundo e interação.** A fumaça e a névoa acompanham o crepúsculo e os fogos oscilam em ritmos próprios. Um morador que cobre o herói fica parcialmente transparente. A tecla de interação respeita as bordas da câmera e um arco dourado destaca a base do alvo quando há espaço.

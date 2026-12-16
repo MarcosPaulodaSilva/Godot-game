@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createNodeGame } from "../art-tools/node-host.mjs";
 import { createCanvas } from "@napi-rs/canvas";
+import { heroAnchor } from "../game/map-art.js";
 import { castleFurniture } from "../game/data/castle-interiors.js";
 import { drawCaseContents } from "../game/interior-detail.js";
 import { regions } from "../game/regions.js";
@@ -153,5 +154,33 @@ test("a câmera inclui o Guardião inteiro e deixa o herói acima do cinto",asyn
     const screenY=y=>(y+camera.offset().y)*camera.zoom;
     assert.ok(screenY(boss.y-60)>12);
     assert.ok(screenY(s.player.y)<camera.screenH-116);
+  } finally {game.dispose();}
+});
+
+test("câmera e herói avançam no pixel físico sem passos para trás",async()=>{
+  const {game,session:s}=await createNodeGame();
+  try {
+    const c=game.engine.camera;
+    for(const ratio of [1,1.5,2]) {
+      game.setPixelRatio(ratio);
+      s.lab.visit("village");
+      // Primeiro o personagem contorna o caixote da saída da vila.
+      game.controls.key("KeyD",true);
+      for(let i=0;i<12;i++) game.engine.onUpdate(1/60);
+      c.follow(s.player,0,true);
+      let last=-Infinity,steps=0;
+      for(let i=0;i<65;i++) {
+        game.engine.onUpdate(1/60);
+        const unit=c.zoom*ratio,offset=c.offset().x;
+        const screen=(heroAnchor(s.player,c).x+offset)*unit;
+        assert.ok(Math.abs(screen-(s.player.x-c.x+c.viewW/2)*unit)<=.500001);
+        assert.ok(Math.abs((offset-c.viewW/2+c.x)*unit)<=.500001);
+        assert.ok(screen>=last-1e-6);
+        if(screen>last+.1) steps++;
+        last=screen;
+      }
+      assert.ok(steps>4);
+      game.controls.key("KeyD",false);
+    }
   } finally {game.dispose();}
 });

@@ -13,6 +13,12 @@ test("passagem guarda o quadro anterior e termina no novo mapa sem apagar o comb
     s.lab.visit("crypt");
     game.advance(1/60);
     assert.ok(png().equals(before));
+    const view=game.controls.worldView;
+    let reads=0;
+    game.controls.worldView=()=>{reads++;return view.call(game.controls);};
+    game.advance(1/60);
+    assert.equal(reads,0,"a imagem anterior ainda cobre o destino por inteiro");
+    assert.ok(!png().equals(before),"a saída continua escurecendo");
     for (let i=0;i<30;i++) game.engine.onUpdate(1/60);
     game.advance(0);
     assert.equal(game.arrival,0);

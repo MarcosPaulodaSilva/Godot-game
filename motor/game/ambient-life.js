@@ -51,6 +51,14 @@ export function ambientSources(zone,scene) {
     const scale=o.escala??1;
     addPiece(o,o.peca,(pieceWidth.get(o.peca)??0)*scale,scale,o.espelhar?-1:1);
   }
+  if (sources.creek.length>1) {
+    const legs=[];let total=0;
+    for (let i=1;i<sources.creek.length;i++) {
+      const [ax,ay]=sources.creek[i-1],[bx,by]=sources.creek[i],len=Math.hypot(bx-ax,by-ay);
+      legs.push({ax,ay,bx,by,len,from:total});total+=len;
+    }
+    sources.current={legs,total};
+  }
   cache.set(key,{zone,sources});
   return sources;
 }
@@ -108,12 +116,8 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
     ctx.beginPath();ctx.moveTo(p[0]-len,p[1]);ctx.lineTo(p[0]+len,p[1]);ctx.stroke();
   }
   // Córrego: espuma descendo pelo leito até a ponte.
-  if (src.creek.length>1) {
-    const legs=[];let total=0;
-    for (let i=1;i<src.creek.length;i++) {
-      const [ax,ay]=src.creek[i-1],[bx,by]=src.creek[i],len=Math.hypot(bx-ax,by-ay);
-      legs.push({ax,ay,bx,by,len,from:total});total+=len;
-    }
+  if (src.current) {
+    const {legs,total}=src.current;
     ctx.lineWidth=1.2;
     for (let i=0;i<14;i++) {
       const d=frac(t*.16+i/14+seedOf(i,3)*.03)*total;

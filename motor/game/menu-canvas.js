@@ -246,6 +246,10 @@ export class MenuCanvas {
       if (code==="PageDown" || code==="PageUp") {this.scroll("inventory:detail",code==="PageDown"?120:-120);return true;}
     }
     // ← → change the chosen option in Opções, one step of 25% or on and off.
+    if (this.scrollable && (code==="PageDown" || code==="PageUp")) {
+      this.scroll(this.lastPage,code==="PageDown"?this.pageStep:-this.pageStep);
+      return true;
+    }
     if (this.lastPage==="settings" && (code==="ArrowLeft" || code==="ArrowRight")) {
       const target=this.hit[this.focus];
       if (target?.action!=="set") return false;
@@ -1162,6 +1166,7 @@ export class MenuCanvas {
     size=Math.max(size,full.height);
     const maxOffset=Math.max(0,size-(limit-top));
     this.scrollable=maxOffset>0;
+    this.pageStep=Math.max(1,limit-top-42); // Preserve uma linha de contexto entre páginas.
     this.limits.set(m.page,maxOffset);
     if (offset>maxOffset) this.offsets.set(m.page,maxOffset);
     ctx.restore();

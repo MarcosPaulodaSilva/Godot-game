@@ -100,16 +100,18 @@ export class Session {
   }
   get level() {return levelInfo(this.campaign.xp).level;}
   get attributes() {return this.campaign.attributes??={vit:5,str:5,dex:5,int:5,vig:5};}
-  get points() {return Math.max(0,(this.level-1)*2-Object.values(this.attributes).reduce((n,v)=>n+v-5,0));}
+  get points() {return this.pointsAt(this.level);}
+  pointsAt(level) {return Math.max(0,(level-1)*2-Object.values(this.attributes).reduce((n,v)=>n+v-5,0));}
   maxStamina() {return 90+2*this.attributes.vig+vitalBonuses(this.equipped,this.campaign.upgrades).stamina;}
   stats() {return bonuses(this.equipped,this.player.weapon,"main",this.campaign.upgrades);}
   get carriedWeight() {return weight(this.campaign.bag);}
   get capacity() {
     return Math.round((28+(this.attributes.str-5)*2+(this.attributes.vig-5)*.75)*100)/100;
   }
-  get skillPoints() {
+  get skillPoints() {return this.skillPointsAt(this.level);}
+  skillPointsAt(level) {
     const spent=Object.values(this.campaign.skills?.ranks??{}).reduce((n,k)=>n+k,0);
-    return Math.max(0,this.level-1-spent+(this.campaign.skills?.ranks?.pulse?1:0));
+    return Math.max(0,level-1-spent+(this.campaign.skills?.ranks?.pulse?1:0));
   }
   trainSkill(id) {
     if (!canTrain(this,id)) return false;
@@ -187,6 +189,7 @@ export class Session {
 
   // Read the active scene without rebuilding inventory or the chapter journal.
   worldView() {
+    const {level,into,next}=levelInfo(this.campaign.xp);
     const p=this.player,swing=p.swing;
     const main=p.weapon==="bow"?"bow":itemFor(this.equipped.main)?.family??null;
     const offHand=itemFor(this.equipped.secondary);
@@ -215,7 +218,7 @@ export class Session {
       progress:this.sceneProgress(),scenery,
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,elapsed:p.elapsed,dodge:p.dodge,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),winded:(p.windedCue??0)>0,weapon:p.weapon,
-        level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),unspent:this.points+this.skillPoints,
+        level,xp:into/next,skill:hudSkill(this),unspent:this.pointsAt(level)+this.skillPointsAt(level),
         main,off,bowCharge:p.bowCharge,
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
         offIcon:off?iconFor(this.equipped.secondary):null,
@@ -237,6 +240,7 @@ export class Session {
   }
 
   view() {
+    const {level,into,next}=levelInfo(this.campaign.xp);
     const region=regions[this.zone];
     const chapter=this.journal();
     const tasks=socialView(this,chapter.fame);
@@ -264,9 +268,9 @@ export class Session {
     }
     return structuredClone({
       zone:this.zone,hour:this.hour,weather:this.weather,expedition,day:dayAt(this.seconds),environment:this.environment,
-      character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level:this.level,
+      character:{hp:this.player.hp,maxHp:this.player.maxHp,stamina:this.player.stamina,maxStamina:this.maxStamina(),level,
         bowDraw:this.player.bowCharge==null?null:this.player.bowCharge/bowDrawTime,
-        xp:levelInfo(this.campaign.xp).into,nextXp:levelInfo(this.campaign.xp).next,attributes:this.attributes,attributeInfo,points:this.points,bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
+        xp:into,nextXp:next,attributes:this.attributes,attributeInfo,points:this.pointsAt(level),bonuses:this.stats(),derived:combatStats(this),skills:this.skillView()},
       companion:{
         duty:this.campaign.flags.konradDuty??"post",hp:guardHp,maxHp:konradMaxHp,
         region:this.campaign.flags.konradInjuryZone??this.campaign.flags.konradPost?.zone??(guard?this.zone:"village"),

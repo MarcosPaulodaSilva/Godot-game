@@ -64,7 +64,7 @@ export function createGameRuntime(canvas,{
   const controls=createGameControls({...sessionOptions,title});
   const {camera,surfaces}=engine;
   // One reusable raster for scenery and actors. Keep text and interface at device resolution.
-  const pixels=pixelWorld ? surfaces.create?.(Math.ceil(engine.width/2),Math.ceil(engine.height/2)) : null;
+  const pixels=pixelWorld ? surfaces.create?.(Math.ceil(engine.width/2)+1,Math.ceil(engine.height/2)+1) : null;
   const raster=pixels?.getContext("2d");
   // Everything the runtime attaches to the host, undone by dispose().
   const cleanups=[];
@@ -143,7 +143,6 @@ export function createGameRuntime(canvas,{
     const fit=b && controls.session.zone!=="oficina"?Math.max(base,camera.screenW/b.w,camera.screenH/b.h):base;
     if (camera.zoom!==fit) camera.setZoom(fit);
     camera.bounds=b;
-    if (raster) camera.pixelRatio=.5;
     let focus=player;
     if (pixelWorld && controls.session.zone==="crypt") {
       // Look just far enough north to include the boss's head and wind-up,
@@ -155,7 +154,9 @@ export function createGameRuntime(canvas,{
         const gap=player.y-boss.y;
         const reach=Math.max(0,Math.min(1,(camera.viewH*.78-gap)/60));
         const lift=Math.min(camera.viewH*.21,Math.max(0,gap+78-camera.viewH/2))*reach;
-        focus={x:player.x,y:player.y-lift};
+        // Atenue a influência na lateral para evitar um salto vertical ao cruzar a borda.
+        const side=Math.min(1,(camera.viewW*.45-Math.abs(boss.x-player.x))/(camera.viewW*.1));
+        focus={x:player.x,y:player.y-lift*side*side*(3-2*side)};
       }
     }
     camera.follow(focus,dt,changed);
@@ -332,6 +333,14 @@ export function createGameRuntime(canvas,{
   };
   engine.onDraw=(ctx,w,h,alpha)=>{
     syncCamera(0);
+    // O primeiro desenho prepara o destino. Durante o restante da saída a cena
+    // anterior cobre a tela inteira. A simulação e o som continuam normalmente.
+    if (arrival>arrivalTime && arrival<arrivalTime+departureTime && !controls.panelOpen && !showDebug) {
+      letterHit=null;
+      canCapture=false;
+      drawPassage(ctx,w,h);
+      return;
+    }
     const view=drawWorld || drawHud || showDebug ? controls.worldView():null;
     if (drawWorld) {
       ctx.save();
@@ -339,15 +348,23 @@ export function createGameRuntime(canvas,{
         const offset=impactOffset();
         if (offset.x || offset.y) ctx.translate(offset.x,offset.y);
         const target=raster??ctx;
+        let shiftX=0,shiftY=0;
         if (raster) {
+          // O terreno continua na grade de 2 px. A coluna e a linha extras permitem
+          // deslocar o recorte por um pixel físico sem reamostrar nem expor a borda.
+          const origin=camera.offset();
+          const x=origin.x*camera.zoom,y=origin.y*camera.zoom;
+          shiftX=x-2*Math.ceil(x/2);
+          shiftY=y-2*Math.ceil(y/2);
           raster.setTransform(1,0,0,1,0,0);
           raster.clearRect(0,0,pixels.width,pixels.height);
           raster.scale(.5,.5);
+          raster.translate(-shiftX,-shiftY);
         }
         // Switch to the device canvas before depth sorting, so actors still pass behind furniture.
         const beginForeground=()=>{
           ctx.imageSmoothingEnabled=false;
-          ctx.drawImage(pixels,0,0,pixels.width*2,pixels.height*2);
+          ctx.drawImage(pixels,shiftX,shiftY,pixels.width*2,pixels.height*2);
           camera.apply(ctx);
           return ctx;
         };
