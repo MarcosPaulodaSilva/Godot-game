@@ -56,18 +56,39 @@ function runner(ctx,ground,x,y,w,h,colors,sample,diamonds=true) {
   ctx.fillStyle="rgba(24,10,5,.075)";
   for(let row=y+1;row<y+h;row+=2) ctx.fillRect(x,row,w,1);
   ctx.fillStyle=colors.brass;
-  for (const edge of [x+4,x+w-5]) {
-    for(let row=y+10;row<=y+h-10;row+=5) ctx.fillRect(edge,row,1,2);
+  // Count outwards from each midpoint so both ends finish the same distance from the knots.
+  const cx=x+w/2;
+  for (const edge of [x+4,x+w-5])
+    for(let d=0;d<=h/2-14;d+=5) {
+      ctx.fillRect(edge,y+h/2+d-1,1,2);
+      if (d) ctx.fillRect(edge,y+h/2-d-1,1,2);
+    }
+  for (const edge of [y+4,y+h-5])
+    for(let d=5;d<=w/2-14;d+=5) {
+      ctx.fillRect(cx+d-1,edge,2,1);
+      ctx.fillRect(cx-d-1,edge,2,1);
+    }
+  for (const edge of [y+4,y+h-4]) {
+    ctx.fillStyle=colors.edge;ctx.fillRect(cx-4,edge-2,8,4);
+    ctx.fillStyle=colors.trim;ctx.fillRect(cx-3,edge-1,6,2);
+    ctx.fillRect(cx-1,edge-2,2,4);
+    ctx.fillStyle=colors.field;ctx.fillRect(cx-1,edge-1,2,2);
   }
   for(const left of [x+4,x+w-12]) for(const top of [y+4,y+h-12]){
     ctx.fillStyle=colors.field;ctx.fillRect(left,top,8,8);
     ctx.strokeStyle=colors.trim;ctx.strokeRect(left+.5,top+.5,7,7);
-    ctx.fillStyle=colors.brass;ctx.fillRect(left+3,top+3,2,2);
+    ctx.fillStyle=colors.brass;ctx.fillRect(left+2,top+3,4,2);ctx.fillRect(left+3,top+2,2,4);
+    ctx.fillStyle=colors.trim;ctx.fillRect(left+3,top+3,2,2);
   }
   if (!diamonds) return;
-  const cx=x+w/2;
   const count=Math.max(1,Math.floor((h-20)/54)),step=(h-20)/count;
   for (let i=0;i<count;i++) {
+    if (i) {
+      const join=y+10+i*step;
+      ctx.fillStyle=colors.brass;
+      ctx.fillRect(cx-4,join-1,8,2);ctx.fillRect(cx-2,join-2,4,4);
+      ctx.fillStyle=colors.trim;ctx.fillRect(cx-1,join-1,2,2);
+    }
     const cy=y+10+(i+.5)*step;
     ctx.save();ctx.translate(cx,cy);ctx.scale((w-22)/80,step/54);
     ctx.fillStyle="rgba(30,17,12,.22)";ctx.strokeStyle=colors.brass;ctx.lineWidth=1;
@@ -89,8 +110,9 @@ function sill(ctx,ground) {
   const {x,y:top,halfWidth}=castleEntrance;
   const left=x-halfWidth,width=halfWidth*2;
   ctx.fillStyle="#3b3429";ctx.fillRect(left,top,width,23);
-  for (const [row,offset] of [[0,-7],[1,0],[2,-11]]) for (let tile=left+offset;tile<left+width;tile+=23) {
-    const start=Math.max(left,tile),end=Math.min(left+width,tile+22),y=top+row*8;
+  // Alternate a central slab and a central joint on the entrance axis.
+  for (let row=0;row<3;row++) for (let tile=x-60-(row%2)*12;tile<left+width;tile+=24) {
+    const start=Math.max(left,tile+1),end=Math.min(left+width,tile+23),y=top+row*8;
     ctx.fillStyle=row===0?"#88775b":"#807157";ctx.fillRect(start,y,end-start,7);
     ctx.fillStyle="#a99773";ctx.fillRect(start,y,end-start,1);
   }

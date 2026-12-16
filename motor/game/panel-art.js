@@ -83,22 +83,33 @@ export function drawListButton(ctx,x,y,w,h,{focused=false,accent=null}={}) {
 export function drawGauge(ctx,x,y,w,h,fraction,{fill,light,trough="#1b1416",ticks=0}) {
   const f=Math.max(0,Math.min(1,fraction));
   ctx.fillStyle="#050809";ctx.fillRect(x-1,y-1,w+2,h+2);
+  // O aro inferior reflete a luz mesmo quando o medidor está vazio.
+  ctx.fillStyle="#665437";ctx.fillRect(x,y+h,w,1);
   ctx.fillStyle=trough;ctx.fillRect(x,y,w,h);
   if (f>0) {
-    ctx.fillStyle=fill;ctx.fillRect(x,y,w*f,h);
-    ctx.fillStyle=light;ctx.fillRect(x,y,w*f,Math.max(1,Math.round(h*.35)));
-    ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(x,y+h-1,w*f,1);
+    const filled=Math.min(w,Math.max(1,Math.round(w*f)));
+    ctx.fillStyle=fill;ctx.fillRect(x,y,filled,h);
+    ctx.fillStyle=light;ctx.fillRect(x,y,filled,Math.max(1,Math.round(h*.35)));
+    ctx.fillStyle="rgba(255,244,201,.24)";ctx.fillRect(x,y,filled,1);
+    ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(x,y+h-1,filled,1);
+    if (f<1) {
+      ctx.fillStyle=light;ctx.fillRect(x+filled-1,y,1,h-1);
+    }
   }
   ctx.fillStyle="rgba(0,0,0,.35)";
   for (let i=1;i<ticks;i++) ctx.fillRect(Math.round(x+w*i/ticks),y,1,h);
 }
 
-/** Placa do HUD: fundo translúcido, filete dourado e cantos marcados. */
+/** Placa de ardósia com cantoneiras de ouro envelhecido e rebites de um pixel. */
 export function drawHudPlate(ctx,x,y,w,h) {
-  ctx.fillStyle="rgba(12,17,19,.84)";ctx.fillRect(x,y,w,h);
-  ctx.strokeStyle="rgba(217,184,108,.45)";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-  ctx.fillStyle=gold;
+  ctx.fillStyle="rgba(11,26,31,.91)";ctx.fillRect(x,y,w,h);
+  drawBevel(ctx,x+1,y+1,w-2,h-2);
+  ctx.strokeStyle="#80683f";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
   for (const [cx,cy,sx,sy] of [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]) {
-    ctx.fillRect(cx,cy,sx*5,sy*2);ctx.fillRect(cx,cy,sx*2,sy*5);
+    ctx.fillStyle=goldDark;ctx.fillRect(cx,cy,sx*4,sy*4);
+    ctx.fillStyle=sy>0?gold:"#bc9759";
+    ctx.fillRect(cx,cy,sx*7,sy);ctx.fillRect(cx,cy,sx,sy*7);
+    ctx.fillStyle=rim;ctx.fillRect(cx+sx,cy+sy,sx*2,sy*2);
+    ctx.fillStyle="#f2d292";ctx.fillRect(cx+sx,cy+sy,sx,sy);
   }
 }

@@ -14,7 +14,7 @@ import { bowDrawTime } from "./progression.js";
 import { heroCarry, heroHands } from "./data/hero-hands.js";
 import { bowLooks } from "./data/bow-looks.js";
 import { clockLabel } from "./clock.js";
-import { drawGauge, drawHudPlate } from "./panel-art.js";
+import { drawGauge, drawHudPlate as paintPlate } from "./panel-art.js";
 import { crossingArt, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions, waitingPlaces } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
 import { drawGlow, drawOutdoorAtmosphere, nightLevel, weatherBlend, drawRainSplashes } from "./atmosphere.js";
@@ -139,6 +139,60 @@ function drawProp(ctx,images,p,surfaces) {
 
 // glow (0 to 1): a body that was just struck flashes bright for a moment (impact.js).
 // pose: procedural motion from actor-motion.js (step, breath, wind-up, recoil, fall).
+// Uma máscara pequena por pose já preparada. A projeção parte dos pés e
+// acompanha o sol sem ler pixels do quadro em movimento.
+const silhouettes=new WeakMap();
+function castShadow(ctx,img,x,y,w,h,mirror,paint) {
+  if (!paint?.sun || !paint.surfaces?.create) return;
+  let mask=silhouettes.get(img);
+  if (!mask) {
+    mask=paint.surfaces.create(img.width,img.height);
+    const g=mask.getContext("2d");
+    g.drawImage(img,0,0);
+    g.globalCompositeOperation="source-in";
+    g.fillStyle="#201a2b";
+    g.fillRect(0,0,img.width,img.height);
+    silhouettes.set(img,mask);
+  }
+  ctx.save();
+  ctx.globalAlpha*=paint.sun.strength;
+  ctx.translate(x,y);
+  ctx.transform(mirror?-1:1,0,paint.sun.shear,-.29,0,0);
+  ctx.drawImage(mask,-w/2,-h,w,h);
+  ctx.restore();
+}
+
+// Recorte de um pixel no interior da silhueta, voltado à luz mais próxima.
+// A máscara nasce só quando o sprite aparece à noite e acompanha sua pose.
+const rims=new WeakMap();
+function nightRim(ctx,img,w,h,paint,entity,mirror,alpha) {
+  if (!(paint?.moon>.01) || !paint.surfaces?.create) return;
+  const point=paint.hero??entity;
+  let distance=84*84,side=0;
+  for(const lamp of paint.lights) {
+    const dx=lamp.x-point.x,dy=lamp.y-point.y+h*.55,d2=dx*dx+dy*dy;
+    if (d2<distance) {distance=d2;side=dx<0?-1:1;}
+  }
+  if (mirror) side=-side;
+  let masks=rims.get(img);
+  if (!masks) {masks=new Map();rims.set(img,masks);}
+  if (!masks.has(side)) {
+    const mask=paint.surfaces.create(img.width,img.height),g=mask.getContext("2d");
+    g.drawImage(img,0,0);
+    g.globalCompositeOperation="destination-out";
+    g.drawImage(img,-side,1);
+    g.globalCompositeOperation="source-in";
+    g.fillStyle=side?"#ffca73":"#b6dafa";
+    g.fillRect(0,0,img.width,img.height);
+    masks.set(side,mask);
+  }
+  ctx.save();
+  ctx.globalAlpha=alpha*paint.moon*(side?.76-.44*distance/(84*84):.42);
+  ctx.globalCompositeOperation="lighter";
+  ctx.drawImage(masks.get(side),-w/2,-h,w,h);
+  ctx.restore();
+}
+
 function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint=null) {
   const source=images.get("actor/"+name);
   if (!source) return;
@@ -146,13 +200,18 @@ function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint
   const img=actorArt(source,w,height,paint);
   const x=Math.round(entity.x),y=Math.round(entity.y);
   if (!pose) {
+    castShadow(ctx,img,x,y,w,height,mirror,paint);
     shadow(ctx,x,y,w*.43,Math.max(2,w*.13));
     ctx.save();
     if (mirror) {ctx.translate(x*2,0);ctx.scale(-1,1);}
     sprite(ctx,img,x,y,w,height);
-    if (glow>0) {
+    if (paint?.moon) {
+      ctx.save();ctx.translate(Math.round(x-w/2)+w/2,Math.round(y-height)+height);
+      nightRim(ctx,img,w,height,paint,entity,mirror,1);ctx.restore();
+    }
+    if (glow>0 || paint?.moon>0) {
       ctx.globalCompositeOperation="lighter";
-      ctx.globalAlpha=Math.min(1,glow)*.85;
+      ctx.globalAlpha=Math.max(Math.min(1,glow)*.85,(paint?.moon??0)*.38);
       sprite(ctx,img,x,y,w,height);
     }
     ctx.restore();
@@ -162,11 +221,13 @@ function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint
   const gx=x+pose.dx,gy=y+pose.dy;
   ctx.save();
   ctx.globalAlpha=pose.alpha;
+  if (pose.shadow>0 && !pose.lift) castShadow(ctx,img,gx,gy,w,height,mirror,paint);
   if (pose.shadow>0) shadow(ctx,gx,gy,w*.43*(.6+.4*pose.shadow),Math.max(2,w*.13)*(.6+.4*pose.shadow));
   ctx.translate(gx,gy-pose.lift);
   ctx.rotate(pose.tilt);
   ctx.scale(pose.sx*(mirror?-1:1),pose.sy);
   ctx.drawImage(img,-w/2,-height,w,height);
+  nightRim(ctx,img,w,height,paint,entity,mirror,pose.alpha);
   // Danger wash: the body reddens and pulses while it gathers a blow.
   if (pose.warn>0 && paint?.surfaces?.create) {
     const key=`warn:${name}:${Math.round(w)}x${Math.round(height)}`;
@@ -177,9 +238,9 @@ function actor(ctx,images,entity,name,height,mirror=false,glow=0,pose=null,paint
       g.fillStyle="#ff5a3c";g.fillRect(0,0,w,height);
     },paint.detail);
   }
-  if (glow>0) {
+  if (glow>0 || paint?.moon>0) {
     ctx.globalCompositeOperation="lighter";
-    ctx.globalAlpha=pose.alpha*Math.min(1,glow)*.85;
+    ctx.globalAlpha=pose.alpha*Math.max(Math.min(1,glow)*.85,(paint?.moon??0)*.22);
     ctx.drawImage(img,-w/2,-height,w,height);
   }
   ctx.restore();
@@ -222,7 +283,7 @@ function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0,paint,c
   ctx.save();
   const anchor=heroAnchor(p,camera);
   ctx.translate(anchor.x+pose.dx,anchor.y+pose.dy);ctx.rotate(pose.tilt);ctx.scale(pose.sx,pose.sy);
-  drawHeroBody(ctx,images,{...p,x:0,y:0},height,scale,icons,glow,paint);
+  drawHeroBody(ctx,images,{...p,x:0,y:0},height,scale,icons,glow,paint.moon?{...paint,hero:p}:paint);
   ctx.restore();
 }
 
@@ -563,12 +624,23 @@ function residentPose(state,time,hero,person,height) {
 function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
   const paint={surfaces,scale,time,detail:camera?.zoom??1};
+  const air=view.environment.outdoors && atmosphere
+    ? {...view,environment:{...view.environment,...weatherBlend(view.environment)}} : view;
+  if (air.environment.outdoors) {
+    const {hour,rain=0,mist=0}=air.environment;
+    const night=nightLevel(hour);
+    const strength=.26*(1-night)*(1-.85*rain-.7*mist);
+    if (atmosphere && strength>.02) paint.sun={strength,shear:Math.max(-.64,Math.min(.64,(13-hour)*.105))};
+    paint.moon=atmosphere?night:0;
+  }
   // Bodies always move: the wind-up and the fall are combat signals, not decoration.
   const animate=true;
   motion.frame(view.zone,time,view.zone==="crypt"?view.progress?.chamber:null);
   const map=districts[view.zone];
   const scene=view.scenery??null;
   const crypt=view.zone==="crypt"?cryptChamberRect(view.progress?.chamber??0):null;
+  const placedLights=sceneryLights(scene);
+  paint.lights=placedLights.length?[...sceneLights(view.zone),...placedLights]:sceneLights(view.zone);
   const ground=images.get(crypt?"terrain/crypt-"+(view.progress?.chamber??0):"terrain/"+view.zone);
   const [width,height]=map?.size??(scene?.base==="vazio"?sceneSize(scene):[600,420]);
   const actorScale=map?.actorScale??1;
@@ -625,8 +697,6 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     for (const [x,y] of cryptSconces(crypt,(view.progress.gates??[]).filter(g=>g.side==="north").map(g=>[g.span[0],g.span[2]])))
       props.push({sconce:true,x,y,w:10,light:0});
   }
-  const air=view.environment.outdoors && atmosphere
-    ? {...view,environment:{...view.environment,...weatherBlend(view.environment)}} : view;
   if (castleFurniture[view.zone]) {
     const dark=nightLevel(view.environment.hour);
     ctx.fillStyle=`rgba(26,25,52,${.045+.26*dark})`;
@@ -662,6 +732,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     depth.push({y:archiveDoor.span[1],draw:()=>drawArchiveThreshold(ctx,ground,view.progress.archiveOpen)});
   }
   const hero=view.player;
+  let residentMarker=null;
   for (const a of view.residents) {
     const directional=directionalResidents.has(a.id);
     const selected=view.interactionPoint?.person && view.interactionPoint.x===a.x && view.interactionPoint.y===a.y;
@@ -678,11 +749,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
       const pose=residentPose(state,time,hero,a,height);
       actor(ctx,images,a,key,height,!directional && facing==="left",0,pose,paint);
       if (view.panel || selected || view.objective?.resident!==a.id) return;
-      ctx.fillStyle="#f2d198";
-      ctx.strokeStyle="#20262c";
-      const x=Math.round(a.x),y=Math.round(a.y-height-8);
-      ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x,y+5);ctx.lineTo(x-5,y);
-      ctx.closePath();ctx.fill();ctx.stroke();
+      residentMarker={x:Math.round(a.x),y:Math.round(a.y-height-9)};
     }});
   }
   // Moradores postos no editor: parados, viram para o herói quando ele chega perto e dizem
@@ -776,7 +843,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   }
   drawSlash(ctx,p,time);
   if (view.zone==="crypt") drawCryptDarkness(ctx,camera,
-    cryptLights(view,props,sceneryLights(scene),{seconds:time,flicker:atmosphere}),
+    cryptLights(view,props,placedLights,{seconds:time,flicker:atmosphere}),
     {style:view.progress.style??0,surfaces,seconds:time,effects:atmosphere});
   if (view.zone==="crypt") {
     for (const core of charging) drawOrb(ctx,core,time,core.charge);
@@ -784,7 +851,13 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   }
   drawAmbientBack(ctx,air,camera,atmosphere);
   drawAmbientSky(ctx,air,camera,atmosphere);
-  drawOutdoorAtmosphere(ctx,air.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
+  drawOutdoorAtmosphere(ctx,air.environment,camera,width,height,atmosphere,paint.lights,paint);
+  if (paint.moon>.01) {
+    ctx.save();
+    ctx.globalCompositeOperation="screen";
+    drawGlow(ctx,hero.x,hero.y-10,36,"255,172,93",paint.moon*.07,paint);
+    ctx.restore();
+  }
   drawAmbientFront(ctx,air,camera,atmosphere);
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     const [x,y]=crossingArt.lamp;
@@ -796,7 +869,14 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   }
   if (!view.panel) return overlay=>{
     for (const b of bubbles) drawSpeech(overlay,b);
-    drawGuide(overlay,view,camera,atmosphere);
+    if (residentMarker) {
+      overlay.save();
+      overlay.translate(residentMarker.x,residentMarker.y);
+      overlay.scale(1/paint.detail,1/paint.detail);
+      diamond(overlay,8,surfaces);
+      overlay.restore();
+    }
+    drawGuide(overlay,view,camera,atmosphere,surfaces);
     drawInteractionKey(overlay,view,camera);
   };
 }
@@ -927,7 +1007,7 @@ function projectGuide(point,camera) {
 }
 
 // The objective over a location stays in the world. Named residents carry a marker already.
-function drawGuide(ctx,view,camera,atmosphere) {
+function drawGuide(ctx,view,camera,atmosphere,surfaces) {
   const target=trackedPoint(view);
   if (!target || !camera || !guideOnScreen(projectGuide(target,camera),camera.screenW,camera.screenH)) return;
   const p=view.player;
@@ -944,7 +1024,7 @@ function drawGuide(ctx,view,camera,atmosphere) {
     ctx.translate(target.x+side*(largeEnemies[enemy.kind]??enemyHeight)*.65,target.y-9+bob);
   } else ctx.translate(target.x,target.y-30+bob);
   ctx.scale(1/camera.zoom,1/camera.zoom);
-  diamond(ctx,0,0,7);
+  diamond(ctx,7,surfaces);
   ctx.restore();
 }
 
@@ -971,11 +1051,15 @@ function drawEdgeGuide(ctx,view,camera,w,h,occupied) {
   if (!pin) return;
   ctx.save();
   ctx.translate(pin.x,pin.y);ctx.rotate(pin.angle);
-  ctx.fillStyle="#202524";ctx.strokeStyle="#e2be7d";ctx.lineWidth=1.5;
+  ctx.fillStyle="#122326";ctx.strokeStyle="#251d18";ctx.lineWidth=3;
   ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.fillStyle="#f2d198";ctx.strokeStyle="#3c3126";
-  ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-5,-6);ctx.lineTo(-2,0);ctx.lineTo(-5,6);ctx.closePath();
-  ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#deb66d";ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle="#9c7746";ctx.fillRect(-13,-1,3,2);
+  ctx.fillRect(-1,-13,2,3);ctx.fillRect(-1,10,2,3);
+  ctx.fillStyle="#fff0ae";
+  ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-7);ctx.lineTo(-3,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#cf9445";
+  ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,7);ctx.lineTo(-3,0);ctx.closePath();ctx.fill();
   ctx.restore();
 }
 // A great foe engaged in a fight gets its name and a wide life bar above the prompt line.
@@ -1033,13 +1117,30 @@ function drawInteractionKey(ctx,view,camera) {
   ctx.textAlign="center";ctx.fillStyle="#f4e9cd";ctx.fillText(key,0,4.5);
   ctx.restore();
 }
-function diamond(ctx,x,y,r) {
-  ctx.fillStyle="#f2d198";ctx.strokeStyle="#20262c";ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();
-  ctx.fill();ctx.stroke();
+function diamond(ctx,r,surfaces) {
+  if (!surfaces?.create) return paintDiamond(ctx,0,0,r);
+  surfaces.draw(ctx,"guide:gem",-r-1,-r,2*r+3,2*r+4,g=>paintDiamond(g,r+1,r,r));
+}
+function paintDiamond(ctx,x,y,r) {
+  for (let i=-r;i<=r;i++) {
+    const half=r-Math.abs(i);
+    ctx.fillStyle="#1c2027";ctx.fillRect(x-half-1,y+i,half*2+3,2);
+    ctx.fillStyle=i<0?"#fff1aa":"#dba14b";ctx.fillRect(x-half,y+i,half*2+1,1);
+    if (half>=3) {
+      ctx.fillStyle="#173042";ctx.fillRect(x-half+3,y+i,half*2-5,1);
+    }
+  }
+  ctx.fillStyle="#fff4bd";ctx.fillRect(x-2,y,5,1);ctx.fillRect(x,y-3,1,7);
+  ctx.fillStyle="#f6cf78";ctx.fillRect(x,y+r+2,1,2);
 }
 
-export function drawMapHud(ctx,view,w,h,icons,camera) {
+export function drawMapHud(ctx,view,w,h,icons,camera,surfaces) {
+  // Reaproveite só a moldura. O texto e os valores continuam na tela de destino.
+  function drawHudPlate(target,x,y,width,height) {
+    if (!surfaces?.create || !Number.isInteger(width) || !Number.isInteger(height))
+      return paintPlate(target,x,y,width,height);
+    surfaces.draw(target,"hud:slate",x,y,width,height,g=>paintPlate(g,0,0,width,height),camera?.pixelRatio??1);
+  }
   const p=view.player;
   // Level, life with its numbers, breath and the experience toward the next level. The old
   // 6-point bar had no number, so a hit of 12 out of 110 was hard to read in a fight.

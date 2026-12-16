@@ -44,10 +44,11 @@ export async function createMapRuntime(canvas,{loadImage,...options}={}) {
     Promise.all(extras.map(async ([key,path])=>[key,await asset(path)]))
   ]);
   for (const [key,image] of loaded) itemIcons.set(key,image);
-  const drawHud=(ctx,view,w,h,camera)=>drawMapHud(ctx,view,w,h,itemIcons,camera);
+  const drawHud=(ctx,view,w,h,camera)=>drawMapHud(ctx,view,w,h,itemIcons,camera,runtime.engine.surfaces);
   const drawItems=(ctx,view,frame)=>drawWorld(ctx,view,{...frame,itemIcons});
   // The full game opens with the film before the title (prologue.js); a host can pass prologue:false.
-  return createGameRuntime(canvas,{prologue:true,...options,pixelWorld:true,drawWorld:drawItems,drawHud,itemIcons});
+  const runtime=createGameRuntime(canvas,{prologue:true,...options,pixelWorld:true,drawWorld:drawItems,drawHud,itemIcons});
+  return runtime;
 }
 
 /**

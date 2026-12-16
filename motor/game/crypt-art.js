@@ -387,10 +387,29 @@ export function drawCryptColumn(ctx,cache,{x,y,w,h},style=0,texture=null) {
   const tall=Math.round(h+46),left=x-w/2;
   cached(ctx,cache,`crypt:column:${x}:${y}:${w}:${h}:${style}`,left-6,y-tall-4,w+12,tall+12,g=>{
     paintColumn(g,x,y,w,tall,columnStone[style]??columnStone[0]);
-    const left=x-w/2,top=y-tall,shaft=w*.62;
+    const top=y-tall,shaft=w*.62;
     stoneGrain(g,texture,style,x-shaft/2,top+10,shaft,tall-22);
     stoneGrain(g,texture,style,left-2,top,w+4,11);
     stoneGrain(g,texture,style,left,y-12,w,12);
+    // Recess the shaft under the capital, keeping the stone grain visible.
+    const shade=g.createLinearGradient(0,top+17,0,y-17);
+    shade.addColorStop(0,"rgba(14,11,21,.68)");
+    shade.addColorStop(.16,"rgba(14,11,21,0)");
+    shade.addColorStop(.8,"rgba(14,11,21,0)");
+    shade.addColorStop(1,"rgba(14,11,21,.4)");
+    g.fillStyle=shade;g.fillRect(x-shaft/2,top+17,shaft,tall-34);
+    for (const [sx,sy,width] of [[left-2,top,w+4],[left,y-12,w]]) {
+      g.fillStyle="rgba(255,223,173,.55)";
+      g.fillRect(sx+1,sy,width-3,1);
+      g.fillRect(sx+1,sy+1,2,4);
+      g.fillStyle="rgba(20,14,24,.55)";
+      g.fillRect(sx,sy+5,width,2);
+      g.fillRect(sx+width-4,sy+1,4,10);
+      // Chipped lip with a small exposed facet.
+      g.fillRect(sx+width*.32,sy,3,2);
+      g.fillStyle="rgba(255,223,173,.4)";
+      g.fillRect(sx+width*.32,sy+2,2,1);
+    }
     for (const band of [top+11,y-17]) {
       g.fillStyle="#29242a";g.fillRect(left+2,band,w-4,6);
       g.fillStyle="#7f6547";g.fillRect(left+3,band+1,w-6,3);
@@ -398,8 +417,14 @@ export function drawCryptColumn(ctx,cache,{x,y,w,h},style=0,texture=null) {
       for (const dx of [-5,0,5]) g.fillRect(x+dx-1,band+3,2,1);
     }
     const cy=top+tall*.47;
-    g.fillStyle="rgba(24,19,26,.6)";g.fillRect(x-5,cy-10,10,20);
-    g.strokeStyle=runeColors[style];g.lineWidth=1;
+    g.fillStyle="rgba(255,223,173,.4)";g.fillRect(x-5,cy-9,10,20);
+    g.fillStyle="#231e29";g.fillRect(x-5,cy-10,10,20);
+    const tint=runeColors[style]??runeColors[0];
+    const glint=g.createRadialGradient(x,cy,0,x,cy,9);
+    glint.addColorStop(0,tint+"80");
+    glint.addColorStop(1,tint+"00");
+    g.fillStyle=glint;g.fillRect(x-9,cy-9,18,18);
+    g.strokeStyle=tint;g.lineWidth=1;
     rune(g,x,cy,3,6);
   });
 }

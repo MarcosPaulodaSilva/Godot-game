@@ -2,6 +2,14 @@
 
 Desde a 0.10.95, todo mapa do jogo segue a pintura de **Grünwald** (`motor/assets/new-world/terrain/village.png`). Marcos aprovou essa pintura e reclamou que a cidade, o castelo e a cripta pareciam outro jogo. Antes de pintar ou gerar um mapa novo, confira cada item abaixo.
 
+## Acabamento na 0.10.140
+
+- Em Grünwald, as bandeirolas acompanham as bordas dos toldos da feira. Em Vadronia, os estandartes azul-petróleo e ouro ficam nas faces das torres do portão sul. São desenhos estáticos em coordenadas do mundo, integrados ao cache do distrito. Não alteram colisões.
+- Os tapetes do Salão e do Arquivo usam filetes e bordados distribuídos a partir dos eixos centrais. A cripta mantém a silhueta das colunas, com lascas, relevos e luz nas runas.
+- A direção das sombras externas acompanha a hora. Sob chuva ou neblina, a projeção perde força. À noite, uma faixa de luz de um pixel dentro do sprite fica voltada para a fonte mais próxima. Sem uma fonte próxima, a borda superior recebe luz fria. As máscaras acompanham cada pose e são reutilizadas. Desligar a atmosfera animada mantém apenas a iluminação básica e as sombras de contato.
+- O marcador de objetivo mantém o mesmo tamanho na tela entre mapas. Os painéis usam ardósia escura, metal envelhecido e rebites, com as dimensões anteriores.
+- Para revisar o acabamento, confira a praça de manhã, o portão ao entardecer, a leitura dos personagens às 21h e a simetria dos interiores. Rode `node r.mjs mapas` para validar renderização e circulação.
+
 ## Referência
 
 A referência é o recorte da praça, das casas e da mata de Grünwald, de (600, 440) a (2600, 1560) na pintura de 3344 × 1882. Ele é o `grunwald_reference()` de [unify-paint.py](../../motor/art-tools/unify-paint.py) e está no SpriteCook como `estilo-grunwald` (asset `81fbd58a-f5c5-4b11-b6e7-e5bad4fbfad8`), para servir de `style_asset_ids` em toda geração.

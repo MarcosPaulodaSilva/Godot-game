@@ -184,3 +184,26 @@ test("câmera e herói avançam no pixel físico sem passos para trás",async()=
     }
   } finally {game.dispose();}
 });
+
+test("sombras e recortes de luz reutilizam as máscaras sem mudar o quadro parado",async()=>{
+  let created=0;
+  const {game,surface,session:s}=await createNodeGame({createSurface:(w,h)=>{
+    created++;
+    return createCanvas(w,h);
+  }});
+  try {
+    s.lab.visit("city");
+    for(let i=0;i<180;i++)game.engine.onUpdate(1/60);
+    for (const hour of [9,18,22]) {
+      s.lab.setHour(hour);
+      game.advance(0);
+      game.advance(0);
+      const count=created;
+      const read=()=>Buffer.from(surface.getContext("2d").getImageData(0,0,960,540).data);
+      const before=read();
+      game.advance(0);
+      assert.equal(created,count);
+      assert.ok(before.equals(read()),"a luz não deve piscar às "+hour+"h");
+    }
+  } finally {game.dispose();}
+});

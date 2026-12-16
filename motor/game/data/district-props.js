@@ -68,6 +68,43 @@ const foliage=Object.fromEntries(Object.entries(groves).map(([zone,trees])=>[zon
   x:x-r-3,y:y-r-3,w:2*r+6,u:652+(i*23)%67,v:3+i%5,edge:crown(x,y,r)
 }))]));
 
+// Estandartes fixados nas faces verticais das duas torres do portão sul.
+// A lua de metal e a estrela são desenhadas sobre as dobras do tecido.
+function gateStandard(ctx,x,y) {
+  const rect=(color,a,b,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x+a,y+b,w,h);};
+  const ink="#291e20",brass="#ad7236",gold="#d7a659",glint="#f2d388";
+  rect("rgba(26,14,18,.42)",-9,3,23,38);
+  rect("rgba(26,14,18,.35)",-13,2,31,4);
+  for (const a of [-14,12]) {
+    rect(ink,a-1,-4,5,8);rect("#75624e",a,-3,3,5);rect(gold,a+1,-3,1,1);
+  }
+  rect(ink,-17,-2,35,4);rect(brass,-16,-1,33,2);rect(gold,-16,-1,33,1);
+  for (const a of [-17,17]) {
+    rect(ink,a-1,-3,3,5);rect(gold,a-1,-2,3,3);rect(glint,a,-2,1,1);
+  }
+  const folds=["#102334","#163346","#294a50","#35585d","#294a50","#1d4151","#193649","#122c40","#163346","#204656","#255460"];
+  for(let a=-11;a<=11;a++){
+    const len=39-Math.floor(Math.abs(a)*.65);
+    rect(ink,a,1,1,len+1);
+    if(Math.abs(a)===11) continue;
+    rect(folds[10-Math.abs(a)],a,2,1,len-2);
+    rect(brass,a,len-1,1,1);rect(gold,a,len-2,1,1);
+    if(Math.abs(a)===9) rect("#ca9349",a,3,1,len-4);
+  }
+  for(const a of [-8,-2,4]){
+    rect("#102334",a,-2,5,6);rect("#38575b",a,-2,4,3);rect("#768779",a,-2,4,1);
+  }
+  rect(brass,-8,6,17,1);rect(gold,-7,6,8,1);
+  for(let a=-7;a<=7;a++) {
+    const b=Math.round(Math.sqrt(49-a*a));
+    rect(brass,a,21+b,1,2);
+    rect(gold,a,20+b,1,2);
+    const tip=Math.abs(a)<=1?7-Math.abs(a)*4:Math.max(0,5-2*Math.abs(a));
+    if(Math.abs(a)<=5)rect(a<=0?glint:gold,a,16-tip,1,2*tip+1);
+  }
+  rect(gold,-1,31,3,3);rect(glint,0,30,1,5);
+}
+
 export function drawDistrict(ctx,zone,art,village,ground,camera,prepare=image=>image) {
   if (!districtProps[zone]) return;
   const [width,height]=districts[zone].size;
@@ -106,6 +143,27 @@ export function drawDistrict(ctx,zone,art,village,ground,camera,prepare=image=>i
     ctx.fillStyle="rgba(28,22,15,.32)";
     ctx.beginPath();ctx.ellipse(x,y-1,w*.47,Math.min(6,h*.16),0,0,Math.PI*2);ctx.fill();
     ctx.drawImage(prepare(image,w,h),Math.round(x-w/2),Math.round(y-h),w,h);
+  }
+  // Toldos da feira. A corda acompanha a quina frontal de cada barraca.
+  if (zone==="village") {
+    const cloth=[["#883a32","#d8744f"],["#29505b","#58928a"],["#a86524","#efba59"]];
+    for (const [x,y,w,rise,n] of [[-37,-61,34,12,0],[4,-46,28,14,1],[37,-30,17,15,2]]) {
+      for (let i=0;i<=w;i++) {
+        const top=y+Math.round(i*rise/w+1.7*Math.sin(Math.PI*i/w));
+        ctx.fillStyle="#492d22";ctx.fillRect(x+i,top,1,2);
+        ctx.fillStyle="#d2a769";ctx.fillRect(x+i,top,1,1);
+        const j=i%8;
+        if (j<1 || j>6 || i-j+6>w) continue;
+        const [shade,shine]=cloth[(n+Math.floor(i/8))%3];
+        const length=6-Math.floor(Math.abs(3.5-j)*1.6);
+        ctx.fillStyle=shade;ctx.fillRect(x+i,top+1,1,length);
+        ctx.fillStyle=shine;ctx.fillRect(x+i,top+1,1,j<=3?length-1:1);
+      }
+    }
+  }
+  if (zone==="city") {
+    gateStandard(ctx,-77,254);
+    gateStandard(ctx,75,254);
   }
   // Match the iron lamp across the avenue.
   if (zone==="city" && ground) {

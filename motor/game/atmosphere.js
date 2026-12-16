@@ -8,13 +8,11 @@ const smooth=value=>{
 };
 const wrap=(value,period)=>((value%period)+period)%period;
 
-// Night was a flat 32% veil, so 22h read like an overcast noon. It is now darker, and the
-// lamps, fires and windows painted into the scene open warm halos in it.
-const nightShade=.56;
-const lightStyle={lamp:[28,"255,200,110",.34],fire:[46,"255,150,70",.42],window:[16,"255,190,110",.3]};
+const nightShade=.51;
+const lightStyle={lamp:[28,"255,181,78",.56],fire:[46,"255,143,55",.49],window:[16,"255,179,86",.4]};
 
 const glowStops=[[0,1],[1,0]];
-const lampStops=[[0,1],[.45,.45],[1,0]];
+const lampStops=[[0,1,"255,221,139"],[.2,.76],[.5,.32],[1,0]];
 // Without a surface cache the glows are painted directly, with the same result.
 const directPaint=new SurfaceCache(null);
 
@@ -71,10 +69,11 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds,rain=+(
   if (w<=0 || h<=0) return;
 
   if (shade>.001) {
-    ctx.fillStyle=`rgba(16,27,63,${shade})`;
+    ctx.fillStyle=`rgba(13,31,78,${shade})`;
     ctx.fillRect(left,top,w,h);
   }
-  const lit=Math.max(night,dusk*.45);
+  // As lanternas permanecem acesas enquanto o dourado cede ao azul.
+  const lit=Math.max(night,.45*smooth((hour-16.6)/1.9));
   if (lit>.02 && lights.length) {
     ctx.save();ctx.globalCompositeOperation="screen";
     const lamp={...paint,stops:lampStops};
@@ -92,8 +91,11 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds,rain=+(
     ctx.restore();
   }
   if (warmth>.001) {
+    const blend=ctx.globalCompositeOperation;
+    if (dusk>dawn) ctx.globalCompositeOperation="screen";
     ctx.fillStyle=dawn>dusk?`rgba(248,185,145,${warmth})`:`rgba(248,151,82,${warmth})`;
     ctx.fillRect(left,top,w,h);
+    if (dusk>dawn) ctx.globalCompositeOperation=blend;
   }
   if (effects && (mist || rain)) {
     ctx.save();
