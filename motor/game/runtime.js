@@ -91,6 +91,9 @@ export function createGameRuntime(canvas,{
   }
   let lastCollision,cursor,letterHit,disposed=false,focused=true,stopped=false,showDebug=debug;
   const acceptsInput=()=>focused && !stopped;
+  // A arte em pixels só muda nos passos de 60 Hz. Não redesenhe a mesma
+  // cena entre passos em monitores rápidos, nem o mundo parado sem foco.
+  if (pixelWorld) engine.shouldPresent=({steps})=>focused && steps>0;
 
   // Full screen (F11 or Opções) when the page can ask for it; the game window of tools/jogar
   // is a Chromium app window, where the Fullscreen API works after a key or a click.
@@ -106,8 +109,12 @@ export function createGameRuntime(canvas,{
 
   function watch(target,name,listener) {
     if (!target) return;
-    target.addEventListener(name,listener);
-    cleanups.push(()=>target.removeEventListener(name,listener));
+    const handle=event=>{
+      if (focused && !event.repeat && (name!=="pointermove" || controls.panelOpen)) engine.invalidate();
+      listener(event);
+    };
+    target.addEventListener(name,handle);
+    cleanups.push(()=>target.removeEventListener(name,handle));
   }
 
   function syncCamera(dt) {

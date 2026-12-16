@@ -312,7 +312,9 @@ export function stepCombat(session, dt, input) {
   if (input.dash && !p.dodge && (!p.swing || recovering) && spend(p,kit.dodgeCost)) {
     p.swing=null;
     p.dodge=.19; p.invulnerable=.22; p.guard=0; p.bowCharge=null; p.evaded=false;
-    p.dashVector=moving.d ? {x:moving.x,y:moving.y} : facing;
+    // A direção atual tem prioridade. Ao soltar o controle, mantenha o toque original.
+    const dash=moving.d || !input.dashDirection ? moving : direction({x:0,y:0},input.dashDirection);
+    p.dashVector=dash.d ? {x:dash.x,y:dash.y} : facing;
     cue(session,"dash",{x:p.x,y:p.y,dx:p.dashVector.x,dy:p.dashVector.y});
   } else if (input.dash && !p.dodge && (!p.swing || recovering) && !(p.windedCue>0)) {
     // A dodge with too little breath used to fail in silence: the bar flashes and a dull note plays.

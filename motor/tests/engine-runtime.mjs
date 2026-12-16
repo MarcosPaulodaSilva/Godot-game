@@ -511,3 +511,32 @@ test("o cache limita bytes físicos, distingue dimensões e preserva as entradas
   assert.equal(cache.bytes,0);
   assert.throws(()=>new SurfaceCache(null,{maxBytes:-1}),RangeError);
 });
+
+test("o mundo em pixels só repinta quando muda, preservando a simulação e os pedidos manuais",()=>{
+  for (const hz of [60,120,144]) {
+    const {canvas}=canvasFixture(),target=new EventTarget();
+    let now=0,frame,draws=0;
+    const scheduler={now:()=>now,request(fn){frame=fn;return 1;},cancel(){}};
+    const game=createGameRuntime(canvas,{inputTarget:target,title:false,pixelWorld:true,scheduler,
+      drawWorld(){draws++;}});
+    try {
+      const start=game.controls.session.seconds;
+      game.start();
+      for(let i=1;i<=hz;i++) frame(now=i*1000/hz);
+      assert.ok(Math.abs(game.controls.session.seconds-start-1)<1e-6);
+      assert.equal(draws,hz===60?60:61);
+      assert.ok(Math.abs(game.engine.fps-60)<=2);
+      fire(target,"blur");
+      frame(now+=20);
+      const paused=draws;
+      for(let i=0;i<hz;i++) frame(now+=1000/hz);
+      assert.equal(draws,paused);
+      fire(target,"focus");
+      frame(now+=1);
+      game.advance(0);
+      game.setPixelRatio(1.5);
+      frame(now+=1);
+      assert.equal(draws,paused+3);
+    } finally {game.dispose();}
+  }
+});

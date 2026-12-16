@@ -35,6 +35,13 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Fluidez e esquiva na 0.10.137
+
+- O jogo em pixel art reutiliza o quadro quando a tela atualiza entre dois passos de lógica. O relógio continua a 60 Hz. Entrada, foco e redimensionamento solicitam novo desenho. Sem foco, o mundo fica parado após o último desenho. O avanço manual do laboratório e o motor com renderização interpolada continuam desenhando a cada chamada.
+- A cripta reúne o terreno e os detalhes fixos numa camada do cache. Com piso personalizado, mantém a ordem de pintura do editor. A iluminação reutiliza o halo do fogo e limita a poeira às luzes visíveis. As urnas reaproveitam o desenho na resolução original.
+- A esquiva retém a direção do toque inicial se a tecla ou o analógico voltar ao neutro antes de o comando sair. Uma direção ainda ativa prevalece. Abrir um painel ou perder o foco limpa o comando.
+- Em `npm --prefix motor run bench:frame -- 480`, a mediana dos 91 quadros em movimento na cripta caiu de 4,13 para 3,02 ms em Canvas no Node. Na série completa após aquecimento, o percentil 95 caiu de 4,86 para 3,48 ms e o percentil 99 subiu de 143,66 para 150,48 ms. Os picos persistem no laboratório. O teste de 60, 120 e 144 Hz usa agendamento simulado.
+
 ### Caminhada na 0.10.136
 
 O cache de superfícies agora guarda o terreno e as fachadas nas coordenadas fixas de cada distrito. Essa camada substitui a cópia da câmera parada da versão anterior e entra na conta dos 32 MiB (cerca de 3,38 MiB na vila e 2,85 MiB na capital). Portão, telhados que encobrem personagens, iluminação e atores mantêm o desenho dinâmico.

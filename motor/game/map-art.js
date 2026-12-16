@@ -551,7 +551,21 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   ctx.imageSmoothingEnabled=false;
   // The crypt draws only the chamber where the hero stands: each one is its own small map.
   const [gx,gy,gw,gh]=crypt?[crypt.x,crypt.y,crypt.w,crypt.h]:[-width/2,-height/2,width,height];
-  if (ground && castleFurniture[view.zone]) drawCastleFloor(ctx,ground,view.zone,width,height,surfaces,scale);
+  // O piso pintado no editor precisa ficar entre o terreno e os detalhes da sala.
+  const bakedCrypt=crypt && ground && surfaces?.create && !scene?.chao?.linhas?.length;
+  if (bakedCrypt) {
+    const {chamber=0,style=0}=view.progress;
+    surfaces.draw(ctx,"crypt:ground:"+chamber+":"+style,gx,gy,gw,gh,target=>{
+      target.save();
+      try {
+        target.imageSmoothingEnabled=false;
+        target.translate(-gx,-gy);
+        target.drawImage(pixelArt(ground,gw,gh,surfaces),gx,gy,gw,gh);
+        drawCryptDecor(target,{},crypt,chamber,style);
+        drawCryptFloorMarks(target,{},cryptChambers[chamber].center,style,chamber);
+      } finally {target.restore();}
+    });
+  } else if (ground && castleFurniture[view.zone]) drawCastleFloor(ctx,ground,view.zone,width,height,surfaces,scale);
   else {
     const paintGround=(ctx,camera)=>{
       if (ground) ctx.drawImage(pixelArt(ground,gw,gh,surfaces),gx,gy,gw,gh);
@@ -578,8 +592,10 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   const props=[...fixtures(view,atmosphere),...sceneProps(scene)];
   if (view.zone==="crypt") {
     const chamber=view.progress.chamber??0,style=view.progress.style??0;
-    drawCryptDecor(ctx,paint,crypt,chamber,style);
-    drawCryptFloorMarks(ctx,paint,cryptChambers[chamber].center,style,chamber);
+    if (!bakedCrypt) {
+      drawCryptDecor(ctx,paint,crypt,chamber,style);
+      drawCryptFloorMarks(ctx,paint,cryptChambers[chamber].center,style,chamber);
+    }
     for (const [i,[x,y,w,h]] of view.progress.masonry.entries())
       props.push({wall:true,seed:i+chamber,x:x+w/2,y:y+h,w,h,style,origin:crypt.x+crypt.w/2});
     for (const [x,y] of cryptSconces(crypt,(view.progress.gates??[]).filter(g=>g.side==="north").map(g=>[g.span[0],g.span[2]])))
@@ -614,7 +630,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     }});
   }
   for (const p of props) if (insideCamera(camera,p.x,p.y,p.w*1.8))
-    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?drawCryptObstacle(ctx,paint,p,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p):drawProp(ctx,images,p,surfaces)});
+    depth.push({y:p.y,draw:()=>p.sconce?drawSconce(ctx,p.x,p.y,time,atmosphere):p.wall?drawCryptObstacle(ctx,paint,p,images.get("terrain/crypt-wall")):p.scene?drawSceneObject(ctx,images.get(p.key),p,paint):drawProp(ctx,images,p,surfaces)});
   for (const {span,open} of view.progress.gates??[]) {
     depth.push({y:span[1]+span[3],draw:()=>drawCryptGate(ctx,span,open,view.progress.style??0,paint)});
   }

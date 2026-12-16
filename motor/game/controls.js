@@ -84,7 +84,13 @@ export function createGameControls(options={}) {
     else held.delete(code);
   };
   const any=(...keys)=>keys.some(key=>held.has(key));
+  const moveX=()=>Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x;
+  const moveY=()=>Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y;
+  // Um toque pode começar e terminar entre dois passos de simulação.
+  let dashDirection=null;
+  const rememberDash=()=>{dashDirection={x:moveX(),y:moveY()};};
   const clearActions=()=>{
+    dashDirection=null;
     pressed.clear();
     buffered.attack=buffered.offhand=buffered.dash=buffered.swap=buffered.pulse=0;
     for (const key of ["mouse0","mouse2","pad:mouse0","pad:mouse2","key:attack","key:secondary"]) held.delete(key);
@@ -130,6 +136,7 @@ export function createGameControls(options={}) {
       if (forPanel && panelKey(forPanel)) {held.add(id);return true;}
       if (!menus.page && play) {
         edge(play,true);
+        if (play==="Space") rememberDash();
         if (play==="key:attack" || play==="key:secondary") keyAim=true;
       }
       return false;
@@ -168,7 +175,10 @@ export function createGameControls(options={}) {
         if (!buttons[i] || wasPanel || menus.page) held.delete(key);
         else {
           held.add(key);
-          if (rising(i)) pressed.add(key);
+          if (rising(i)) {
+            pressed.add(key);
+            if (code==="Space") rememberDash();
+          }
         }
       }
       padButtons=buttons;
@@ -230,8 +240,7 @@ export function createGameControls(options={}) {
       if (pressed.has("KeyR")||pressed.has("pad:KeyR")) buffered.pulse=actionBuffer;
       const priorDodge=menus.session.player.dodge,priorWeapon=menus.session.player.weapon,priorCooldown=menus.session.player.skillCooldown??0;
       menus.step(dt,{
-        x:Number(any("KeyD","ArrowRight"))-Number(any("KeyA","ArrowLeft"))+padStick.x,
-        y:Number(any("KeyS","ArrowDown"))-Number(any("KeyW","ArrowUp"))+padStick.y,
+        x:moveX(),y:moveY(),dashDirection,
         run:any("ShiftLeft","ShiftRight","pad:ShiftLeft"),attack:buffered.attack>0,
         secondary,offhand:buffered.offhand>0,
         secondaryHeld:any("mouse2","pad:mouse2","key:secondary"),
@@ -243,6 +252,7 @@ export function createGameControls(options={}) {
       buffered.attack=swung?0:Math.max(0,buffered.attack-dt);
       buffered.offhand=swung || current.weapon!==priorWeapon?0:Math.max(0,buffered.offhand-dt);
       buffered.dash=current.dodge>priorDodge?0:Math.max(0,buffered.dash-dt);
+      if (!buffered.dash) dashDirection=null;
       buffered.swap=current.weapon!==priorWeapon?0:Math.max(0,buffered.swap-dt);
       buffered.pulse=(current.skillCooldown??0)>priorCooldown?0:Math.max(0,buffered.pulse-dt);
       if (wasPanel!==menus.page) clearActions();

@@ -99,7 +99,7 @@ export function sceneProps(scene) {
 }
 
 /** Desenha um objeto: sombra no pé e o sprite com a base em (x, y). */
-export function drawSceneObject(ctx,image,{x,y,w,mirror=false,depth,sprite},{shadow=true}={}) {
+export function drawSceneObject(ctx,image,{x,y,w,mirror=false,depth,sprite},{shadow=true,surfaces}={}) {
   if (!image) return;
   const h=w*image.height/image.width;
   if (shadow && depth!==0) {
@@ -109,7 +109,7 @@ export function drawSceneObject(ctx,image,{x,y,w,mirror=false,depth,sprite},{sha
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
   if (mirror) ctx.scale(-1,1);
-  if (sprite==="urn") drawUrn(ctx,w);
+  if (sprite==="urn") drawUrn(ctx,w,surfaces);
   else ctx.drawImage(image,-w/2,-h,w,h);
   ctx.restore();
 }

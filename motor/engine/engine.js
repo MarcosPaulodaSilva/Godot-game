@@ -42,6 +42,7 @@ export class Engine {
     this.scheduler=scheduler??browserScheduler();
     this.onUpdate=null;
     this.onDraw=null;
+    this.shouldPresent=null;
     this.running=false;
     this.disposed=false;
     this.frameId=null;
@@ -55,6 +56,7 @@ export class Engine {
 
   setPixelRatio(ratio) {
     const r=Math.max(.5,Math.min(4,ratio||1));
+    this.invalidate();
     this.pixelRatio=r;
     this.camera.pixelRatio=r;
     const w=Math.round(this.width*r),h=Math.round(this.height*r);
@@ -63,12 +65,17 @@ export class Engine {
     this.ctx.imageSmoothingEnabled=false;
   }
 
+  // O próximo quadro agendado precisa redesenhar, mesmo sem passo de lógica.
+  invalidate() {this.pendingDraw=true;}
+
   start() {
     if (this.running || this.disposed) return false;
     this.running=true;
     this.last=this.scheduler.now();
     this.clock.reset();
     this.stats.reset();
+    this.invalidate();
+    this.skippedTime=0;
     // Cada início ganha uma geração: um quadro agendado por um ciclo anterior se descarta.
     const generation=++this.generation;
     const frame=now=>{
@@ -77,7 +84,7 @@ export class Engine {
       try {
         const elapsed=Math.max(0,(now-this.last)/1000);
         this.last=Math.max(this.last,now);
-        this.advance(elapsed);
+        this.advance(elapsed,true);
         if (this.running && generation===this.generation) this.frameId=this.scheduler.request(frame);
       } catch (error) {
         if (generation===this.generation) this.stop();
@@ -109,6 +116,8 @@ export class Engine {
   /** Descarta o tempo acumulado (por exemplo ao voltar o foco), sem pular passos. */
   resetTiming() {
     this.clock.reset();
+    this.skippedTime=0;
+    this.invalidate();
     if (this.running) this.last=this.scheduler.now();
   }
 
@@ -116,7 +125,7 @@ export class Engine {
    * Avança `elapsed` segundos: até seis passos de lógica e um desenho.
    * Usado pelo agendador e, sem ele, por testes e ferramentas.
    */
-  advance(elapsed) {
+  advance(elapsed,scheduled=false) {
     if (this.disposed) return null;
     const generation=this.generation;
     const started=this.scheduler.now();
@@ -124,9 +133,16 @@ export class Engine {
       if (generation===this.generation) this.onUpdate?.(dt);
     });
     if (generation!==this.generation) return result;
+    // O avanço manual e os renderizadores interpolados continuam desenhando sempre.
+    if (scheduled && !this.pendingDraw && this.shouldPresent && !this.shouldPresent(result)) {
+      this.skippedTime+=elapsed;
+      return result;
+    }
+    this.pendingDraw=false;
     const drawing=this.scheduler.now();
     this.#draw(result.alpha);
-    this.stats.record(elapsed,drawing-started,this.scheduler.now()-drawing,result.steps);
+    this.stats.record(elapsed+(this.skippedTime??0),drawing-started,this.scheduler.now()-drawing,result.steps);
+    this.skippedTime=0;
     return result;
   }
 

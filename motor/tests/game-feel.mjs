@@ -530,3 +530,22 @@ test("o título de chegada deixa a pessoa no centro do salão visível",async()=
   fx.drawPlace(ctx,960,540,view,camera);
   assert.equal(fx.place.band,band);
 });
+
+test("esquiva conserva um toque curto no teclado e no analógico, mas aceita redirecionamento",()=>{
+  for (const source of ["teclado","controle","redirecionar","limpar"]) {
+    const game=createGameControls({slot:"laboratorio"}),s=game.session;
+    s.lab.visit("crypt");s.enemies=[];s.player.facing="down";
+    if (source==="controle") {
+      game.gamepad({axes:[-.7,0],buttons:[{pressed:true}]});
+      game.gamepad({axes:[0,0],buttons:[]});
+    } else {
+      game.key("KeyA",true);game.key("Space",true);
+      game.key("KeyA",false);game.key("Space",false);
+      if (source==="redirecionar") game.key("KeyD",true);
+      if (source==="limpar") game.clear();
+    }
+    game.tick(logicStep);
+    if (source==="limpar") assert.equal(s.player.dodge,0);
+    else assert.deepEqual(s.player.dashVector,{x:source==="redirecionar"?1:-1,y:0},source);
+  }
+});

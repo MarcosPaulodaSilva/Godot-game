@@ -65,8 +65,16 @@ const vessel=[
   "...######...","..#bggbrs#..","..########.."
 ];
 const clay={"#":"#372421",b:"#bf7542",g:"#efb867",r:"#914728",s:"#633426",d:"#442921"};
-export function drawUrn(ctx,w) {
+export function drawUrn(ctx,w,surfaces) {
   ctx.scale(w/12,w/12);
+  if (surfaces?.create) {
+    surfaces.draw(ctx,"urn:clay",-6,-vessel.length,12,vessel.length,g=>{
+      g.translate(6,vessel.length);
+      paintUrn(g);
+    });
+  } else paintUrn(ctx);
+}
+function paintUrn(ctx) {
   for (const [y,row] of vessel.entries()) for (let x=0;x<row.length;x++) {
     if (row[x]===".") continue;
     ctx.fillStyle=clay[row[x]];

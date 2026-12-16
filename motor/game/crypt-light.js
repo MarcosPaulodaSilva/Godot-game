@@ -33,7 +33,12 @@ function scratchFor(surfaces,w,h) {
     g.addColorStop(.7,"rgba(255,255,255,.4)");
     g.addColorStop(1,"rgba(255,255,255,0)");
     s.fillStyle=g;s.fillRect(0,0,64,64);
-    entry={w:width,h:height,map,stamp};
+    const fire=create(128,128),f=fire.getContext("2d");
+    const glow=f.createRadialGradient(64,64,0,64,64,64);
+    glow.addColorStop(0,"rgba(255,150,60,.16)");
+    glow.addColorStop(1,"rgba(255,120,40,0)");
+    f.fillStyle=glow;f.fillRect(0,0,128,128);
+    entry={w:width,h:height,map,stamp,fire};
     scratch.set(surfaces,entry);
   }
   return entry;
@@ -90,6 +95,7 @@ export function drawCryptDarkness(ctx,camera,lights,{style=0,surfaces,seconds=0,
     ctx.fillStyle=g;ctx.fillRect(left,top,viewW,viewH);
     return;
   }
+  const visible=lights.filter(({x,y,r})=>x+r>=left && x-r<=left+viewW && y+r>=top && y-r<=top+viewH);
   const l=layer.map.getContext("2d");
   l.setTransform(1,0,0,1,0,0);
   l.globalCompositeOperation="source-over";
@@ -97,9 +103,8 @@ export function drawCryptDarkness(ctx,camera,lights,{style=0,surfaces,seconds=0,
   l.fillStyle=`rgba(7,6,14,${shade})`;
   l.fillRect(0,0,w,h);
   l.globalCompositeOperation="destination-out";
-  for (const {x,y,r} of lights) {
+  for (const {x,y,r} of visible) {
     const sx=(x-left)*lightResolution,sy=(y-top)*lightResolution,sr=r*lightResolution;
-    if (sx+sr<0 || sy+sr<0 || sx-sr>w || sy-sr>h) continue;
     // Lights are a little wider than tall: the camera looks down at the floor at an angle.
     l.drawImage(layer.stamp,sx-sr,sy-sr*.82,sr*2,sr*1.64);
   }
@@ -109,15 +114,11 @@ export function drawCryptDarkness(ctx,camera,lights,{style=0,surfaces,seconds=0,
   ctx.drawImage(layer.map,0,0,w,h,left,top,viewW,viewH);
   // Fire tints the floor around it orange; the rest of the light stays the stone's colour.
   ctx.globalCompositeOperation="lighter";
-  for (const {x,y,r,warm} of lights) {
-    if (!warm || x+r<left || x-r>left+viewW || y+r<top || y-r>top+viewH) continue;
-    const g=ctx.createRadialGradient(x,y,0,x,y,r*.7);
-    g.addColorStop(0,"rgba(255,150,60,.16)");
-    g.addColorStop(1,"rgba(255,120,40,0)");
-    ctx.fillStyle=g;ctx.fillRect(x-r*.7,y-r*.7,r*1.4,r*1.4);
+  for (const {x,y,r,warm} of visible) {
+    if (warm) ctx.drawImage(layer.fire,x-r*.7,y-r*.7,r*1.4,r*1.4);
   }
   ctx.restore();
-  if (effects) drawCryptDust(ctx,left,top,viewW,viewH,lights,seconds);
+  if (effects) drawCryptDust(ctx,left,top,viewW,viewH,visible,seconds);
 }
 
 // Poeira suspensa: grãos claros que sobem devagar e só aparecem perto de alguma luz.
@@ -130,12 +131,14 @@ function drawCryptDust(ctx,left,top,w,h,lights,seconds) {
         const seed=(tx*.013+ty*.029+i*1.71)%1;
         const x=tx+((i*37.3+tx*.61+Math.sin(seconds*.4+i+ty)*9)%step+step)%step;
         const y=ty+((i*53.9+ty*.37-seconds*(4+i*1.3))%step+step)%step;
-        let light=0;
+        if (x<left-2 || y<top-2 || x>left+w || y>top+h) continue;
+        let nearest=.95*.95;
         for (const l of lights) {
-          const d=Math.hypot(l.x-x,l.y-y)/l.r;
-          if (d<1) light=Math.max(light,1-d);
+          const dx=l.x-x,dy=l.y-y;
+          nearest=Math.min(nearest,(dx*dx+dy*dy)/(l.r*l.r));
         }
-        if (light<=.05) continue;
+        if (nearest>=.95*.95) continue;
+        const light=1-Math.sqrt(nearest);
         ctx.fillStyle=`rgba(255,236,200,${(.25+.35*Math.abs(Math.sin(seconds*1.3+seed*9)))*light})`;
         ctx.fillRect(Math.round(x),Math.round(y),1.2,1.2);
       }
