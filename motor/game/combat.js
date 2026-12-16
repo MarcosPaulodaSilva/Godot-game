@@ -373,9 +373,18 @@ export function stepCombat(session, dt, input) {
   const distanceMoved=Math.hypot(p.x-beforeX,p.y-beforeY);
   const stepped=distanceMoved>.01;
   if (p.dodge && stepped) face(p,velocity);
+  const previous=p.animation;
   p.animation=p.dodge && stepped?"dodge":p.swing?p.swing.mode:drawing?"bow_draw":p.guard?"block":stepped?run?"run":"walk":"idle";
-  if (p.animation==="walk" || p.animation==="run") p.elapsed+=distanceMoved/speed;
-  p.frame=p.animation==="walk"||p.animation==="run"?1+Math.floor(p.elapsed*(run?13:9))%4:0;
+  if (p.animation==="walk" || p.animation==="run") {
+    // Conserve o pé de apoio ao alternar Shift no meio da passada.
+    const rate=run?13:9;
+    if (previous!==p.animation) {
+      const oldRate=previous==="run"?13:previous==="walk"?9:0;
+      p.elapsed=(p.elapsed*oldRate%4)/rate;
+    }
+    p.elapsed+=distanceMoved/speed;
+    p.frame=1+Math.floor(p.elapsed*rate)%4;
+  } else p.frame=0;
   if (!p.swing && !drawing && !p.guard && !p.dodge && !run) p.stamina=Math.min(session.maxStamina(),p.stamina+kit.recovery*dt);
   if (p.swing) {
     const swing=p.swing;

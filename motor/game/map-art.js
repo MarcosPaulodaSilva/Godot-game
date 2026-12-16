@@ -541,7 +541,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   const paint={surfaces,scale,time,detail:camera?.zoom??1};
   // Bodies always move: the wind-up and the fall are combat signals, not decoration.
   const animate=true;
-  motion.frame(view.zone,time);
+  motion.frame(view.zone,time,view.zone==="crypt"?view.progress?.chamber:null);
   const map=districts[view.zone];
   const scene=view.scenery??null;
   const crypt=view.zone==="crypt"?cryptChamberRect(view.progress?.chamber??0):null;
@@ -669,10 +669,10 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
       const pose=animate?actorPose({...state,fading:e.fading},time,gaitOf(e.kind)):null;
       if (!e.fading) foeRing(ctx,e,height,near);
       actor(ctx,images,e,name,height,mirror,hit,pose,paint);
-      const bar=e.fading?null:foeBar(ctx,e,height+(pose?.lift??0),near,time);
+      const bar=e.fading?null:foeBar(ctx,e,height+(pose?.lift??0),near,time,hero,heroHeight*actorScale);
       const y=bar?.y??e.y-height-7-(pose?.lift??0);
       const spotted=e.fading?0:alert(e.id);
-      if (spotted>0) drawSpotted(ctx,e.x,y,spotted);
+      if (spotted>0) drawSpotted(ctx,bar?.center??e.x,y,spotted);
       // Poise under the life bar for foes that keep their swing through light blows; once the
       // stance breaks, three sparks circle the head while the foe reels.
       if (e.broken>0) {
@@ -680,7 +680,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
         ctx.fillStyle="#ffd27a";
         for (let i=0;i<3;i++) {
           const a=turn+i*Math.PI*2/3;
-          ctx.fillRect(Math.round(e.x+Math.cos(a)*10)-1.5,Math.round(y-5+Math.sin(a)*3.5)-1.5,3,3);
+          ctx.fillRect(Math.round((bar?.center??e.x)+Math.cos(a)*10)-1.5,Math.round(y-5+Math.sin(a)*3.5)-1.5,3,3);
         }
       } else if (e.poise>0 && bar) {
         ctx.fillStyle="#2e2630";ctx.fillRect(bar.x,y+5,bar.w,2);
@@ -825,11 +825,18 @@ function chipOf(e,time) {
   if (barChips.size>64) barChips.delete(barChips.keys().next().value);
   return chip.shown;
 }
-function foeBar(ctx,e,height,near,time=0) {
+function foeBar(ctx,e,height,near,time,hero,bodyHeight) {
   const hurt=e.hp<e.maxHp;
   const chip=chipOf(e,time);
   if (!near(e) && !hurt && !(e.windup>0)) return null;
-  const w=height>=44?38:28,y=Math.round(e.y-height-8),x=Math.round(e.x-w/2);
+  const w=height>=44?38:28;
+  let center=e.x,y=Math.round(e.y-height-8);
+  // Na frente do herói, ancore a barra ao lado do inimigo, abaixo dos números.
+  if (Math.abs(hero.x-e.x)<w/2+10 && y<=hero.y+4 && y+8>=hero.y-bodyHeight) {
+    center+=(e.x>=hero.x?1:-1)*(w/2+15);
+    y=Math.round(e.y-height*.44);
+  }
+  const x=Math.round(center-w/2);
   const life=Math.max(0,e.hp)/e.maxHp,trail=Math.max(0,chip)/e.maxHp;
   ctx.fillStyle="rgba(14,10,12,.92)";ctx.fillRect(x-1.5,y-1.5,w+3,7);
   ctx.fillStyle="#3a1d20";ctx.fillRect(x,y,w,4);
@@ -843,11 +850,11 @@ function foeBar(ctx,e,height,near,time=0) {
   if (e.windup>0) {
     ctx.save();
     ctx.font="bold 11px system-ui, sans-serif";ctx.textAlign="center";
-    ctx.lineWidth=3;ctx.strokeStyle="rgba(20,12,8,.9)";ctx.strokeText("!",e.x,y-3);
-    ctx.fillStyle="#ffcf6e";ctx.fillText("!",e.x,y-3);
+    ctx.lineWidth=3;ctx.strokeStyle="rgba(20,12,8,.9)";ctx.strokeText("!",center,y-3);
+    ctx.fillStyle="#ffcf6e";ctx.fillText("!",center,y-3);
     ctx.restore();
   }
-  return {x,y,w};
+  return {x,y,w,center};
 }
 const guideMargin=26;
 function trackedPoint(view) {

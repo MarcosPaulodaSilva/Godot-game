@@ -35,6 +35,13 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Revisão em tempo real na 0.10.134
+
+- No navegador, o Laboratório rodou com o motor de mapas, áudio HTML e armazenamento em memória. O percurso usou atalhos de visita entre áreas e controles de movimento, ataque, guarda, pulso e esquiva. Cobriu Grünwald, Vadronia, salão, arquivos, Oficina e as cinco câmaras da cripta. A saída de som do sistema também incluía áudio externo. A conferência usou trechos gravados e a leitura do tempo e volume das faixas em reprodução.
+- A chuva passa a entrar e sair em quatro segundos nas mudanças do tempo. Seu ganho caiu de 0,45 para 0,24. O ganho dos tambores passou de 0,55 para 0,40. Ao deixar a luta por outra sala, eles saem em até 0,6 segundo. Na mesma sala, a pausa entre ataques continua preservando a música de combate. Tapetes usam o novo som sintetizado `step-rug.wav`.
+- A troca entre caminhada e corrida preserva a fase da passada. Ao mudar de lugar o herói volta à pose de repouso e o aviso local do clima fica para trás. A animação esquece os corpos da câmara anterior. A barra de um inimigo em primeiro plano e o número de dano se afastam do herói em combate próximo. A posição final foi conferida em encontro preparado no Ossuário.
+- Os 435 testes passaram, incluindo `motor/tests/live-play.mjs`. A simulação de campanha com o perfil médio e a semente 1 chegou ao fim do capítulo 5 sem resgate. O teste de caminhada não encontrou travamentos de canto em Grünwald e Vadronia.
+
 ### Movimento, clima e som na 0.10.133
 
 - A passada do herói acompanha o tempo dos quadros de caminhada e corrida. A defesa, a esquiva, o recuo do arco e o fim do combo usam poses próprias. Os moradores variam o ritmo e fazem um cumprimento curto quando o jogador se aproxima.

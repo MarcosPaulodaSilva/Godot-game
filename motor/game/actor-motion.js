@@ -238,9 +238,10 @@ export class MotionTracker {
     this.dt=0;
   }
   // Avança o relógio do desenho. `time` é o tempo do jogo (para quando a partida pausa).
-  frame(zone,time) {
+  frame(zone,time,chamber=null) {
     const dt=this.time==null?0:Math.max(0,Math.min(.1,time-this.time));
-    if (zone!==this.zone || time<this.time) {this.bodies.clear();this.fallen=[];}
+    if (zone!==this.zone || chamber!==this.chamber || time<this.time) {this.bodies.clear();this.fallen=[];}
+    this.chamber=chamber;
     this.zone=zone;this.time=time;
     this.fallen=this.fallen.filter(f=>(f.age+=dt)<deathTime);
     this.dt=dt;

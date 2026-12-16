@@ -29,6 +29,7 @@ export const effectSounds={
   vanish:{file:"vanish.wav",volume:.5,pitch:.08,voices:2},
   dash:{file:"dash.wav",volume:.4,pitch:.08},
   stepEarth:{file:"step-earth.wav",volume:.2,pitch:.14,voices:2,gap:.12},
+  stepRug:{file:"step-rug.wav",volume:.18,pitch:.09,voices:2,gap:.12},
   stepStone:{file:"step-stone.wav",volume:.18,pitch:.14,voices:2,gap:.12},
   stepWood:{file:"step-wood.wav",volume:.2,pitch:.12,voices:2,gap:.12},
   telegraph:{file:"telegraph.wav",volume:.55,pitch:.04,voices:2,gap:.2},
@@ -59,12 +60,12 @@ export const musicTracks={
   guardian:{file:"guardian.ogg",gain:.33}
 };
 const ambienceBeds={
-  rain:{file:"amb-rain.wav",gain:.45},
+  rain:{file:"amb-rain.wav",gain:.24},
   night:{file:"amb-night.wav",gain:.4},
   birds:{file:"amb-birds.wav",gain:.3},
   crypt:{file:"amb-crypt.wav",gain:.5}
 };
-const drums={file:"combat-drums.wav",gain:.55};
+const drums={file:"combat-drums.wav",gain:.40};
 const stream={file:"amb-stream.wav",gain:.33,near:26,far:132};
 const streamPoints=paintedAmbient.village.creek.map(([x,y])=>villageAt(x,y));
 const musicLevel=.8;
@@ -100,7 +101,7 @@ export function footstepFor(session) {
     if (px>=750 && px<=843 && py>=166 && py<=190) return "stepWood";
     if (onPlaza(px,py)) return "stepStone";
   }
-  if (castleRugs[zone]?.some(([left,top,w,h])=>x>=left && x<left+w && y>=top && y<top+h)) return "stepEarth";
+  if (castleRugs[zone]?.some(([left,top,w,h])=>x>=left && x<left+w && y>=top && y<top+h)) return "stepRug";
   return zone==="archives"?"stepWood":stoneZones.has(zone)?"stepStone":"stepEarth";
 }
 
@@ -249,19 +250,25 @@ export class GameSound {
     const battle=!atTitle && guardianBattle(session);
     const track=musicTracks[atTitle?"title":battle?"guardian":session.zone];
     const fighting=!atTitle && !battle && !paused && inCombat(session);
-    const moved=this.zone!==session.zone;
+    const chamber=session.zone==="crypt"?session.cryptHere?.().chamber:null;
+    const moved=this.zone!==session.zone || chamber!==this.chamber;
     this.zone=session.zone;
+    this.chamber=chamber;
+    if (moved || battle || atTitle) this.leavingCombat=true;
+    if (fighting) this.leavingCombat=false;
     this.combatHold=atTitle || battle?0:fighting?combatHold:moved?0:paused?this.combatHold:Math.max(0,this.combatHold-dt);
     const combat=this.combatHold>0;
     const night=!atTitle && session.outdoors && session.environment.night;
     // The regional theme steps back for the pause menu, the night and the war drums.
     // Tambores e tema se equilibram pelo mesmo envelope, inclusive no fim da luta.
-    this.drums.update(combat?drums.file:null,drums.gain*(paused?.35:1),dt,{volume:music,fadeOut:2.5});
+    this.drums.update(combat?drums.file:null,drums.gain*(paused?.35:1),dt,{volume:music,fadeOut:this.leavingCombat?.6:2.5});
     const beat=this.drums.voices.get(drums.file)?.phase??0;
     const duck=(paused?.55:1)*(night?.75:1)*(1-.4*Math.sin(beat*Math.PI/2));
     this.music.update(track?.file??null,musicLevel*(track?.gain??0)*duck,dt,{volume:music});
     const bed=ambienceBeds[ambienceFor(session,atTitle)];
-    this.ambience.update(bed?.file??null,(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt,{volume:sfx});
+    const weatherFade=!moved && (bed===ambienceBeds.rain || this.ambience.file===ambienceBeds.rain.file);
+    if (this.ambience.file!==(bed?.file??null)) this.bedFade=weatherFade?4:1.4;
+    this.ambience.update(bed?.file??null,(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt,{volume:sfx,fadeIn:this.bedFade,fadeOut:this.bedFade});
     const water=streamProximity(session,atTitle);
     const waterGain=water*stream.gain*(session.localWeather==="chuva"?.55:1)*(paused?.5:1);
     this.water.update(water?stream.file:null,waterGain,dt,{volume:sfx});

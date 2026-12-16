@@ -169,6 +169,14 @@ const sounds={
     tone(s,{length:.05,from:110,to:70,curve:.02,decay:.015,gain:.35});
     return finish(s,.5);
   },
+  "step-rug.wav"() {
+    // O tecido amortece o calcanhar. A sola roça as fibras um pouco depois.
+    const s=buffer(.12);
+    noise(s,62,{length:.095,attack:.006,decay:.023,gain:.93,filter:lowpass2(390)});
+    tone(s,{length:.095,attack:.007,from:123,to:74,curve:.017,decay:.018,gain:.17});
+    noise(s,63,{at:.025,length:.095,attack:.013,decay:.022,gain:.18,filter:lowpass2(950)});
+    return finish(s,.4);
+  },
   "step-stone.wav"() {
     const s=buffer(.07);
     noise(s,71,{length:.03,decay:.008,gain:.7,filter:bandpass(2.5),sweep:()=>2300});

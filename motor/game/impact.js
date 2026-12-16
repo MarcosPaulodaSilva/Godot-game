@@ -39,7 +39,7 @@ export class ImpactFeedback {
   }
   // shake: player preference from 0 to 1 (Opções > Tremor de impacto).
   // numbers: Opções > Números de dano (the parry and level-up words stay).
-  take(cues,{shake=1,numbers=true}={}) {
+  take(cues,{shake=1,numbers=true,player}={}) {
     for (const c of cues) {
       if (c.type==="cryptImpact") {
         this.releases.push({...c,age:0,life:c.shape==="sweep"?.19:.32});
@@ -49,7 +49,10 @@ export class ImpactFeedback {
         const palette=c.kind==="shadow"?"shadow":c.crypt?"stone":"flesh";
         this.flashes.set(c.id,.11);
         this.burst(c.x,c.y-12,c.dx,c.dy,c.heavy?11:7,palette,c.heavy?95:75);
-        if (numbers) this.number(c.x,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter,.7,c.killed?1.35:1);
+        // Defina o lado no instante do acerto. O número não acompanha a esquiva.
+        const crowded=player && Math.abs(c.x-player.x)<22 && c.y>=player.y && c.y-player.y<60;
+        const labelX=crowded?c.x+(c.x>=player.x?30:-30):c.x;
+        if (numbers) this.number(labelX,c.y-30,String(c.amount),c.counter?"counter":c.heavy?"heavy":"hit",c.heavy||c.counter,.7,c.killed?1.35:1);
         // A broken stance and a counter after a perfect dodge get their own words and a longer pause.
         if (c.broke) {
           this.number(c.x,c.y-44,"Postura quebrada!","broke",true,1);

@@ -307,7 +307,7 @@ export function createGameRuntime(canvas,{
     if (getGamepad) controls.gamepad(getGamepad());
     if (cursor) controls.aimAt(aimPosition(cursor.x,cursor.y));
     controls.tick(dt);
-    fx.take(controls.drainFeedback(),{shake:controls.panelOpen?0:controls.shake,numbers:controls.numbers});
+    fx.take(controls.drainFeedback(),{player:controls.session.player,shake:controls.panelOpen?0:controls.shake,numbers:controls.numbers});
     // A band earned inside a conversation (mission done, new level) waits for the panel to close.
     if (controls.panelOpen && fx.banner) fx.banner.time=0;
     fx.gentle=controls.flashes===false;

@@ -457,10 +457,11 @@ export class Session {
     const collision=this.collisionIn(zone,p);
     if (collision.blocked(p.x,p.y,this.player.r)) throw new Error("Chegada bloqueada em "+zone);
     this.rememberEncounters();
+    if (zone!==this.zone) this.notices=this.notices.filter(n=>n.tone!=="weather");
     this.zone=zone;
     this.collision=collision;
     this.activeEncounter=encounterScope(zone,dayAt(this.seconds),this.campaign.expedition);
-    Object.assign(this.player,p,{swing:null,dodge:0,guard:0,invulnerable:0,bowCharge:null});
+    Object.assign(this.player,p,{animation:"idle",frame:0,elapsed:0,swing:null,dodge:0,guard:0,invulnerable:0,bowCharge:null});
     this.pendingTravel=null;
     this.projectiles=[];
     const saved=this.encounters[zone];
@@ -536,7 +537,7 @@ export class Session {
     if (weather!==this.sky) {
       if (weather && this.sky) {
         const place=this.zone==="village"?"Grünwald":this.zone==="city"?"Vadronia":this.sceneHere(this.zone)?.nome||"a Oficina";
-        this.notify({chuva:`A chuva começa a cair sobre ${place}.`,névoa:`Uma névoa baixa cobre ${place}.`,limpo:`O tempo abre sobre ${place}.`}[weather]);
+        this.notify({chuva:`A chuva começa a cair sobre ${place}.`,névoa:`Uma névoa baixa cobre ${place}.`,limpo:`O tempo abre sobre ${place}.`}[weather],"weather");
       }
       this.sky=weather;
     }

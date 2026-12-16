@@ -238,11 +238,14 @@ test("o córrego se ouve pela posição do herói e some ao sair do local",()=>{
   assert.ok(water.paused && water.volume===0);
 });
 
-test("os passos distinguem a praça, a estrada e a madeira",()=>{
+test("os passos distinguem a praça, a estrada, a madeira e os tapetes do castelo",()=>{
   const s=new Session({slot:"laboratorio"});
   for (const [zone,position,expected] of [["village",villageAt(727,531),"stepStone"],
     ["village",villageAt(712,860),"stepEarth"],["village",villageAt(800,179),"stepWood"],
-    ["archives",[85,155],"stepWood"],["archives",[0,155],"stepEarth"]]) {
+    ["archives",[85,155],"stepWood"],["archives",[0,155],"stepRug"],
+    ["archives",[43,155],"stepRug"],["archives",[44,155],"stepWood"],
+    ["hall",[-51,155],"stepRug"],["hall",[-52,155],"stepStone"],
+    ["hall",[0,180],"stepRug"],["hall",[0,181],"stepStone"]]) {
     s.place(zone,position);
     assert.equal(footstepFor(s),expected);
   }
