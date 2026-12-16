@@ -35,6 +35,14 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Movimento, clima e som na 0.10.133
+
+- A passada do herói acompanha o tempo dos quadros de caminhada e corrida. A defesa, a esquiva, o recuo do arco e o fim do combo usam poses próprias. Os moradores variam o ritmo e fazem um cumprimento curto quando o jogador se aproxima.
+- As magias crescem até o alcance do golpe. A guarda indica de onde veio o ataque e o aparo usa dois arcos dourados. Na cripta, a orientação de combate tem prioridade sobre a missão e a carta durante a luta.
+- Nas travessias com uma imagem anterior disponível, o jogo escurece a cena de saída por 100 ms e abre a de chegada em 360 ms. Esperar ou dormir no mesmo local preserva a passagem de tempo sem repetir o nome do mapa. Chuva e névoa mudam ao longo de cinco segundos. Os respingos ficam na camada do piso e as luzes do castelo acompanham o horário.
+- Os temas regionais mantêm o ponto de reprodução. A transição preserva o equilíbrio entre as faixas durante trocas rápidas de mapa. A percussão de combate tem oito compassos em 20 segundos. Esquiva perfeita, quebra de postura, marca de runa e onda de pedra têm sons próprios. Para reproduzir os arquivos de áudio sintetizados, use `npm --prefix motor run audio:prepare`.
+- No Laboratório, os 431 testes passaram. A caminhada automática cobriu 92.672 movimentos em Grünwald e 64.040 em Vadronia sem travamento de canto. Uma campanha simulada com perfil médio e semente 1 passou pelas cinco câmaras e concluiu o capítulo 5. As capturas de movimento, clima e combate incluem situações preparadas. Os testes de mixagem usaram vozes simuladas.
+
 ### Cripta do Marco Partido na 0.10.132
 
 - As novas expedições usam `encounterVersion:3`. Nas três plantas, a Escadaria tem quatro inimigos, a Sentinela cinco, o Ossuário quatro, o Colosso seis e o Guardião seis. A rota lateral continua opcional. Expedições das versões 1 e 2 conservam sua formação. A Sentinela passa a ter 76 PV de base e 32 de postura, o Colosso tem 135 PV de base. O primeiro especial do Colosso e do Guardião chega mais cedo e espera o golpe comum terminar.

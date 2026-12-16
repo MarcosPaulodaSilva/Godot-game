@@ -11,13 +11,14 @@
 // Como cada tipo de corpo se move: passada (largura em unidades do mundo por passo), altura
 // do salto, inclinação do balanço, respiração e flutuação.
 const gaits={
+  resident:{stride:15,hop:1.1,sway:.044,breath:.016,squash:.035},
   biped:{stride:15,hop:1.6,sway:.07,breath:.018,squash:.06},
   heavy:{stride:19,hop:1,sway:.04,breath:.012,squash:.05},
   beast:{stride:17,hop:2.2,sway:.1,breath:.022,squash:.1,gallop:true},
   float:{stride:0,hop:0,sway:.05,breath:.03,squash:0,hover:3.2},
   shade:{stride:0,hop:0,sway:.08,breath:.035,squash:0,hover:1.6}
 };
-const bodies={wolf:"beast",hound:"beast",captain:"heavy",guardian:"heavy",
+const bodies={resident:"resident",wolf:"beast",hound:"beast",captain:"heavy",guardian:"heavy",
   rune_wisp:"float",rune_shard:"float",husk:"shade",shadow:"shade"};
 export const gaitOf=kind=>gaits[bodies[kind]??"biped"];
 // Criaturas de runa e sombras se desfazem; os outros corpos caem.
@@ -30,6 +31,48 @@ const recoilTime=.22;
 
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const easeOut=t=>1-(1-t)*(1-t);
+
+// A pose inteira tem pivô nos pés. Corpo, mãos e equipamento acompanham a
+// mesma transformação. A passada usa o relógio dos quadros pintados.
+export function heroPose(p,time,recoil=0,draw=0) {
+  const side=p.facing==="right"?1:p.facing==="left"?-1:0;
+  const pose={dx:0,dy:0,sx:1,sy:1,tilt:0};
+  const attack=p.attack;
+  if (attack?.aim) {
+    const release=attack.time<=0;
+    const k=release?clamp01(1+attack.time/(attack.recovery||.18))**2:clamp01(attack.time/.12);
+    const bow=attack.mode==="bow",heavy=attack.mode==="greatsword" || attack.combo===2;
+    const distance=bow?(release?-2.8:1):release?(heavy?4.2:2.8):heavy?-2.4:-1.4;
+    pose.dx=attack.aim.x*distance*k;
+    pose.dy=attack.aim.y*distance*k*.6;
+    pose.tilt=attack.aim.x*distance*k*.021;
+    pose.sy-=(heavy?.055:.026)*k;
+    pose.sx+=(heavy?.035:.018)*k;
+  } else if (p.animation==="walk" || p.animation==="run") {
+    const running=p.animation==="run";
+    const phase=(p.elapsed??0)*(running?13:9)*Math.PI;
+    const plant=.5+.5*Math.sin(phase);
+    pose.sy-=(running?.04:.021)*plant;
+    pose.sx+=(running?.02:.011)*plant;
+    pose.tilt=side*(running?.045:.012)+Math.sin(phase*.5)*(running?.018:.01);
+  } else if (p.animation==="dodge") {
+    const roll=Math.sin(Math.PI*clamp01((p.dodge??0)/.19));
+    pose.tilt=side*.11*roll;
+    pose.sx+=.07*roll;
+    pose.sy-=.09*roll;
+  } else {
+    const block=p.animation==="block";
+    const breath=Math.sin(time*2.1)*(1-draw);
+    pose.sx-=breath*.006;
+    pose.sy+=breath*.014;
+    pose.tilt=side*(block?.065:-.055*draw);
+    if (block) {pose.sx+=.035;pose.sy-=.056;}
+  }
+  pose.sx+=.08*recoil;
+  pose.sy-=.08*recoil;
+  pose.tilt-=side*.085*recoil;
+  return pose;
+}
 const cryptMoves={sentry:"cast",rune_wisp:"cast",rune_shard:"dive",hound:"dive",
   captain:"heavy",guardian:"heavy",husk:"heavy"};
 const recovery={cast:.28,dive:.24,heavy:.36,lane:.4,circle:.46,rune:.33};
@@ -109,7 +152,7 @@ export function actorPose(state,time,gait=gaits.biped) {
   if (move>0 && gait.stride) {
     // Um salto por passo: sobe no meio da passada e assenta com um leve achatamento.
     const step=state.stride??0;
-    const arc=Math.abs(Math.sin(step*Math.PI));
+    const arc=gait===gaits.resident?Math.sin(step*Math.PI)**2:Math.abs(Math.sin(step*Math.PI));
     pose.lift+=arc*gait.hop*move;
     const land=Math.max(0,1-arc*2.2);
     pose.sy-=land*gait.squash*move*.6;
@@ -123,6 +166,11 @@ export function actorPose(state,time,gait=gaits.biped) {
     pose.shadow-=arc*.12*move;
   } else if (move>0) {
     pose.tilt+=(state.side??1)*.06*move;
+  }
+  // Cumprimento breve quando o jogador se aproxima para conversar.
+  if (state.nod>0) {
+    pose.tilt+=state.side*.055*state.nod;
+    pose.sy-=.052*state.nod;
   }
   // Antecipação: agacha, recua o tronco e treme cada vez mais até soltar o golpe.
   const charge=clamp01(state.charge??0);
@@ -204,7 +252,7 @@ export class MotionTracker {
    * brilho do acerto (impact.js), `toward` o ponto que ele encara num golpe e `look` o que
    * o desenho precisa para repetir o corpo caído (sprite, altura, espelho).
    */
-  track(id,{x,y,windup=0,facing,hit=0,kind,toward,look,technique,broken=0}) {
+  track(id,{x,y,windup=0,facing,hit=0,kind,toward,look,technique,broken=0,selected=false}) {
     const dt=this.dt??0;
     let body=this.bodies.get(id);
     if (!body) {
@@ -217,7 +265,22 @@ export class MotionTracker {
     const speed=dt>0 && moved<40?moved/dt:0;
     body.speed+=(speed-body.speed)*Math.min(1,dt*14);
     const gait=gaitOf(kind);
-    if (gait.stride && dt>0 && moved<40) body.stride=(body.stride+moved/gait.stride)%2;
+    if (gait.stride && dt>0 && moved<40) {
+      const stride=gait===gaits.resident?gait.stride+Math.sin(body.seed)*1.4:gait.stride;
+      body.stride=(body.stride+moved/stride)%2;
+    }
+    if (moved>=40) body.speed=body.stride=0;
+    let nod=0;
+    if (kind==="resident") {
+      if (selected && !body.selected && !(body.cooldown>0) && body.speed<3) {
+        body.greeting=.48;
+        body.cooldown=4;
+      }
+      body.selected=selected;
+      body.cooldown=Math.max(0,(body.cooldown??0)-dt);
+      body.greeting=body.speed>3?0:Math.max(0,(body.greeting??0)-dt);
+      nod=Math.sin(Math.PI*body.greeting/.48)**2;
+    }
     if (Math.abs(x-body.x)>.05) body.side=x>body.x?1:-1;
     else if (facing==="left" || facing==="right") body.side=facing==="right"?1:-1;
     body.x=x;body.y=y;body.kind=kind;
@@ -255,7 +318,7 @@ export class MotionTracker {
     }
     if (Math.abs(body.aimX)>.2) body.side=body.aimX>0?1:-1;
     if (look) Object.assign(body,look);
-    return {seed:body.seed,move:clamp01(body.speed/30),stride:body.stride,side:body.side??1,
+    return {seed:body.seed,move:clamp01(body.speed/30),stride:body.stride,side:body.side??1,nod,
       attack:body.attack,charge:body.charge,lunge:body.lunge/(recovery[body.attack]??lungeTime),recoil:body.recoil/recoilTime,
       aimX:body.aimX??0,aimY:body.aimY??0};
   }

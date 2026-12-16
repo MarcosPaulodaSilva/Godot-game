@@ -32,8 +32,9 @@ export function periodAt(hour) {
   return hour<20?"entardecer":"noite";
 }
 
+export const weatherInterval=dayLength/4;
 export function skyAt(seconds) {
-  const part=Math.floor((seconds%dayLength)/105);
+  const part=Math.floor((seconds%dayLength)/weatherInterval);
   const pattern=(dayAt(seconds)*11+part*7)%17;
   return pattern<3?"chuva":pattern<6?"névoa":"limpo";
 }

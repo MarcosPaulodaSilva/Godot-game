@@ -285,6 +285,28 @@ test("o título conserva sua mixagem e o Guardião retoma a própria faixa",()=>
   assert.equal(guardian.paused,true);
 });
 
+test("três trocas rápidas mantêm a potência da trilha sem reiniciar a visita",()=>{
+  const {played,createVoice}=voices(),sound=new GameSound(createVoice);
+  const scene={player:{x:0,y:0},enemies:[]};
+  function advance(zone,dt) {
+    scene.zone=zone;
+    sound.apply(scene,{sfx:0},[],false,{dt});
+    let sum=0;
+    for (const region of ["village","city","hall"]) {
+      const {file,gain}=musicTracks[region];
+      const [voice]=played(file);
+      if (voice) sum+=(voice.volume/(.8*gain))**2;
+    }
+    assert.ok(Math.abs(1-sum)<1e-7,zone+" "+sum);
+  }
+  advance("village",2);
+  advance("city",.9);
+  advance("hall",.45);
+  advance("village",.35);
+  advance("city",2);
+  assert.equal(played("village.ogg")[0].plays,1);
+});
+
 test("a trilha em buffer começa com volume baixo quando o host fica pronto",()=>{
   const {createVoice,played}=voices();
   const sound=new GameSound(path=>Object.assign(createVoice(path),{readyState:2}));
@@ -333,6 +355,38 @@ test("tambores entram quando um inimigo próximo caça o herói e saem depois",(
   s.enemies=[];
   for (let i=0;i<60;i++) sound.apply(s,prefs,[],false,{dt:.1});
   assert.equal(drums.paused,true);
+});
+
+test("o tema acompanha a entrada e a saída dos tambores sem saltar de volume",()=>{
+  const {played,createVoice}=voices(),sound=new GameSound(createVoice);
+  const scene={zone:"village",player:{x:0,y:0},enemies:[]};
+  const tick=dt=>sound.apply(scene,{},[],false,{dt});
+  tick(2);
+  const [track]=played("village.ogg"),full=track.volume;
+  scene.enemies=[{x:10,y:30,engaged:true,hp:10}];
+  tick(.1);
+  assert.ok(track.volume>full*.92 && track.volume<full);
+  tick(1.2);
+  assert.ok(Math.abs(track.volume/full-.6)<1e-6);
+  scene.enemies=[];
+  tick(2.1);tick(.15);
+  assert.ok(track.volume<full*.65 && track.volume>full*.6);
+  tick(2.5);
+  assert.equal(track.volume,full);
+});
+
+test("esquiva perfeita, quebra de postura, marca e onda têm sinais distintos",()=>{
+  const {played,createVoice}=voices(),game=createGameControls({slot:"laboratorio",createVoice});
+  const s=game.session;
+  for (const [type,data,file] of [
+    ["evade",{},"evade.wav"],["strike",{broke:true},"stance-break.wav"],
+    ["telegraph",{technique:"rune"},"rune-mark.wav"],["cryptImpact",{shape:"circle"},"stone-wave.wav"]
+  ]) {
+    s.cue(type,{x:s.player.x,y:s.player.y,...data});
+    game.tick(logicStep);
+    assert.equal(played(file).length,1,file);
+  }
+  assert.equal(played("parry.wav").length,0);
 });
 
 test("avisos do HUD, menus e passos têm som; carregar não toca subida de nível",()=>{

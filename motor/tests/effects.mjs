@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { EffectTrail } from "../game/effects-art.js";
+import { EffectTrail, drawSlash, drawDust } from "../game/effects-art.js";
 import { ImpactFeedback } from "../game/impact.js";
 import { sceneCreatures } from "../game/data/scene-pieces.js";
 
@@ -29,6 +29,38 @@ test("abate, golpe forte e aparo abrem um anel de choque que some",()=>{
   assert.equal(fx.rings.length,2);
   fx.update(.5);
   assert.equal(fx.rings.length,0);
+});
+
+test("esquiva respeita o piso e não deixa fantasmas depois de atravessar a câmara",()=>{
+  const trail=new EffectTrail(),p={x:0,y:15,animation:"dodge"};
+  trail.frame("crypt",0,p);
+  p.x=8;trail.frame("crypt",.05,p,{sprite:"dash",height:30});
+  const dots=[],ctx={save(){},restore(){},fillRect(...pt){dots.push(pt);}};
+  drawDust(ctx,trail);
+  assert.equal(dots.length,3);
+  assert.ok(dots.flat().every(Number.isInteger));
+  trail.zone="hall";drawDust(ctx,trail);
+  assert.equal(dots.length,3);
+  trail.zone="crypt";p.y=-600;p.animation="idle";trail.frame("crypt",.07,p);
+  assert.equal(trail.ghosts.length+trail.dust.length,0);
+});
+
+test("pulso e ruptura atingem o alcance no quadro do dano, sem ultrapassá-lo",()=>{
+  for (const mode of ["pulse","rupture"]) {
+    const arcs=[],ctx={save(){},restore(){},beginPath(){},lineTo(){},closePath(){},fill(){},stroke(){},
+      fillRect(){},arc(x,y,r){arcs.push([x,y,r]);}};
+    for (const time of [.08,0,-.06,-.23]) drawSlash(ctx,{x:12,y:17,attack:{mode,time,aim:{x:1,y:0},reach:68,cone:mode==="pulse"?-1:.64}});
+    assert.ok(arcs[0][2]<68);
+    assert.deepEqual(arcs.slice(1),[[12,17,68],[12,17,68]]);
+  }
+});
+
+test("bloqueio mostra o lado de contato e aparo ganha arco duplo mesmo sem texto",()=>{
+  const fx=new ImpactFeedback(),arcs=[];
+  fx.take([{type:"block",x:4,y:5,dx:-1,dy:0},{type:"parry",x:10,y:5,dx:1,dy:0}],{numbers:false});
+  fx.gentle=true;
+  fx.drawWorld({save(){},restore(){},beginPath(){},stroke(){},fillText(){},fillRect(){},arc(x,y,r,a,b){arcs.push(Math.sign(Math.cos((a+b)/2)));}});
+  assert.deepEqual(arcs,[1,-1,-1]);
 });
 
 test("veterano e casca têm figura própria",()=>{

@@ -70,8 +70,7 @@ function noise(out,seed,{at=0,length,decay=.05,attack=.001,gain=1,filter,sweep})
   }
 }
 
-function finish(samples,peak=.7) {
-  const fade=Math.round(.003*rate);
+function finish(samples,peak=.7,fade=Math.round(.003*rate)) {
   for (let i=0;i<fade;i++) samples[samples.length-1-i]*=i/fade;
   let max=0;
   for (const v of samples) max=Math.max(max,Math.abs(v));
@@ -101,6 +100,34 @@ function wav(name,samples) {
 }
 
 const sounds={
+  // O ar passa perto do rosto e um harmônico marca a janela de contra-ataque.
+  "evade.wav"() {
+    const s=buffer(.42);
+    noise(s,303,{length:.3,attack:.035,decay:.055,gain:.72,filter:bandpass(1.6),sweep:t=>420+2600*exp(t,.066)});
+    tone(s,{at:.04,length:.38,from:570,to:1175,curve:.057,attack:.02,decay:.08,gain:.25});
+    return finish(s,.72);
+  },
+  "stance-break.wav"() {
+    const s=buffer(.53);
+    for (const [i,at] of [0,.023,.067,.115].entries()) {
+      noise(s,310+i,{at,length:.14,decay:.024,gain:.8-i*.13,filter:lowpass2(3200-i*450)});
+      tone(s,{at,length:.35,from:810-i*155,to:310-i*67,curve:.018,decay:.06,gain:.55-i*.09});
+    }
+    return finish(s,.78);
+  },
+  "rune-mark.wav"() {
+    const s=buffer(.75);
+    for (const [i,freq] of [392,587.33,784].entries())
+      bell(s,{at:i*.097,freq,length:.55,decay:.14,gain:.7-i*.1});
+    return finish(s,.68);
+  },
+  "stone-wave.wav"() {
+    const s=buffer(.84);
+    tone(s,{length:.84,from:144,to:51,curve:.095,decay:.18,attack:.009});
+    noise(s,330,{length:.84,attack:.025,decay:.14,gain:1.4,filter:lowpass2(),sweep:t=>350+1400*exp(t,.16)});
+    for (let i=0;i<7;i++) noise(s,340+i,{at:.058+i*i*.011,length:.18,decay:.027,gain:.28/(1+i*.39),filter:highpass(1400)});
+    return finish(s,.78);
+  },
   // A blade or arrow landing on a body: low thump, short dust of noise and a click.
   "hit.wav"() {
     const s=buffer(.18);
@@ -301,15 +328,27 @@ const sounds={
   },
   // War drums under the regional music while a fight is on (about 96 beats per minute).
   "combat-drums.wav"() {
-    const beat=60/96,s=buffer(beat*8+.4);
+    const beat=60/96,s=buffer(beat*32+.4);
     const pattern=[[0,1],[1,.45],[1.5,.5],[2,.85],[3,.45],[3.5,.6],[4,1],[5,.45],[5.5,.5],[6,.9],[6.5,.5],[7,.55],[7.5,.65]];
-    pattern.forEach(([b,v],i)=>{
+    // Oito compassos. O segundo par responde com golpes abafados, o último
+    // abre espaço antes da virada. A cauda atravessa o início do próximo ciclo.
+    for (let pair=0;pair<4;pair++) pattern.forEach(([b,v],i)=>{
+      if (pair===1 && b%1 || pair===3 && b>=4 && b<6) return;
+      if (pair===2 && b%1) v*=.65;
+      if (pair===3 && b>=6) v=.32+.36*(b-6);
+      b+=8*pair;
       const low=b%2===0;
       // Soft attack: a drum skin, not a click.
       tone(s,{at:b*beat,length:.5,from:low?120:180,to:low?52:88,curve:.04,decay:low?.22:.12,attack:.006,gain:v});
-      noise(s,181+i,{at:b*beat,length:.12,decay:.03,gain:v*.35,filter:lowpass2(low?600:1200)});
+      noise(s,181+i+pair*16,{at:b*beat,length:.12,decay:.03,gain:v*.35,filter:lowpass2(low?600:1200)});
     });
-    return finish(loop(s,.4),.6);
+    for (const b of [11.75,15.25,20.75,21.75,23.25,30.75,31.25])
+      tone(s,{at:b*beat,length:.28,from:211,to:114,curve:.037,decay:.085,attack:.005,gain:.26});
+    // Preserve a batida forte no primeiro tempo. Some a cauda da virada
+    // ao início e mantenha as amostras contíguas na fronteira do ciclo.
+    const cycle=Math.round(beat*32*rate);
+    for (let i=cycle;i<s.length;i++) s[i-cycle]+=s[i];
+    return finish(s.subarray(0,cycle),.6,0);
   }
 };
 

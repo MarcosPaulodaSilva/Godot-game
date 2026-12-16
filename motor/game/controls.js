@@ -29,16 +29,17 @@ function soundEvents(cues) {
     if (c.type==="strike") {
       const fades=c.kind==="shadow" || c.crypt;
       out.push({sound:c.heavy?"heavyHit":"hit",x:c.x,y:c.y});
+      if (c.broke && !c.killed) out.push({sound:"breakStance",x:c.x,y:c.y});
       if (c.killed) out.push({sound:fades?"vanish":"kill",x:c.x,y:c.y});
     } else if (c.type==="hurt") {out.push("hurt");if (c.heavy) out.push("heavyHit");}
     else if (c.type==="block") out.push("guard");
     else if (c.type==="fallen") out.push("heavyHit");
-    else if (c.type==="parry" || c.type==="evade") out.push("parry");
+    else if (c.type==="parry" || c.type==="evade") out.push(c.type);
     else if (c.type==="dash") out.push("dash");
     else if (c.type==="winded") out.push("uiDeny");
-    else if (c.type==="telegraph") out.push({sound:"telegraph",x:c.x,y:c.y});
+    else if (c.type==="telegraph") out.push({sound:c.technique==="rune"?"runeMark":"telegraph",x:c.x,y:c.y});
     else if (c.type==="cryptImpact" && c.shape!=="sweep")
-      out.push({sound:c.shape==="rune"?"spell":"dash",x:c.x,y:c.y});
+      out.push({sound:c.shape==="rune"?"spell":c.shape==="circle"?"stoneWave":"dash",x:c.x,y:c.y});
     else if (c.type==="shot") out.push({sound:c.projectile==="orb"?"orb":"shot",x:c.x,y:c.y});
     else if (c.type==="treasure") out.push("treasure");
     else if (c.type==="rest") out.push("quest");

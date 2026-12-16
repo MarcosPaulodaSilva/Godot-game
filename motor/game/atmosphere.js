@@ -1,3 +1,4 @@
+import { skyAt, weatherInterval } from "./clock.js";
 import { SurfaceCache } from "../engine/surface-cache.js";
 
 const clamp01=value=>Math.max(0,Math.min(1,value));
@@ -39,13 +40,24 @@ export function drawGlow(ctx,x,y,radius,color,alpha,{stops=glowStops,surfaces=di
 /** 0 de dia, 1 na noite fechada; sobe ao anoitecer e cai ao amanhecer. */
 export const nightLevel=hour=>hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
 
-export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera,width,height,effects=true,lights=[],paint={}) {
+// A frente de chuva e o nevoeiro entram no mesmo ritmo da luz, da fumaça e da fauna.
+// O relógio da jornada mantém a mistura idêntica ao pausar ou recarregar a partida.
+export function weatherBlend({seconds=0,weather}) {
+  const elapsed=seconds%weatherInterval;
+  const before=seconds>=weatherInterval && elapsed<5 && weather===skyAt(seconds)
+    ? skyAt(seconds-elapsed-1) : weather;
+  const k=smooth(elapsed/5);
+  const amount=kind=>(before===kind?1-k:0)+(weather===kind?k:0);
+  return {rain:amount("chuva"),mist:amount("névoa")};
+}
+
+export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds,rain=+(weather==="chuva"),mist=+(weather==="névoa")},camera,width,height,effects=true,lights=[],paint={}) {
   if (!outdoors) return;
   const night=nightLevel(hour);
   const dawn=smooth((hour-5.1)/1.3)*(1-smooth((hour-6.4)/1.8));
   const dusk=smooth((hour-16.6)/1.9)*(1-smooth((hour-18.5)/2.1));
-  const warmth=Math.max(dawn,dusk)*(!effects || weather==="limpo" ? .16 : .055);
-  const shade=nightShade*night+(effects && weather==="chuva" ? .13 : 0);
+  const warmth=Math.max(dawn,dusk)*(.16-(effects?.105*(rain+mist):0));
+  const shade=nightShade*night+(effects ? .13*rain : 0);
   const left=Math.max(-width/2,Math.floor((camera?.x??0)-(camera?.viewW??width)/2)-4);
   const top=Math.max(-height/2,Math.floor((camera?.y??0)-(camera?.viewH??height)/2));
   const right=Math.min(width/2,Math.ceil((camera?.x??0)+(camera?.viewW??width)/2)+4);
@@ -73,8 +85,19 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds},camera
     ctx.fillStyle=dawn>dusk?`rgba(248,185,145,${warmth})`:`rgba(248,151,82,${warmth})`;
     ctx.fillRect(left,top,w,h);
   }
-  if (effects && weather==="névoa") drawMist(ctx,left,top,w,h,seconds,night);
-  if (effects && weather==="chuva") drawRain(ctx,left,top,w,h,seconds);
+  if (effects && (mist || rain)) {
+    ctx.save();
+    const opacity=ctx.globalAlpha??1;
+    if (mist) {
+      ctx.globalAlpha=opacity*mist;
+      drawMist(ctx,left,top,w,h,seconds,night);
+    }
+    if (rain) {
+      ctx.globalAlpha=opacity*rain;
+      drawRain(ctx,left,top,w,h,seconds);
+    }
+    ctx.restore();
+  }
 }
 
 function drawMist(ctx,left,top,w,h,seconds,night) {
@@ -106,23 +129,31 @@ function drawRain(ctx,left,top,w,h,seconds) {
       }
     }
   }
-  ctx.lineWidth=1;ctx.strokeStyle="rgba(190,225,245,.57)";ctx.stroke();
-  // Respingos: anéis que abrem e somem no chão, cada um num ponto e num ritmo seu.
-  if (ctx.ellipse) {
-    ctx.beginPath();
-    for (let tileY=Math.floor(top/step)*step;tileY<top+h;tileY+=step) {
-      for (let tileX=Math.floor(left/step)*step;tileX<left+w;tileX+=step) {
-        for (let i=0;i<16;i++) {
-          const k=wrap(seconds*(1.6+i*.13)+i*.37+tileX*.011+tileY*.007,1);
-          const cycle=Math.floor(seconds*(1.6+i*.13)+i*.37+tileX*.011+tileY*.007);
-          const x=tileX+wrap(i*47.3+cycle*31.7+tileY*.13,step),y=tileY+wrap(i*29.1+cycle*57.9+tileX*.17,step);
-          if (k>.45) continue;
-          const r=1+k*9;
-          ctx.moveTo(x+r,y);ctx.ellipse(x,y,r,r*.4,0,0,Math.PI*2);
-        }
+  ctx.lineWidth=.8;ctx.strokeStyle="rgba(190,225,245,.46)";ctx.stroke();
+  ctx.restore();
+}
+
+// Os respingos ficam na camada do chão, atrás de personagens e telhados.
+export function drawRainSplashes(ctx,camera,{rain,seconds}) {
+  if (!camera || !rain) return;
+  const step=140,w=camera.viewW+8,h=camera.viewH+8;
+  const left=camera.x-w/2,top=camera.y-h/2;
+  ctx.save();
+  ctx.fillStyle="#d3ecff";
+  for (let tileY=Math.floor(top/step)*step;tileY<top+h;tileY+=step) {
+    for (let tileX=Math.floor(left/step)*step;tileX<left+w;tileX+=step) {
+      for (let i=0;i<16;i++) {
+        const k=wrap(seconds*(1.6+i*.13)+i*.37+tileX*.011+tileY*.007,1);
+        const cycle=Math.floor(seconds*(1.6+i*.13)+i*.37+tileX*.011+tileY*.007);
+        const x=tileX+wrap(i*47.3+cycle*31.7+tileY*.13,step),y=tileY+wrap(i*29.1+cycle*57.9+tileX*.17,step);
+        if (k>.4) continue;
+        const r=Math.round(1+k*6),px=Math.round(x),py=Math.round(y);
+        ctx.globalAlpha=rain*(1-k/.4)*.65;
+        ctx.fillRect(px-r,py,2,1);
+        ctx.fillRect(px+r,py,1,1);
+        if (k<.16) ctx.fillRect(px,py-1,1,1);
       }
     }
-    ctx.lineWidth=.9;ctx.strokeStyle="rgba(215,236,248,.5)";ctx.stroke();
   }
   ctx.restore();
 }

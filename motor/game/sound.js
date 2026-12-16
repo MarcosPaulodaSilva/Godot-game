@@ -16,6 +16,10 @@ export const effectSounds={
   bow:{file:"arrow.wav",volume:.55,pitch:.05,voices:2},
   spell:{file:"spell.wav",volume:.5,pitch:.04},
   guard:{file:"guard.wav",volume:.65,pitch:.05},
+  evade:{file:"evade.wav",volume:.61,pitch:.025,gap:.12},
+  breakStance:{file:"stance-break.wav",volume:.62,pitch:.045,gap:.14},
+  runeMark:{file:"rune-mark.wav",volume:.63,gap:.18},
+  stoneWave:{file:"stone-wave.wav",volume:.64,pitch:.04},
   parry:{file:"parry.wav",volume:.85},
   hurt:{file:"hurt.wav",volume:.75,pitch:.05},
   treasure:{file:"chest.wav",volume:.75},
@@ -159,15 +163,22 @@ class Layer {
     }
     const playing=selected && !selected.voice.paused;
     const ready=playing && (selected.voice.readyState??3)>=3;
-    const buffering=playing && !ready && !selected.phase && !selected.voice.error;
+    const buffering=selected && !ready && !selected.voice.error;
+    // Se uma terceira música chegar no meio da troca, conserve a proporção
+    // das duas anteriores. Descer as duas fases em paralelo abre um buraco.
+    const phase=selected?.phase??0;
+    const next=ready?Math.min(1,phase+dt/fadeIn):phase;
+    const taper=ready && fadeIn===fadeOut && phase<1 ?
+      Math.cos(next*Math.PI/2)/Math.cos(phase*Math.PI/2) : null;
     for (const entry of this.voices.values()) {
       const {voice}=entry;
       if (entry===selected) {
         // A browser may accept play() while still buffering the first samples.
-        if (ready) entry.phase=Math.min(1,entry.phase+dt/fadeIn);
+        entry.phase=next;
       } else {
         if (!entry.phase && !entry.attempted) continue;
-        if (!buffering) entry.phase=Math.max(0,entry.phase-dt/fadeOut);
+        if (!buffering) entry.phase=taper==null?Math.max(0,entry.phase-dt/fadeOut):
+          Math.asin(Math.sin(entry.phase*Math.PI/2)*taper)*2/Math.PI;
         if (entry.phase<=1e-9) {
           this.silence(entry);
           continue;
@@ -238,18 +249,22 @@ export class GameSound {
     const battle=!atTitle && guardianBattle(session);
     const track=musicTracks[atTitle?"title":battle?"guardian":session.zone];
     const fighting=!atTitle && !battle && !paused && inCombat(session);
-    this.combatHold=atTitle || battle?0:fighting?combatHold:paused?this.combatHold:Math.max(0,this.combatHold-dt);
+    const moved=this.zone!==session.zone;
+    this.zone=session.zone;
+    this.combatHold=atTitle || battle?0:fighting?combatHold:moved?0:paused?this.combatHold:Math.max(0,this.combatHold-dt);
     const combat=this.combatHold>0;
     const night=!atTitle && session.outdoors && session.environment.night;
     // The regional theme steps back for the pause menu, the night and the war drums.
-    const duck=(paused?.55:1)*(night?.75:1)*(combat?.6:1);
+    // Tambores e tema se equilibram pelo mesmo envelope, inclusive no fim da luta.
+    this.drums.update(combat?drums.file:null,drums.gain*(paused?.35:1),dt,{volume:music,fadeOut:2.5});
+    const beat=this.drums.voices.get(drums.file)?.phase??0;
+    const duck=(paused?.55:1)*(night?.75:1)*(1-.4*Math.sin(beat*Math.PI/2));
     this.music.update(track?.file??null,musicLevel*(track?.gain??0)*duck,dt,{volume:music});
     const bed=ambienceBeds[ambienceFor(session,atTitle)];
     this.ambience.update(bed?.file??null,(bed?.gain??0)*(session.zone==="city" && bed===ambienceBeds.birds?.6:1)*(paused?.5:1),dt,{volume:sfx});
     const water=streamProximity(session,atTitle);
     const waterGain=water*stream.gain*(session.localWeather==="chuva"?.55:1)*(paused?.5:1);
     this.water.update(water?stream.file:null,waterGain,dt,{volume:sfx});
-    this.drums.update(combat?drums.file:null,drums.gain*(paused?.35:1),dt,{volume:music,fadeOut:2.5});
     if (!sfx) return;
     if (!events.length) return;
     const heard=new Map();

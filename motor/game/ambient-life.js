@@ -80,7 +80,7 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
   if (!effects || !environment) return;
   const src=ambientSources(zone,scenery),seen=viewOf(camera);
   const t=environment.seconds??0,hour=environment.hour??12,weather=environment.weather;
-  const night=nightLevel(hour),rain=weather==="chuva";
+  const night=nightLevel(hour),rain=environment.rain??+(weather==="chuva");
   ctx.save();
   // Fumaça: rolos que sobem, engrossam e somem; a chuva achata e apaga.
   const smokeTint=night>.5?"128,132,146":"212,209,203";
@@ -90,13 +90,13 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
     for (let i=0;i<10;i++) {
       const k=frac(t/5.2+i/10+s);
       const x=p[0]+k*12+Math.sin(t*.8+i*1.7+s*tau)*2.4*k;
-      const y=p[1]-k*(rain?16:32);
-      ctx.fillStyle=`rgba(${smokeTint},${(.72*Math.min(1,k/.06)*(1-k)**1.7*(rain?.55:1)).toFixed(3)})`;
+      const y=p[1]-k*(32-16*rain);
+      ctx.fillStyle=`rgba(${smokeTint},${(.72*Math.min(1,k/.06)*(1-k)**1.7*(1-.45*rain)).toFixed(3)})`;
       blob(ctx,x,y,2.6+k*6);
     }
   }
   // Lago: faíscas de luz que acendem e apagam sobre a água (fracas à noite).
-  const shine=(1-night*.7)*(rain?.4:1);
+  const shine=(1-night*.7)*(1-.6*rain);
   ctx.strokeStyle="rgba(238,248,255,1)";ctx.lineWidth=1;
   for (const p of src.lake) {
     if (!seen(p)) continue;
@@ -127,7 +127,7 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
   }
   ctx.globalAlpha=1;
   // Borboletas: de dia, sem chuva, em volta dos canteiros.
-  const day=(1-night)*(rain?0:1)*(environment.outdoors===false?0:1);
+  const day=(1-night)*(1-rain)*(environment.outdoors===false?0:1);
   if (day>.2) {
     const wings=["#f4efe2","#f2c84b","#e98a3a","#bcd8f0"];
     for (const p of src.flowers) {
@@ -154,7 +154,7 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
 const flights=villageFlights.map(route=>route.map(([x,y])=>villageAt(x,y)));
 const leafColors=["#8fae4a","#c9a43e","#b5772f","#6f9a3c"];
 
-function drawLeaves(ctx,t,night,camera) {
+function drawLeaves(ctx,t,night,camera,visibility) {
   const step=180,drift=step*.35;
   const left=camera.x-camera.viewW/2,top=camera.y-camera.viewH/2;
   const right=left+camera.viewW,bottom=top+camera.viewH;
@@ -168,7 +168,7 @@ function drawLeaves(ctx,t,night,camera) {
         const x=tx+frac(s*3.7)*step+k*drift+Math.sin(t*1.3+s*tau)*6;
         const y=ty+k*step;
         if (!seen([x,y])) continue;
-        ctx.globalAlpha=(1-night*.6)*Math.min(1,k*8,(1-k)*8);
+        ctx.globalAlpha=visibility*(1-night*.6)*Math.min(1,k*8,(1-k)*8);
         const flip=Math.abs(Math.sin(t*3+s*tau));
         ctx.fillStyle=leafColors[Math.floor(s*4)];
         ctx.fillRect(Math.round(x),Math.round(y),4*flip+1,2.4);
@@ -199,11 +199,12 @@ function drawBirds(ctx,t,camera) {
 /** Entidades do céu em coordenadas do mapa, com visibilidade por clima e turno. */
 export function drawAmbientSky(ctx,{zone,environment},camera,effects=true) {
   if (!effects || !environment || environment.outdoors===false || !camera || zone!=="village") return;
-  const t=environment.seconds??0,hour=environment.hour??12,rain=environment.weather==="chuva";
-  if (rain) return;
+  const t=environment.seconds??0,hour=environment.hour??12,rain=environment.rain??+(environment.weather==="chuva");
+  if (rain>=1) return;
   const night=nightLevel(hour);
   ctx.save();
-  drawLeaves(ctx,t,night,camera);
+  drawLeaves(ctx,t,night,camera,1-rain);
+  ctx.globalAlpha=(1-rain)*Math.max(0,1-night/.3);
   if (night<.3) drawBirds(ctx,t,camera);
   ctx.restore();
 }
@@ -213,7 +214,7 @@ export function drawAmbientFront(ctx,{zone,scenery,environment},camera,effects=t
   if (!effects || !environment) return;
   const src=ambientSources(zone,scenery),seen=viewOf(camera);
   const t=environment.seconds??0,hour=environment.hour??12,weather=environment.weather;
-  const night=nightLevel(hour),rain=weather==="chuva";
+  const night=nightLevel(hour),rain=environment.rain??+(weather==="chuva");
   ctx.save();
   ctx.globalCompositeOperation="lighter";
   for (const p of src.sparks) {
@@ -227,7 +228,7 @@ export function drawAmbientFront(ctx,{zone,scenery,environment},camera,effects=t
       ctx.fillRect(Math.round(x),Math.round(y),1.3,1.3);
     }
   }
-  const dark=night*(rain?.25:1);
+  const dark=night*(1-.75*rain);
   if (dark>.15 && environment.outdoors!==false) {
     for (const p of src.fireflies) {
       if (!seen(p)) continue;

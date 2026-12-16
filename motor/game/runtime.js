@@ -69,8 +69,26 @@ export function createGameRuntime(canvas,{
   // Everything the runtime attaches to the host, undone by dispose().
   const cleanups=[];
   const fx=new ImpactFeedback();
-  const arrivalTime=.38;
-  let arrival=0;
+  const departureTime=.1,arrivalTime=.36;
+  let arrival=0,lastPlace,lastPlayer,lastTime,previousFrame,canCapture=false;
+  // Only copy the displayed frame at a real crossing, before Engine clears it.
+  // Never capture menus, a rescue screen or the frame of a different journey.
+  function captureDeparture() {
+    const source=engine.ctx.canvas;
+    if (!canCapture || !source || !surfaces.create || controls.panelOpen) return false;
+    if (previousFrame?.width!==source.width || previousFrame?.height!==source.height)
+      previousFrame=surfaces.create(source.width,source.height);
+    previousFrame.getContext("2d").drawImage(source,0,0);
+    return true;
+  }
+  function drawPassage(ctx,w,h) {
+    if (arrival<=0 || controls.panelOpen) return;
+    const leaving=arrival>arrivalTime;
+    if (leaving) ctx.drawImage(previousFrame,0,0,w,h);
+    const k=leaving?1-(arrival-arrivalTime)/departureTime:arrival/arrivalTime;
+    ctx.fillStyle=`rgba(9,10,15,${(k*k*(3-2*k)).toFixed(4)})`;
+    ctx.fillRect(0,0,w,h);
+  }
   let lastCollision,cursor,letterHit,disposed=false,focused=true,stopped=false,showDebug=debug;
   const acceptsInput=()=>focused && !stopped;
 
@@ -93,8 +111,14 @@ export function createGameRuntime(canvas,{
   }
 
   function syncCamera(dt) {
-    const {collision,player}=controls.session;
-    if (collision!==lastCollision) {
+    const {collision,player,zone}=controls.session;
+    const place=zone==="crypt"?"crypt:"+controls.session.cryptHere().chamber:zone;
+    // Descansar e esperar atualizam os moradores no mesmo lugar.
+    const rebuilt=collision!==lastCollision;
+    const changed=rebuilt && (place!==lastPlace || player!==lastPlayer || !!fx.fallen ||
+      Math.abs(camera.x-player.x)>camera.viewW || Math.abs(camera.y-player.y)>camera.viewH);
+    const waited=rebuilt && !changed && Math.abs(controls.session.seconds-lastTime)>1;
+    if (changed || waited) {
       // A fall moves the hero to the village; its black screen must survive the change of place.
       const {fallen,banner,queued}=fx;
       fx.clear();
@@ -102,8 +126,8 @@ export function createGameRuntime(canvas,{
       // A new place opens from black instead of cutting: doors, the road and the crypt stairs.
       // Its name comes up over the scene; a fall already says where the hero woke up.
       if (lastCollision) {
-        arrival=arrivalTime;
-        if (!fallen) fx.announcePlace(...placeTitle(controls.session));
+        arrival=arrivalTime+(!fallen && player===lastPlayer && dt>0 && captureDeparture()?departureTime:0);
+        if (changed && !fallen) fx.announcePlace(...placeTitle(controls.session));
       }
     }
     // A small chamber should fill the viewport without changing the outdoor zoom.
@@ -127,7 +151,10 @@ export function createGameRuntime(canvas,{
         focus={x:player.x,y:player.y-lift};
       }
     }
-    camera.follow(focus,dt,collision!==lastCollision);
+    camera.follow(focus,dt,changed);
+    lastPlace=place;
+    lastPlayer=player;
+    lastTime=controls.session.seconds;
     lastCollision=collision;
   }
 
@@ -330,16 +357,13 @@ export function createGameRuntime(canvas,{
         fx.drawWorld(ctx);
       } finally {ctx.restore();}
       if (!controls.panelOpen) fx.drawScreen(ctx,w,h,view.player);
-      if (arrival>0) {
-        const k=arrival/arrivalTime;
-        ctx.fillStyle=`rgba(8,9,12,${(k*k).toFixed(3)})`;
-        ctx.fillRect(0,0,w,h);
-      }
     }
     // Reserve the upper band for the whole entrance, including the fade.
     if (view && !controls.panelOpen) view.announcing=!!(fx.banner || fx.place);
     letterHit=controls.panelOpen?null:drawHud?.(ctx,view,w,h,camera);
     if (!controls.panelOpen) {fx.drawPlace(ctx,w,h,view,camera);fx.drawBanner(ctx,w,h);fx.drawFall(ctx,w,h);}
+    if (drawWorld) drawPassage(ctx,w,h);
+    canCapture=!!drawWorld && !controls.panelOpen && !fx.fallen && !arrival;
     controls.drawPanel(ctx,w,h);
     if (showDebug) drawDebug(ctx,view);
   };
@@ -349,7 +373,7 @@ export function createGameRuntime(canvas,{
     engine,
     // Impact effects (hit stop, shake, sparks), read by the visual checks.
     impact:fx,
-    // Seconds left of the fade from black that opens a new place.
+    // Remaining time for departure and arrival combined.
     get arrival() {return arrival;},
     get debug() {return showDebug;},
     set debug(value) {showDebug=!!value;},

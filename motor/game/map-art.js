@@ -17,7 +17,7 @@ import { clockLabel } from "./clock.js";
 import { drawGauge, drawHudPlate } from "./panel-art.js";
 import { crossingArt, cryptBraziers, cryptChamberRect, cryptScenery, paintedFixtures, regions, waitingPlaces } from "./regions.js";
 import { cryptChambers } from "./data/crypt-chambers.js";
-import { drawGlow, drawOutdoorAtmosphere, nightLevel } from "./atmosphere.js";
+import { drawGlow, drawOutdoorAtmosphere, nightLevel, weatherBlend, drawRainSplashes } from "./atmosphere.js";
 import { cryptLights, drawCryptDarkness } from "./crypt-light.js";
 import { ambientFolk } from "./ambient-folk.js";
 import { drawTechnique, drawAim, drawOrb, cryptWarning } from "./crypt-effects.js";
@@ -27,7 +27,7 @@ import { drawSkillIcon } from "./skill-icons.js";
 import { EffectTrail, drawDodgeGhosts, drawDust, drawShotTrail, drawSlash } from "./effects-art.js";
 import { wrapText } from "../engine/text-layout.js";
 import { paintedLights } from "./data/lights.js";
-import { MotionTracker, actorPose, deathTime, gaitOf } from "./actor-motion.js";
+import { MotionTracker, actorPose, heroPose, deathTime, gaitOf } from "./actor-motion.js";
 
 const roots=new URL("../assets/new-world/",import.meta.url);
 const assetsRoot=new URL("../",roots);
@@ -208,26 +208,10 @@ function heldIcon(ctx,icon,family,x,y,scale,angle) {
   ctx.restore();
 }
 
-// The hero has painted frames for walking, running and the dodge; the pose adds breath when
-// standing, the lean of a blow and the recoil of a hit on top of them.
-function heroPose(p,time,glow,recoil) {
-  const idle=p.animation==="idle" || p.animation==="block" || p.animation==="bow_draw";
-  const breath=idle?Math.sin(time*2.1):0;
-  const pose={dx:0,dy:0,sx:1-breath*.006,sy:1+breath*.014};
-  const hit=p.attack;
-  if (hit?.aim) {
-    const k=hit.time>0?-Math.min(1,hit.time/.12)*.6:Math.max(0,1+hit.time/.18);
-    pose.dx+=hit.aim.x*2.4*k;pose.dy+=hit.aim.y*1.4*k;
-    if (k>0) {pose.sx+=.03*k;pose.sy-=.02*k;}
-  }
-  if (recoil>0) {pose.sx+=.08*recoil;pose.sy-=.08*recoil;}
-  return pose;
-}
-
 function drawHero(ctx,images,p,height,scale,icons,glow=0,time=0,recoil=0,paint) {
-  const pose=heroPose(p,time,glow,recoil);
+  const pose=heroPose(p,time,recoil,Math.min(1,(p.bowCharge??0)/bowDrawTime));
   ctx.save();
-  ctx.translate(p.x+pose.dx,p.y+pose.dy);ctx.scale(pose.sx,pose.sy);ctx.translate(-p.x,-p.y);
+  ctx.translate(p.x+pose.dx,p.y+pose.dy);ctx.rotate(pose.tilt);ctx.scale(pose.sx,pose.sy);ctx.translate(-p.x,-p.y);
   drawHeroBody(ctx,images,p,height,scale,icons,glow,paint);
   ctx.restore();
 }
@@ -464,11 +448,15 @@ function fixtures(view,atmosphere=true) {
 }
 
 const warmStops=[[0,.24,"246,176,94"],[1,0,"235,143,70"]];
-function drawWarmLights(ctx,camera,props,paint) {
+function drawWarmLights(ctx,camera,props,paint,atmosphere) {
   const warm={...paint,stops:warmStops};
   for (const {x,y,light,lightOffset=-7,lightX=0} of props) {
     if (!light || !insideCamera(camera,x,y,light)) continue;
-    drawGlow(ctx,x+lightX,y+lightOffset,light,"246,176,94",1,warm);
+    const phase=x*.73+y*.31;
+    const flame=atmosphere?.89+.07*Math.sin(paint.time*5+phase)+.04*Math.sin(paint.time*9+2*phase):1;
+    drawGlow(ctx,x+lightX,y+lightOffset,light,"246,176,94",flame,warm);
+    if (lightOffset<=-16)
+      drawGlow(ctx,x+lightX,y,light*1.6,"246,176,94",flame*.65,warm);
   }
 }
 
@@ -581,8 +569,16 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     for (const [x,y] of cryptSconces(crypt,(view.progress.gates??[]).filter(g=>g.side==="north").map(g=>[g.span[0],g.span[2]])))
       props.push({sconce:true,x,y,w:10,light:0});
   }
-  if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint);
+  const air=view.environment.outdoors && atmosphere
+    ? {...view,environment:{...view.environment,...weatherBlend(view.environment)}} : view;
+  if (castleFurniture[view.zone]) {
+    const dark=nightLevel(view.environment.hour);
+    ctx.fillStyle=`rgba(26,25,52,${.045+.26*dark})`;
+    ctx.fillRect(gx,gy,gw,gh);
+  }
+  if (view.zone==="crypt" || castleFurniture[view.zone]) drawWarmLights(ctx,camera,props,paint,atmosphere);
   if (beginForeground) ctx=beginForeground();
+  if (atmosphere && air.environment.outdoors) drawRainSplashes(ctx,camera,air.environment);
   const charging=[];
   if (view.zone==="crypt") for (const e of view.enemies)
     if (e.technique && !e.fading) drawTechnique(ctx,e);
@@ -619,7 +615,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
       if (Math.hypot(dx,dy)>3) facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
     }
     const key=directional?`${a.id}-${facing}`:faces[a.id]??"worker";
-    const state=motion.track("r:"+a.id,{x:a.x,y:a.y,facing,kind:"resident"});
+    const state=motion.track("r:"+a.id,{x:a.x,y:a.y,facing,kind:"resident",selected:selected && !hero.attack && !view.panel});
     if (!insideCamera(camera,a.x,a.y,45)) continue;
     depth.push({y:a.y,draw:()=>{
       const height=residentHeight*(residentBuild[a.id]??1)*actorScale;
@@ -705,7 +701,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   const p=view.player;
   const trail=motion.effects??=new EffectTrail();
   trail.frame(view.zone,time,p,heroFrame(images,p,heroHeight*actorScale));
-  drawDust(ctx,trail,actorScale);
+  if (atmosphere) drawDust(ctx,trail,actorScale);
   if (trail.ghosts.length) depth.push({y:p.y-.1,draw:()=>drawDodgeGhosts(ctx,trail,images,paint)});
   const heroGlow=flash("player"),heroState=motion.track("hero",{x:p.x,y:p.y,hit:heroGlow,kind:"hero"});
   depth.push({y:p.y,draw:()=>drawHero(ctx,images,p,heroHeight*actorScale,actorScale,itemIcons,heroGlow,
@@ -714,7 +710,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   for (const node of depth) node.draw();
   for (const shot of view.projectiles) {
     if (shot.type==="orb" && view.zone==="crypt") continue;
-    drawShotTrail(ctx,shot,time);
+    drawShotTrail(ctx,shot,time,actorScale);
     if (shot.type!=="orb") {
       gearSprite(ctx,images,"arrow",shot.x-5*actorScale,shot.y-5*actorScale,15*actorScale,Math.atan2(shot.vy,shot.vx));
     } else {
@@ -730,10 +726,10 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     for (const core of charging) drawOrb(ctx,core,time,core.charge);
     for (const shot of view.projectiles) if (shot.type==="orb") drawOrb(ctx,shot,time);
   }
-  drawAmbientBack(ctx,view,camera,atmosphere);
-  drawAmbientSky(ctx,view,camera,atmosphere);
-  drawOutdoorAtmosphere(ctx,view.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
-  drawAmbientFront(ctx,view,camera,atmosphere);
+  drawAmbientBack(ctx,air,camera,atmosphere);
+  drawAmbientSky(ctx,air,camera,atmosphere);
+  drawOutdoorAtmosphere(ctx,air.environment,camera,width,height,atmosphere,[...sceneLights(view.zone),...sceneryLights(scene)],paint);
+  drawAmbientFront(ctx,air,camera,atmosphere);
   if (view.zone==="village" && view.progress.bridgeWork==="lanterna" && view.progress.bridgeSurveyed) {
     const [x,y]=crossingArt.lamp;
     const intensity=nightLevel(view.environment.hour);
@@ -809,7 +805,7 @@ function drawSpotted(ctx,x,y,k) {
   const pop=k<.18?k/.18:1,scale=k<.18?.6+.6*pop:1.2-.2*Math.min(1,(k-.18)/.2);
   const alpha=k>.7?Math.max(0,1-(k-.7)/.3):1;
   ctx.save();
-  ctx.globalAlpha=alpha;ctx.translate(x,y-11-3*pop);ctx.scale(scale,scale);
+  ctx.globalAlpha=alpha;ctx.translate(x,y-8-2*pop);ctx.scale(scale*.7,scale*.7);
   ctx.fillStyle="rgba(20,8,8,.9)";
   ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,-1);ctx.lineTo(0,9);ctx.lineTo(-7,-1);ctx.closePath();ctx.fill();
   ctx.fillStyle="#e2483a";
@@ -1014,9 +1010,16 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
   }
   if (statsOffset) ctx.restore();
   const heroScreen=camera?projectGuide(p,camera):null;
-  const nearCorner=heroScreen && heroScreen.x<390 && heroScreen.y<Math.min(220,h*.47);
+  const bossInCorner=camera && statsOffset && view.enemies?.some(e=>{
+    if (e.fading || !(largeEnemies[e.kind]>=42)) return false;
+    const at=projectGuide(e,camera);
+    return at.x>0 && at.x<380 && at.y>0 && at.y<Math.min(240,h*.54);
+  });
+  const nearCorner=bossInCorner || heroScreen && heroScreen.x<390 && heroScreen.y<Math.min(220,h*.47);
   let noticeY=statsOffset?65:58,letterHit=null;
-  const objective=(view.zone==="crypt" && cryptWarning(view)) || view.objective;
+  const fighting=view.zone==="crypt" && (view.projectiles?.length || view.enemies?.some(e=>
+    e.name && !e.fading && Math.hypot(e.x-p.x,e.y-p.y)<175));
+  const objective=(view.zone==="crypt" && cryptWarning(view)) || (!fighting && view.objective);
   if (objective && !view.announcing) {
     const {title,instruction,progress}=objective;
     ctx.font="13px system-ui, sans-serif";
@@ -1038,7 +1041,7 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     lines.forEach((line,i)=>ctx.fillText(line,28,noticeY+37+i*17));
     noticeY+=height+7;
   }
-  if (view.letter && !view.enemies?.some(e=>view.zone==="crypt" && e.name && !e.fading && Math.hypot(e.x-p.x,e.y-p.y)<175)) {
+  if (view.letter && !fighting) {
     const label="✉  Carta de "+view.letter.from.split(" ")[0];
     ctx.font="600 14px system-ui, sans-serif";
     const width=ctx.measureText(label).width+24,height=32;

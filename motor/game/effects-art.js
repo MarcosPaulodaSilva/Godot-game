@@ -16,7 +16,13 @@ export class EffectTrail {
   }
   // `sprite` e `height`: o quadro do herói agora, repetido nos fantasmas da esquiva.
   frame(zone,time,player,{sprite,height}={}) {
-    if (zone!==this.zone || this.time==null || time<this.time) {this.ghosts=[];this.dust=[];this.lastDust=time;}
+    // Uma passagem pode trocar de câmara sem trocar de região.
+    const dx=(player?.x??0)-(this.x??player?.x??0),dy=(player?.y??0)-(this.y??player?.y??0);
+    const distance=Math.hypot(dx,dy);
+    this.x=player?.x;this.y=player?.y;
+    if (zone!==this.zone || this.time==null || time<this.time || distance>64 || time-this.time>dustLife) {
+      this.ghosts=[];this.dust=[];this.lastDust=time;this.last=null;
+    }
     const dt=this.time==null?0:Math.min(.1,Math.max(0,time-this.time));
     this.zone=zone;this.time=time;
     for (const g of this.ghosts) g.age+=dt;
@@ -34,7 +40,8 @@ export class EffectTrail {
     if ((player.animation==="run" || player.animation==="dodge") && (kick || time-this.lastDust>=dustEvery)) {
       this.lastDust=time;
       this.foot=1-this.foot;
-      this.dust.push({x:player.x+(this.foot?3:-3),y:player.y,age:0,big:player.animation==="dodge"});
+      const ux=distance?dx/distance:0,uy=distance?dy/distance:1,side=this.foot?3:-3;
+      this.dust.push({x:player.x-uy*side,y:player.y+ux*side,dx:ux,dy:uy,age:0,big:player.animation==="dodge"});
       if (this.dust.length>10) this.dust.shift();
     }
   }
@@ -42,13 +49,19 @@ export class EffectTrail {
 
 // Poeira no chão, desenhada antes dos corpos.
 export function drawDust(ctx,trail,scale=1) {
-  if (!trail.dust.length) return;
+  if (!trail.dust.length || !["village","city","crypt"].includes(trail.zone)) return;
+  const tint=trail.zone==="village"?"#d9bd8a":trail.zone==="crypt"?"#ad9c91":"#bbb4a7";
   ctx.save();
   for (const d of trail.dust) {
-    const k=d.age/dustLife,r=(d.big?5:3.4)*(1+k*1.6)*scale;
-    ctx.globalAlpha=(1-k)*.38;
-    ctx.fillStyle="#cdbb94";
-    ctx.beginPath();ctx.ellipse(d.x,d.y-1-k*3,r,r*.5,0,0,Math.PI*2);ctx.fill();
+    const k=d.age/dustLife,spread=(d.big?10:6)*scale*(2*k-k*k);
+    ctx.fillStyle=tint;
+    for (let i=-1;i<=1;i++) {
+      const back=spread*(i?.6:1),side=i*(1+spread*.7);
+      const x=d.x-d.dx*back-d.dy*side,y=d.y-d.dy*back+d.dx*side;
+      const size=Math.max(1,Math.round((i?2:3)*scale*(1-k*.6)));
+      ctx.globalAlpha=(1-k)*(d.big?.72:.5);
+      ctx.fillRect(Math.round(x),Math.round(y-1-(i?4:2)*k),size,size);
+    }
   }
   ctx.restore();
 }
@@ -91,28 +104,38 @@ function crescent(ctx,x,y,radius,from,to,thick) {
 // O golpe do herói: meia-lua quente para o aço, roxa com runas para a magia.
 export function drawSlash(ctx,p,time=0) {
   const hit=p.attack;
-  if (!hit || hit.mode==="bow" || hit.time>0 || hit.time<=-.13) return;
-  const k=-hit.time/.13,fade=1-k;
+  if (!hit || hit.mode==="bow") return;
+  const magic=hit.mode==="pulse" || hit.mode==="rupture";
+  const life=magic?.22:.13;
+  if (hit.time<=-life || !magic && hit.time>0) return;
+  const k=Math.max(0,-hit.time/life),fade=1-k;
   const angle=Math.atan2(hit.aim.y,hit.aim.x);
   const span=Math.acos(hit.cone);
-  const magic=hit.mode==="pulse" || hit.mode==="rupture";
   const heavy=hit.action==="heavy" || hit.action==="greatHeavy" || hit.action==="finisher" || hit.mode==="greatsword";
-  const side=hit.combo===1?-1:1,wide=hit.action==="finisher"?1.15:1;
-  const cy=p.y-6;
+  const dagger=hit.mode==="daggers";
+  const side=hit.combo===1 || hit.hand==="secondary"?-1:1,wide=hit.action==="finisher"?1.15:1;
+  const cy=magic?p.y:p.y-6;
   ctx.save();
   if (magic) {
-    // Onda de runas que se abre do herói até o alcance.
-    const r=hit.reach*(.55+.45*Math.min(1,k*1.6));
-    ctx.globalAlpha=fade*.55;
+    // A expansão ocorre durante o preparo. A borda chega ao alcance no quadro do dano.
+    const charging=hit.time>0;
+    const charge=1-Math.min(1,hit.time/(hit.mode==="pulse"?.12:.22));
+    const r=hit.reach*(charging?.2+.8*charge:1);
+    ctx.globalAlpha=charging?.25:fade*.55;
     crescent(ctx,p.x,cy,r,angle-span,angle+span,7);
-    ctx.fillStyle="#8a73d8";ctx.fill();
-    ctx.globalAlpha=fade;
+    ctx.fillStyle=hit.mode==="pulse"?"#8a73d8":"#438dbd";ctx.fill();
+    ctx.globalAlpha=charging?.55:fade;
     ctx.lineWidth=1;ctx.strokeStyle="#e5cbff";
     ctx.beginPath();ctx.arc(p.x,cy,r,angle-span,angle+span);ctx.stroke();
     ctx.fillStyle="#f3e6ff";
-    for (let i=0;i<5;i++) {
-      const a=angle-span+(i+.5)/5*span*2,s=1.6+((i+Math.floor(time*20))%2);
-      ctx.fillRect(Math.round(p.x+Math.cos(a)*(r-3))-s/2,Math.round(cy+Math.sin(a)*(r-3))-s/2,s,s);
+    const count=hit.mode==="pulse"?12:5;
+    for (let i=0;i<count;i++) {
+      const a=angle-span+(i+.5)/count*span*2;
+      const x=Math.round(p.x+Math.cos(a)*(r-4)),y=Math.round(cy+Math.sin(a)*(r-4));
+      ctx.fillRect(x-1,y-1,2,2);
+      if (!charging) {
+        ctx.fillRect(x-2,y,5,1);ctx.fillRect(x,y-2,1,5);
+      }
     }
     ctx.restore();
     return;
@@ -126,9 +149,9 @@ export function drawSlash(ctx,p,time=0) {
   ctx.lineWidth=1;ctx.strokeStyle="rgba(255,223,159,.9)";
   ctx.beginPath();ctx.arc(p.x,cy,hit.reach,angle-span,angle+span);ctx.stroke();
   ctx.globalAlpha=fade*.8;
-  crescent(ctx,p.x,cy,edge,from,to,heavy?13:9);
-  let glow=heavy?"rgba(236,150,78,.85)":"rgba(232,170,104,.75)";
-  if (ctx.createRadialGradient) {
+  crescent(ctx,p.x,cy,edge,from,to,heavy?13:dagger?5:9);
+  let glow=dagger?"#90c3cd":heavy?"rgba(236,150,78,.85)":"rgba(232,170,104,.75)";
+  if (!dagger && ctx.createRadialGradient) {
     const g=ctx.createRadialGradient(p.x,cy,edge*.6,p.x,cy,edge);
     g.addColorStop(0,"rgba(214,120,58,0)");g.addColorStop(.7,glow);g.addColorStop(1,"#fff4d0");
     glow=g;
@@ -141,15 +164,17 @@ export function drawSlash(ctx,p,time=0) {
 }
 
 // Rastros dos projéteis: um risco claro atrás da flecha, brilho e faíscas na esfera arcana.
-export function drawShotTrail(ctx,shot,time=0) {
+export function drawShotTrail(ctx,shot,time=0,scale=1) {
   if (!ctx.createLinearGradient || !ctx.createRadialGradient) return;
   const speed=Math.hypot(shot.vx,shot.vy)||1,dx=shot.vx/speed,dy=shot.vy/speed;
   ctx.save();
   if (shot.type!=="orb") {
-    const tail=ctx.createLinearGradient(shot.x,shot.y,shot.x-dx*22,shot.y-dy*22);
+    const y=shot.y-5*scale;
+    const tail=ctx.createLinearGradient(shot.x,y,shot.x-dx*24*scale,y-dy*24*scale);
     tail.addColorStop(0,"rgba(255,244,214,.55)");tail.addColorStop(1,"rgba(255,244,214,0)");
     ctx.strokeStyle=tail;ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.moveTo(shot.x-dx*4,shot.y-dy*4-5);ctx.lineTo(shot.x-dx*24,shot.y-dy*24-5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(shot.x-dx*4*scale,y-dy*4*scale);
+    ctx.lineTo(shot.x-dx*24*scale,y-dy*24*scale);ctx.stroke();
   } else {
     const halo=ctx.createRadialGradient(shot.x,shot.y,1,shot.x,shot.y,10);
     halo.addColorStop(0,"rgba(222,195,255,.7)");halo.addColorStop(1,"rgba(119,84,167,0)");

@@ -72,13 +72,14 @@ export class ImpactFeedback {
         this.stop(c.heavy?.075:.05);
         this.kick(c.dx,c.dy,(c.heavy?3.4:2.6)*shake,.13);
       } else if (c.type==="block") {
+        this.guardArc(c,false);
         this.burst(c.x+(c.dx??0)*-6,c.y-14+(c.dy??0)*-6,-(c.dx??0),-(c.dy??0),6,"steel",80);
         this.stop(.035);
         this.kick(c.dx,c.dy,1.2*shake,.1);
       } else if (c.type==="parry") {
         this.burst(c.x,c.y-14,-(c.dx??0),-(c.dy??0),14,"steel",120);
         this.number(c.x,c.y-38,"Aparo!","parry",true);
-        this.ring(c.x,c.y-14,"steel",20);
+        this.guardArc(c,true);
         this.stop(.11);
         this.kick(c.dx,c.dy,2*shake,.14);
       } else if (c.type==="evade") {
@@ -144,6 +145,13 @@ export class ImpactFeedback {
     }
   }
   // Onda de choque: um anel que se abre e some (golpe forte, aparo, abate).
+  guardArc(c,perfect) {
+    // Sinal no lado em que o golpe encontrou a guarda, mesmo com números desligados.
+    this.ring(c.x,c.y-14,perfect?"gold":"steel",perfect?22:15);
+    const ring=this.rings.at(-1);
+    ring.angle=Math.atan2(-(c.dy??0),-(c.dx??1));
+    ring.perfect=perfect;
+  }
   ring(x,y,palette,radius) {
     this.rings.push({x,y,radius,color:palettes[palette][0],age:0,life:.24});
     if (this.rings.length>8) this.rings.shift();
@@ -231,7 +239,7 @@ export class ImpactFeedback {
     ctx.save();
     for (const c of this.cuts??[]) {
       const k=c.age/c.life,len=34*(.4+.6*Math.sqrt(k)),w=3.2*(1-k)+.4;
-      ctx.globalAlpha=1-k;
+      ctx.globalAlpha=(this.gentle?.45:1)*(1-k);
       ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);
       ctx.fillStyle="#fffbe8";
       ctx.beginPath();ctx.moveTo(-len,0);ctx.quadraticCurveTo(0,-w,len,0);ctx.quadraticCurveTo(0,w,-len,0);ctx.fill();
@@ -239,16 +247,25 @@ export class ImpactFeedback {
     }
     for (const r of this.rings) {
       const k=r.age/r.life,radius=r.radius*(.35+.65*Math.sqrt(k));
-      ctx.globalAlpha=(1-k)*.7;
+      ctx.globalAlpha=(1-k)*(this.gentle?.4:.8);
       ctx.strokeStyle=r.color;ctx.lineWidth=2.4*(1-k)+.6;
-      ctx.beginPath();ctx.ellipse(r.x,r.y,radius,radius*.62,0,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();
+      if (r.angle!=null) ctx.arc(r.x,r.y,radius,r.angle-1,r.angle+1);
+      else ctx.ellipse(r.x,r.y,radius,radius*.62,0,0,Math.PI*2);
+      ctx.stroke();
+      if (r.perfect) {
+        ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(r.x,r.y,radius+4,r.angle-.7,r.angle+.7);ctx.stroke();
+      }
     }
     for (const p of this.particles) {
       const fade=1-p.age/p.life;
       ctx.globalAlpha=p.soft?fade*.55:Math.min(1,fade*1.6);
       ctx.fillStyle=p.color;
       const size=p.soft?p.size*(1+p.age/p.life):p.size;
-      ctx.fillRect(p.x-size/2,p.y-size/2,size,size);
+      if (this.gentle) ctx.globalAlpha*=.55;
+      const px=Math.max(1,Math.round(size));
+      ctx.fillRect(Math.round(p.x-px/2),Math.round(p.y-px/2),px,px);
     }
     for (const t of this.texts) {
       // Numbers jump up and to one side, hang for a moment and fade; a hard outline keeps
