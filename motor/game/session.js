@@ -16,7 +16,7 @@ import { activeSkill, attributeInfo, bowDrawTime, canTrain, combatStats, levelIn
 import { Laboratory } from "./laboratory.js";
 import { isPile, mapEdition, pileLimit, pilePrefix, readJourney, stashSites, validateJourney } from "./journey-format.js";
 import { houseFollowup, houses } from "./houses.js";
-import { benchTask, atMarkedStone, journeyObjective, questMarkers, stoneMeeting } from "./objectives.js";
+import { benchTask, atMarkedStone, hudGuidance, stoneMeeting } from "./objectives.js";
 import { settleUrgentRequest } from "./community.js";
 import { itemIcon } from "./item-art.js";
 import { SceneBook, isDoor, isScenePile, protectedPoints, sceneDoors, sceneEnemies, scenePileKey, sceneSize, sceneSolids, workshopZone } from "./scenes.js";
@@ -190,8 +190,10 @@ export class Session {
     const main=p.weapon==="bow"?"bow":itemFor(this.equipped.main)?.family??null;
     const offHand=itemFor(this.equipped.secondary);
     const off=main!=="bow" && offHandFits(this.equipped,offHand)?offHand.family??offHand.type:null;
-    const id=this.nearestInteraction();
+    const scenery=this.sceneHere();
+    const id=this.nearestInteraction(scenery);
     const interaction=this.interactionName(id);
+    const {objective,guide}=this.zone===workshopZone?{objective:null,guide:[]}:hudGuidance(this);
     return {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
       interaction,interactionAction:isSeat(id)?"Sentar "+waitingPlaces[this.zone].where:
@@ -206,8 +208,8 @@ export class Session {
         this.residents[id]?"Falar com "+interaction:
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
       interactionPoint:this.interactionPoint(id),
-      objective:this.zone===workshopZone?null:journeyObjective(this),guide:this.zone===workshopZone?[]:questMarkers(this)?.points??[],letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
-      progress:this.sceneProgress(),scenery:this.sceneHere(),
+      objective,guide,letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
+      progress:this.sceneProgress(),scenery,
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,elapsed:p.elapsed,dodge:p.dodge,
         hp:p.hp,maxHp:p.maxHp,stamina:p.stamina,maxStamina:this.maxStamina(),winded:(p.windedCue??0)>0,weapon:p.weapon,
         level:this.level,xp:levelInfo(this.campaign.xp).into/levelInfo(this.campaign.xp).next,skill:hudSkill(this),unspent:this.points+this.skillPoints,
@@ -324,9 +326,9 @@ export class Session {
     return {...point(plan.point),r:6,frame:0,inside:!!plan.inside,covered:!!plan.covered,activity:plan.activity};
   }
 
-  canReach(target,id) {
+  canReach(target,id,d=null) {
     if (isSeat(id) && distance(this.player,this.interactionPoint(id))>35) return false;
-    return !!target && !target.inside && distance(this.player,target)<=35 &&
+    return !!target && !target.inside && (d??distance(this.player,target))<=35 &&
       clearSegment(this.collision,this.player,target,1);
   }
 
@@ -361,21 +363,25 @@ export class Session {
     return pile?{x:pile.x,y:pile.y}:null;
   }
 
-  nearestInteraction() {
+  nearestInteraction(scenery=this.sceneHere()) {
     let nearest=null,best=Infinity;
     const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];
     const check=(id,target)=>{
+      if (target.inside || Math.abs(p.x-target.x)>35 || Math.abs(p.y-target.y)>35) return;
       const d=distance(p,target);
-      if (!this.canReach(target,id)) return;
+      if (!this.canReach(target,id,d)) return;
       const facing=d>.5?((target.x-p.x)*fx+(target.y-p.y)*fy)/d:0;
       const score=d-14*facing;
       if (score<best) {nearest=id;best=score;}
     };
-    for (const [id,position] of Object.entries(regions[this.zone].sites))
-      if (this.siteVisible(id)) check(id,point(position));
-    for (const [id,actor] of Object.entries(this.residents)) check(id,actor);
+    const sites=regions[this.zone].sites;
+    for (const id of Object.keys(sites)) {
+      const [x,y]=sites[id];
+      if (Math.abs(x-p.x)<=35 && Math.abs(y-p.y)<=35 && this.siteVisible(id)) check(id,{x,y});
+    }
+    for (const id of Object.keys(this.residents)) check(id,this.residents[id]);
     for (const pile of this.piles()) check(pile.key,pile);
-    for (const door of this.doorsHere()) check(door.id,door);
+    for (const door of sceneDoors(scenery)) check(door.id,door);
     // At the meeting the inscription and Elara can share the same interaction radius.
     if (nearest==="old_stone" && this.campaign.quests.escort==="done" &&
         this.campaign.quests.old_marks!=="done" && this.canReach(this.residents.elara) &&

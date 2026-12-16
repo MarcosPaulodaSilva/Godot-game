@@ -536,6 +536,32 @@ function drawGatePassage(ctx,ground,player) {
   ctx.restore();
 }
 
+// Uma só cópia da camada estática visível por renderizador. Só a grave se o
+// enquadramento se repetir, sem copiar a cada passo nem incluir luzes ou NPCs.
+const townBases=new WeakMap();
+function drawTownBase(ctx,ground,camera,surfaces,paint) {
+  const {width,height}=ctx.canvas;
+  const {x,y}=camera.offset();
+  let base=townBases.get(surfaces);
+  if (!base || base.width!==width || base.height!==height) {
+    base={width,height};
+    townBases.set(surfaces,base);
+  }
+  if (ground!==base.ground || x!==base.x || y!==base.y) {
+    base.ground=ground;base.x=x;base.y=y;base.ready=false;
+    paint();
+  } else if (base.ready) {
+    ctx.drawImage(base.layer,-x,-y);
+  } else {
+    paint();
+    base.layer??=surfaces.create(width,height);
+    const target=base.layer.getContext("2d");
+    target.clearRect(0,0,width,height);
+    target.drawImage(ctx.canvas,0,0);
+    base.ready=true;
+  }
+}
+
 function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
   const paint={surfaces,scale,time,detail:camera?.zoom??1};
@@ -552,9 +578,16 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
   // The crypt draws only the chamber where the hero stands: each one is its own small map.
   const [gx,gy,gw,gh]=crypt?[crypt.x,crypt.y,crypt.w,crypt.h]:[-width/2,-height/2,width,height];
   if (ground && castleFurniture[view.zone]) drawCastleFloor(ctx,ground,view.zone,width,height,surfaces,scale);
-  else if (ground) ctx.drawImage(pixelArt(ground,gw,gh,surfaces),gx,gy,gw,gh);
-  else {ctx.fillStyle=crypt?"#2a2630":"#2f3d2a";ctx.fillRect(gx,gy,gw,gh);}
-  drawDistrict(ctx,view.zone,images,images.get("terrain/village"),ground,camera,(img,w,h)=>pixelArt(img,w,h,surfaces));
+  else {
+    const paintGround=()=>{
+      if (ground) ctx.drawImage(pixelArt(ground,gw,gh,surfaces),gx,gy,gw,gh);
+      else {ctx.fillStyle=crypt?"#2a2630":"#2f3d2a";ctx.fillRect(gx,gy,gw,gh);}
+      if (map) drawDistrict(ctx,view.zone,images,images.get("terrain/village"),ground,camera,(img,w,h)=>pixelArt(img,w,h,surfaces));
+    };
+    if (map && ground && beginForeground && scale===1 && surfaces?.create)
+      drawTownBase(ctx,ground,camera,surfaces,paintGround);
+    else paintGround();
+  }
   if (view.zone==="city" && ground) drawGatePassage(ctx,ground,view.player);
   if (scene) drawSceneGround(ctx,scene,images,{surfaces,scale,
     view:camera?{x:camera.x-camera.viewW/2,y:camera.y-camera.viewH/2,w:camera.viewW,h:camera.viewH}:null});

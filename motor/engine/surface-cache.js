@@ -16,18 +16,23 @@ export function browserSurfaceFactory() {
 
 export class SurfaceCache {
   #entries=new Map();
+  #bytes=0;
 
   /**
    * @param {((w:number,h:number)=>{getContext(type:string):CanvasRenderingContext2D})|null} create
-   * @param {{limit?:number}} options limite de entradas antes de descartar as menos usadas
+   * @param {{limit?:number,maxBytes?:number}} options limites de entradas e de bytes RGBA estimados
    */
-  constructor(create=browserSurfaceFactory(),{limit=192}={}) {
+  constructor(create=browserSurfaceFactory(),{limit=192,maxBytes=32*1024*1024}={}) {
+    if (!Number.isSafeInteger(limit) || limit<0 || !Number.isSafeInteger(maxBytes) || maxBytes<0)
+      throw new RangeError("Limite de cache inválido");
+    this.maxBytes=maxBytes;
     this.create=create;
     this.limit=limit;
   }
 
   get size() {return this.#entries.size;}
-  clear() {this.#entries.clear();}
+  get bytes() {return this.#bytes;}
+  clear() {this.#entries.clear();this.#bytes=0;}
 
   /**
    * Desenha `paint` em (x, y, w, h) do contexto atual, reaproveitando a pintura anterior
@@ -39,9 +44,7 @@ export class SurfaceCache {
     const surface=this.#surface(key,w,h,k,paint);
     if (!surface) {
       ctx.save();
-      ctx.translate(x,y);
-      paint(ctx);
-      ctx.restore();
+      try {ctx.translate(x,y);paint(ctx);} finally {ctx.restore();}
       return false;
     }
     ctx.drawImage(surface,x,y,w,h);
@@ -50,20 +53,30 @@ export class SurfaceCache {
 
   #surface(key,w,h,scale,paint) {
     if (!this.create || w<=0 || h<=0) return null;
-    const id=key+"@"+scale;
+    const width=Math.ceil(w*scale),height=Math.ceil(h*scale);
+    const bytes=width*height*4;
+    if (!this.limit || !Number.isSafeInteger(bytes) || bytes>this.maxBytes) return null;
+    const id=key+"@"+scale+":"+w+"x"+h;
     const cached=this.#entries.get(id);
     if (cached) {
       // Map mantém a ordem de inserção: reinserir marca a entrada como usada agora.
       this.#entries.delete(id);
       this.#entries.set(id,cached);
-      return cached;
+      return cached.surface;
     }
-    const surface=this.create(Math.ceil(w*scale),Math.ceil(h*scale));
+    const surface=this.create(width,height);
     const ctx=surface.getContext("2d");
     ctx.scale(scale,scale);
     paint(ctx);
-    this.#entries.set(id,surface);
-    if (this.#entries.size>this.limit) this.#entries.delete(this.#entries.keys().next().value);
+    // As medidas físicas incluem a densidade do dispositivo. Um único mapa
+    // em alta resolução pode custar mais que dezenas de ícones.
+    while (this.#entries.size>=this.limit || this.#bytes+bytes>this.maxBytes) {
+      const [oldest,entry]=this.#entries.entries().next().value;
+      this.#bytes-=entry.bytes;
+      this.#entries.delete(oldest);
+    }
+    this.#entries.set(id,{surface,bytes});
+    this.#bytes+=bytes;
     return surface;
   }
 }

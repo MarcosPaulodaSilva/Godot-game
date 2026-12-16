@@ -35,6 +35,13 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Desempenho e memória na 0.10.135
+
+- `npm --prefix motor run bench:view` mede 3.000 consultas a `worldView()` por rodada. Na máquina de desenvolvimento, a mediana caiu de 82,29 para 47,01 ms na vila, de 51,14 para 29,89 ms na capital e de 135,84 para 87,62 ms na cripta. A sessão compartilha os objetivos entre os painéis durante a consulta. O leitor de cenas evita normalizações repetidas.
+- Com a câmera parada, a vila e a capital reaproveitam uma camada do terreno e dos prédios. Luz, personagens e passagem do portão continuam dinâmicos. No Canvas em Node a 960 × 540, em 80 quadros com descarte dos 10 iniciais, a mediana por quadro caiu de 4,00 para 2,64 ms na vila e de 4,82 para 2,03 ms na capital. Meça a caminhada separadamente.
+- O cache de superfícies mantém até 192 entradas e 32 MiB estimados de pixels RGBA, considerando a escala física. F1 mostra a estimativa. A camada da câmera e as imagens originais ficam fora dessa conta.
+- O fluxo Testes no GitHub seleciona `motor` e `tools/jogar` no checkout. O teste do contrato do lançador lê o arquivo Go. Ao criar dependências fora dessas pastas, atualize também `.github/workflows/testes.yml`.
+
 ### Revisão em tempo real na 0.10.134
 
 - No navegador, o Laboratório rodou com o motor de mapas, áudio HTML e armazenamento em memória. O percurso usou atalhos de visita entre áreas e controles de movimento, ataque, guarda, pulso e esquiva. Cobriu Grünwald, Vadronia, salão, arquivos, Oficina e as cinco câmaras da cripta. A saída de som do sistema também incluía áudio externo. A conferência usou trechos gravados e a leitura do tempo e volume das faixas em reprodução.

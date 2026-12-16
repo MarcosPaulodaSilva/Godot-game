@@ -490,3 +490,24 @@ test("portões e marcas da cripta passam pelo cache e repintam quando o portão 
   drawCryptGate(direct,[0,0,40,10],false,0);
   assert.ok(calls.includes("fillRect"),"sem cache, desenha direto");
 });
+
+test("o cache limita bytes físicos, distingue dimensões e preserva as entradas menores",()=>{
+  let paints=0;
+  const ctx={drawImage(){},scale(){},save(){},restore(){},translate(){}};
+  const cache=new SurfaceCache(()=>({getContext:()=>ctx}),{maxBytes:100});
+  const draw=(key,w,h,scale=1)=>cache.draw(ctx,key,0,0,w,h,()=>paints++,scale);
+  draw("bloco",3,3);
+  draw("bloco",4,4);
+  assert.equal(cache.bytes,100);
+  draw("bloco",3,3);
+  assert.equal(paints,2);
+  draw("faísca",1,2,2);
+  assert.equal(cache.bytes,68);
+  assert.equal(draw("grande",6,6),false);
+  draw("bloco",3,3);
+  assert.equal(paints,4);
+  assert.equal(cache.size,2);
+  cache.clear();
+  assert.equal(cache.bytes,0);
+  assert.throws(()=>new SurfaceCache(null,{maxBytes:-1}),RangeError);
+});

@@ -284,7 +284,7 @@ export function createGameRuntime(canvas,{
     ctx.restore();
     const lines=[
       `${stats.fps} FPS · ${stats.frameMs.toFixed(2)} ms (lógica ${stats.updateMs.toFixed(2)} · desenho ${stats.drawMs.toFixed(2)})`,
-      `pior quadro ${stats.worstMs.toFixed(1)} ms · passos ${stats.steps} · ${engine.pixelRatio.toFixed(2)}x · cache ${surfaces.size}`,
+      `pior quadro ${stats.worstMs.toFixed(1)} ms · passos ${stats.steps} · ${engine.pixelRatio.toFixed(2)}x · cache ${surfaces.size} (${(surfaces.bytes/1048576).toFixed(1)} MiB)`,
       `${s.zone} (${Math.round(s.player.x)}, ${Math.round(s.player.y)}) · obstáculos ${s.collision.rects.length+s.collision.circles.length}`+
         ` · moradores ${view?.residents.length??0} · inimigos ${view?.enemies.length??0}`
     ];

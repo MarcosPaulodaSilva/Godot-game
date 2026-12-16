@@ -41,6 +41,40 @@ for (const zone of zones) for (const hour of [10,23]) {
   });
 }
 
+test("fachadas são reutilizadas com a câmera parada e renovadas a cada novo enquadramento",async()=>{
+  let paints=0;
+  const {game,session,surface}=await createNodeGame({createSurface:(w,h)=>{
+    const layer=createCanvas(w,h);
+    if (w===480 && h===270) {
+      const ctx=layer.getContext("2d"),draw=ctx.drawImage.bind(ctx);
+      ctx.drawImage=(image,...args)=>{
+        if (args.length===4 && image.width>=1100 && image.height>=600) paints++;
+        return draw(image,...args);
+      };
+    }
+    return layer;
+  }});
+  const pixels=()=>Buffer.from(surface.getContext("2d").getImageData(0,0,960,540).data);
+  try {
+    for (const zone of ["village","city"]) {
+      session.lab.visit(zone);
+      for (let i=0;i<200;i++) game.engine.onUpdate(1/60);
+      for (const x of [-300,0,300]) {
+        game.engine.camera.follow({x,y:0},0,true);
+        paints=0;
+        game.advance(0);
+        assert.ok(paints>0);
+        const first=pixels();
+        game.advance(0);
+        paints=0;
+        game.advance(0);
+        assert.equal(paints,0);
+        assert.ok(first.equals(pixels()),zone+" em "+x);
+      }
+    }
+  } finally {game.dispose();}
+});
+
 test("a noite escurece os mapas externos",()=>{
   const {game,session,surface}=host;
   const brightness={};

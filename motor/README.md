@@ -5,10 +5,14 @@ Para localizar código ou testes por tarefa sem carregar este guia inteiro, use 
 O motor usa módulos JavaScript e Node.js 22 ou superior. A sessão em `game/session.js` conecta regras, dados, colisões e saves. A apresentação do mundo e os painéis Canvas usam esse mesmo estado. Os [mapas da vila e da capital](../docs/arte/novos-mapas/README.md) têm capturas e um teste de caminhada reproduzível.
 
 ```powershell
+npm --prefix motor ci
 npm --prefix motor test
+npm --prefix motor run art:walk
+npm --prefix motor run bench:view
+npm --prefix motor run bench:frame
 ```
 
-O teste não requer a instalação de pacotes do projeto. Os testes de save usam diretórios temporários. O integrador escolhe onde guardar os saves reais.
+`bench:view` mede a preparação dos dados da cena. `bench:frame` inclui o desenho no Canvas. Os testes de save usam diretórios temporários. O integrador escolhe onde guardar os saves reais.
 
 | Assunto | Arquivo |
 |---|---|

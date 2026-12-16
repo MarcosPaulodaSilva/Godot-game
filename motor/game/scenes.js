@@ -215,12 +215,23 @@ export class SceneBook {
     this.storage=storage;
     this.builtIn=builtIn;
     this.overrides=new Map();
+    this.layers=new Map();
     this.workshop=null;
   }
-  stored(id) {
-    let text=null;
-    try {text=this.storage?.getItem(sceneKey(id))??null;} catch {text=null;}
-    return readScene(text);
+  storedText(id) {
+    try {return this.storage?.getItem(sceneKey(id))??null;} catch {return null;}
+  }
+  stored(id) {return readScene(this.storedText(id));}
+  // O editor usa scene() para obter cópias editáveis. No jogo, vários leitores
+  // consultam a mesma camada por quadro. Só guarde a última de cada região.
+  layer(zone,id) {
+    if (this.overrides.has(id)) return this.overrides.get(id);
+    const text=this.storedText(id),raw=this.builtIn[id];
+    const prior=this.layers.get(zone);
+    if (prior && prior.id===id && prior.text===text && prior.raw===raw) return prior.scene;
+    const scene=readScene(text)??(raw?normalizeScene(raw):null);
+    this.layers.set(zone,{id,text,raw,scene});
+    return scene;
   }
   scene(id) {
     if (this.overrides.has(id)) return this.overrides.get(id);
@@ -239,10 +250,10 @@ export class SceneBook {
   }
   /** Cenário em uso numa região do jogo (null se não houver). `current`: o cenário novo em que o herói entrou por uma passagem. */
   forZone(zone,current=null) {
-    if (layeredZones.includes(zone)) return this.scene(zone);
+    if (layeredZones.includes(zone)) return this.layer(zone,zone);
     if (zone!==workshopZone) return null;
-    const scene=(current && this.scene(current)) || this.scene(this.workshopId());
-    return scene?.base==="vazio"?scene:normalizeScene(builtInScenes.clareira);
+    const scene=(current && this.layer(zone,current)) || this.layer(zone,this.workshopId());
+    return scene?.base==="vazio"?scene:(this.fallback??=normalizeScene(builtInScenes.clareira));
   }
   /** Usa este cenário no lugar do gravado (o botão Testar do editor). */
   use(scene) {

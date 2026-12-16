@@ -18,6 +18,12 @@ jobs:
         working-directory: motor
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A suíte lê o motor e o contrato do lançador. Artes de referência ficam fora do runner.
+          sparse-checkout: |
+            motor
+            tools/jogar
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22

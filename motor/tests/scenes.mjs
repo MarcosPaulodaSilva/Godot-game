@@ -20,6 +20,36 @@ const storageWith=(...scenes)=>{
   return storage;
 };
 
+test("a leitura por quadro reaproveita a camada e segue alterações, remoções e testes do editor",()=>{
+  const storage=storageWith({...builtInScenes.village,nome:"A praça"});
+  const book=new SceneBook(storage);
+  const original=book.forZone("village");
+  assert.equal(original.nome,"A praça");
+  assert.equal(book.forZone("village"),original);
+  const edit=book.scene("village");
+  edit.nome="A praça reformada";
+  assert.equal(original.nome,"A praça");
+  storage.setItem(sceneKey("village"),JSON.stringify(edit));
+  const revised=book.forZone("village");
+  assert.equal(revised.nome,edit.nome);
+  assert.notEqual(revised,original);
+  storage.setItem(sceneKey("village"),null);
+  assert.deepEqual(book.forZone("village"),normalizeScene(builtInScenes.village));
+  assert.equal(book.use(edit),book.forZone("village"));
+});
+
+test("a Oficina troca de camada com o índice mesmo sem reiniciar a sessão",()=>{
+  const storage=storageWith(blank(),blank({id:"outra"}));
+  const book=new SceneBook(storage);
+  storage.setItem(sceneIndexKey,JSON.stringify({oficina:"teste"}));
+  const first=book.forZone("oficina");
+  assert.equal(first.id,"teste");
+  assert.equal(book.forZone("oficina"),first);
+  storage.setItem(sceneIndexKey,JSON.stringify({oficina:"outra"}));
+  assert.equal(book.forZone("oficina").id,"outra");
+  assert.equal(book.forZone("oficina","teste").id,"teste");
+});
+
 test("a paleta e as texturas do editor apontam para arquivos que existem",()=>{
   for (const piece of scenePieces) assert.ok(existsSync(new URL(`assets/new-world/prop/${piece.id}.png`,root)),piece.id);
   for (const type of groundTypes) assert.ok(existsSync(new URL(`assets/cenario/chao/${type.id}.png`,root)),type.id);

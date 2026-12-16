@@ -142,7 +142,14 @@ const restockHint=id=>id==="herbs"
   ?"Os canteiros já foram colhidos. Espere até a próxima manhã no banco da estalagem."
   :"A estrada está livre por hoje. Espere até a próxima manhã no banco da estalagem.";
 
-export function journeyObjective(s,quest=guidedMission(s.campaign)) {
+// O texto e a seta do HUD devem refletir a mesma missão e o mesmo destino.
+export function hudGuidance(s) {
+  const quest=guidedMission(s.campaign);
+  const destinations=quest?questDestinations(s,quest):[];
+  return {objective:journeyObjective(s,quest,destinations),guide:questMarkers(s,quest,destinations)?.points??[]};
+}
+
+export function journeyObjective(s,quest=guidedMission(s.campaign),destinations=null) {
   if (!quest) return campaignResting(s.campaign) ? {...(s.campaign.flags.heir?campaignCrowned:campaignRest),progress:[]} : null;
   const name=personName(quest.target);
   let instruction=quest.detail;
@@ -150,7 +157,7 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
   else if (quest.id==="invitation") instruction="Receba o convite com Brunna na forja.";
   else if (quest.status==="disponível" && name && quest.target!=="nicasia") instruction="Fale com "+name+".";
   const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
-  const destinations=questDestinations(s,quest);
+  destinations??=questDestinations(s,quest);
   if (destinations[0]?.instruction) instruction=destinations[0].instruction;
   else if (destinations.length===1 && destinations[0].zone===s.zone) {
     const {id}=destinations[0];
@@ -165,13 +172,13 @@ export function journeyObjective(s,quest=guidedMission(s.campaign)) {
     progress:detour?[]:progress,status:quest.status,resident};
 }
 
-export function questMarkers(s,quest=guidedMission(s.campaign)) {
+export function questMarkers(s,quest=guidedMission(s.campaign),destinations=null) {
   if (!quest) return null;
 
   const points=[];
   let note=null;
   const here=s.zone==="crypt"?s.cryptHere():null;
-  const destinations=questDestinations(s,quest);
+  destinations??=questDestinations(s,quest);
   for (const destination of destinations) {
     const {zone,id}=destination;
     // In the crypt a target in another chamber is reached through the next door.
