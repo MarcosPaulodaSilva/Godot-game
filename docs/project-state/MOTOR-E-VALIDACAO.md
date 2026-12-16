@@ -35,6 +35,15 @@ O teste `tests/architecture.mjs` confere essas fronteiras a cada execução: `en
 
 ## Entrada, desenho e áudio
 
+### Polimento da jornada na 0.10.138
+
+- **Mundo e interação.** A fumaça e a névoa acompanham o crepúsculo e os fogos oscilam em ritmos próprios. Um morador que cobre o herói fica parcialmente transparente. A tecla de interação respeita as bordas da câmera e um arco dourado destaca a base do alvo quando há espaço.
+- **Rotinas e diário.** Konrad volta ao posto depois da escolta, inclusive após recarregar a jornada. Quando há um único contato em outra região, o objetivo pode indicar o local. Instruções específicas da missão continuam prioritárias.
+- **Combate.** A Sentinela indica as três trajetórias e o anel de carga se fecha antes do disparo. A cauda da esfera acompanha sua direção, inclusive ao ser rebatida. Uma barra dourada junto à vida mostra o tempo de contra-ataque restante depois da esquiva perfeita. Em telas estreitas, a barra ocupa temporariamente a faixa de experiência. O primeiro golpe consome a oportunidade.
+- **Menus e som.** Rodapés longos podem ocupar duas linhas. O volume dos efeitos em andamento responde aos ajustes e conserva a atenuação por distância. Silenciar interrompe os efeitos ativos.
+- **Motor.** Cada consulta a `worldView()` monta uma única lista de itens no chão para decidir o alvo, descrever a ação e desenhar os itens. A lista é renovada na consulta seguinte.
+- **Validação.** Use `node r.mjs mapas` e `node motor/bench/playtest.mjs medio 1`. As simulações com os perfis médio (1), hábil (7) e iniciante (42) concluíram o capítulo 5. A revisão visual usou o Canvas do laboratório em 640 × 360 e 960 × 540. A verificação do áudio usou vozes simuladas.
+
 ### Fluidez e esquiva na 0.10.137
 
 - O jogo em pixel art reutiliza o quadro quando a tela atualiza entre dois passos de lógica. O relógio continua a 60 Hz. Entrada, foco e redimensionamento solicitam novo desenho. Sem foco, o mundo fica parado após o último desenho. O avanço manual do laboratório e o motor com renderização interpolada continuam desenhando a cada chamada.

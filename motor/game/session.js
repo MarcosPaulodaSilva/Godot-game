@@ -7,7 +7,7 @@ import { clockLabel, curfewHour, dayAt, dayLength, hourAt, hoursLater, isNight, 
 import { belt, beltable, lockedStock, stockUnlocked, beltSize, buyerAccepts, catalog, droppable, compare, equip, bonuses, sellValue, equippedCopies, expeditionLoot, isDagger, itemFor, offHandFits, targetSlot, vitalBonuses, weight, refinable, refineCost, refineLevel, refineMax, refineStep, refineTrait } from "./equipment.js";
 import { crossingArt, fixturePoints, isSeat, waitingPlaces, ambushSpawns, buildCollision, cryptChamberOf, cryptDoors, cryptEnemies, cryptLayout, cryptMasonry, cryptVariant, detectExit, exitsHere, guestResidents, nextPassage, regionNames, regions, travelOffer } from "./regions.js";
 import { cryptChambers, cryptStages } from "./data/crypt-chambers.js";
-import { ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
+import { counterTime, ambushMight, createEnemy, roadMight, createFighter, cryptActor, cryptWake, poiseOf, stepCombat } from "./combat.js";
 import { faceTowards, residentPlan, stepResident } from "./residents.js";
 import { approach, defendWithKonrad, konradCoveringRetreat, konradMaxHp, nightSpawns, patrol } from "./night-watch.js";
 import { advanceCivic, civicState, communityAction, communityOptions, communityView, elsbethRounds, openWorks, finishVillageNight, recordCivicKill, recordDiscovery, recordHouseSupport, recordNightDefense, recordNightPresence, villageChatter } from "./community.js";
@@ -149,10 +149,10 @@ export class Session {
   }
   journal(number) { return getChapterJournal(this.campaign,number); }
 
-  interactionName(id) {
+  interactionName(id,piles) {
     if (isSeat(id)) return waitingPlaces[this.zone]?.name;
     if (isPile(id)) {
-      const pile=this.pile(id);
+      const pile=this.pile(id,piles);
       return pile?itemFor(pile.id).name+(pile.count>1?` ×${pile.count}`:""):null;
     }
     if (isDoor(id)) return this.doorName(id);
@@ -192,8 +192,9 @@ export class Session {
     const offHand=itemFor(this.equipped.secondary);
     const off=main!=="bow" && offHandFits(this.equipped,offHand)?offHand.family??offHand.type:null;
     const scenery=this.sceneHere();
-    const id=this.nearestInteraction(scenery);
-    const interaction=this.interactionName(id);
+    const piles=this.piles(this.zone,scenery);
+    const id=this.nearestInteraction(scenery,piles);
+    const interaction=this.interactionName(id,piles);
     const {objective,guide}=this.zone===workshopZone?{objective:null,guide:[]}:hudGuidance(this);
     return {
       zone:this.zone,environment:{...this.environment,seconds:this.seconds},
@@ -209,7 +210,7 @@ export class Session {
         ["supply_crate","forge_tools","market_crate","village_crate"].includes(id)?"Examinar "+interaction[0].toLowerCase()+interaction.slice(1):
         this.residents[id]?"Falar com "+interaction:
         id?.startsWith("herb_")?"Colher folha-prata":isPile(id)?"Recolher "+interaction:interaction,
-      interactionPoint:this.interactionPoint(id),
+      interactionPoint:this.interactionPoint(id,piles),
       objective,guide,letter:campaignLetters(this.campaign).find(letter=>letter.unread)??null,
       progress:this.sceneProgress(),scenery,
       player:{x:p.x,y:p.y,facing:p.facing,animation:p.animation,frame:p.frame,elapsed:p.elapsed,dodge:p.dodge,
@@ -219,7 +220,7 @@ export class Session {
         mainIcon:iconFor(p.weapon==="bow"?this.equipped.bow:this.equipped.main),
         offIcon:off?iconFor(this.equipped.secondary):null,
         attack:swing?{mode:swing.mode,action:swing.action,hand:swing.hand,time:swing.time,recovery:swing.recovery,reach:swing.reach,
-          cone:swing.cone,aim:{...swing.aim},combo:swing.combo??0}:null,counter:(p.counter??0)>0},
+          cone:swing.cone,aim:{...swing.aim},combo:swing.combo??0}:null,counter:(p.counter??0)>0,counterFraction:Math.min(1,Math.max(0,(p.counter??0)/counterTime))},
       residents:Object.entries(this.residents).filter(([,a])=>!a.inside)
         .map(([id,a])=>({id,x:a.x,y:a.y,facing:a.facing,frame:a.frame,activity:a.activity,covered:!!a.covered})),
       enemies:this.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,kind:e.kind,x:e.x,y:e.y,
@@ -229,7 +230,7 @@ export class Session {
       projectiles:this.projectiles.map(shot=>({...shot})),
       belt:this.beltSlots().map((id,i)=>({id,key:i+1,count:id?this.campaign.bag[id]??0:0,
         ready:p.beltCooldown>0?1-p.beltCooldown/beltInterval:1})),
-      ground:this.piles().map(pile=>({key:pile.key,id:pile.id,count:pile.count,x:pile.x,y:pile.y,near:id===pile.key})),
+      ground:piles.map(pile=>({key:pile.key,id:pile.id,count:pile.count,x:pile.x,y:pile.y,near:id===pile.key})),
       notices:this.notices.filter(n=>this.seconds-n.at<noticeTime)
         .map(n=>({text:n.text,tone:n.tone,age:this.seconds-n.at,life:noticeTime}))
     };
@@ -345,7 +346,7 @@ export class Session {
   // E acts on the target the hero is facing: a target in front counts as up to 14 units closer
   // and one behind as 14 units farther, so a pile at the feet does not steal a conversation ahead.
   // Where the thing the E key would use stands, so the screen can mark it.
-  interactionPoint(id) {
+  interactionPoint(id,piles) {
     if (!id) return null;
     const actor=this.residents[id];
     if (actor) return {x:actor.x,y:actor.y,person:true};
@@ -361,11 +362,11 @@ export class Session {
     if (site) return {x:site[0],y:site[1]};
     const door=isDoor(id) && this.doorsHere().find(d=>d.id===id);
     if (door) return {x:door.x,y:door.y-6};
-    const pile=this.piles().find(pile=>pile.key===id);
+    const pile=this.pile(id,piles);
     return pile?{x:pile.x,y:pile.y}:null;
   }
 
-  nearestInteraction(scenery=this.sceneHere()) {
+  nearestInteraction(scenery=this.sceneHere(),piles=this.piles()) {
     let nearest=null,best=Infinity;
     const p=this.player, [fx,fy]={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.facing]??[0,0];
     const check=(id,target)=>{
@@ -382,7 +383,7 @@ export class Session {
       if (Math.abs(x-p.x)<=35 && Math.abs(y-p.y)<=35 && this.siteVisible(id)) check(id,{x,y});
     }
     for (const id of Object.keys(this.residents)) check(id,this.residents[id]);
-    for (const pile of this.piles()) check(pile.key,pile);
+    for (const pile of piles) check(pile.key,pile);
     for (const door of sceneDoors(scenery)) check(door.id,door);
     // At the meeting the inscription and Elara can share the same interaction radius.
     if (nearest==="old_stone" && this.campaign.quests.escort==="done" &&
@@ -1301,16 +1302,15 @@ export class Session {
     return true;
   }
 
-  piles(zone=this.zone) {return [...this.ground[zone]??[],...this.scenePiles(zone)];}
+  piles(zone=this.zone,scene) {return [...this.ground[zone]??[],...this.scenePiles(zone,scene)];}
   // Items placed in the editor lie on the ground until picked up once in this journey.
-  scenePiles(zone=this.zone) {
-    const scene=this.sceneHere(zone);
+  scenePiles(zone=this.zone,scene=this.sceneHere(zone)) {
     if (!scene?.itens.length) return [];
     const taken=this.campaign.flags.sceneFinds?.[scene.id]??[];
     return scene.itens.map((item,i)=>({key:scenePileKey(scene,i),id:item.item,count:item.qtd,x:item.x,y:item.y,index:i}))
       .filter(pile=>!taken.includes(pile.index));
   }
-  pile(key) {return this.piles().find(pile=>pile.key===key)??null;}
+  pile(key,piles=this.piles()) {return piles.find(pile=>pile.key===key)??null;}
   // How many copies can leave the bag: worn pieces stay on the body.
   freeCount(id) {return Math.max(0,(this.campaign.bag[id]??0)-equippedCopies(this.equipped,id));}
   dropProblem(id,count=1) {

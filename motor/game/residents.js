@@ -25,15 +25,23 @@ export function stepResident(actor,def,collision,seconds,hour,dt,weather,injured
   const plan=residentPlan(def,hour,seconds,weather,injured);
   const [x,y]=plan.point;
   const beforeX=actor.x,beforeY=actor.y;
-  const goal={x,y};
-  const key=x+","+y+"@"+collision.revision;
-  if (actor.routeKey!==key || !Array.isArray(actor.route)) {
-    actor.routeKey=key;
-    actor.route=clearSegment(collision,actor,goal,actor.r) ? [goal] : route(collision,actor,goal,actor.r);
+  // Uma rota vazia só vale onde terminou. Konrad pode sair do posto para
+  // acompanhar o jogador e voltar à mesma tarefa antes da troca de turno.
+  const dxGoal=x-beforeX,dyGoal=y-beforeY;
+  if (dxGoal*dxGoal+dyGoal*dyGoal<=.25*.25) {
+    actor.routeKey=null;
+    if (actor.route?.length) actor.route.length=0;
+  } else {
+    const key=x+","+y+"@"+collision.revision+":"+actor.r;
+    if (actor.routeKey!==key || !Array.isArray(actor.route)) {
+      const goal={x,y};
+      actor.routeKey=key;
+      actor.route=clearSegment(collision,actor,goal,actor.r) ? [goal] : route(collision,actor,goal,actor.r);
+    }
   }
   const path=actor.route;
-  while(path.length && Math.hypot(path[0].x-actor.x,path[0].y-actor.y)<=.25) path.shift();
-  const next=path[0];
+  while(path?.length && Math.hypot(path[0].x-actor.x,path[0].y-actor.y)<=.25) path.shift();
+  const next=path?.[0];
   if (next) {
     const dx=next.x-actor.x,dy=next.y-actor.y,d=Math.hypot(dx,dy);
     const hurry=fleeing || plan.inside && !injured && hour>=curfewHour;

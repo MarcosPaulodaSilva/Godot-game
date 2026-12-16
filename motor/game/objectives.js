@@ -152,12 +152,14 @@ export function hudGuidance(s) {
 export function journeyObjective(s,quest=guidedMission(s.campaign),destinations=null) {
   if (!quest) return campaignResting(s.campaign) ? {...(s.campaign.flags.heir?campaignCrowned:campaignRest),progress:[]} : null;
   const name=personName(quest.target);
-  let instruction=quest.detail;
-  if (quest.status==="pronta para entregar" && name) instruction="Volte e fale com "+name+".";
-  else if (quest.id==="invitation") instruction="Receba o convite com Brunna na forja.";
-  else if (quest.status==="disponível" && name && quest.target!=="nicasia") instruction="Fale com "+name+".";
-  const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
   destinations??=questDestinations(s,quest);
+  const contact=destinations.length===1 && destinations[0].id===quest.target ? destinations[0].zone : null;
+  const where=contact && contact!==s.zone ? (contact==="hall" || contact==="archives" ? " no " : " em ")+regionNames[contact] : "";
+  let instruction=quest.detail;
+  if (quest.status==="pronta para entregar" && name) instruction="Volte e fale com "+name+where+".";
+  else if (quest.id==="invitation") instruction="Receba o convite com Brunna na forja.";
+  else if (quest.status==="disponível" && name && quest.target!=="nicasia") instruction="Fale com "+name+where+".";
+  const progress=quest.status==="em andamento" ? quest.progress.filter(p=>p.have<p.need) : [];
   if (destinations[0]?.instruction) instruction=destinations[0].instruction;
   else if (destinations.length===1 && destinations[0].zone===s.zone) {
     const {id}=destinations[0];

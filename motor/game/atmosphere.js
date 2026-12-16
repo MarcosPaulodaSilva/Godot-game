@@ -40,6 +40,11 @@ export function drawGlow(ctx,x,y,radius,color,alpha,{stops=glowStops,surfaces=di
 /** 0 de dia, 1 na noite fechada; sobe ao anoitecer e cai ao amanhecer. */
 export const nightLevel=hour=>hour>12?smooth((hour-19.4)/1.8):1-smooth((hour-4.75)/2.1);
 
+// A névoa e a fumaça atravessam o crepúsculo sem trocar de paleta de uma vez.
+export function skyTint(day,night,level) {
+  return day.map((channel,i)=>Math.round(channel+(night[i]-channel)*level)).join(",");
+}
+
 // A frente de chuva e o nevoeiro entram no mesmo ritmo da luz, da fumaça e da fauna.
 // O relógio da jornada mantém a mistura idêntica ao pausar ou recarregar a partida.
 export function weatherBlend({seconds=0,weather}) {
@@ -72,12 +77,17 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds,rain=+(
   const lit=Math.max(night,dusk*.45);
   if (lit>.02 && lights.length) {
     ctx.save();ctx.globalCompositeOperation="screen";
-    const flicker=effects?.9+.1*Math.sin((seconds??0)*7.3):1;
     const lamp={...paint,stops:lampStops};
     for (const {x,y,kind} of lights) {
       const [radius,color,strength]=lightStyle[kind]??lightStyle.lamp;
       if (x<left-radius || x>right+radius || y<top-radius || y>bottom+radius) continue;
-      drawGlow(ctx,x,y,radius,color,strength*lit*(kind==="fire"?flicker:1),lamp);
+      // Cada chama tem seu próprio ritmo, fixo no mundo mesmo durante a caminhada.
+      let flicker=1;
+      if (effects && kind==="fire") {
+        const phase=x*.137+y*.213,t=seconds??0;
+        flicker=.9+.07*Math.sin(t*7.3+phase)+.03*Math.sin(t*4.1-phase*2);
+      }
+      drawGlow(ctx,x,y,radius,color,strength*lit*flicker,lamp);
     }
     ctx.restore();
   }
@@ -101,7 +111,7 @@ export function drawOutdoorAtmosphere(ctx,{outdoors,hour,weather,seconds,rain=+(
 }
 
 function drawMist(ctx,left,top,w,h,seconds,night) {
-  const tint=night>.5?"170,193,213":"210,224,213";
+  const tint=skyTint([210,224,213],[170,193,213],night);
   ctx.fillStyle=`rgba(${tint},.09)`;
   ctx.fillRect(left,top,w,h);
   const bands=114;

@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Session } from "../game/session.js";
+
+test("Konrad retoma o mesmo posto depois de acompanhar o jogador e recarregar a jornada",()=>{
+  const g=new Session({slot:"laboratorio"});
+  Object.assign(g.campaign.quests,{road:"done",herbs:"done",forge:"done"});
+  g.lab.setHour(9.5);
+  g.lab.visit("village");
+  g.step();
+  const guard=g.residents.konrad;
+  const post={x:guard.x,y:guard.y};
+  const fromPost=actor=>Math.hypot(actor.x-post.x,actor.y-post.y);
+  Object.assign(g.player,post);
+  g.interact("konrad","follow");
+  for (let i=0;i<36;i++) g.step(1/60,{x:-1});
+  g.lab.advance(.3);
+  assert.ok(fromPost(guard)>30);
+  assert.ok(g.canReach(guard));
+  g.save();
+  assert.ok(g.load());
+  g.interact("konrad","post");
+  assert.equal(g.campaign.flags.konradDuty,"post");
+  const returning=g.residents.konrad;
+  const before=fromPost(returning);
+  g.step();
+  assert.ok(fromPost(returning)<before,"começou a voltar no primeiro passo");
+  assert.ok(before-fromPost(returning)<=1,"voltou caminhando");
+  g.lab.advance(3);
+  assert.ok(fromPost(returning)<=1.2);
+  assert.equal(returning.activity,"conferindo a estrada");
+});

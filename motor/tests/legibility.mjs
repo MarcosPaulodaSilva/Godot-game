@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNodeGame } from "../art-tools/node-host.mjs";
-import { drawMapHud, edgeGuidePoint } from "../game/map-art.js";
+import { drawMapHud, edgeGuidePoint, residentVisibility } from "../game/map-art.js";
 import { crossingArt, cryptScenery, regions } from "../game/regions.js";
 
 // What the screen has to say without the player reading the manual: where the objective
@@ -190,4 +190,29 @@ test("mapa compacto mantém a legenda e explica o caminho bloqueado ao passar o 
     draw();
     assert.match(ctx.drawn.join(" "),/convite dos Morigan/);
   } finally {game.dispose();}
+});
+
+test("só moradores em primeiro plano sobre o herói perdem opacidade",()=>{
+  const hero={x:100,y:70};
+  for (const point of [{x:100,y:69},{x:122,y:75},{x:100,y:105}])
+    assert.equal(residentVisibility(hero,point,34),1);
+  const front=residentVisibility(hero,{x:100,y:76},34);
+  assert.ok(front>.2 && front<.4);
+  assert.ok(residentVisibility(hero,{x:115,y:76},34)>front);
+});
+
+test("a barra do contra-ataque usa a janela real e desaparece ao atacar",()=>{
+  const {game,session:s}=host;
+  s.lab.visit("crypt");s.enemies=[];
+  s.player.counter=.55;
+  const view=game.controls.worldView(),hud=textCanvas();
+  assert.equal(view.player.counterFraction,.5);
+  drawMapHud(hud,view,640,360,new Map());
+  assert.ok(hud.drawn.includes("Contra-ataque"));
+  s.step(1/60,{attack:true});
+  assert.ok(s.player.swing.counter);
+  const next=game.controls.worldView(),after=textCanvas();
+  drawMapHud(after,next,640,360,new Map());
+  assert.equal(next.player.counterFraction,0);
+  assert.ok(!after.drawn.includes("Contra-ataque"));
 });

@@ -8,7 +8,7 @@ import { paintedAmbient, pieceAmbient, villageFlights } from "./data/ambient.js"
 import { districtProps } from "./data/district-props.js";
 import { cityAt, villageAt } from "./data/districts.js";
 import { scenePieces } from "./data/scene-pieces.js";
-import { nightLevel } from "./atmosphere.js";
+import { nightLevel, skyTint } from "./atmosphere.js";
 
 const tau=Math.PI*2;
 const frac=v=>v-Math.floor(v);
@@ -83,7 +83,7 @@ export function drawAmbientBack(ctx,{zone,scenery,environment},camera,effects=tr
   const night=nightLevel(hour),rain=environment.rain??+(weather==="chuva");
   ctx.save();
   // Fumaça: rolos que sobem, engrossam e somem; a chuva achata e apaga.
-  const smokeTint=night>.5?"128,132,146":"212,209,203";
+  const smokeTint=skyTint([212,209,203],[128,132,146],night);
   for (const p of src.smoke) {
     if (!seen(p)) continue;
     const s=seedOf(p[0],p[1]);

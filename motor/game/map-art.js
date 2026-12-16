@@ -536,6 +536,20 @@ function drawGatePassage(ctx,ground,player) {
   ctx.restore();
 }
 
+// Só suavize o morador quando a ordenação por profundidade o coloca sobre o herói.
+export function residentVisibility(hero,person,height) {
+  const dy=person.y-hero.y;
+  if (dy<=0 || dy>=height) return 1;
+  const overlap=Math.max(0,1-Math.abs(person.x-hero.x)/(height*.55));
+  return 1-.72*Math.min(1,overlap*1.45)*Math.min(1,(height-dy)/(height*.55));
+}
+
+function residentPose(state,time,hero,person,height) {
+  const pose=actorPose(state,time,gaitOf("resident"));
+  pose.alpha*=residentVisibility(hero,person,height);
+  return pose;
+}
+
 function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,itemIcons,surfaces,scale=1,flash=()=>0,alert=()=>0},motion=new MotionTracker()) {
   const time=view.environment?.seconds??0;
   const paint={surfaces,scale,time,detail:camera?.zoom??1};
@@ -651,7 +665,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     if (!insideCamera(camera,a.x,a.y,45)) continue;
     depth.push({y:a.y,draw:()=>{
       const height=residentHeight*(residentBuild[a.id]??1)*actorScale;
-      const pose=animate?actorPose(state,time,gaitOf("resident")):null;
+      const pose=residentPose(state,time,hero,a,height);
       actor(ctx,images,a,key,height,!directional && facing==="left",0,pose,paint);
       if (view.panel || selected || view.objective?.resident!==a.id) return;
       ctx.fillStyle="#f2d198";
@@ -670,7 +684,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     const state=motion.track("m:"+i,{x:m.x,y:m.y,facing:mirror?"left":"right",kind:"resident"});
     if (!insideCamera(camera,m.x,m.y,45)) continue;
     const height=residentHeight*actorScale;
-    depth.push({y:m.y,draw:()=>actor(ctx,images,m,m.figura,height,mirror,0,animate?actorPose(state,time,gaitOf("resident")):null,paint)});
+    depth.push({y:m.y,draw:()=>actor(ctx,images,m,m.figura,height,mirror,0,residentPose(state,time,hero,m,height),paint)});
     if (m.fala && close<46 && !view.panel) bubbles.push({x:m.x,y:m.y-height-4,text:m.fala});
   }
   // Townsfolk walking the streets of Vadronia (ambient-folk.js): no collision, no save.
@@ -678,7 +692,7 @@ function drawMapArt(ctx,view,images,{camera,beginForeground,atmosphere=true,item
     const state=motion.track("f:"+f.id,{x:f.x,y:f.y,facing:f.facing,kind:"resident"});
     if (!insideCamera(camera,f.x,f.y,45)) continue;
     const height=residentHeight*actorScale;
-    depth.push({y:f.y,draw:()=>actor(ctx,images,f,f.sprite,height,f.facing==="left",0,actorPose(state,time,gaitOf("resident")),paint)});
+    depth.push({y:f.y,draw:()=>actor(ctx,images,f,f.sprite,height,f.facing==="left",0,residentPose(state,time,hero,f,height),paint)});
   }
   // Foes close enough to matter show their life and a red mark under the feet, so a
   // wolf on painted grass or a glyph creature on the crypt floor reads as hostile at once.
@@ -985,12 +999,24 @@ function drawInteractionKey(ctx,view,camera) {
   ctx.save();
   // Keep the key above the hero's head when standing directly in front of a small prop.
   const aligned=Math.abs(at.x-view.player.x)<10+10/z;
-  const y=aligned?Math.min(at.y-lift,view.player.y-body-15/z):at.y-lift;
-  ctx.translate(Math.round(at.x),Math.round(y));ctx.scale(1/z,1/z);
+  const y=aligned?Math.min(at.y-lift,view.player.y-heroHeight*(districts[view.zone]?.actorScale??1)-20/z):at.y-lift;
+  // Marque a base do alvo, mesmo quando a tecla precisa subir para liberar o rosto.
+  if (!aligned || at.y>view.player.y || at.y<view.player.y-body) {
+    const rx=at.person?8:10;
+    ctx.lineWidth=3/z;ctx.strokeStyle="rgba(31,22,16,.8)";
+    ctx.beginPath();ctx.ellipse(at.x,at.y+1,rx,rx*.38,0,.08*Math.PI,.92*Math.PI);ctx.stroke();
+    ctx.lineWidth=1.5/z;ctx.strokeStyle="#ffda87";ctx.stroke();
+  }
+  ctx.scale(1/z,1/z);
   ctx.fillStyle="rgba(20,24,26,.88)";ctx.strokeStyle="#f2d198";ctx.lineWidth=1.5;
   const key=view.keys?.interact??"E";
   ctx.font="bold 12px system-ui, sans-serif";
   const half=Math.max(9,ctx.measureText(key).width/2+5);
+  const offset=camera?.offset?.()??{x:0,y:0};
+  const sx=Math.round((at.x+offset.x)*z),sy=Math.round((y+offset.y)*z);
+  const cx=Math.max(half+3,Math.min((camera?.screenW??Infinity)-half-3,sx));
+  const cy=Math.max(12,Math.min((camera?.screenH??Infinity)-17,sy));
+  ctx.translate(cx-offset.x*z,cy-offset.y*z);
   ctx.beginPath();if (ctx.roundRect) ctx.roundRect(-half,-9,half*2,18,4);else ctx.rect(-half,-9,half*2,18);ctx.fill();ctx.stroke();
   ctx.beginPath();ctx.moveTo(-4,9);ctx.lineTo(0,14);ctx.lineTo(4,9);
   ctx.fill();ctx.stroke();
@@ -1046,6 +1072,20 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     const pulse=.55+.45*Math.sin((view.environment?.seconds??0)*6);
     ctx.strokeStyle=`rgba(226,84,70,${pulse.toFixed(2)})`;ctx.lineWidth=2;
     ctx.strokeRect(16,16,statsWidth+2,36);ctx.lineWidth=1;
+  }
+  if (p.counterFraction>0 && !view.panel) {
+    // A janela do contra-ataque acompanha a barra de vida.
+    const x=statsWidth+23,label="Contra-ataque";
+    ctx.font="bold 12px system-ui, sans-serif";
+    const width=Math.ceil(ctx.measureText(label).width)+20;
+    if (x+width<=w-(statsOffset?17:180)) {
+      drawHudPlate(ctx,x,17,width,34);
+      ctx.fillStyle="#ffe39a";ctx.fillText(label,x+10,35);
+      ctx.fillRect(x+7,41,Math.ceil((width-14)*p.counterFraction),3);
+      occupied.push({x,y:17+statsOffset,w:width,h:34});
+    } else {
+      ctx.fillStyle="#ffe39a";ctx.fillRect(bx,44,bar*p.counterFraction,3);
+    }
   }
   if (statsOffset) ctx.restore();
   const heroScreen=camera?projectGuide(p,camera):null;
@@ -1117,8 +1157,9 @@ export function drawMapHud(ctx,view,w,h,icons,camera) {
     ctx.font="bold 13px sans-serif";
     const cap=Math.max(20,ctx.measureText(key).width+12);
     ctx.font="15px sans-serif";
-    const width=Math.min(w-34,cap+ctx.measureText(label).width+34);
-    interaction={key,label,cap,width,x:Math.round((w-width)/2),y:h-52};
+    const left=w>=400?17+3*(size+6)+(p.skill?8+size:0)+8:17;
+    const width=Math.min(w-left-17,cap+ctx.measureText(label).width+34);
+    interaction={key,label,cap,width,x:Math.max(left,Math.round((w-width)/2)),y:h-52};
   }
   // The skill on R sits after the belt, darkened while its interval runs, like the tonics.
   if (p.skill) {

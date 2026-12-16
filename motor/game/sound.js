@@ -223,6 +223,8 @@ export class GameSound {
     this.drums=new Layer(this,1.2);
     this.combatHold=0;
     this.pools=new Map();
+    this.effectGains=new WeakMap();
+    this.effectVolume=1;
     this.lastPlayed=new Map();
     this.clock=0;
     this.seed=0x2f6e2b1;
@@ -272,6 +274,14 @@ export class GameSound {
     const water=streamProximity(session,atTitle);
     const waterGain=water*stream.gain*(session.localWeather==="chuva"?.55:1)*(paused?.5:1);
     this.water.update(water?stream.file:null,waterGain,dt,{volume:sfx});
+    if (sfx!==this.effectVolume) {
+      this.effectVolume=sfx;
+      for (const pool of this.pools.values()) for (const voice of pool.voices) {
+        if (voice.paused || voice.ended) continue;
+        voice.volume=Math.min(1,sfx*this.effectGains.get(voice));
+        if (!sfx) voice.pause();
+      }
+    }
     if (!sfx) return;
     if (!events.length) return;
     const heard=new Map();
@@ -291,7 +301,9 @@ export class GameSound {
       if (spec.gap && this.clock-(this.lastPlayed.get(name)??-Infinity)<spec.gap) continue;
       this.lastPlayed.set(name,this.clock);
       const voice=this.voiceFor(name,spec);
-      voice.volume=Math.min(1,sfx*spec.volume*gain);
+      const effectGain=spec.volume*gain;
+      this.effectGains.set(voice,effectGain);
+      voice.volume=Math.min(1,sfx*effectGain);
       if (spec.pitch) {
         voice.preservesPitch=false;
         voice.playbackRate=1+(this.random()*2-1)*spec.pitch;

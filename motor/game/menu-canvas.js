@@ -1193,27 +1193,32 @@ export class MenuCanvas {
       m.page==="settings"?(m.rebinding?"Aperte a tecla nova     ESC · cancelar":"↑ ↓ · rolar     Tab · selecionar     ← → · ajustar     Enter · mudar     ESC · voltar"):
       size>limit-top?"↑ ↓ · rolar     Tab · selecionar     Enter · confirmar     ESC · voltar":
         "↑ ↓ · selecionar     Enter · confirmar     ESC · voltar";
-    // A footer wider than the panel drops its first hints and keeps the last ones, such as ESC.
+    // Quebre apenas entre atalhos. Um aviso ocupa a primeira linha, e ESC fica na última.
     ctx.font="14px system-ui, sans-serif";
-    if (m.page==="inventory" && !m.contextMenu && !this.drag?.moved) {
-      // Wrap whole shortcuts, keeping each key beside its action.
-      const keys=[...m.keys];
-      const line=list=>list.join("    ");
-      const fits=list=>ctx.measureText(line(list)).width<=right-left;
-      // A temporary item message occupies the first line.
-      if (m.notice) while (keys.length>1 && !fits(keys)) keys.shift();
-      if (fits(keys)) text(line(keys),left,y+h-19,dim,14);
-      else {
-        let split=Math.ceil(keys.length/2);
-        while (split>1 && !fits(keys.slice(0,split))) split--;
-        while (split<keys.length-1 && !fits(keys.slice(split))) split++;
-        text(line(keys.slice(0,split)),left,y+h-32,dim,14);
-        text(line(keys.slice(split)),left,y+h-15,dim,14);
-      }
-    } else {
-      let hints=footer.split(/ {5}/);
-      while (hints.length>1 && ctx.measureText(hints.join("     ")).width>right-left) hints=hints.slice(1);
-      text(hints.join("     "),left,y+h-19,dim,14);
+    const fits=line=>ctx.measureText(line).width<=right-left;
+    if (fits(footer)) text(footer,left,y+h-19,dim,14);
+    else {
+      const hints=footer.split(/ {3,}/);
+      const takeLine=()=>{
+        let line=hints.pop();
+        while (hints.length && fits(hints.at(-1)+"   "+line)) line=hints.pop()+"   "+line;
+        return line;
+      };
+      let last=takeLine();
+      if (hints.length && !m.notice && !dialogue) {
+        let first=takeLine();
+        // Equilibre as linhas sem separar uma tecla da ação correspondente.
+        const rest=last.split("   ");
+        while (rest.length>1) {
+          const longer=first+"   "+rest[0];
+          if (ctx.measureText(longer).width>ctx.measureText(last).width) break;
+          first=longer;
+          rest.shift();
+          last=rest.join("   ");
+        }
+        text(first,left,y+h-32,dim,14);
+        text(last,left,y+h-15,dim,14);
+      } else text(last,left,y+h-19,dim,14);
     }
     if (m.contextMenu && m.page==="inventory") {
       // Item menu: a title and one line per action, kept inside the panel.

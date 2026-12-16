@@ -50,11 +50,14 @@ export function drawAim(ctx,e,target,charge) {
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(angle);
   for (const offset of projectileAngles(e.id)) {
     ctx.save();ctx.rotate(offset);
-    ctx.strokeStyle=ice;ctx.globalAlpha=.45+charge*.5;
-    ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.lineDashOffset=-charge*30;
-    ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(187.5,0);ctx.stroke();
+    ctx.globalAlpha*=.6+charge*.4;
+    ctx.setLineDash([6,4]);ctx.lineDashOffset=-charge*30;
+    ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(187.5,0);
+    // Keep the same gaps on the dark underlay, even over pale floor runes.
+    ctx.strokeStyle="#10233b";ctx.lineWidth=3.5;ctx.stroke();
+    ctx.strokeStyle=ice;ctx.lineWidth=1.5;ctx.stroke();
     ctx.setLineDash([]);ctx.strokeStyle=white;
-    for (let x=30+charge*24;x<150;x+=45) arrow(ctx,x,3);
+    for (let x=38+charge*24;x<160;x+=45) arrow(ctx,x,3+charge*2);
     ctx.restore();
   }
   ctx.restore();
@@ -65,9 +68,16 @@ export function drawOrb(ctx,shot,time,charge=1) {
   ctx.save();ctx.translate(shot.x,shot.y);
   if (shot.vx || shot.vy) {
     ctx.rotate(Math.atan2(shot.vy,shot.vx));
+    ctx.fillStyle="#10233b";
+    ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(0,-4);ctx.lineTo(0,4);ctx.fill();
     ctx.fillStyle=color;
     ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(0,-3);ctx.lineTo(0,3);ctx.fill();
     ctx.fillStyle=white;ctx.fillRect(-13,-1,13,2);
+  } else {
+    // The charging ring closes on the spinning rim at release.
+    const radius=17-10*charge;
+    ctx.strokeStyle="#10233b";ctx.lineWidth=3;arc(ctx,radius);
+    ctx.strokeStyle=ice;ctx.lineWidth=1.5;arc(ctx,radius);
   }
   ctx.scale(.4+charge*.6,.4+charge*.6);
   ctx.fillStyle="#143952";ctx.fillRect(-5,-3,10,6);ctx.fillRect(-3,-5,6,10);
